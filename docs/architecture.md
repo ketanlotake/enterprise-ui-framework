@@ -4,7 +4,7 @@
 | Document property | Value |
 | --- | --- |
 | Status | Proposed production architecture; reference starter implemented |
-| Revision | 1.0 |
+| Revision | 1.1 |
 | Scope | Next.js frontend platform and Spring Boot integration |
 | Target scale | 100 business screens, 10 products, multiple tenants and multiple development teams |
 | Deployment decision | Modular monolith first; independently deployable applications when justified |
@@ -35,6 +35,7 @@
 18. [Why this architecture and alternatives](#18-why-this-architecture-and-alternatives)
 19. [Production roadmap and acceptance criteria](#19-production-roadmap-and-acceptance-criteria)
 20. [Implementation status and references](#20-implementation-status-and-references)
+21. [Technology selection — alternatives, trade-offs and recommendations](#21-technology-selection--alternatives-trade-offs-and-recommendations)
 
 ---
 
@@ -1196,6 +1197,421 @@ At initial generation, five dependency-free Node tests passed, 45 TS/TSX source 
 - [OpenAPI specification](https://spec.openapis.org/oas/latest.html)
 - [Spring Security reference](https://docs.spring.io/spring-security/reference/)
 - [OWASP application security verification standard](https://owasp.org/www-project-application-security-verification-standard/)
+
+## 21. Technology selection — alternatives, trade-offs and recommendations
+
+### 21.1 Evaluation method
+
+The question is not which library is universally best. It is which combination minimizes long-term delivery risk for **100 screens, 10 products, multiple tenants, many developers and an existing Spring Boot backend**. The evaluation considers architecture enforcement, maintainability and onboarding, tenant-aware security, React/Next.js integration, functionality, testability, performance, operational complexity, ecosystem support, licensing and switching cost.
+
+The comparisons below are qualitative architectural judgments, not benchmark results. They cover the leading practical alternatives and the option of using no additional library where appropriate; they are not an exhaustive inventory of every package. Choices marked **conditional** should be adopted only when a real requirement justifies them. Existing starter versions are recorded in the manifests; this chapter does not upgrade dependencies or claim that the versions are the latest. Check support, vulnerabilities, compatibility and licenses before production adoption.
+
+| Priority | Selection rule |
+| --- | --- |
+| Mandatory gate | Security, maintained compatible version, acceptable license, reproducible builds |
+| Highest design priority | Readable code, explicit ownership, dependency boundaries and low change impact |
+| High priority | Enterprise functionality, tenant customization, testing and developer experience |
+| Medium priority | Measured performance, operational overhead and implementation effort |
+| Tie-breaker | Existing team expertise, migration effort and smaller dependency surface |
+
+### 21.2 Frontend framework: Next.js App Router
+
+| Alternative | Strength | Cost or constraint | Best fit |
+| --- | --- | --- | --- |
+| **Next.js App Router** | React Server Components, nested layouts, routing, server rendering and route handlers in one framework | Node runtime for dynamic features; server/client boundary and caching complexity | Our platform when server-side session integration and rendering are useful |
+| React + Vite + React Router | Simple static deployment, fast local iteration, flexible client architecture | Must design API/session integration separately; no built-in server runtime in a plain SPA | Authenticated internal portal where Spring Boot already safely handles browser sessions or a separate BFF |
+| React Router Framework Mode | Loaders/actions, nested routing, optional SSR and SPA mode | Different data-loading conventions; migration/training cost from current starter | Route-centric React teams that prefer explicit loader/action conventions |
+| TanStack Start | Typed routing, full-stack React and TanStack ecosystem | Validate deployment adapter, lifecycle support and ecosystem fit | Teams prioritizing typed route/search contracts |
+| Angular | Integrated DI, routing, forms and strong conventions | Different component model and skill requirements; would abandon the requested Next.js/React stack | Organizations already standardized on Angular |
+| Vue/Nuxt | Integrated Vue rendering/routing and conventions | Different ecosystem and retraining cost | Vue-standard organizations |
+| SvelteKit | Compact component model and full-stack capabilities | Different ecosystem, UI library choices and hiring assumptions | Teams committed to Svelte |
+| Spring MVC + Thymeleaf / Jakarta Faces | Server-centric Java integration; fewer frontend runtimes | Rich client interaction and independent frontend modularity require different approaches | Simpler server-rendered business forms or existing Java UI systems |
+
+**Decision:** Retain Next.js App Router. It supports the requested stack and lets the platform combine server-side context/session handling with interactive React features. Use Server Components for suitable initial reads and Client Components for interaction. Do not choose it merely for SEO: this is primarily an authenticated enterprise application.
+
+**When to reconsider:** A plain Vite SPA plus an existing secure Spring-hosted BFF may be a simpler architecture if SSR, React Server Components and Next.js server features provide little measurable value. Do not run Node just because the application uses React. See [Next.js App Router](https://nextjs.org/docs/app), [Next.js BFF guide](https://nextjs.org/docs/app/guides/backend-for-frontend) and [React Router modes](https://reactrouter.com/start/modes).
+
+### 21.3 React and TypeScript
+
+| Alternative | Strength | Limitation |
+| --- | --- | --- |
+| **React functional components and hooks** | Natural composition, context and a large compatible library ecosystem | Developers must follow agreed conventions; React does not enforce module ownership |
+| Class-based React | Supported legacy component model | Inheritance is a poor fit for composing tenant/product variations; less aligned with modern React conventions |
+| Vue/Svelte/Angular | Strong alternative UI models | Not interchangeable libraries inside the chosen Next.js architecture |
+| **TypeScript strict mode** | Explicit public contracts, refactoring checks and editor support | Types are erased at runtime; requires careful model design |
+| JavaScript + JSDoc | Incremental typing and simpler tooling in small codebases | Easier for inconsistent contracts to spread in a large multi-team project |
+| Flow | Static checking of JavaScript | Smaller fit with the selected tools and generated API types |
+
+**Decision:** React functional composition and strict TypeScript are baseline requirements. Avoid unrestricted any, unsafe assertions and unnecessary type-level programming. Validate external data at runtime; TypeScript alone cannot validate API responses. Use discriminated unions for screen operations rather than inheritance hierarchies.
+
+### 21.4 Workspace orchestration: Nx versus alternatives
+
+| Alternative | Project/task graph and caching | Architectural boundaries | Trade-off |
+| --- | --- | --- | --- |
+| **Nx** | Project graph, affected tasks, local/optional remote caching | Tag-based ESLint module boundary checks and custom generators | Requires project tagging and maintained rules |
+| Turborepo | Task graph, caching and package-oriented pipelines | Boundary tooling exists; assess current maturity and required external lint rules | Attractive simpler task runner for package-oriented repositories |
+| pnpm/npm/Yarn workspaces alone | Package linking and workspace scripts | No equivalent organizational architecture policy by default | Minimal tooling; teams must assemble graph, lint and affected-build conventions |
+| Lerna | Workspace package operations and publishing workflows; modern task execution uses Nx | Depends on underlying workspace and configured enforcement | Useful for independently published packages; not necessary merely to split folders |
+| Bazel | Fine-grained dependency/build control and reproducibility potential | Explicit build graph | Significant integration investment for a Next.js-first team |
+| Separate Git repositories | Strong repository-level ownership and independent releases | Package versions and APIs form boundaries | Cross-repo coordination, publishing and integration overhead |
+
+**Decision:** Nx with pnpm. Scope and type tags are especially valuable when ten product teams share customer/payment features without importing each other's internals. Turborepo is a serious alternative if task orchestration is the primary problem and boundary enforcement is handled separately. Do not select Nx Cloud automatically; local task caching and CI are enough to start. Evaluate remote-cache cost, trust and data access before enabling it. Never cache outputs containing credentials or tenant data. See [Nx module boundaries](https://nx.dev/docs/features/enforce-module-boundaries).
+
+### 21.5 Package manager and runtime
+
+| Alternative | Advantages | Trade-offs |
+| --- | --- | --- |
+| **pnpm** | Workspace support, content-addressed package storage, stricter dependency layout by default | Some tools require compatible hoisting settings; enforce a consistent version |
+| npm | Bundled with Node, familiar lockfile and workspaces | Different dependency layout and workspace workflows; perfectly viable for simpler setups |
+| Yarn | Mature workspace support; Plug'n'Play can catch dependency mistakes | PnP compatibility must be checked across Next/Nx/testing tools |
+| Bun package manager | Fast-oriented tooling and workspace support | Validate lifecycle scripts, lockfile and CI compatibility before switching |
+| **Node.js supported LTS** | Established Next.js runtime ecosystem and deployment support | Server processes need resource limits, monitoring and patching |
+| Bun / Deno as runtime | Alternative runtime capabilities | Do not assume drop-in compatibility for every Next.js, native module or observability integration |
+| Static browser deployment | No application Node server in production | Cannot use Next.js dynamic server features in static export; requires backend/gateway to own session integration |
+
+**Decision:** pnpm and a supported Node LTS release that matches the framework/toolchain. Keep versions pinned in CI. Use a reviewed committed lockfile and frozen installs. The starter specifies Node >=22.16 and pnpm 10; these are historical baseline constraints, not an instruction to stay on unsupported versions.
+
+### 21.6 UI component library: MUI versus alternatives
+
+| Alternative | Ready-made enterprise components | Theming / customization | Maintenance and cost considerations |
+| --- | --- | --- | --- |
+| **Material UI (MUI Core)** | Broad controls, dialogs, form fields, tables | Central theme, variants, style overrides and tokens | Material defaults need customization; MUI X advanced features may require paid licensing |
+| Ant Design | Especially strong admin-oriented forms, tables and complex controls | Theme tokens and component APIs | Different visual conventions; assess bundle/SSR integration and team familiarity |
+| shadcn/ui + headless primitives | Common components copied into the project | High source-level control; commonly Tailwind-based | Our team owns copied source, upgrades and advanced enterprise patterns |
+| Radix / Base UI / React Aria | Accessible interaction primitives | High design freedom; no prescribed complete visual system | More platform investment for cohesive forms, tables and templates |
+| Chakra UI | Composable controls and theme system | Strong customization | Evaluate required complex table/grid features and Next.js integration |
+| Mantine | Broad React component set and hooks | Flexible theme | Assess specific enterprise widgets and long-term team familiarity |
+| PrimeReact | Broad enterprise component catalogue | Styled and customization options vary by version | Check component APIs, themes and required premium offerings |
+| Bootstrap / React Bootstrap | Familiar standard layout and controls | CSS/theming conventions | Less aligned with the desired richer enterprise component platform |
+| Custom components from scratch | Maximum control | Unlimited | Highest ownership burden for accessibility, interaction, testing and maintenance |
+
+**Decision:** MUI Core is the best default for the proposed form-heavy, multi-tenant portal. Create organization-owned semantic tokens and a selective design-system API. Use its official Next.js integration and verify SSR/style hydration. Ant Design is the strongest practical challenger for dense admin workflows. If design freedom and source ownership dominate, pilot shadcn/ui or headless primitives instead. Do not mix multiple full UI suites casually: duplicated tokens, interaction behavior and styling increase maintenance.
+
+**Licensing:** MUI X Community and commercial Pro/Premium tiers are distinct. Do not assume that a feature in a demo is available in the community tier; review the exact grid, picker and chart requirements, developer licensing and procurement terms. See [MUI Next.js integration](https://mui.com/material-ui/integrations/nextjs/) and [MUI X overview](https://mui.com/x/introduction/).
+
+### 21.7 Styling and tenant design tokens
+
+| Alternative | Strength | Cost |
+| --- | --- | --- |
+| **MUI theme + Emotion + Next integration** | Fits chosen component library; shared variants and dynamic tenant branding | Runtime styling and SSR cache integration require testing |
+| CSS Modules + CSS custom properties | Native scoped styles, easy runtime tenant tokens, low runtime overhead | Need conventions for component variants and global tokens |
+| Tailwind CSS | Consistent utility conventions, generated stylesheet, strong custom UI workflow | Long class lists without component abstractions; tenant token mapping must be designed |
+| Sass/SCSS | Familiar preprocessor and reusable style organization | Compile-time variables alone do not solve runtime branding |
+| styled-components | Component-oriented CSS-in-JS and theming | Additional runtime/integration considerations; duplicating Emotion is undesirable |
+| vanilla-extract / build-time CSS-in-TS | Typed, build-time styling and tokens | Requires compatible build setup and a different authoring model |
+
+**Decision:** Use MUI theme, Emotion (the selected MUI styling engine) and semantic CSS variables where useful. CSS Modules are a reasonable escape hatch for layout and non-MUI features. Avoid introducing Tailwind just to style components already covered by the MUI design system. If adopting a headless UI system later, Tailwind or CSS Modules may be the better primary choice. Measure styling overhead on representative screens rather than assuming one strategy is always fastest.
+
+### 21.8 Tables, data grids, dates, charts and icons (conditional)
+
+| Need | Recommended default | Alternatives and switch criteria |
+| --- | --- | --- |
+| Simple results table | MUI Table | Native HTML table for simpler semantics; no heavy grid dependency |
+| Complex grid | Evaluate MUI X Data Grid Community first | AG Grid for extensive enterprise grid workflows; TanStack Table for headless control; Ant Design Table if standardizing on Ant Design. Evaluate paid features, virtualization, accessibility and server-side data |
+| Date/time picker | Evaluate MUI X community picker | Native inputs for simple cases; React DayPicker for custom UI; check locale/time-zone requirements and adapter support |
+| Date utility | Native Intl and platform APIs for formatting; choose date-fns, Day.js or Luxon if date operations justify it | date-fns modular functions; Day.js compact API with plugins; Luxon explicit date/time-zone model. Handle dates versus instants carefully |
+| Charts | Add a chart library only for confirmed dashboard needs; evaluate MUI X Charts or Recharts | Apache ECharts for rich visualization; Chart.js for canvas charts; D3 when custom visualization requires lower-level control |
+| Icons | One icon system aligned with design tokens | MUI Icons, Lucide, Heroicons or SVG assets; avoid several full icon libraries and enforce accessible labels |
+
+These are evaluation candidates, not dependencies added to the starter. For tables at scale use server-side filtering and pagination. Test real row counts, virtualized keyboard navigation, editing and export features. Choose commercial grid capabilities only when business value justifies licensing.
+
+### 21.9 Forms
+
+| Alternative | Strength | Limitation |
+| --- | --- | --- |
+| Native forms / useState / React form actions | Minimal dependency, straightforward simple forms | Repeated field registration, errors, dynamic arrays and cross-field validation become costly |
+| **React Hook Form** | Field registration, subscriptions, validation integration, nested forms and field arrays | Controlled UI components need suitable Controller/ref integration; complex schema design still required |
+| Formik | Familiar form state and validation model | Compare render behavior and maintenance suitability in large dynamic forms |
+| TanStack Form | Typed field APIs, flexible subscriptions and schema integrations | Different conventions; assess maturity and team familiarity against current RHF implementation |
+| React Final Form | Subscription-based form state | Assess maintenance and ecosystem fit for current React/toolchain |
+
+**Decision:** RHF with its resolver package is a good baseline for repeated complex forms. Reuse field sections within a FormProvider. Do not create one global form spanning unrelated products. Native forms remain suitable for a login/search button or small action. Pilot TanStack Form if typed field composition is demonstrably easier for complex wizards. See [RHF useForm](https://react-hook-form.com/docs/useform), [RHF integrations](https://react-hook-form.com/integrations) and [TanStack Form validation](https://tanstack.com/form/latest/docs/framework/react/guides/validation).
+
+### 21.10 Runtime schema validation
+
+| Alternative | Strength | Limitation |
+| --- | --- | --- |
+| **Zod** | Type inference, parsing, reusable schemas, refinement and RHF integration | Bundle/parse costs depend on schema size; avoid shipping huge server schemas |
+| Valibot | Modular functional schema APIs and bundle optimization focus | Different authoring style; compare schema and resolver ergonomics |
+| Yup | Familiar form-validation ecosystem | Different inference and coercion conventions |
+| Ajv + JSON Schema | Strong fit for externally exchanged schema contracts and compiled validators | More work to model TypeScript-centric form rules; schema versions need governance |
+| TypeBox / ArkType | Alternative typed runtime validation approaches | Validate team familiarity, interop and required transforms |
+| Manual guards / TypeScript only | No extra library for very small checks | TypeScript does not enforce runtime input validity; hand-written schemas duplicate effort |
+
+**Decision:** Zod for UI form and API boundary validation. Use explicit parse/safeParse and distinct input/output types when transformations require them. For remote declarative configuration, JSON Schema/Ajv can be a better fit if interoperable versioned schemas are required. Authoritative rules remain in Spring Boot; schema duplication should be minimized through contract generation where possible.
+
+### 21.11 Server-state management
+
+| Alternative | Strength | Limitation |
+| --- | --- | --- |
+| Native fetch in Server Components | Simple server-only initial reads; no client cache needed | Not a substitute for interactive client query/mutation lifecycle |
+| **TanStack Query** | Query keys, stale/refetch policy, mutations, invalidation and pagination | Requires explicit scoping, cache policy and provider lifetime |
+| SWR | Compact stale-while-revalidate model and flexible fetching | Compare mutation-heavy, pagination and invalidation workflows before choosing |
+| RTK Query | Endpoint definitions and cache management integrated into Redux Toolkit | Adds/assumes Redux infrastructure |
+| Apollo Client / urql | GraphQL-centric client and caching capabilities | Unnecessary GraphQL-specific architecture for existing REST contracts |
+| useEffect + fetch | No dependency for isolated fetches | Repeated race handling, retries, cache, loading/error and invalidation logic |
+| React Router loader/action data | Route-integrated fetch and submission | Useful in React Router architecture; not a drop-in replacement for Next App Router |
+
+**Decision:** Use TanStack Query for interactive REST server state, and direct server-only fetch for appropriate Server Component reads. Do not globally duplicate API results in Zustand or Redux. RTK Query is a better fit if the organization already uses Redux Toolkit extensively. Keep query keys tenant/product/user aware, clear scoped caches on logout, and do not retry writes blindly. See [TanStack Query comparison](https://tanstack.com/query/latest/docs/framework/react/comparison) and [RTK Query overview](https://redux.js.org/toolkit/rtk-query/overview). Library comparison pages are vendor-authored; verify contested capabilities against alternatives' own docs.
+
+### 21.12 Client state and workflow
+
+| Alternative | Strength | Limitation |
+| --- | --- | --- |
+| **React useState/useReducer** | Local, explicit ownership; no additional dependency | Prop drilling or coordination for widely shared state |
+| **React Context** | Dependency injection-like access for relatively stable scoped values | Frequently changing large context values can cause broad rerenders |
+| **Zustand** | Small stores, selectors, simple shared UI state | Unrestricted global stores can become hard to reason about; SSR and tenant scoping need care |
+| Redux Toolkit | Structured reducers/actions, devtools and middleware; useful for organization-wide event-driven state | More conventions and overhead for simple transient UI |
+| Jotai / Recoil-like atom model | Fine-grained composable state | Evaluate maintenance, ecosystem and discoverability for many teams |
+| MobX | Reactive observable object models | Implicit reactive dependencies may be harder to standardize in this platform |
+| XState / explicit state machines | Explicit states/transitions for complex business workflows | Added modeling complexity; excessive for simple dialogs or fields |
+| URL search parameters | Shareable, navigable state for filters and pages | Do not place sensitive data or large application state in URLs |
+
+**Decision:** Local state first; Context for browser-safe tenant/product identity; URL state for filters; Zustand only for genuine cross-component transient UI state. Use a scoped store per workspace rather than a module-global singleton. If approval flows or wizards have complex transition rules, consider a state machine inside the owning feature; do not replace backend workflow authority. Redux Toolkit is preferable when the team specifically needs a disciplined shared action/reducer architecture. Zustand is optional, not a prerequisite for Next.js.
+
+### 21.13 HTTP transport and API contract
+
+| Alternative | Strength | Trade-off |
+| --- | --- | --- |
+| **Native fetch + thin typed adapters** | Platform API, fits Next.js server fetch controls; no extra HTTP client dependency | Must normalize errors, timeouts, cancellation and response validation |
+| Axios | Interceptors and common HTTP client conventions | Additional abstraction; check Next server caching/runtime semantics |
+| ky / ofetch | Convenience APIs around fetch | Extra dependency; establish one consistent error/retry policy |
+| Hand-authored DTOs | Quick for a small demo | Contract drift and duplicated maintenance across Java/TS |
+| **OpenAPI Generator typescript-fetch (target)** | Repeatable client/DTO generation from REST contract | Generated code size and customization; pin generator and review regeneration |
+| openapi-typescript + openapi-fetch | Typed paths and relatively thin fetch client | Requires agreed API contract and custom integration conventions |
+| Orval | Can generate client code and query integrations | More generated behavior; keep query keys and tenant scoping under platform control |
+| GraphQL + codegen | Flexible selection of fields and schema-driven clients | Requires a GraphQL backend or gateway, unnecessary merely for frontend reuse |
+| tRPC | End-to-end typing in a TS-first ecosystem | Does not naturally replace a Java Spring Boot REST contract |
+
+**Decision:** Native fetch with explicit browser/server adapters now; generate REST types/clients from OpenAPI as production work. Evaluate openapi-typescript/openapi-fetch if generator output is unnecessarily heavy. Do not add Axios solely for familiarity. Keep domain-level wrappers responsible for endpoint behavior, decoders and query keys. For Java, consider springdoc-openapi or a contract-first specification with CI drift checks. Ensure error schemas, compatibility and optional/null semantics are reviewed. See [OpenAPI Generator](https://openapi-generator.tech/docs/generators/typescript-fetch/) and [OpenAPI specification](https://spec.openapis.org/oas/latest.html).
+
+### 21.14 Browser-to-backend architecture
+
+| Option | Benefits | Risks/cost |
+| --- | --- | --- |
+| Direct browser → Spring Boot | Fewer network hops, simple SPA hosting | Must design safe browser authentication, CORS or same-origin routing, API exposure and CSRF |
+| **Browser → Next.js BFF → Spring Boot** | Server-held tokens, same-origin UI APIs, frontend-specific aggregation, direct initial server reads | Extra hop and runtime; requires careful session, timeout and tracing implementation |
+| Browser → gateway → Spring Boot | Central routing, policy/rate-limit enforcement, useful across applications | Gateway alone does not provide all frontend session or view-model orchestration |
+| Dedicated Java/Node BFF service | Independent BFF ownership and scaling; reusable across frontend deployments | Extra deployment and network/integration complexity |
+| Next.js Server Actions | Convenient React-integrated mutations | Framework-specific contract; still requires independent auth and validation |
+| Next.js as full business backend | One TS stack for new features | Duplicates existing Spring Boot business logic and risks inconsistent rules |
+
+**Decision:** Thin Next.js route-handler BFF for this starter, direct server-only calls for initial reads. A BFF is not automatically faster or more secure: it is justified when it reduces browser credential exposure and centralizes UI-specific adaptation. Existing Spring Boot authority remains unchanged. If a same-origin gateway plus Spring session architecture meets all requirements more simply, reassess the Next.js BFF. Document latency and operational impact in the pilot.
+
+### 21.15 Identity, authentication and authorization (production requirement)
+
+| Alternative | Strength | Trade-off |
+| --- | --- | --- |
+| **Existing enterprise OIDC IdP + BFF session + Spring Security** | SSO, centralized identity governance, backend resource authorization | Identity integration, session lifecycle, tenant entitlements and token validation must be designed |
+| Keycloak | Self-hosted OIDC/SAML and realm management | Operate, patch, monitor and recover the identity service |
+| Microsoft Entra ID / Okta / Auth0 | Managed identity and enterprise integrations | Procurement, pricing, residency and policy constraints |
+| Auth.js / suitable OIDC client library | Next-compatible identity/session integration candidates | Confirm provider, session storage, token refresh, version support and security fit |
+| Spring Security OAuth2 Client + Spring-owned session | Java-centric session/BFF; useful when frontend is a static SPA | Different placement of session responsibility |
+| Custom username/password and JWT implementation | Maximum control | High security and compliance risk, unnecessary unless specialized requirements justify it |
+| Browser-held OAuth access tokens | Can work with appropriate SPA OAuth flow | More exposed to browser XSS than server-held credentials; evaluate threat model |
+
+**Decision:** Prefer the organization's existing identity provider and standards-based OAuth2/OIDC integration. Use authorization code flow with PKCE, server-side token/session handling and Spring Security Resource Server for backend bearer tokens as appropriate. The precise OIDC client/session library is intentionally not selected until enterprise identity requirements are known. For authorization, use simple role/permission checks plus resource and tenant membership enforcement; consider policy engines such as OPA/Cedar or relationship authorization only when complexity warrants them. UI permissions never substitute for API authorization. See [Spring Security OAuth2](https://docs.spring.io/spring-security/reference/servlet/oauth2/) and [JWT resource server](https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/jwt.html). The demo secret and identity selector must be removed before production.
+
+### 21.16 Localization
+
+| Alternative | Strength | Limitation |
+| --- | --- | --- |
+| **next-intl** | Next.js-oriented messages and locale formatting across appropriate server/client usage | Next-specific integration conventions |
+| i18next / react-i18next | Broad ecosystem, language loading and cross-framework options | More explicit Next.js integration/configuration |
+| FormatJS / react-intl | ICU message and international formatting ecosystem | Additional catalogue/extraction conventions |
+| Native Intl + hand-written dictionaries | Minimal dependencies for very limited localization | Plurals, extraction, translation workflows and consistency require discipline |
+
+**Decision:** next-intl fits the Next.js portal; retain it if full localization is required. Use native Intl formatting where appropriate. If the company already standardizes on i18next or FormatJS across many applications, interoperability may outweigh Next-specific convenience. Do not translate IDs or store locale-sensitive formatted values as authoritative business data. Ensure Japanese/English layouts and regional date/currency rules are tested.
+
+### 21.17 Unit and component testing
+
+| Alternative | Strength | Limitation |
+| --- | --- | --- |
+| **Node built-in test runner** | No npm test-runner dependency for pure logic | Not a complete React DOM testing environment |
+| **Vitest + Vite + React plugin** | TypeScript/ESM-oriented test tooling and Jest-like APIs | Test transform is not Next.js production build; verify framework-specific behavior separately |
+| Jest | Mature ecosystem, snapshots and mocking; Next-specific setup available | More transform/configuration work in some ESM projects |
+| Mocha + Chai/Sinon | Flexible modular test stack | Assemble mocking/assertions/transforms and conventions separately |
+| **React Testing Library + user-event + jest-dom** | Tests observable DOM behavior and accessible interaction | Not a real browser layout/engine; not ideal for testing implementation details |
+| Enzyme / shallow-render-style tests | Legacy implementation-level testing | Couples tests to component structure; verify React compatibility |
+| **jsdom** | Lightweight DOM-like environment for component tests | Does not implement all actual browser behavior |
+| Happy DOM / real browser test mode | Alternative simulated DOM or actual browser | Validate compatibility/accuracy; real browser tests cost more |
+
+**Decision:** Node tests for pure resolver logic, Vitest/RTL for feature and component tests, and Playwright for real browser/Next integration. Vite here is a test and Storybook bundler, not a competing production frontend server. Use real component behavior, not excessive snapshots or private implementation assertions. See [Vitest guide](https://vitest.dev/guide/) and [Testing Library](https://testing-library.com/docs/).
+
+### 21.18 API mocking
+
+| Alternative | Strength | Limitation |
+| --- | --- | --- |
+| **MSW** | Mock at network boundary; share scenarios between component development and tests | Mock contract can drift; requires real integration tests |
+| Mock fetch/Axios functions | Quick isolated unit tests | Couples tests to transport implementation; may miss actual request behavior |
+| WireMock / dedicated mock server | Strong HTTP-level fixtures across Java and JS clients | Additional service setup and fixture maintenance |
+| OpenAPI-generated mock servers (e.g. Prism) | Contract-driven response scaffolding | Complex business behavior and authorization need explicit scenarios |
+| Real Spring Boot for all tests | High backend fidelity | Slower and more coupled; not ideal for independent UI development |
+
+**Decision:** MSW for frontend development and tests, Spring Boot integration for authorization and actual business contract verification. Use shared synthetic fixtures, test error/status cases and ensure mocks do not mask tenant isolation defects.
+
+### 21.19 End-to-end testing
+
+| Alternative | Strength | Limitation |
+| --- | --- | --- |
+| **Playwright Test** | Browser contexts, projects, tracing, locators and auto-wait assertions; Chromium, Firefox and WebKit engines | Requires browser binaries, robust fixtures and CI resources |
+| Cypress | Strong interactive debugging and frontend developer workflow | Evaluate cross-origin, multi-page and supported-browser requirements for the actual suite |
+| Selenium/WebDriver | Established browser automation ecosystem and remote browser grids | More framework setup and test synchronization conventions |
+| Puppeteer | Browser automation and scripting | Additional testing harness needed for a broad enterprise suite |
+
+**Decision:** Playwright for tenant/product/role workflows, multiple browser contexts and trace-based debugging. Add Firefox/WebKit projects when support requirements justify them; the starter currently targets Chromium. WebKit engine coverage is not identical to physical Safari device testing. Cypress remains a valid choice for a team with established suites. See [Playwright Test/library](https://playwright.dev/docs/library).
+
+### 21.20 Component documentation, visual regression and accessibility
+
+| Alternative | Strength | Limitation |
+| --- | --- | --- |
+| **Storybook** | Isolated stories, component catalogue and design-system documentation | Separate build and providers must remain synchronized |
+| Ladle / lightweight component catalogues | Simpler or faster-oriented component previews | Validate ecosystem, addons and documentation capabilities |
+| Custom Next.js component showcase | Same application runtime and integration | Build catalogue features and isolation yourself |
+| Chromatic / hosted visual tools | Managed baselines and visual review workflow | Pricing, privacy and CI integration considerations |
+| Playwright screenshots / self-hosted visual checks | Control and existing test tooling | Maintain baselines, environment consistency and review tooling |
+| axe-core integrations | Automated accessibility rule checks | Cannot replace manual keyboard, screen-reader and UX evaluation |
+
+**Decision:** Storybook for the shared design system, with visual regression and axe checks added after the baseline is stable. Choose hosted tooling only after security/procurement review. Keep tenant themes and localization examples in stories. A component library's accessibility claims do not guarantee compliance of a composed screen.
+
+### 21.21 Linting, formatting and code governance
+
+| Alternative | Strength | Limitation |
+| --- | --- | --- |
+| **ESLint + typescript-eslint + Next config + Nx rules** | Framework-aware checks and configurable organizational dependency boundaries | Config complexity; lint rules must be maintained and enforced |
+| **Prettier** | Consistent formatting, separates style from semantic lint | Additional tool; avoid conflicting format lint rules |
+| Biome / Oxlint and other fast lint tools | Fast-oriented integrated lint/format workflows | Confirm exact React/Next/Nx rule coverage; not automatic replacements for custom boundary rules |
+| TypeScript compiler alone | Essential type checking | Does not enforce all architectural, security or stylistic conventions |
+| dependency-cruiser / custom graph rules | Flexible dependency constraints and reporting | Additional tooling; may overlap with Nx |
+| Manual review alone | Human context | Inconsistent enforcement across many teams |
+
+**Decision:** ESLint + Nx boundary enforcement, strict tsc and Prettier. Consider faster tools only when measured lint cost is a problem and equivalent checks remain intact. CODEOWNERS, protected branches and CI remain governance requirements. Do not rely on formatting as a substitute for architectural code review.
+
+### 21.22 Spring Boot backend and Java tooling
+
+Spring Boot is a user-provided architectural constraint; it is not necessary to replace it merely because the frontend uses Next.js.
+
+| Alternative | Strength | Limitation for this project |
+| --- | --- | --- |
+| **Spring Boot MVC / Java** | Existing skills and backend ecosystem, validation/security/data integration, straightforward REST APIs | Tune blocking I/O/threading and resource pools to workload |
+| Spring WebFlux | Reactive/nonblocking stack for suitable I/O workloads | Requires compatible nonblocking dependencies and reactive skills; unnecessary migration without evidence |
+| Spring MVC with virtual threads | Can simplify high-concurrency blocking I/O code on supported Java/runtime | Does not increase CPU cores or remove database/resource bottlenecks |
+| Quarkus / Micronaut | Alternative JVM frameworks emphasizing deployment/startup/DI choices | Migration and organizational integration costs |
+| NestJS / Express / Fastify | Node/TS backend alternatives | Would duplicate or replace existing Java business services without stated benefit |
+| .NET / Django / FastAPI / Go | Valid backend ecosystems | Different language, infrastructure and team skills |
+| **Maven** | Convention-oriented reproducible Java build configuration | Less flexible than custom Gradle builds; familiar to Spring teams |
+| Gradle | Flexible build logic and incremental tooling | Different conventions; use if existing organization standard |
+
+**Decision:** Keep Spring Boot MVC, Java supported LTS and Maven as in the starter unless workload or organizational standards justify a change. Use Bean Validation plus domain services, Spring Security for production, and JUnit/Spring Boot Test for integration. Compare Java concurrency options under real workloads rather than claiming Node, reactive streams or virtual threads always win.
+
+### 21.23 Persistence, tenant isolation and caching (production design, not installed)
+
+| Option | Strength | Constraint |
+| --- | --- | --- |
+| Existing enterprise RDBMS (Oracle, PostgreSQL, etc.) | Transactional records, constraints and joins | Existing operational standards, licensing and schema model matter |
+| PostgreSQL | Strong relational capabilities, open-source ecosystem, row-level security options | Migration/operations cost if an enterprise DB is already standardized |
+| MongoDB | Flexible document structure for suitable aggregates | Requires deliberate tenant scoping, indexing and consistency/transaction design |
+| Shared tables with tenant key | Lower operational overhead | Every query, join and constraint must be safely scoped |
+| Schema per tenant | Stronger logical separation and customized schema possibilities | Migration and schema-management complexity |
+| Database per tenant | Stronger blast-radius separation and tenant-specific backup/control | Higher operational and connection-management burden |
+| No shared cache | Simpler consistency and security | Repeated expensive operations may require later optimization |
+| Redis | Shared cache/session/rate-limit capabilities where justified | Additional failure modes, expiry and scope/security management |
+| Local in-process cache | Fast local access for immutable/non-sensitive data | Replicas can diverge; never treat local memory as a shared authoritative store |
+
+**Decision:** Use the organization's existing supported database if it meets transactional and isolation requirements. Choose a tenant isolation model based on compliance, workload, backup and operational needs; do not automatically pick shared tables or database-per-tenant. Prefer no new cache until a measured requirement exists. Add Redis only for clearly scoped shared cache/session/rate-limiting needs. The starter in-memory repository demonstrates behavior but is not suitable for production data.
+
+### 21.24 CI/CD, deployment and observability
+
+| Category | Recommended baseline | Practical alternatives / trigger |
+| --- | --- | --- |
+| CI/CD | GitHub Actions because the code is hosted on GitHub | GitLab CI, Jenkins, Azure DevOps or existing corporate pipelines when governance/network access requires them |
+| Runtime packaging | Separate Next.js and Spring Boot deployables | Static SPA if no Next server features needed; managed Next.js hosting if enterprise networking/compliance fits |
+| Containers | OCI/Docker images where infrastructure supports them | VM deployment or managed platform; no need to introduce containers solely for architecture |
+| Orchestration | Existing platform; Kubernetes if justified by scale/operations | ECS/Fargate, managed app service, VM or simpler container platform; choose with operations team |
+| Infrastructure as code | Existing Terraform/OpenTofu/CDK or corporate tool | No new IaC ecosystem merely for the demo; production must be reproducible |
+| API gateway | Existing enterprise ingress/gateway | NGINX, Spring Cloud Gateway, Kong, managed gateway; gateway and BFF have different jobs |
+| **Instrumentation** | OpenTelemetry target | Proprietary SDKs or Micrometer/Spring observations plus exporter; evaluate integration and vendor requirements |
+| Telemetry backend | Existing organization monitoring | Prometheus/Grafana/Tempo, Datadog, New Relic, CloudWatch, Azure Monitor; choose by operations, cost and residency |
+| Client error tracking | Existing approved monitoring, optional Sentry or equivalent | Redact PII and avoid sensitive session replay |
+
+**Decision:** Keep GitHub Actions for the reference project. Use the organization's established production deployment environment. OpenTelemetry is preferred as a vendor-neutral telemetry instrumentation/export approach across Next.js and Java, not as a complete storage/dashboard platform. Spring Boot Actuator/Micrometer can complement it. Avoid adopting Kubernetes, a distributed tracing backend and Redis without clear ownership and requirements. See [OpenTelemetry overview](https://opentelemetry.io/docs/what-is-opentelemetry/).
+
+### 21.25 Architecture and customization alternatives
+
+| Approach | Where it works best | Why not default to it here |
+| --- | --- | --- |
+| Traditional layers / folders | Small single-product apps | Folder conventions alone do not enforce ownership or isolate ten products |
+| Feature-Sliced Design | Strong feature/layer vocabulary | Good inspiration; requires explicit product/tenant extension policy |
+| Atomic design | Visual component hierarchy | Does not address business domains and access |
+| Fully configuration-driven UI | Repetitive simple forms/layouts | Hard to represent complex workflows without inventing a language |
+| Class inheritance | Shared OO implementation | React composition and props are a better fit for independent sections |
+| Explicit React composition everywhere | Unique workflows and readable small screens | Repeated structural tenant variation can spread conditions |
+| **Hybrid configuration + React composition** | Similar screens with variations plus unique product workflows | Requires carefully bounded contracts and validation; chosen |
+| Micro-frontends / Module Federation | Truly independent runtime deployments and teams | Additional version, routing, auth, runtime and integration challenges |
+| Multiple Next.js apps in one Nx repo | Product-level deployment independence with shared source libraries | Coordination of navigation/auth and releases; good intermediate evolution path |
+
+**Decision:** Modular monolith first, typed structural configuration where useful, dedicated React screens where necessary. Use one composition root per application/product boundary. Avoid runtime arbitrary plugin loading. Move to multiple deployables only on demonstrated release or isolation requirements.
+
+### 21.26 Final recommended technology portfolio
+
+| Layer | Standard for this project | Priority / status |
+| --- | --- | --- |
+| Framework | Next.js App Router, React | Baseline |
+| Language | TypeScript strict | Baseline |
+| Workspace | Nx + pnpm | Baseline |
+| Runtime | Supported Node LTS | Baseline |
+| UI | MUI Core + selective internal design system | Baseline |
+| Styling | MUI theme, Emotion, integration cache | Baseline for MUI |
+| Client server-state | TanStack Query | Standard for interactive API workflows |
+| Local UI state | React state/context/URL | Baseline; no added dependency |
+| Shared UI state | Zustand | Optional; included demo |
+| Forms | React Hook Form + resolvers | Standard for complex forms |
+| Runtime validation | Zod | Standard for runtime contracts |
+| HTTP | fetch + scoped adapters | Baseline |
+| API generation | OpenAPI Generator (or thin OpenAPI client after evaluation) | Production integration pending |
+| i18n | next-intl | Standard if multilingual |
+| Auth | Enterprise OIDC + Spring Security | Required production; provider/client pending |
+| Testing | Node test, Vitest, RTL, MSW, Playwright, JUnit | Baseline test strategy |
+| Component catalogue | Storybook | Standard for design system |
+| Code governance | ESLint, Nx boundaries, TypeScript, Prettier | Baseline |
+| Backend | Spring Boot MVC + Java + Maven | Existing constraint |
+| CI | GitHub Actions | Baseline reference |
+| Observability | OpenTelemetry + approved monitoring | Production requirement |
+| Grid/chart/date libraries, state machines | Select based on actual feature requirements | Conditional |
+| Redis/Kubernetes/micro-frontends | Existing platform or proven operational requirement | Conditional |
+
+The current package manifest also includes supporting packages: react-dom (React browser renderer), @types packages (TypeScript declarations), @nx/devkit, @nx/next and @nx/eslint-plugin (Nx integration/tooling), @emotion/react/styled/cache and @mui/material-nextjs (MUI styling/Next integration), @hookform/resolvers (schema adapter), server-only (server module boundary marker), Vite and @vitejs/plugin-react (test/catalogue transforms), @storybook/react-vite (catalogue framework integration), and Testing Library helpers (user interaction and DOM assertions). These are integration/support dependencies rather than independent competing architecture decisions. Avoid installing alternative supporting packages without a concrete compatibility or feature reason. Review unused dependencies and remove them only after verified builds/tests.
+
+### 21.27 Validate the choices before enterprise rollout
+
+Run a representative pilot of two products, two tenants, a complex form, a dense results table and a unique workflow. Use the same requirements and backend fixtures when comparing alternative stacks. Record actual results rather than arbitrary percentage scores.
+
+| Criterion | Evidence to collect |
+| --- | --- |
+| Maintainability | Files touched for tenant change, product addition and shared feature update; review complexity |
+| Governance | Deliberately attempt invalid cross-product imports; verify CI rejection |
+| Developer experience | Onboarding and feature implementation effort, feedback from multiple developers |
+| UI quality | Keyboard navigation, screen reader, responsive and localized theme checks |
+| Performance | Production build bundle sizes, initial render, interaction latency, API P95 and memory under load |
+| Security | Tenant/role isolation, resource-level checks, cache and session switching, CSRF tests |
+| Reliability | Dependency failures, retries, timeout behavior and rollback |
+| Cost | Licenses, CI runtime, hosting, support, maintenance and migration effort |
+
+Select or change libraries based on those results, security review and organizational standards. Prefer one supported default per responsibility, with documented exceptions. The recommended choices are a coherent initial portfolio, not a promise of universally superior performance.
+
+### 21.28 Additional reference documentation
+
+- [Next.js App Router](https://nextjs.org/docs/app) and [BFF guide](https://nextjs.org/docs/app/guides/backend-for-frontend)
+- [React Router modes](https://reactrouter.com/start/modes)
+- [Nx dependency enforcement](https://nx.dev/docs/features/enforce-module-boundaries)
+- [MUI Next.js integration](https://mui.com/material-ui/integrations/nextjs/) and [MUI X licensing overview](https://mui.com/x/introduction/)
+- [React Hook Form integrations](https://react-hook-form.com/integrations) and [TanStack Form](https://tanstack.com/form/latest/docs/framework/react/guides/validation)
+- [TanStack Query alternatives](https://tanstack.com/query/latest/docs/framework/react/comparison) and [RTK Query overview](https://redux.js.org/toolkit/rtk-query/overview)
+- [Vitest](https://vitest.dev/guide/) and [Playwright](https://playwright.dev/docs/library)
+- [Spring Security OAuth2](https://docs.spring.io/spring-security/reference/servlet/oauth2/)
+- [OpenTelemetry](https://opentelemetry.io/docs/what-is-opentelemetry/)
+
+Official documentation is useful for feature verification; vendor comparisons are not neutral benchmarks. Evaluate all shortlisted alternatives on identical application requirements and review their current version-specific documentation and licensing before selection.
 
 ---
 
