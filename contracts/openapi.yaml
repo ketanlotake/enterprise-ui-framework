@@ -1,0 +1,78 @@
+openapi: 3.0.3
+info: {title: Enterprise demo API, version: 0.1.0}
+servers:
+  - url: http://localhost:8080
+security:
+  - DemoSecret: []
+    DemoUser: []
+paths:
+  /api/v1/{tenant}/{product}/context:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Product'
+    get:
+      operationId: getContext
+      responses:
+        '200': {description: Context, content: {application/json: {schema: {$ref: '#/components/schemas/Context'}}}}
+        '403': {description: Forbidden}
+  /api/v1/{tenant}/{product}/customers:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Product'
+    get:
+      operationId: listCustomers
+      responses:
+        '200': {description: Customers, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Customer'}}}}}
+        '403': {description: Forbidden}
+  /api/v1/{tenant}/{product}/applications:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Product'
+    post:
+      operationId: createApplication
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/ApplicationInput'}}}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/Receipt'}}}}
+        '400': {description: Validation failed}
+        '403': {description: Forbidden}
+components:
+  securitySchemes:
+    DemoSecret: {type: apiKey, in: header, name: X-Demo-Secret}
+    DemoUser: {type: apiKey, in: header, name: X-Demo-User}
+  parameters:
+    Tenant: {name: tenant, in: path, required: true, schema: {type: string, enum: [alpha, beta]}}
+    Product: {name: product, in: path, required: true, schema: {type: string, enum: [life, health]}}
+  schemas:
+    Context:
+      type: object
+      required: [tenantId, productId, userId, permissions, locale]
+      properties:
+        tenantId: {type: string, enum: [alpha, beta]}
+        productId: {type: string, enum: [life, health]}
+        userId: {type: string}
+        permissions: {type: array, items: {type: string, enum: ['customer:read', 'application:create']}}
+        locale: {type: string, enum: [en, ja]}
+    Customer:
+      type: object
+      required: [id, name, email]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        email: {type: string}
+    ApplicationInput:
+      type: object
+      required: [name, email, address, coverage, payment]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 100}
+        email: {type: string, format: email, maxLength: 254}
+        address: {type: string, minLength: 1, maxLength: 200}
+        coverage: {type: string}
+        employer: {type: string, maxLength: 100}
+        payment: {type: string, enum: [monthly, annual]}
+    Receipt:
+      type: object
+      required: [id]
+      properties:
+        id: {type: string}

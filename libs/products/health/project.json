@@ -1,0 +1,17 @@
+{
+  "name": "health",
+  "sourceRoot": "libs/products/health/src",
+  "projectType": "library",
+  "tags": [
+    "scope:health",
+    "type:product"
+  ],
+  "targets": {
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "eslint libs/products/health/src"
+      }
+    }
+  }
+}

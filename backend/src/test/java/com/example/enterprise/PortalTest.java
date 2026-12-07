@@ -1,0 +1,24 @@
+package com.example.enterprise;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.web.servlet.MockMvc;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+@SpringBootTest(properties="demo.secret=local-backend-secret-change-before-use") @AutoConfigureMockMvc
+class PortalTest {
+    @Autowired MockMvc mvc;
+    static final String SECRET="local-backend-secret-change-before-use";
+    static final String BODY="""
+        {"name":"New Alpha","email":"new@example.test","address":"Tokyo","coverage":"10m","payment":"monthly"}
+        """;
+    @Test void unauthorized() throws Exception { mvc.perform(get("/api/v1/alpha/life/customers")).andExpect(status().isUnauthorized()); }
+    @Test void tenantIsolation() throws Exception { mvc.perform(get("/api/v1/alpha/life/customers").header("X-Demo-Secret",SECRET).header("X-Demo-User","bob")).andExpect(status().isForbidden()); }
+    @Test void readOnlyCannotWrite() throws Exception { mvc.perform(post("/api/v1/beta/life/applications").header("X-Demo-Secret",SECRET).header("X-Demo-User","bob").contentType("application/json").content(BODY)).andExpect(status().isForbidden()); }
+    @Test void employerRequired() throws Exception { mvc.perform(post("/api/v1/beta/life/applications").header("X-Demo-Secret",SECRET).header("X-Demo-User","alice").contentType("application/json").content(BODY)).andExpect(status().isBadRequest()); }
+    @Test void createAndIsolate() throws Exception {
+        mvc.perform(post("/api/v1/alpha/life/applications").header("X-Demo-Secret",SECRET).header("X-Demo-User","alice").contentType("application/json").content(BODY)).andExpect(status().isCreated());
+        mvc.perform(get("/api/v1/beta/life/customers").header("X-Demo-Secret",SECRET).header("X-Demo-User","alice")).andExpect(status().isOk()).andExpect(jsonPath("$[?(@.name == 'New Alpha')]").isEmpty());
+    }
+}

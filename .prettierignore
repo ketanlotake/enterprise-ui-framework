@@ -1,0 +1,5 @@
+node_modules
+.next
+.nx
+backend/target
+libs/data-access/generated

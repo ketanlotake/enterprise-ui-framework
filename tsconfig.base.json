@@ -1,0 +1,63 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "es2022"
+    ],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
+    "baseUrl": ".",
+    "paths": {
+      "@company/platform-context": [
+        "libs/platform/context/src/index.ts"
+      ],
+      "@company/screen-engine": [
+        "libs/platform/screen-engine/src/index.ts"
+      ],
+      "@company/platform-shell": [
+        "libs/platform/shell/src/index.tsx"
+      ],
+      "@company/design-system": [
+        "libs/design-system/src/index.tsx"
+      ],
+      "@company/screen-templates": [
+        "libs/shared/screen-templates/src/index.tsx"
+      ],
+      "@company/data-access": [
+        "libs/data-access/src/index.ts"
+      ],
+      "@company/customer": [
+        "libs/domains/customer/src/index.tsx"
+      ],
+      "@company/application": [
+        "libs/domains/application/src/index.tsx"
+      ],
+      "@company/life": [
+        "libs/products/life/src/index.tsx"
+      ],
+      "@company/health": [
+        "libs/products/health/src/index.tsx"
+      ],
+      "@company/tenants": [
+        "libs/tenants/src/index.tsx"
+      ],
+      "@company/data-access/server": [
+        "libs/data-access/src/server.ts"
+      ],
+      "@company/tenants/brands": [
+        "libs/tenants/src/brands.ts"
+      ]
+    }
+  }
+}

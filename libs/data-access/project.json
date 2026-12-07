@@ -1,0 +1,17 @@
+{
+  "name": "data-access",
+  "sourceRoot": "libs/data-access/src",
+  "projectType": "library",
+  "tags": [
+    "scope:shared",
+    "type:data"
+  ],
+  "targets": {
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "eslint libs/data-access/src"
+      }
+    }
+  }
+}

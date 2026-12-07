@@ -1,0 +1,17 @@
+{
+  "name": "tenants",
+  "sourceRoot": "libs/tenants/src",
+  "projectType": "library",
+  "tags": [
+    "scope:tenant",
+    "type:extension"
+  ],
+  "targets": {
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "eslint libs/tenants/src"
+      }
+    }
+  }
+}

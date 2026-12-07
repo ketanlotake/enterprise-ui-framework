@@ -1,1 +1,89 @@
-# enterprise-ui-framework
+# Enterprise UI starter
+
+Reference implementation of a multi-tenant Next.js modular monolith backed by Spring Boot. Two tenants × two products, three screen types (12 workspace combinations), with a reusable screen resolver. **Local demonstration, not production-ready software.** No real identity provider or persistent database is included.
+
+## Run locally (Mac / Linux)
+
+Prerequisites: Node 22.16+ (22 LTS recommended), pnpm 10, Java 21, Maven 3.9+, internet access for dependency resolution. From the repository root:
+
+```bash
+corepack enable                 # or npm install -g pnpm@10
+pnpm install                    # creates pnpm-lock.yaml; commit it after review
+cp apps/portal/.env.example apps/portal/.env.local
+```
+
+Terminal 1:
+
+```bash
+export BACKEND_DEMO_SECRET=local-backend-secret-change-before-use
+mvn -f backend/pom.xml spring-boot:run
+```
+
+Terminal 2:
+
+```bash
+pnpm dev
+```
+
+Visit http://localhost:3000. Select Alice to access both tenants/products; Bob has Beta read-only permissions. Use localhost consistently (not 127.0.0.1) in the browser. For a custom host or proxy, set `APP_ORIGIN` to its exact origin. The demo session is signed and expires after an hour. Demo secrets are publicly known examples; never expose this server or use real customer data. Backend listens on loopback only.
+
+## Try the sample
+
+| URL | Expected behaviour |
+| --- | --- |
+| /alpha/life | Alpha branding, dashboard |
+| /alpha/life/customers | Alpha Life customers, searchable table |
+| /alpha/life/application | Shared customer/address/payment and Life coverage |
+| /alpha/health/application | Health coverage instead of Life |
+| /beta/life/application | Beta theme, employer section required |
+| /beta/health/application | Both overrides plus combined title |
+| /beta/life/customers as Bob | Read access, no application navigation |
+| /alpha/life as Bob | Denied |
+
+Application submission adds a sample customer to the in-memory tenant/product list; reload the list to see it. Restarting the backend clears data. This is not an insurance policy creation workflow.
+
+## Key source files
+
+- `apps/portal/app/[tenant]/[product]`: routes, layouts, permission checks, server dashboard.
+- `apps/portal/src/application-composition.tsx`: application composition root, typed override layers, component registry.
+- `libs/platform/screen-engine/src/config.ts`: pure deterministic resolver with insert/remove/rename, mandatory section validation; `SectionRenderer.tsx` is the generic registry renderer.
+- `libs/platform/shell`: theme, navigation, tenant context, per-scope TanStack Query and Zustand providers, next-intl menu translations.
+- `libs/design-system`: MUI wrapper components and theme tokens.
+- `libs/shared/screen-templates`: page, form section, search/list, loading and error patterns.
+- `libs/domains/customer`: shared form sections and table/query example.
+- `libs/domains/application`: form orchestration, shared payment, validation and mutations.
+- `libs/products/life`, `libs/products/health`: product-specific coverage and overrides.
+- `libs/tenants`: brand configuration, tenant and combined overrides, extension component.
+- `libs/data-access`: runtime Zod contract validation and typed client/server adapters.
+- `backend`: Spring Boot controller, service, authorization, repository and tests.
+- `contracts/openapi.yaml`: sample API contract.
+- `eslint.config.mjs`: Nx scope and layer restrictions; `nx.json`, each `project.json`: targets and cache configuration.
+
+## Commands
+
+```bash
+pnpm lint                   # Nx architecture lint
+pnpm typecheck              # strict TypeScript
+pnpm test:core              # Node built-in tests, no npm dependencies required
+pnpm test                   # Vitest, RTL and MSW tests
+pnpm build                  # Next production build
+pnpm storybook              # component documentation at localhost:6006
+pnpm storybook:build
+pnpm exec playwright install chromium
+pnpm test:e2e               # backend must be running; starts Next if needed
+mvn -f backend/pom.xml test  # backend integration tests
+pnpm generate:screen life policy-details
+pnpm exec nx run workspace-tools:generate-screen --product=life --name=another-screen
+pnpm generate:api           # requires Java + downloads generator; generates optional client
+pnpm exec nx graph          # inspect module relationships
+```
+
+`generate:screen` scaffolds a component, export and test; register routes and entitlements explicitly. The generator is a small Node CLI wrapped as an Nx target, rather than an installed Nx plugin. Generated OpenAPI client code is optional; the running sample uses hand-authored typed adapters and runtime schemas, which are checked by tests. Replace adapters with generated client integration and add API drift checks when connecting to a real backend.
+
+## Framework choices and limitations
+
+Next.js 16, React 19, Nx 22, MUI 7, TanStack Query 5, React Hook Form, Zod 4, Zustand 5, next-intl 4, Storybook 9, Vitest 3 and Spring Boot 3.5 / Java 21. These are baseline version ranges, not claims of the latest secure versions. Review security updates and create a lockfile before using this as a company baseline. Nx tasks use explicit `nx:run-commands` targets and project tags, not inferred Next.js plugin targets. The demo intentionally uses static product section imports, not optimized per-product bundles. The first shared UI patterns are implemented; dashboard charts, complex wizards and master-detail templates are candidates for later extensions. Full application copy is English; the menu demonstrates localization. Observability, real identity federation, persistent tenant isolation and visual regression infrastructure are not implemented. See `docs/architecture.md` for the production migration checklist and conventions.
+
+## Verification
+
+The archive is generated in an environment without npm registry connectivity, pnpm or Maven. Dependency-free Node tests and static source checks are run locally; the full Next build, lint, Storybook, integration and E2E commands are supplied but require a connected development environment. See `VERIFICATION.md` for actual results. No package lockfile is fabricated.

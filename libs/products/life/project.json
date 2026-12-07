@@ -1,0 +1,17 @@
+{
+  "name": "life",
+  "sourceRoot": "libs/products/life/src",
+  "projectType": "library",
+  "tags": [
+    "scope:life",
+    "type:product"
+  ],
+  "targets": {
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "eslint libs/products/life/src"
+      }
+    }
+  }
+}

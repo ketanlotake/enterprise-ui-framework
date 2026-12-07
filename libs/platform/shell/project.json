@@ -1,0 +1,17 @@
+{
+  "name": "platform-shell",
+  "sourceRoot": "libs/platform/shell/src",
+  "projectType": "library",
+  "tags": [
+    "scope:platform",
+    "type:shell"
+  ],
+  "targets": {
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "eslint libs/platform/shell/src"
+      }
+    }
+  }
+}

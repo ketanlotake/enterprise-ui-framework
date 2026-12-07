@@ -1,0 +1,7 @@
+# Replace example teams with real organization teams before enabling required reviews.
+# /libs/platform/ @your-org/frontend-platform
+# /libs/design-system/ @your-org/design-system
+# /libs/products/life/ @your-org/life-team
+# /libs/products/health/ @your-org/health-team
+# /libs/tenants/ @your-org/frontend-platform
+# /contracts/ @your-org/api-team
