@@ -17,4 +17,4 @@ const demoAccess: AccessAdapter = Object.freeze({
     }, sameOrigin
 });
 export const defineApi = createApiExecutor(demoAccess, error =>
-    error instanceof ApiError && error.status >= 400 && error.status < 500 ? error.status : 502);
+    error instanceof ApiError && ((error.status >= 400 && error.status < 500) || [503, 504].includes(error.status)) ? error.status : 502);

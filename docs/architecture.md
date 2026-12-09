@@ -4,7 +4,7 @@
 | Document property | Value |
 | --- | --- |
 | Status | Proposed production architecture; reference starter implemented |
-| Revision | 2.0 |
+| Revision | 3.0 |
 | Scope | Next.js frontend platform and Spring Boot integration |
 | Target scale | 50 shared business screens, multiple products and tenants, multiple development teams |
 | Deployment decision | Modular monolith first; independently deployable applications when justified |
@@ -14,6 +14,8 @@
 > **Read this first:** This document consolidates the architecture, framework abstraction, sample implementation and development standards. "Current" describes the reference starter. "Target" describes the recommended production design. Proposed APIs and infrastructure are not claims of existing implementation. The starter is not production-ready.
 
 > **V2 update:** [Chapter 22](#22-framework-v2--revised-design-and-implementation-current) is the current implementation reference and supersedes earlier V1 implementation descriptions. The earlier chapters retain the original design history.
+
+> **V3 update:** [Chapter 23](#23-framework-v3--hierarchical-tenancy-and-performance-current) and the [detailed V3 guide](hierarchical-performance.md) describe the current hierarchical implementation. Older chapters retain design history.
 
 ## Contents
 
@@ -39,6 +41,7 @@
 20. [Implementation status and references](#20-implementation-status-and-references)
 21. [Technology selection — alternatives, trade-offs and recommendations](#21-technology-selection--alternatives-trade-offs-and-recommendations)
 22. [Framework V2 — revised design and implementation](#22-framework-v2--revised-design-and-implementation-current)
+23. [Framework V3 — hierarchical tenancy and performance](#23-framework-v3--hierarchical-tenancy-and-performance-current)
 
 ---
 
@@ -1512,6 +1515,28 @@ The protected customers and applications endpoints share the executor. Session l
 | P2 | Expand catalogue to 50 screens only as business requirements become available |
 
 The V2 update does not upgrade dependency versions. Use a currently supported Node LTS, review current security patches and validate compatibility before upgrading. No performance benchmarks or production readiness claims are made.
+
+## 23. Framework V3 — hierarchical tenancy and performance (current)
+
+> This section supersedes V2 where the implementation differs. See the [detailed V3 design and benchmark plan](hierarchical-performance.md).
+
+The demo now has four parent tenants and 32 children of Delta, with two products and existing shared screens. Actual enterprise tenant identities and policies remain to be supplied. Existing URL and API patterns accept the effective tenant identifier, for example /delta-12/life/application. The canonical deployment-versioned JSON catalogue is packaged in both Next.js and Spring Boot. Policy resolution inherits root-to-leaf common and product-specific settings, and authoritative access and data isolation remain at the effective tenant scope. The product host selects hierarchical component slots and caches equivalent immutable functional variants.
+
+| Area | V3 change |
+| --- | --- |
+| Configuration | Versioned policy resolution, bounded cache, parent/sub-tenant overrides |
+| Component variation | Child/product, ancestor/product and product fallback; demo Delta 20 Health replacement |
+| State isolation | Exact effective tenant, product, identity, permission set and catalogue version |
+| Backend | Shared policy catalogue, authorized count endpoint, optional virtual threads |
+| Throughput | Per-process global, parent and effective-tenant admission control |
+| Latency | Upstream timeout, disabled speculative workspace prefetch, count-only dashboard |
+| Overload | 429/503 with Retry-After, no automatic query retry |
+| Measurement | Server-Timing, request ID, k6 mixed-tenant read workload |
+
+Default concurrency limits are 128 global, 64 per parent, 32 per effective tenant, and upstream timeout is 5 seconds. These are illustrative per-process settings, not measured capacity or global quotas. Virtual threads are disabled by default and can be tested using ENABLE_VIRTUAL_THREADS=true. External identity integration, real database, deployment-wide resource control, version coordination and performance validation remain necessary.
+
+Local verification: 16 dependency-free tests passed, including 72 scope resolutions and prior concurrent request isolation; 56 TypeScript source files parsed without syntax errors. Strict type checking passed for the dependency-free hierarchy, slot and admission modules. Full builds, Java/browser integration and k6 benchmark remain unexecuted in the generation environment. See [VERIFICATION.md](../VERIFICATION.md).
+
 
 ---
 

@@ -16,3 +16,9 @@ The repository is a reference starter. Demo sign-in is not authentication suitab
 - PASS: syntax-only TypeScript parser checks on 54 TS/TSX files. OpenAPI YAML parsed and required party fields inspected.
 - NOT RUN: dependency-aware typecheck, lint, build, Vitest component tests, Java integration and Playwright. npm registry DNS failed; pnpm and Maven were not available. New form isolation and variant tests are supplied but not executed.
 - Real external identity/access adapter, persistent application storage, generated OpenAPI client integration and production profiling are still pending. API 0.2.0 requires insuredPersonName and agentCode; existing submit clients must include them. No dependency upgrades or performance benchmark claims.
+
+## V3 update — 2026-12-09
+
+- PASS: 16 dependency-free Node tests, including all 72 demo tenant/product policy resolutions, parent/child product inheritance, hierarchical slot precedence, cache-scope isolation, admission limits and idempotent permit release, timing/overload responses, and the prior 100-request isolation test. These are unit/simulation tests, not live throughput measurements.
+- PASS: TypeScript syntax checks, JSON/YAML/XML parsing, and strict type checking of the dependency-free hierarchy/slot/admission modules.
+- NOT RUN: full dependency-aware typecheck, Next.js build, Vitest, Java integration, Playwright, k6 load test; dependency registry is unavailable in the generation environment and pnpm/Maven/k6 are not installed. Added test cases are available for CI. Production tenant policy/access integration and persistent storage remain pending; virtual threads are opt-in.

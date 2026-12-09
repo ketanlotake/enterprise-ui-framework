@@ -1,21 +1,30 @@
 "use client";
 import type { ComponentType } from 'react';
-import { defineSlot, resolveSlot, ScreenRuntime } from '@company/screen-engine';
-import { defineApplicationVariant, initialScreenDefinition } from '@company/application';
+import { ScreenRuntime, defineSlot, resolveHierarchicalSlot, type SlotEntry } from '@company/screen-engine';
+import { defineApplicationVariant, initialScreenDefinition, type ApplicationVariant } from '@company/application';
 import { EmploymentSection } from '@company/tenants';
-import { scopeKey, type AppContext, type ProductId } from '@company/platform-context';
-export function createProductHost(productId: ProductId, Coverage: ComponentType, coverageOptions: readonly string[], title: string, coverageTitle: string) {
-    const shared = { Coverage, coverageOptions, coverageTitle };
-    const slot = defineSlot('initial.productInformation', [
-        { productId, value: defineApplicationVariant({ ...shared, title, employerRequired: false, submitLabel: 'Submit application' }) },
-        { productId, tenantId: 'beta', value: defineApplicationVariant({ ...shared,
-            title: productId === 'health' ? 'Beta health application' : title,
-            Extra: EmploymentSection, employerRequired: true, submitLabel: 'Send for review' }) }
-    ]);
-    function ProductHost({ ctx }: { ctx: AppContext }) {
-        if (ctx.productId !== productId) throw new Error('Product host scope mismatch');
-        const variant = resolveSlot(slot, ctx);
-        return <ScreenRuntime key={JSON.stringify(scopeKey(ctx))} definition={initialScreenDefinition} workspace={ctx} input={variant}/>;
+import { resolveTenantPolicy, tenantPath, scopeKey, type AppContext, type ProductId, type TenantId } from '@company/platform-context';
+type CoverageComponent = ComponentType<{ options: readonly string[] }>;
+export function createProductHost(productId: ProductId, Coverage: CoverageComponent, title: string, coverageTitle: string, overrides: readonly SlotEntry<CoverageComponent>[] = []) {
+    const slot = defineSlot('initial.coverage', [{ productId, value: Coverage }, ...overrides]);
+    // One per loaded product host; share equivalent immutable functional variants across branches.
+    const variants = new Map<CoverageComponent, Map<string, ApplicationVariant>>();
+    function resolveVariant(scope: { tenantId: TenantId; productId: ProductId }) {
+        if (scope.productId !== productId) throw new Error('Product host scope mismatch');
+        const policy = resolveTenantPolicy(scope.tenantId, productId);
+        const resolvedTitle = policy.title ?? title;
+        const key = JSON.stringify([policy.coverageOptions, policy.employerRequired, policy.submitLabel, resolvedTitle]);
+        const selected = resolveHierarchicalSlot(slot, scope, tenantPath(scope.tenantId));
+        let componentVariants = variants.get(selected);
+        if (!componentVariants) { componentVariants = new Map(); variants.set(selected, componentVariants); }
+        const existing = componentVariants.get(key); if (existing) return existing;
+        const value = defineApplicationVariant({ Coverage: selected, coverageTitle, title: resolvedTitle,
+            coverageOptions: policy.coverageOptions, employerRequired: policy.employerRequired,
+            submitLabel: policy.submitLabel, Extra: policy.employerRequired ? EmploymentSection : undefined });
+        componentVariants.set(key, value); return value;
     }
-    return Object.freeze({ ProductHost, slot });
+    function ProductHost({ ctx }: { ctx: AppContext }) {
+        return <ScreenRuntime key={JSON.stringify(scopeKey(ctx))} definition={initialScreenDefinition} workspace={ctx} input={resolveVariant(ctx)}/>;
+    }
+    return Object.freeze({ ProductHost, resolveVariant });
 }

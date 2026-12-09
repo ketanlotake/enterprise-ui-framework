@@ -24,3 +24,14 @@ export function resolveSlot<T>(slot: ReturnType<typeof defineSlot<T>>, scope: { 
     if (!entry) throw new Error(`No compatible implementation for ${slot.id}`);
     return entry.value;
 }
+
+/** Root-to-leaf ancestry must come from the trusted catalogue. Product-compatible replacements win. */
+export function resolveHierarchicalSlot<T>(slot: ReturnType<typeof defineSlot<T>>, scope: { tenantId: string; productId: string }, ancestry: readonly string[]): T {
+    if (ancestry.at(-1) !== scope.tenantId || new Set(ancestry).size !== ancestry.length) throw new Error('Invalid slot ancestry');
+    const leafFirst = [...ancestry].reverse();
+    const match = (tenantId?: string, productId?: string) => slot.entries.find(entry => entry.tenantId === tenantId && entry.productId === productId);
+    const entry = leafFirst.map(id => match(id, scope.productId)).find(Boolean) ?? match(undefined, scope.productId)
+        ?? leafFirst.map(id => match(id)).find(Boolean) ?? match();
+    if (!entry) throw new Error(`No compatible implementation for ${slot.id}`);
+    return entry.value;
+}

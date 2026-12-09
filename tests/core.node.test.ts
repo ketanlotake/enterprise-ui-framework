@@ -74,3 +74,53 @@ test('100 concurrent requests keep their individual scope', async () => {
     assert.equal(new Set(responses.map(r => r.headers.get('X-Request-ID'))).size, 100);
     for (const [i, r] of responses.entries()) { assert.equal(r.status, 200); assert.deepEqual(await r.json(), { user: String(i), tenant: i % 2 ? 'beta' : 'alpha' }); }
 });
+
+import { TENANTS, PRODUCTS, resolveTenantPolicy, tenantPath, rootTenant } from '../libs/platform/context/src/index.ts';
+import { createAdmissionGate, AdmissionError } from '../libs/data-access/src/admission.ts';
+test('four roots and 32 children, 72 combinations resolve deterministically', () => {
+    assert.equal(TENANTS.length, 36);
+    assert.equal(TENANTS.filter(t => tenantPath(t).length === 1).length, 4);
+    assert.equal(TENANTS.filter(t => rootTenant(t) === 'delta').length, 33);
+    for (const t of TENANTS) for (const p of PRODUCTS) {
+        const policy = resolveTenantPolicy(t, p);
+        assert.equal(policy, resolveTenantPolicy(t, p)); assert.ok(Object.isFrozen(policy.coverageOptions));
+        assert.ok(Object.isFrozen(policy.brand));
+    }
+    assert.throws(() => tenantPath('delta-33')); assert.throws(() => tenantPath('__proto__'));
+});
+test('parent and child product inheritance, required fields and cache isolation', () => {
+    assert.deepEqual(tenantPath('delta-12'), ['delta', 'delta-12']);
+    const life = resolveTenantPolicy('delta-12', 'life'), health = resolveTenantPolicy('delta-12', 'health');
+    assert.deepEqual(life.coverageOptions, ['20m']); assert.equal(life.employerRequired, true);
+    assert.equal(life.submitLabel, 'Send for review'); assert.equal(life.brand.primary, '#7c3aed');
+    assert.deepEqual(health.coverageOptions, ['standard', 'premium']); assert.equal(health.employerRequired, false);
+    assert.deepEqual(resolveTenantPolicy('delta-13', 'life').coverageOptions, ['10m', '20m']);
+    assert.deepEqual(resolveTenantPolicy('delta-20', 'health').coverageOptions, ['premium']);
+    const ctx: AppContext = { tenantId: 'delta-12', productId: 'life', userId: 'alice', locale: 'en', permissions: ['customer:read'] };
+    assert.notDeepEqual(scopeKey(ctx), scopeKey({ ...ctx, tenantId: 'delta-13' }));
+});
+test('admission protects sibling and unrelated tenants; release is idempotent', () => {
+    const gate = createAdmissionGate({ global: 3, parent: 2, tenant: 1 });
+    const a = gate.acquire('delta','delta-12');
+    assert.throws(() => gate.acquire('delta','delta-12'), (e: unknown) => e instanceof AdmissionError && e.status === 429);
+    const b = gate.acquire('delta','delta-13');
+    assert.throws(() => gate.acquire('delta','delta-14'), (e: unknown) => e instanceof AdmissionError && e.status === 429);
+    const c = gate.acquire('alpha','alpha');
+    assert.throws(() => gate.acquire('beta','beta'), (e: unknown) => e instanceof AdmissionError && e.status === 503);
+    a(); a(); b(); c(); assert.equal(gate.active(), 0);
+    const d = gate.acquire('delta','delta-12'); d(); assert.equal(gate.active(), 0);
+});
+test('API reports timing and overload without retrying the operation', async () => {
+    const api = handler({ permission: 'customer:read', parse: async () => undefined, execute: async () => { throw new RequestError(429); } });
+    const response = await api(new Request('http://localhost/test'), { params: Promise.resolve({ tenant: 'alpha', product: 'life' }) });
+    assert.equal(response.status, 429); assert.equal(response.headers.get('Retry-After'), '1'); assert.match(response.headers.get('Server-Timing') ?? '', /^app;dur=/);
+});
+
+import { resolveHierarchicalSlot } from '../libs/platform/screen-engine/src/slots.ts';
+test('hierarchical slots select child then parent product implementations without cross-product fallback', () => {
+    const slot = defineSlot('coverage', [{ productId: 'life', value: 'life' }, { tenantId: 'delta', productId: 'life', value: 'delta life' }, { tenantId: 'delta-12', productId: 'life', value: 'child life' }, { productId: 'health', value: 'health' }]);
+    assert.equal(resolveHierarchicalSlot(slot, { tenantId: 'delta-12', productId: 'life' }, tenantPath('delta-12')), 'child life');
+    assert.equal(resolveHierarchicalSlot(slot, { tenantId: 'delta-13', productId: 'life' }, tenantPath('delta-13')), 'delta life');
+    assert.equal(resolveHierarchicalSlot(slot, { tenantId: 'delta-12', productId: 'health' }, tenantPath('delta-12')), 'health');
+    assert.throws(() => resolveHierarchicalSlot(slot, { tenantId: 'delta-12', productId: 'life' }, ['alpha']));
+});

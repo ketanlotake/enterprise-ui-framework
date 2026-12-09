@@ -21,4 +21,15 @@ class PortalTest {
         mvc.perform(post("/api/v1/alpha/life/applications").header("X-Demo-Secret",SECRET).header("X-Demo-User","alice").contentType("application/json").content(BODY)).andExpect(status().isCreated());
         mvc.perform(get("/api/v1/beta/life/customers").header("X-Demo-Secret",SECRET).header("X-Demo-User","alice")).andExpect(status().isOk()).andExpect(jsonPath("$[?(@.name == 'New Alpha')]").isEmpty());
     }
+    @Test void childScopeAccessAndProductRules() throws Exception {
+        mvc.perform(get("/api/v1/delta-12/life/context").header("X-Demo-Secret",SECRET).header("X-Demo-User","carol")).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/delta-13/life/customers").header("X-Demo-Secret",SECRET).header("X-Demo-User","carol")).andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/delta/life/customers").header("X-Demo-Secret",SECRET).header("X-Demo-User","carol")).andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/delta-33/life/customers").header("X-Demo-Secret",SECRET).header("X-Demo-User","alice")).andExpect(status().isNotFound());
+        String valid = BODY.replace("10m", "20m").replace("\"payment\"", "\"employer\":\"Example\",\"payment\"").replace("New Alpha", "New Delta 12");
+        mvc.perform(post("/api/v1/delta-12/life/applications").header("X-Demo-Secret",SECRET).header("X-Demo-User","alice").contentType("application/json").content(valid.replace("20m","10m"))).andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/delta-12/life/applications").header("X-Demo-Secret",SECRET).header("X-Demo-User","alice").contentType("application/json").content(valid)).andExpect(status().isCreated());
+        mvc.perform(get("/api/v1/delta-13/life/customers").header("X-Demo-Secret",SECRET).header("X-Demo-User","alice")).andExpect(status().isOk()).andExpect(jsonPath("$[?(@.name == 'New Delta 12')]").isEmpty());
+        mvc.perform(get("/api/v1/delta-12/life/customer-count").header("X-Demo-Secret",SECRET).header("X-Demo-User","alice")).andExpect(status().isOk()).andExpect(jsonPath("$.count").isNumber());
+    }
 }

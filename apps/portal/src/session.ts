@@ -2,7 +2,7 @@ import 'server-only';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { cookies } from 'next/headers';
 const NAME = 'demo_session';
-export const users = ['alice', 'bob'] as const;
+export const users = ['alice', 'bob', 'carol'] as const;
 type User = (typeof users)[number];
 function secret() { const s = process.env.DEMO_SESSION_SECRET; if (process.env.DEMO_MODE !== 'true' || !s || s.length < 32)
     throw new Error('Demo authentication disabled'); return s; }

@@ -1,6 +1,6 @@
 # Enterprise UI starter
 
-Reference implementation of a multi-tenant Next.js modular monolith backed by Spring Boot. Two tenants × two products, three screen types (12 workspace combinations), with a shared screen definition, typed component slots, scoped client runtime and HTTP request pipeline. **Local demonstration, not production-ready software.** No real identity provider or persistent database is included.
+Reference implementation of a multi-tenant Next.js modular monolith backed by Spring Boot. Four root tenants plus 32 sub-tenants × two demo products, three screen types (216 possible workspace/screen combinations), with a shared screen definition, typed component slots, scoped client runtime and HTTP request pipeline. **Local demonstration, not production-ready software.** No real identity provider or persistent database is included.
 
 ## Run locally (Mac / Linux)
 
@@ -25,7 +25,7 @@ Terminal 2:
 pnpm dev
 ```
 
-Visit http://localhost:3000. Select Alice to access both tenants/products; Bob has Beta read-only permissions. Use localhost consistently (not 127.0.0.1) in the browser. For a custom host or proxy, set `APP_ORIGIN` to its exact origin. The demo session is signed and expires after an hour. Demo secrets are publicly known examples; never expose this server or use real customer data. Backend listens on loopback only.
+Visit http://localhost:3000. Select Alice to access all demo scopes/products; Bob has Beta read-only permissions and Carol has Delta 12 read-only permissions. Use localhost consistently (not 127.0.0.1) in the browser. For a custom host or proxy, set `APP_ORIGIN` to its exact origin. The demo session is signed and expires after an hour. Demo secrets are publicly known examples; never expose this server or use real customer data. Backend listens on loopback only.
 
 ## Try the sample
 
@@ -96,3 +96,9 @@ The archive is generated in an environment without npm registry connectivity, pn
 - Common protected business API pipeline: access adapter, scope/permission validation, bounded JSON parsing, stateless services, request IDs and safe errors. Session endpoints remain separate.
 - Real enterprise authentication/authorization is not integrated: the demo adapter must be replaced with the actual external interface. The backend still only stores a demo customer, not a full application.
 - See docs/architecture.md for the V2 architecture and VERIFICATION.md for actual checks.
+
+## V3 hierarchical tenancy and performance
+
+See [V3 architecture and benchmark plan](docs/hierarchical-performance.md). Try `/delta-12/life/application` (20m only, inherited required employer) and `/delta-20/health/application` (premium only, required employer). The shared JSON catalogue is deployment-versioned and packaged into both frontend and backend. Demo access does not inherit from parents.
+
+Optional virtual threads: start Spring Boot with `ENABLE_VIRTUAL_THREADS=true` and compare against the default platform-thread mode. Run the local read-only workload using `k6 run performance/read-load.js` after starting the application. Tune per-process upstream concurrency and timeouts via `.env.example`; do not treat defaults as production capacity.

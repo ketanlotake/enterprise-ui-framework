@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import type { AppContext } from '@company/platform-context';
+import { isTenant, type AppContext } from '@company/platform-context';
 // Runtime validation complements generated OpenAPI compile-time types.
-export const contextSchema = z.object({ tenantId: z.enum(['alpha', 'beta']), productId: z.enum(['life', 'health']), userId: z.string(), permissions: z.array(z.enum(['customer:read', 'application:create'])), locale: z.enum(['en', 'ja']) });
+export const contextSchema = z.object({ tenantId: z.string().refine(isTenant, 'Unknown tenant'), productId: z.enum(['life', 'health']), userId: z.string(), permissions: z.array(z.enum(['customer:read', 'application:create'])), locale: z.enum(['en', 'ja']) });
 export const customerSchema = z.object({ id: z.string(), name: z.string(), email: z.string() });
 export const customersSchema = z.array(customerSchema);
 export type Customer = z.infer<typeof customerSchema>;

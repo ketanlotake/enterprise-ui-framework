@@ -21,6 +21,10 @@ public class PortalController {
     public List<Customer> customers(@PathVariable String tenant,@PathVariable String product,@RequestHeader(value="X-Demo-Secret",required=false) String secret,@RequestHeader(value="X-Demo-User",required=false) String user) {
         return customers.list(access.authorize(secret,user,tenant,product,"customer:read"));
     }
+    @GetMapping("/customer-count")
+    public java.util.Map<String,Integer> count(@PathVariable String tenant,@PathVariable String product,@RequestHeader(value="X-Demo-Secret",required=false) String secret,@RequestHeader(value="X-Demo-User",required=false) String user) {
+        return java.util.Map.of("count", customers.count(access.authorize(secret,user,tenant,product,"customer:read")));
+    }
     @PostMapping("/applications") @ResponseStatus(HttpStatus.CREATED)
     public Receipt create(@PathVariable String tenant,@PathVariable String product,@RequestHeader(value="X-Demo-Secret",required=false) String secret,@RequestHeader(value="X-Demo-User",required=false) String user,@Valid @RequestBody ApplicationInput body) {
         return applications.create(access.authorize(secret,user,tenant,product,"application:create"),body);

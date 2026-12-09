@@ -8,11 +8,12 @@ import static com.example.enterprise.Models.*;
 @Service
 public class ApplicationService {
     private final CustomerRepository repository;
-    public ApplicationService(CustomerRepository repository) { this.repository=repository; }
+    private final TenantCatalog catalog;
+    public ApplicationService(CustomerRepository repository, TenantCatalog catalog) { this.repository=repository; this.catalog=catalog; }
     public Receipt create(Context ctx, ApplicationInput input) {
-        var options = ctx.productId().equals("life") ? Set.of("10m","20m") : Set.of("standard","premium");
-        if (!options.contains(input.coverage()) || !Set.of("monthly","annual").contains(input.payment()) ||
-            (ctx.tenantId().equals("beta") && (input.employer()==null || input.employer().isBlank())))
+        var policy = catalog.policy(ctx.tenantId(), ctx.productId());
+        if (!policy.coverageOptions().contains(input.coverage()) || !Set.of("monthly","annual").contains(input.payment()) ||
+            (policy.employerRequired() && (input.employer()==null || input.employer().isBlank())))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Product or tenant validation failed");
         String id = UUID.randomUUID().toString();
         // Demonstrates isolation and customer-list refresh; not a persistent insurance workflow.

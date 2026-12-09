@@ -15,7 +15,7 @@ export interface ApplicationVariantOptions {
     readonly title: string;
     readonly submitLabel: string;
     readonly coverageTitle: string;
-    readonly Coverage: ComponentType;
+    readonly Coverage: ComponentType<{ options: readonly string[] }>;
     readonly Extra?: ComponentType;
     readonly coverageOptions: readonly string[];
     readonly employerRequired: boolean;
@@ -58,7 +58,7 @@ export function ApplicationScreen({ context, input: variant }: ScreenProps<Appli
                 <FormSection title="Contractor information"><CustomerSection/><AddressSection/></FormSection>
                 <FormSection title="Insured person information"><InsuredPersonInformation/></FormSection>
                 <FormSection title="Agent information"><AgentInformation/></FormSection>
-                <FormSection title={variant.coverageTitle}><Coverage/>{Extra && <Extra/>}</FormSection>
+                <FormSection title={variant.coverageTitle}><Coverage options={variant.coverageOptions}/>{Extra && <Extra/>}</FormSection>
                 <FormSection title="Payment"><PaymentSection/></FormSection>
                 {mutation.isError && <Alert severity="error">Application could not be saved. Check the data and try again.</Alert>}
                 {mutation.isSuccess && <Alert severity="success">Application saved: {mutation.data.id}</Alert>}

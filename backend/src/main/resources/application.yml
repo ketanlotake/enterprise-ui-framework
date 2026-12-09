@@ -1,8 +1,15 @@
 server:
   address: 127.0.0.1
   port: 8080
+  shutdown: graceful
   error:
     include-message: never
     include-stacktrace: never
+spring:
+  threads:
+    virtual:
+      enabled: ${ENABLE_VIRTUAL_THREADS:false}
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
 demo:
   secret: ${BACKEND_DEMO_SECRET:}

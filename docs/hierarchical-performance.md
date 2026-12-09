@@ -1,0 +1,49 @@
+# Framework V3 — hierarchical tenancy and performance
+
+## Implemented scope
+
+Four synthetic root tenants (`alpha`, `beta`, `gamma`, `delta`), with 32 children of delta (`delta-01`–`delta-32`), two demo products and the existing shared screen. All four roots are directly operable in this demo. Production tenant IDs, product eligibility, real external authorization, and actual business policy are not supplied. The existing route `/[tenant]/[product]` uses the effective leaf/root ID, e.g. `/delta-12/life/application`. The server validates it against the catalogue; a parent relationship does not imply data access. Alice has access to all demo scopes; Bob only Beta read-only; Carol only Delta 12 read-only. The backend data repository is keyed by exact effective tenant and product, not by parent.
+
+## Configuration
+
+`libs/platform/context/src/tenant-catalog.json` is the shared, deployment-versioned demo catalogue. Maven packages the exact same file as a classpath resource. TypeScript resolves global product defaults, then each root-to-leaf tenant's common settings and product-specific settings; Java independently builds authoritative coverage/employer policy from the same file at startup. Allowed options replace earlier options, must be nonempty and within the base product's capabilities; inherited mandatory employer validation cannot be weakened. Themes merge tokens. Titles and labels use most-specific explicit values. D12 Life restricts coverage to 20m, inherits mandatory employer from Delta Life, changes title/theme. D20 Health restricts coverage to premium and requires employer. The UI receives the same option list and schema, while backend checks remain authoritative. The hierarchical slot resolver selects child+product, parent+product, global product, then generic tenant/default replacements. Delta 20 Health demonstrates a different React component that reuses the shared product field. Functional variants are cached by component identity and resolved settings. This example does not execute arbitrary configuration code or implement dynamic runtime configuration distribution.
+
+```mermaid
+flowchart TD
+    R[Authorized workspace route] --> C[Catalogue: root to effective tenant]
+    C --> P[Product policy inheritance]
+    P --> V[Immutable effective policy cache]
+    V --> H[Lazy product host]
+    H --> D[Shared screen + reused functional variant]
+    D --> F[Independent form and query state]
+    F --> A[Shared request pipeline]
+    A --> G[Process-local upstream admission]
+    G --> B[Spring Boot: exact tenant access and same policy]
+```
+
+Effective policy cache has at most 36 × 2 entries per runtime; product-host schema/variant cache deduplicates equivalent functional configurations across branches (branding is separate). Browser workspace key includes effective tenant, product, user, permissions, locale, path and deployment configuration version. Configuration cache contains no user/customer data. No distributed cache is needed for this static demo. For production dynamic config, publish an atomic validated version, invalidate descendants and coordinate rollout across replicas; do not change policy while accepting stale client writes without a compatibility strategy.
+
+## Performance changes
+
+| Change | Benefit | Bound/limitation |
+| --- | --- | --- |
+| Workspace selection links disable speculative prefetch | Avoid dozens of accidental route/access requests | Clicked routes still load normally |
+| Effective policy and functional variant reuse | Avoid repeated hierarchy merge/schema allocation | Fixed deployment catalogue; no measured memory reduction |
+| Customer-count endpoint | Avoid dashboard serializing full customer list | Demo count in memory, production DB count/index needs profiling |
+| Per-process upstream admission | Bound in-flight downstream work and limit noisy neighbors | Default 128 total, 64 per root, 32 per effective tenant; reject 503/429, no waiting queue; tune from load test |
+| Upstream timeout | Bound frontend wait | Default 5s per backend call, not proof downstream write was rolled back or stopped |
+| Consume/cancel response body before gate release | Bound response processing and preserve connection reuse where possible | Does not cap downstream work continuing after timeout |
+| Read and write automatic query retries disabled | Avoid amplifying overload | UI must offer intentional retry; never blindly retry uncertain writes |
+| Server-Timing + request ID | Observe API pipeline latency | Does not replace OpenTelemetry or per-stage metrics |
+| Optional virtual threads | Compare blocking I/O execution with platform threads | Disabled by default, Java 21+; no guaranteed gain |
+| Graceful backend shutdown | Allow bounded drain of active work | Deployment must honor grace period |
+
+The upstream gate includes context lookups and business calls, including direct server-rendered requests. Limits are per Node process, not global quotas. Parent + effective-tenant limits are enforced together; unrelated scopes may still share global capacity. Access remains independently enforced for every protected backend call. No queue and no automatic retries are introduced. Production gateway-level fairness, global limits, idempotency, DB pool sizing and distributed tracing are still required. Do not expose the demo or use real customer data.
+
+## Benchmark plan (not executed)
+
+Start the demo following README. Run `k6 run performance/read-load.js` locally. Default 20 reads/s for 30s; vary `RPS`, `DURATION`, `VUS`, `MAX_VUS`, `P95_MS`. `HOT_SCOPE=delta-12/life` targets one branch; to test fairness, run a separate mixed-scope test at the same time. Each API request includes a backend access-context lookup and a customer read. The k6 script tests the real BFF route, not a direct mock. It only performs reads after demo login. Use only on a system you control. Example thresholds (P95 500ms, errors/overload <1%, no dropped iterations) are illustrative, not production SLOs. Run the same workload with `ENABLE_VIRTUAL_THREADS=true` set in backend environment and then false; compare successful RPS, P50/P95/P99, rejection/error rate, CPU, RSS, event-loop delay, JVM threads and GC. Record cold and warm cache, ramp to saturation, test mixed tenants and hot-tenant interference. For realistic DB tests, replace demo storage with a representative database and instrument connection acquisition/hold time, locks and query latency. Measure UI bundle size and INP separately. Do not conclude performance is superior without results.
+
+## Remaining
+
+Real identity provider and access policies, persistent application/draft storage, product eligibility per scope, deployment-wide policy version consistency, durable idempotency, production connection pool configuration, OpenTelemetry/metrics, response/payload pagination, load benchmarks and remaining screens are outside this demo. Configuration uses synthetic sample rules, not real insurance business rules. No dependency upgrades are made.

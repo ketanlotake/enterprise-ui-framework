@@ -30,7 +30,8 @@ export function createApiExecutor(access: AccessAdapter, errorStatus: (error: un
     return function defineApi<Input, Output>(endpoint: Endpoint<Input, Output>) {
         return async (request: Request, { params }: { params: Promise<RouteParams> }) => {
             const requestId = randomUUID();
-            const headers = { 'Cache-Control': 'private, no-store', 'X-Request-ID': requestId };
+            const started = performance.now();
+            const headers = () => ({ 'Cache-Control': 'private, no-store', 'X-Request-ID': requestId, 'Server-Timing': `app;dur=${(performance.now() - started).toFixed(1)}` });
             return requestTrace.run(Object.freeze({ requestId }), async () => {
                 try {
                     if (endpoint.requireOrigin && !access.sameOrigin(request)) throw new RequestError(403);
@@ -43,10 +44,10 @@ export function createApiExecutor(access: AccessAdapter, errorStatus: (error: un
                         permissions: Object.freeze([...resolved.permissions]), requestId });
                     const input = await endpoint.parse(request);
                     const result = await endpoint.execute(context, input);
-                    return Response.json(result, { status: endpoint.status ?? 200, headers });
+                    return Response.json(result, { status: endpoint.status ?? 200, headers: headers() });
                 } catch (error) {
                     const status = error instanceof RequestError ? error.status : errorStatus(error);
-                    return Response.json({ error: status >= 500 ? 'Backend unavailable' : 'Request rejected' }, { status, headers });
+                    return Response.json({ error: status >= 500 ? 'Backend unavailable' : 'Request rejected' }, { status, headers: { ...headers(), ...([429, 503].includes(status) ? { 'Retry-After': '1' } : {}) } });
                 }
             });
         };

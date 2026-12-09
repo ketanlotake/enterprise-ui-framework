@@ -1,5 +1,5 @@
 openapi: 3.0.3
-info: {title: Enterprise demo API, version: 0.2.0}
+info: {title: Enterprise demo API, version: 0.3.0}
 servers:
   - url: http://localhost:8080
 security:
@@ -24,6 +24,15 @@ paths:
       responses:
         '200': {description: Customers, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Customer'}}}}}
         '403': {description: Forbidden}
+  /api/v1/{tenant}/{product}/customer-count:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Product'
+    get:
+      operationId: countCustomers
+      responses:
+        '200': {description: Count, content: {application/json: {schema: {type: object, required: [count], properties: {count: {type: integer, minimum: 0}}}}}}
+        '403': {description: Forbidden}
   /api/v1/{tenant}/{product}/applications:
     parameters:
       - $ref: '#/components/parameters/Tenant'
@@ -42,14 +51,14 @@ components:
     DemoSecret: {type: apiKey, in: header, name: X-Demo-Secret}
     DemoUser: {type: apiKey, in: header, name: X-Demo-User}
   parameters:
-    Tenant: {name: tenant, in: path, required: true, schema: {type: string, enum: [alpha, beta]}}
+    Tenant: {name: tenant, in: path, required: true, schema: {type: string, pattern: "^(alpha|beta|gamma|delta|delta-(0[1-9]|[12][0-9]|3[0-2]))$"}}
     Product: {name: product, in: path, required: true, schema: {type: string, enum: [life, health]}}
   schemas:
     Context:
       type: object
       required: [tenantId, productId, userId, permissions, locale]
       properties:
-        tenantId: {type: string, enum: [alpha, beta]}
+        tenantId: {type: string, pattern: "^(alpha|beta|gamma|delta|delta-(0[1-9]|[12][0-9]|3[0-2]))$"}
         productId: {type: string, enum: [life, health]}
         userId: {type: string}
         permissions: {type: array, items: {type: string, enum: ['customer:read', 'application:create']}}
