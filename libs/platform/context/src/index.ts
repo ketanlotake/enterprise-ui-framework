@@ -20,5 +20,5 @@ export function can(ctx: AppContext, permission: Permission): boolean {
     return ctx.permissions.includes(permission);
 }
 export function scopeKey(ctx: AppContext) {
-    return [ctx.tenantId, ctx.productId, ctx.userId] as const;
+    return [ctx.tenantId, ctx.productId, ctx.userId, ctx.locale, [...ctx.permissions].sort().join(',')] as const;
 }

@@ -19,3 +19,58 @@ test('scope keys isolate tenants, products and users', () => {
     assert.notDeepEqual(scopeKey(ctx), scopeKey({ ...ctx, userId: 'bob' }));
     assert.equal(can(ctx, 'application:create'), false);
 });
+
+import { defineSlot, resolveSlot } from '../libs/platform/screen-engine/src/slots.ts';
+import { createApiExecutor, requestTrace, RequestError, readJson } from '../apps/portal/src/request-pipeline.ts';
+test('immutable slots select combined and product variants, fail closed', () => {
+    const slot = defineSlot('product', [{ productId: 'life', value: 'life' }, { productId: 'life', tenantId: 'beta', value: 'beta life' }]);
+    assert.equal(resolveSlot(slot, { tenantId: 'alpha', productId: 'life' }), 'life');
+    assert.equal(resolveSlot(slot, { tenantId: 'beta', productId: 'life' }), 'beta life');
+    assert.throws(() => resolveSlot(slot, { tenantId: 'beta', productId: 'health' }), /No compatible/);
+    assert.throws(() => defineSlot('duplicate', [{ value: 1 }, { value: 2 }]), /Duplicate/);
+    assert.ok(Object.isFrozen(slot.entries));
+});
+const handler = createApiExecutor({
+    resolve: async (_request, params) => ({ tenantId: params.tenant as AppContext['tenantId'], productId: 'life', userId: params.tenant, locale: 'en', permissions: params.tenant === 'alpha' ? ['customer:read'] : [] }),
+    sameOrigin: () => true
+}, () => 502);
+test('concurrent execution keeps request context and async trace isolated', async () => {
+    const execute = createApiExecutor({ resolve: async (_request, params) => ({ tenantId: params.tenant as AppContext['tenantId'], productId: 'life', userId: params.tenant, locale: 'en', permissions: ['customer:read'] }), sameOrigin: () => true }, () => 502);
+    const api = execute({ permission: 'customer:read', parse: async () => undefined, execute: async ctx => {
+        await new Promise(resolve => setTimeout(resolve, ctx.tenantId === 'alpha' ? 10 : 1));
+        assert.equal(requestTrace.getStore()?.requestId, ctx.requestId);
+        return { user: ctx.userId, requestId: ctx.requestId };
+    } });
+    const [a, b] = await Promise.all(['alpha', 'beta'].map(tenant => api(new Request('http://localhost/test'), { params: Promise.resolve({ tenant, product: 'life' }) })));
+    assert.ok(a && b); assert.equal(a.status, 200); assert.equal(b.status, 200);
+    assert.equal((await a.json()).user, 'alpha'); assert.equal((await b.json()).user, 'beta');
+    assert.notEqual(a.headers.get('X-Request-ID'), b.headers.get('X-Request-ID'));
+    assert.equal(requestTrace.getStore(), undefined);
+});
+test('access denial occurs before parsing or service execution', async () => {
+    const api = handler({ permission: 'customer:read', parse: async () => { throw new Error('must not parse'); }, execute: async () => { throw new Error('must not execute'); } });
+    const response = await api(new Request('http://localhost/test'), { params: Promise.resolve({ tenant: 'beta', product: 'life' }) });
+    assert.equal(response.status, 403);
+});
+test('bounded JSON rejects oversized or malformed input', async () => {
+    const request = (body: string) => new Request('http://localhost/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+    assert.deepEqual(await readJson(request('{"a":1}')), { a: 1 });
+    await assert.rejects(() => readJson(request('not json')), (e: unknown) => e instanceof RequestError && e.status === 400);
+    await assert.rejects(() => readJson(request('{"a":1}'), 2), (e: unknown) => e instanceof RequestError && e.status === 413);
+});
+
+test('access revision affects workspace key', () => {
+    const ctx: AppContext = { tenantId: 'alpha', productId: 'life', userId: 'alice', locale: 'en', permissions: ['customer:read'] };
+    assert.notDeepEqual(scopeKey(ctx), scopeKey({ ...ctx, permissions: ['application:create'] }));
+});
+test('100 concurrent requests keep their individual scope', async () => {
+    const define = createApiExecutor({ resolve: async (request, params) => ({ tenantId: params.tenant as AppContext['tenantId'], productId: 'life', userId: new URL(request.url).searchParams.get('id')!, locale: 'en', permissions: ['customer:read'] }), sameOrigin: () => true }, () => 502);
+    const api = define({ permission: 'customer:read', parse: async () => undefined, execute: async ctx => {
+        await new Promise(resolve => setTimeout(resolve, Number(ctx.userId) % 5));
+        assert.equal(requestTrace.getStore()?.requestId, ctx.requestId);
+        return { user: ctx.userId, tenant: ctx.tenantId };
+    } });
+    const responses = await Promise.all(Array.from({ length: 100 }, (_, i) => api(new Request(`http://localhost/test?id=${i}`), { params: Promise.resolve({ tenant: i % 2 ? 'beta' : 'alpha', product: 'life' }) })));
+    assert.equal(new Set(responses.map(r => r.headers.get('X-Request-ID'))).size, 100);
+    for (const [i, r] of responses.entries()) { assert.equal(r.status, 200); assert.deepEqual(await r.json(), { user: String(i), tenant: i % 2 ? 'beta' : 'alpha' }); }
+});

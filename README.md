@@ -1,6 +1,6 @@
 # Enterprise UI starter
 
-Reference implementation of a multi-tenant Next.js modular monolith backed by Spring Boot. Two tenants × two products, three screen types (12 workspace combinations), with a reusable screen resolver. **Local demonstration, not production-ready software.** No real identity provider or persistent database is included.
+Reference implementation of a multi-tenant Next.js modular monolith backed by Spring Boot. Two tenants × two products, three screen types (12 workspace combinations), with a shared screen definition, typed component slots, scoped client runtime and HTTP request pipeline. **Local demonstration, not production-ready software.** No real identity provider or persistent database is included.
 
 ## Run locally (Mac / Linux)
 
@@ -33,20 +33,20 @@ Visit http://localhost:3000. Select Alice to access both tenants/products; Bob h
 | --- | --- |
 | /alpha/life | Alpha branding, dashboard |
 | /alpha/life/customers | Alpha Life customers, searchable table |
-| /alpha/life/application | Shared customer/address/payment and Life coverage |
+| /alpha/life/application | Shared contractor/insured/agent/payment and Life coverage |
 | /alpha/health/application | Health coverage instead of Life |
 | /beta/life/application | Beta theme, employer section required |
 | /beta/health/application | Both overrides plus combined title |
 | /beta/life/customers as Bob | Read access, no application navigation |
 | /alpha/life as Bob | Denied |
 
-Application submission adds a sample customer to the in-memory tenant/product list; reload the list to see it. Restarting the backend clears data. This is not an insurance policy creation workflow.
+V2 submissions require insuredPersonName and agentCode in addition to the existing fields (API contract 0.2.0). The UI supplies both. Application submission adds a sample customer to the in-memory tenant/product list; reload the list to see it. Restarting the backend clears data. This is not an insurance policy creation workflow.
 
 ## Key source files
 
 - `apps/portal/app/[tenant]/[product]`: routes, layouts, permission checks, server dashboard.
-- `apps/portal/src/application-composition.tsx`: application composition root, typed override layers, component registry.
-- `libs/platform/screen-engine/src/config.ts`: pure deterministic resolver with insert/remove/rename, mandatory section validation; `SectionRenderer.tsx` is the generic registry renderer.
+- `apps/portal/src/application-composition.tsx`: application composition root, lazy product hosts and typed variant slots.
+- `libs/platform/screen-engine/src/config.ts`: legacy optional structural resolver; `slots.ts` and `ScreenRuntime.tsx` implement the V2 immutable definitions and scoped execution.
 - `libs/platform/shell`: theme, navigation, tenant context, per-scope TanStack Query and Zustand providers, next-intl menu translations.
 - `libs/design-system`: MUI wrapper components and theme tokens.
 - `libs/shared/screen-templates`: page, form section, search/list, loading and error patterns.
@@ -82,8 +82,17 @@ pnpm exec nx graph          # inspect module relationships
 
 ## Framework choices and limitations
 
-Next.js 16, React 19, Nx 22, MUI 7, TanStack Query 5, React Hook Form, Zod 4, Zustand 5, next-intl 4, Storybook 9, Vitest 3 and Spring Boot 3.5 / Java 21. These are baseline version ranges, not claims of the latest secure versions. Review security updates and create a lockfile before using this as a company baseline. Nx tasks use explicit `nx:run-commands` targets and project tags, not inferred Next.js plugin targets. The demo intentionally uses static product section imports, not optimized per-product bundles. The first shared UI patterns are implemented; dashboard charts, complex wizards and master-detail templates are candidates for later extensions. Full application copy is English; the menu demonstrates localization. Observability, real identity federation, persistent tenant isolation and visual regression infrastructure are not implemented. See `docs/architecture.md` for the production migration checklist and conventions.
+Next.js 16, React 19, Nx 22, MUI 7, TanStack Query 5, React Hook Form, Zod 4, Zustand 5, next-intl 4, Storybook 9, Vitest 3 and Spring Boot 3.5 / Java 21. These are baseline version ranges, not claims of the latest secure versions. Review security updates and create a lockfile before using this as a company baseline. Nx tasks use explicit `nx:run-commands` targets and project tags, not inferred Next.js plugin targets. The V2 demo uses dynamic product-host imports; actual production bundle splitting and performance must be measured. The first shared UI patterns are implemented; dashboard charts, complex wizards and master-detail templates are candidates for later extensions. Full application copy is English; the menu demonstrates localization. Observability, real identity federation, persistent tenant isolation and visual regression infrastructure are not implemented. See `docs/architecture.md` for the production migration checklist and conventions.
 
 ## Verification
 
 The archive is generated in an environment without npm registry connectivity, pnpm or Maven. Dependency-free Node tests and static source checks are run locally; the full Next build, lint, Storybook, integration and E2E commands are supplied but require a connected development environment. See `VERIFICATION.md` for actual results. No package lockfile is fabricated.
+
+## V2 framework changes
+
+- Shared initial screen: contractor, insured person, agent and payment; resolve only the product information variant.
+- Product variant binds UI, validation and action labels together. Beta adds employer information without cloning the screen.
+- Scope: immutable screen definitions, per-mounted-screen context/form, per-workspace query/UI store and per-request server context.
+- Common protected business API pipeline: access adapter, scope/permission validation, bounded JSON parsing, stateless services, request IDs and safe errors. Session endpoints remain separate.
+- Real enterprise authentication/authorization is not integrated: the demo adapter must be replaced with the actual external interface. The backend still only stores a demo customer, not a full application.
+- See docs/architecture.md for the V2 architecture and VERIFICATION.md for actual checks.

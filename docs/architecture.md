@@ -4,14 +4,16 @@
 | Document property | Value |
 | --- | --- |
 | Status | Proposed production architecture; reference starter implemented |
-| Revision | 1.2 |
+| Revision | 2.0 |
 | Scope | Next.js frontend platform and Spring Boot integration |
-| Target scale | 100 business screens, 10 products, multiple tenants and multiple development teams |
+| Target scale | 50 shared business screens, multiple products and tenants, multiple development teams |
 | Deployment decision | Modular monolith first; independently deployable applications when justified |
 | Reference implementation | Two tenants, two products, three screen types |
 | Audience | Architects, platform engineers, product developers, backend engineers, QA and technical leads |
 
 > **Read this first:** This document consolidates the architecture, framework abstraction, sample implementation and development standards. "Current" describes the reference starter. "Target" describes the recommended production design. Proposed APIs and infrastructure are not claims of existing implementation. The starter is not production-ready.
+
+> **V2 update:** [Chapter 22](#22-framework-v2--revised-design-and-implementation-current) is the current implementation reference and supersedes earlier V1 implementation descriptions. The earlier chapters retain the original design history.
 
 ## Contents
 
@@ -36,6 +38,7 @@
 19. [Production roadmap and acceptance criteria](#19-production-roadmap-and-acceptance-criteria)
 20. [Implementation status and references](#20-implementation-status-and-references)
 21. [Technology selection — alternatives, trade-offs and recommendations](#21-technology-selection--alternatives-trade-offs-and-recommendations)
+22. [Framework V2 — revised design and implementation](#22-framework-v2--revised-design-and-implementation-current)
 
 ---
 
@@ -1409,6 +1412,106 @@ At initial generation, five dependency-free Node tests passed, 45 TS/TSX source 
 | Required before production | OIDC + Spring Security, persistent tenant isolation, OpenAPI integration, OpenTelemetry/monitoring, lockfile and security testing |
 
 **Validation:** Compare shortlisted options on the same representative screens; measure build/bundle size, interaction latency, change effort, accessibility, tenant security, licensing and operational costs. No comparative benchmarks have been executed. Supporting packages (React DOM, type declarations, Nx plugins, Emotion adapters, RHF resolvers and test helpers) follow their parent technology choices; they are not separate architectural decisions. See Chapter 20 for official documentation. Review current compatibility and licensing, especially paid data-grid features.
+
+## 22. Framework V2 — revised design and implementation (current)
+
+> This section supersedes V1 implementation details in Chapters 1–20 where they conflict. Chapters 1–20 document the original reference architecture and remain useful for background. The revised target is 50 common screens, multiple tenants/products and an external identity/access system. The demo implements two products and two tenants, not all 50 screens.
+
+### 22.1 Shared-screen design
+
+~~~mermaid
+flowchart TD
+    Route["Authorized Next.js route"] --> Host["Lazy product host"]
+    Host --> Resolve["Typed slot resolver"]
+    Resolve --> Variant["Immutable product + tenant definition"]
+    Definition["Shared initialScreenDefinition"] --> Runtime["ScreenRuntime"]
+    Variant --> Runtime
+    Context["Verified workspace + mounted-screen context"] --> Runtime
+    Runtime --> Screen["ApplicationScreen / screen-scoped form"]
+    Screen --> Contractor["Contractor"]
+    Screen --> Insured["Insured person"]
+    Screen --> Agent["Agent"]
+    Screen --> Product["Product information + optional tenant fields"]
+    Screen --> Payment["Payment"]
+~~~
+
+| Variation | Mechanism |
+| --- | --- |
+| Shared contractor, insured, agent, payment | Direct React composition |
+| Product coverage | Product-specific lazy host and typed slot |
+| Tenant B employer requirement | Combined tenant/product variant; reuses coverage component |
+| Variant UI/validation/action labels | One frozen variant definition |
+| Branding | Existing theme provider |
+| Structural screen changes | Legacy resolver remains available, not required for the normal screen |
+| Completely different workflow | Dedicated React screen, only where necessary |
+
+Scope resolution is combined tenant/product, product, tenant-only, default. For product contracts, register a combined override when a tenant needs a different implementation; a generic tenant fallback must not accidentally replace a product's required behavior. Duplicate registrations and missing required slots throw. The product host additionally rejects a product scope mismatch.
+
+The initial screen uses a flat API contract for the demo: existing contractor name/email/address, new required insuredPersonName and agentCode, coverage, optional employer and payment. OpenAPI 0.2.0 and Java validation match the new fields. Existing callers must provide the two new fields. The backend still persists only the sample customer in memory; a durable application draft and agent verification require production work.
+
+### 22.2 Resource lifecycle
+
+| Resource | Lifetime |
+| --- | --- |
+| Shared screen definition, slot registry and compiled variant schema | Module instance; immutable by convention and frozen at the outer boundary |
+| Browser API client and stateless server services | Module instance; no retained request-specific state |
+| QueryClient and UI store | Mounted authorized workspace |
+| Screen execution context | Mounted screen; useId identifies the instance |
+| React Hook Form data and mutation state | Mounted screen/form |
+| HTTP request context | Independent invocation; immutable permission snapshot |
+| AsyncLocalStorage | Request correlation only, not authoritative identity |
+
+Workspace keys include tenant, product, user, locale and the returned permission set. Providers remount on changes to that key; obsolete reads are cancelled on unmount. Server authorization remains mandatory for every protected operation; the scope key cannot revoke access by itself. Production session revisions and active-session revocation must be integrated with the external system. No browser localStorage, object pooling or singleton mutable screen state is used. Dynamic imports are defined per product; production bundle analysis must confirm actual chunk behavior.
+
+### 22.3 Common request pipeline
+
+~~~mermaid
+flowchart TD
+    A["Business API route"] --> B["defineApi: unique request ID and async trace"]
+    B --> C["Origin check for write"]
+    C --> D["Trusted identity/access adapter"]
+    D --> E["Verify requested scope and permission"]
+    E --> F["Independent immutable request context"]
+    F --> G["Endpoint-specific bounded parsing / Zod"]
+    G --> H["Stateless service.executionDomain(context, input)"]
+    H --> I["Spring Boot adapter with correlation ID"]
+    I --> J["Response / safe errors / no-store headers"]
+~~~
+
+The protected customers and applications endpoints share the executor. Session login/logout endpoints have a different lifecycle and remain separate. Each endpoint declares permission, parser, execution function and success status. The application write requires same-origin validation and bounded UTF-8 JSON (64 KiB default). The existing demo access adapter resolves session identity and obtains verified context from Spring Boot before service execution. Spring Boot independently enforces business access. Replace demo adapters with the organization's actual identity/access integration; no production authentication is claimed.
+
+### 22.4 Main source files
+
+| Layer | File |
+| --- | --- |
+| Generic immutable screen and injected context | [ScreenRuntime.tsx](../libs/platform/screen-engine/src/ScreenRuntime.tsx) |
+| Typed slot resolver | [slots.ts](../libs/platform/screen-engine/src/slots.ts) |
+| Shared initial screen and controller | [application domain](../libs/domains/application/src/index.tsx) |
+| Shared insured and agent sections | [PartySections.tsx](../libs/domains/customer/src/PartySections.tsx) |
+| Lazy selection | [application-composition.tsx](../apps/portal/src/application-composition.tsx) |
+| Variant factory | [variants/shared.tsx](../apps/portal/src/variants/shared.tsx) |
+| Product definitions | [Life](../apps/portal/src/variants/life.tsx), [Health](../apps/portal/src/variants/health.tsx) |
+| Workspace runtime factory | [runtime.ts](../libs/platform/shell/src/runtime.ts) |
+| Client HTTP adapter | [data access](../libs/data-access/src/index.ts) |
+| Generic HTTP pipeline and service contract | [request-pipeline.ts](../apps/portal/src/request-pipeline.ts) |
+| External-access adapter boundary | [bff.ts](../apps/portal/src/bff.ts) |
+| Constructor-injected singleton services | [services.ts](../apps/portal/src/services.ts) |
+| API contract | [openapi.yaml](../contracts/openapi.yaml) |
+| Verification | [VERIFICATION.md](../VERIFICATION.md) |
+
+### 22.5 What to adopt next
+
+| Priority | Work |
+| --- | --- |
+| P0 | Run dependency installation, full typecheck/lint, production build, Java tests and Playwright CI |
+| P0 | Integrate actual enterprise identity/access system and persistent application storage |
+| P1 | Pilot second complex screen and reuse party components with narrower domain contracts |
+| P1 | Split server framework into its own tagged Nx library when a second application consumes it |
+| P1 | Generated OpenAPI client integration, production request tracing/metrics and idempotency |
+| P2 | Profile render, bundle, network and memory; evaluate React Compiler with compatibility tests |
+| P2 | Expand catalogue to 50 screens only as business requirements become available |
+
+The V2 update does not upgrade dependency versions. Use a currently supported Node LTS, review current security patches and validate compatibility before upgrading. No performance benchmarks or production readiness claims are made.
 
 ---
 

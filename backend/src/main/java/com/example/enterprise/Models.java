@@ -8,6 +8,8 @@ public final class Models {
     public record ApplicationInput(@NotBlank @Size(max=100) String name,
         @NotBlank @Email @Size(max=254) String email,
         @NotBlank @Size(max=200) String address,
+        @NotBlank @Size(max=100) String insuredPersonName,
+        @NotBlank @Size(max=100) String agentCode,
         @NotBlank String coverage, @Size(max=100) String employer,
         @NotBlank String payment) {}
     public record Receipt(String id) {}

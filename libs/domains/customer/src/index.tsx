@@ -26,3 +26,5 @@ export function CustomersScreen({ ctx }: {
     const rows = (query.data ?? []).filter(c => `${c.name} ${c.email}`.toLowerCase().includes(filter.toLowerCase()));
     return <SearchListTemplate title="Customers" filters={<AppField label="Search customers" value={filter} onChange={e => setFilter(e.target.value)}/>}>{query.isPending ? <LoadingState /> : query.isError ? <ErrorState message="Could not load customers. Refresh to retry."/> : <Table aria-label="Customers"><TableHead><TableRow><TableCell>Name</TableCell><TableCell>Email</TableCell></TableRow></TableHead><TableBody>{rows.map(c => <TableRow key={c.id}><TableCell>{c.name}</TableCell><TableCell>{c.email}</TableCell></TableRow>)}{!rows.length && <TableRow><TableCell colSpan={2}>No customers found.</TableCell></TableRow>}</TableBody></Table>}</SearchListTemplate>;
 }
+
+export { InsuredPersonInformation, AgentInformation } from './PartySections';

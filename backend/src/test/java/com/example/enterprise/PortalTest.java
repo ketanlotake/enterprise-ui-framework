@@ -11,7 +11,7 @@ class PortalTest {
     @Autowired MockMvc mvc;
     static final String SECRET="local-backend-secret-change-before-use";
     static final String BODY="""
-        {"name":"New Alpha","email":"new@example.test","address":"Tokyo","coverage":"10m","payment":"monthly"}
+        {"name":"New Alpha","email":"new@example.test","address":"Tokyo","insuredPersonName":"Sample Insured","agentCode":"AG001","coverage":"10m","payment":"monthly"}
         """;
     @Test void unauthorized() throws Exception { mvc.perform(get("/api/v1/alpha/life/customers")).andExpect(status().isUnauthorized()); }
     @Test void tenantIsolation() throws Exception { mvc.perform(get("/api/v1/alpha/life/customers").header("X-Demo-Secret",SECRET).header("X-Demo-User","bob")).andExpect(status().isForbidden()); }

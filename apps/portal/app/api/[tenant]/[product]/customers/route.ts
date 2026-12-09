@@ -1,14 +1,5 @@
-import { apiScope, failure, ok } from '../../../../../src/bff';
-import { getCustomersServer } from '@company/data-access/server';
-export async function GET(_req: Request, { params }: {
-    params: Promise<{
-        tenant: string;
-        product: string;
-    }>;
-}) { try {
-    const { tenant, product } = await params;
-    return ok(await getCustomersServer(await apiScope(tenant, product)));
-}
-catch (e) {
-    return failure(e);
-} }
+import { defineApi } from '../../../../../src/bff';
+import { customerService } from '../../../../../src/services';
+export const runtime = 'nodejs';
+export const GET = defineApi({ permission: 'customer:read', parse: async () => undefined,
+    execute: (context, input) => customerService.executionDomain(context, input) });

@@ -1,20 +1,17 @@
 "use client";
-import { createContext, useContext, useState, type ReactNode } from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { createStore, useStore } from 'zustand';
+import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { useStore } from 'zustand';
 import { NextIntlClientProvider, useTranslations } from 'next-intl';
 import { AppBar, Box, Button, Container, Stack, Toolbar, Typography } from '@mui/material';
 import Link from 'next/link';
 import { DesignProvider, type Brand } from '@company/design-system';
 import { can, type AppContext } from '@company/platform-context';
+import { createWorkspaceRuntime } from './runtime';
 const Context = createContext<AppContext | null>(null);
 export function useAppContext() { const ctx = useContext(Context); if (!ctx)
     throw new Error('App context missing'); return ctx; }
-function createUiStore() { return createStore<{
-    navOpen: boolean;
-    toggle: () => void;
-}>(set => ({ navOpen: true, toggle: () => set(s => ({ navOpen: !s.navOpen })) })); }
-const UiContext = createContext<ReturnType<typeof createUiStore> | null>(null);
+const UiContext = createContext<ReturnType<typeof createWorkspaceRuntime>['ui'] | null>(null);
 function Navigation({ brand, children }: {
     brand: Brand;
     children: ReactNode;
@@ -33,7 +30,7 @@ export function PlatformProviders({ ctx, brand, children }: {
     brand: Brand;
     children: ReactNode;
 }) {
-    const [query] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 30000, retry: 1 } } }));
-    const [ui] = useState(createUiStore);
+    const [{ query, ui }] = useState(createWorkspaceRuntime);
+    useEffect(() => () => { void query.cancelQueries(); }, [query]);
     return <Context.Provider value={ctx}><UiContext.Provider value={ui}><QueryClientProvider client={query}><NextIntlClientProvider locale={ctx.locale} messages={messages[ctx.locale]}><DesignProvider brand={brand}><Navigation brand={brand}>{children}</Navigation></DesignProvider></NextIntlClientProvider></QueryClientProvider></UiContext.Provider></Context.Provider>;
 }
