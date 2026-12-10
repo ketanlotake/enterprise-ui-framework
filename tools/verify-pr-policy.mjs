@@ -1,7 +1,7 @@
 import { pathToFileURL } from 'node:url';
 const taskBranch = /^(feature|fix|hotfix|refactor|perf|test|docs|chore|ci|build)\/[a-z0-9-]+\/[a-zA-Z0-9-]+$/;
 const releaseBranch = /^release\/[0-9]+\.[0-9]+$/;
-const conventionalTitle = /^(feat|fix|refactor|perf|test|docs|chore|ci|build|style|revert)(\([a-zA-Z0-9_.-]+\))?!?: [^\s].+$/;
+const conventionalTitle = /^(feat|fix|refactor|perf|test|docs|chore|ci|build|style|revert)(\([a-zA-Z0-9_.-]+\))!?: [^\s].+$/;
 export function verifyPrPolicy({head,base,title}){
     const errors=[];
     if(!taskBranch.test(head))errors.push('Use <type>/<scope>/<task> for task branches.');

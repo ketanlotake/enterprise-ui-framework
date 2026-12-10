@@ -7,3 +7,5 @@ test('release fixes accepted; feature rejected',()=>{
     assert.equal(verifyPrPolicy({head:'feature/life/INS-302',base:'release/1.0',title:'feat(life): add a product'}).length,1);
 });
 test('reject permanent team branches and invalid titles',()=>assert.equal(verifyPrPolicy({head:'team/life',base:'develop',title:'V6 implementation'}).length,3));
+
+test('requires meaningful commit scope',()=>assert.equal(verifyPrPolicy({head:'fix/backend/INS-301',base:'main',title:'fix: validate currency'}).length,1));
