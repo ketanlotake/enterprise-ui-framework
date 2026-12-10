@@ -1,6 +1,6 @@
 # V1 development — framework and workspace ownership
 
-Platform owns framework/core/contracts, framework/configuration, framework/client/screen-engine, framework/client/runtime, framework/server/request-pipeline, framework/server/http-client, framework/design-system and framework/screen-templates. Development owns workspace/apps/portal, workspace/screens, workspace/domains, workspace/products, workspace/tenants (catalogue and extensions), workspace/services, workspace/contracts and workspace/backend. Generic hierarchy/cache logic, HTTP transport, admission and request execution are framework-owned; actual business policy merge rules, API adapters and access integration remain workspace-owned. The HTTP transport module is runtime-neutral; the workspace server adapter retains the server-only boundary. The framework does not import workspace business data. Nx owner tags enforce the intended direction; example CODEOWNERS entries require real organization team handles and activation.
+Platform owns framework/core/contracts, framework/configuration, framework/client/screen-engine, framework/client/runtime, framework/server/request-pipeline, framework/server/http-client, framework/design-system and generic primitives in framework/screen-templates. Development owns workspace/apps/portal, workspace/screen-templates, workspace/screens, workspace/domains, workspace/products, workspace/tenants (catalogue and extensions), workspace/services, workspace/contracts and workspace/backend. Generic hierarchy/cache logic, HTTP transport, admission and request execution are framework-owned; actual business policy merge rules, API adapters and access integration remain workspace-owned. The HTTP transport module is runtime-neutral; the workspace server adapter retains the server-only boundary. The framework does not import workspace business data. Nx owner tags enforce the intended direction; example CODEOWNERS entries require real organization team handles and activation.
 
 | ID | Screen | URL |
 | --- | --- | --- |
@@ -23,3 +23,5 @@ mvn -f workspace/backend/pom.xml spring-boot:run
 # separate terminal
 pnpm dev
 ```
+
+Business screen templates and policy cards are workspace-owned. The generic framework resolver handles scope inheritance and never imports registered workspace renderers. See [screen templates](screen-templates.md) and [ADR-005](decisions/ADR-005.md).

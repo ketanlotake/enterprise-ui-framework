@@ -1,0 +1,34 @@
+"use client";
+import { useId, useState, type ReactNode } from 'react';
+import { Box, Stack, Tabs, Tab } from '@mui/material';
+import { type ResolvedTemplate } from '@framework/configuration';
+export type TemplateSection={id:string;label:string;node:ReactNode};
+export type LayoutProps={sections:readonly TemplateSection[];aside:ReactNode;config:ResolvedTemplate;revealAll?:boolean;initialSection?:string};
+function Main({sections}:{sections:readonly TemplateSection[]}){
+    return <Stack spacing={1.5} sx={{minWidth:0}}>{sections.map(s=><Box key={s.id} sx={{minWidth:0}}>{s.node}</Box>)}</Stack>;
+}
+export function TwoColumn({sections,aside,config}:LayoutProps){
+    const left=config.sidebarPosition==='left';
+    const stack=!config.sidebarVisible||config.sidebarPosition==='top'||config.sidebarPosition==='bottom';
+    const first=config.sidebarVisible&&(left||config.sidebarPosition==='top');
+    return <Box sx={{display:'grid',gridTemplateColumns:{xs:'minmax(0,1fr)',md:stack?'minmax(0,1fr)':left?'minmax(0,1fr) minmax(0,2fr)':'minmax(0,2fr) minmax(0,1fr)'},gap:{xs:2,md:3},alignItems:'start'}}>
+        {first&&<Box sx={{minWidth:0}}>{aside}</Box>}<Main sections={sections}/>{!first&&<Box sx={{minWidth:0}}>{aside}</Box>}
+    </Box>;
+}
+export function SingleColumn(props:LayoutProps){
+    return <TwoColumn {...props} config={{...props.config,sidebarPosition:props.config.sidebarPosition==='left'||props.config.sidebarPosition==='top'?'top':'bottom'}}/>;
+}
+export function Tabbed({sections,aside,config,revealAll,initialSection}:LayoutProps){
+    const id=useId();
+    const content=[...sections,{id:'coverage',label:'Coverage',node:aside}];
+    const first=config.sidebarVisible&&(config.sidebarPosition==='left'||config.sidebarPosition==='top');
+    if(first){const coverage=content.pop()!;content.unshift(coverage);}
+    const [active,setActive]=useState(()=>content.some(s=>s.id===initialSection)?initialSection!:content[0]?.id??'coverage');
+    // Inputs stay mounted across tabs. Validation reveals every panel, including coverage.
+    return <Stack spacing={2}>
+        {!revealAll&&<Tabs value={active} onChange={(_,value:string)=>setActive(value)} variant="scrollable" scrollButtons="auto" aria-label="Application sections">
+            {content.map(s=><Tab key={s.id} value={s.id} label={s.label} id={id+'-tab-'+s.id} aria-controls={id+'-panel-'+s.id}/>)}
+        </Tabs>}
+        {content.map(s=><Box key={s.id} role={revealAll?undefined:'tabpanel'} id={id+'-panel-'+s.id} aria-labelledby={revealAll?undefined:id+'-tab-'+s.id} hidden={!revealAll&&active!==s.id} sx={{minWidth:0,'&[hidden]':{display:'none'}}}>{s.node}</Box>)}
+    </Stack>;
+}

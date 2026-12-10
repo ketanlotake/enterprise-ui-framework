@@ -30,3 +30,5 @@ Framework defaults → product → parent tenant → parent+product → child te
 Example Delta-12 Life uses radio currency with AUD default and Contract currency label. Delta's Advisor code label is inherited. These examples are not approved insurer rules. Arbitrary component replacement still requires a registered adapter; existing coverage slots provide a scoped replacement mechanism.
 
 When introducing a new ID or property, update the catalogue, implementation and relevant tests together.
+
+Screen-wide layout configuration is independent of component configuration: see [workspace screen templates](screen-templates.md). The legacy A101/A102 layout.columns=1 still maps the two-column renderer to stacked content.

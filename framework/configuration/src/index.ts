@@ -97,3 +97,5 @@ export function configuredDefaults<T extends object>(source:T,config:ComponentCo
     }
     return result;
 }
+
+export * from './templates.ts';

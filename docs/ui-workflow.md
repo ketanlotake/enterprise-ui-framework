@@ -38,3 +38,7 @@ The implemented form uses all fields in the earlier `ApplicationInput` contract:
 ## Current Life design extension
 
 The original UI design notes above describe the earlier common-field workflow. The current implementation adds the 13 Life design fields and scoped configuration. See [current Life specification](products/life.md) and [screen catalogue](screens/README.md) for actual behavior, disabled external actions and outstanding business rules.
+
+## Workspace template ownership
+
+Business templates, including workflow progress, policy card, section placement and actions, now live in workspace/screen-templates. The default layout is unchanged in intent; Delta variants demonstrate single-column and tabbed presentation. See [scoped screen templates](screen-templates.md) for actual layouts, configuration and safeguards. This is an implementation example, not new visual or insurer approval.

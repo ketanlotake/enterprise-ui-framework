@@ -1,8 +1,8 @@
 "use client";
 import { useWatch, type Control } from 'react-hook-form';
 import { Stack } from '@mui/material';
-import { AppButton, ConfiguredOrder } from '@company/design-system';
-import { WorkflowSection, PolicyCard, SummaryRows, type SectionIcon } from '@company/screen-templates';
+import { AppButton } from '@company/design-system';
+import { WorkflowSection, PolicyCard, SummaryRows, type SectionIcon, type TemplateSection } from '@company/screen-templates';
 import type { ApplicationInput } from '@company/data-access';
 import type { ApplicationVariant } from './model';
 export type Panel = 'contractor' | 'insured' | 'agent' | 'payment';
@@ -34,12 +34,12 @@ export function ConfirmationPolicy({ variant, data, onEdit, disabled }: { varian
         {onEdit && <AppButton configId="action.editProduct" variant="text" type="button" onClick={onEdit} disabled={disabled} sx={{ minHeight: 44, mt: 1 }}>Edit product information</AppButton>}
     </PolicyCard>;
 }
-export function ReviewSections({ data, edit, pending, extra }: { data: Readonly<ApplicationInput>; edit?: (panel: Panel) => void; pending: boolean; extra?:React.ReactNode }) {
+export function reviewSectionItems({ data, edit, pending, extra }: { data: Readonly<ApplicationInput>; edit?: (panel: Panel) => void; pending: boolean; extra?:React.ReactNode }):TemplateSection[] {
     const rows: Record<Panel, readonly (readonly [string, string, string?])[]> = {
         contractor: [['Full name', data.name,'name'], ['Email address', data.email,'email'], ['Address', data.address,'address']],
         insured: [['Full name', data.insuredPersonName,'insuredPersonName']],
         agent: [['Agent code', data.agentCode,'agentCode']],
         payment: [['Payment frequency', paymentLabel(data.payment),'payment']],
     };
-    return <ConfiguredOrder items={[...panelIds.map(panel=>({id:'section.'+panel,node:<WorkflowSection configId={`section.${panel}`} {...panelTitles[panel]} onEdit={edit ? () => edit(panel) : undefined} disabled={pending}><SummaryRows rows={rows[panel]}/></WorkflowSection>})),...(extra?[{id:'section.productDesign',node:extra}]:[])]}/>;
+    return [...panelIds.map(panel=>({id:'section.'+panel,label:panelTitles[panel].title,node:<WorkflowSection configId={`section.${panel}`} {...panelTitles[panel]} onEdit={edit ? () => edit(panel) : undefined} disabled={pending}><SummaryRows rows={rows[panel]}/></WorkflowSection>})),...(extra?[{id:'section.productDesign',label:'Product Design Details',node:extra}]:[])];
 }

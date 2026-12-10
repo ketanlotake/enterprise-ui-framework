@@ -8,5 +8,5 @@ if(readdirSync(root).some(n=>n.startsWith(id+'-'))) {console.error('Screen ID al
 const dir=join(root,id+'-'+name);
 if(existsSync(dir)) process.exit(1);
 mkdirSync(dir);
-writeFileSync(join(dir,'screen.tsx'),`"use client";\nimport { defineScreen, type ScreenProps } from '@company/screen-engine';\nimport { PageTemplate } from '@company/screen-templates';\nfunction Screen({}: ScreenProps<undefined>) { return <PageTemplate title="${name}"><p>Implement business screen here.</p></PageTemplate>; }\nexport const definition=defineScreen({id:'${id}',Component:Screen});\n`);
-console.log('Created '+dir+'; register catalogue entry and authorized route before release.');
+writeFileSync(join(dir,'screen.tsx'),`"use client";\nimport { defineScreen, type ScreenProps } from '@company/screen-engine';\nimport { PageTemplate } from '@workspace/screen-templates';\nfunction Screen({}: ScreenProps<undefined>) { return <PageTemplate title="${name}"><p>Implement business screen here.</p></PageTemplate>; }\nexport const definition=defineScreen({id:'${id}',Component:Screen});\n`);
+console.log('Created '+dir+'; register catalogue entry, template definition, authorized route and numbered screen documentation before release.');

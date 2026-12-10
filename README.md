@@ -57,7 +57,8 @@ Application submissions require insuredPersonName and agentCode in addition to t
 - `framework/client/screen-engine/src/config.ts`: legacy optional structural resolver; `slots.ts` and `ScreenRuntime.tsx` implement the immutable definitions and scoped execution.
 - `workspace/shell`: theme, navigation, tenant context, per-scope TanStack Query and Zustand providers, next-intl menu translations.
 - `framework/design-system`: MUI wrapper components and theme tokens.
-- `framework/screen-templates`: page, form section, search/list, loading and error patterns.
+- `framework/screen-templates`: generic form section, loading and error primitives.
+- `workspace/screen-templates`: development-owned registration, confirmation, completion, dashboard and search templates; scoped renderer registry. See [template contract](docs/screen-templates.md).
 - `workspace/domains/customer`: shared form sections and table/query example.
 - `workspace/screens/application-workflow`: form orchestration, shared payment, validation and mutations.
 - `workspace/products/life`, `workspace/products/health`: product-specific coverage and overrides.

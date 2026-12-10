@@ -12,3 +12,6 @@ Use appropriate platform, development, backend and contract reviewers. The curre
 
 ## Documentation
 Read [the documentation hub](docs/README.md) before work. Update impacted specifications, component IDs, API/configuration references and current status in the same PR. Record material changes and decisions in the change journal and ADR register; include actual verification evidence and unresolved assumptions. New screens require a numbered specification. Explain any no-documentation-impact decision in the PR. Run pnpm verify:docs; structural checks do not prove factual completeness. See docs/documentation-policy.md.
+
+## Screen templates
+Business screen base templates belong to workspace/screen-templates, not framework. Platform provides generic primitives and scope resolution only. Template configuration is tenant/sub-tenant/product-aware. Preserve all mandatory input and action slots; layout changes never change permissions or validation. See docs/screen-templates.md and ADR-005. Register and test new template IDs, and update documentation in the same PR.

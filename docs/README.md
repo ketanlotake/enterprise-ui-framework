@@ -12,6 +12,7 @@ This is the entry point for the living documentation of the enterprise UI framew
 | Tenant hierarchy and performance | [Hierarchical tenancy](hierarchical-performance.md) |
 | Configuration engine | [Component configuration](component-configuration.md) |
 | Stable component IDs and supported properties | [Component catalogue](component-catalogue.md) |
+| Scoped business screen templates | [Screen template contract](screen-templates.md) |
 | UI principles and workflow | [UI workflow](ui-workflow.md) |
 | A101–A105 screen specifications | [Screen catalogue](screens/README.md) |
 | Life product fields and rules | [Life design specification](products/life.md) |
