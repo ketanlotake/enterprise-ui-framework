@@ -1,0 +1,175 @@
+{
+  "templates": {
+    "[null,null]": {
+      "screens": {
+        "A101": {
+          "templateId": "registration-two-column"
+        },
+        "A102": {
+          "templateId": "confirmation-two-column"
+        },
+        "A103": {
+          "templateId": "completion-centered"
+        },
+        "A104": {
+          "templateId": "dashboard-standard"
+        },
+        "A105": {
+          "templateId": "search-stacked"
+        }
+      }
+    },
+    "[null,\"life\"]": {
+      "productId": "life",
+      "screens": {
+        "A101": {
+          "showProgress": true
+        },
+        "A102": {
+          "showProgress": true
+        }
+      }
+    },
+    "[\"delta\",null]": {
+      "tenantId": "delta",
+      "screens": {
+        "A101": {
+          "templateId": "registration-single-column",
+          "sidebarPosition": "bottom"
+        },
+        "A102": {
+          "templateId": "confirmation-single-column",
+          "sidebarPosition": "bottom"
+        },
+        "A104": {
+          "templateId": "dashboard-compact",
+          "density": "compact"
+        },
+        "A105": {
+          "templateId": "search-side-filter",
+          "sidebarPosition": "left"
+        }
+      }
+    },
+    "[\"delta\",\"life\"]": {
+      "tenantId": "delta",
+      "productId": "life",
+      "screens": {
+        "A101": {
+          "sectionOrder": [
+            "section.productFields",
+            "section.contractor",
+            "section.insured",
+            "section.agent",
+            "section.payment"
+          ]
+        }
+      }
+    },
+    "[\"delta-12\",null]": {
+      "tenantId": "delta-12",
+      "screens": {
+        "A103": {
+          "templateId": "completion-wide",
+          "maxWidth": 1000
+        }
+      }
+    },
+    "[\"delta-12\",\"life\"]": {
+      "tenantId": "delta-12",
+      "productId": "life",
+      "screens": {
+        "A101": {
+          "templateId": "registration-tabbed",
+          "sidebarVisible": false,
+          "sectionOrder": [
+            "section.contractor",
+            "section.insured",
+            "section.productFields",
+            "section.payment",
+            "section.agent"
+          ],
+          "stickyActions": true
+        },
+        "A102": {
+          "templateId": "confirmation-tabbed",
+          "sidebarVisible": false,
+          "sectionOrder": [
+            "section.contractor",
+            "section.insured",
+            "section.productDesign",
+            "section.payment",
+            "section.agent"
+          ]
+        }
+      }
+    }
+  },
+  "components": {
+    "[null,\"life\"]": {
+      "productId": "life",
+      "components": {
+        "A101.section.productDesign": {
+          "label": "Product Design"
+        },
+        "A101.section.premium": {
+          "columns": 2
+        },
+        "A101.section.payout": {
+          "columns": 2
+        }
+      }
+    },
+    "[\"delta\",null]": {
+      "tenantId": "delta",
+      "components": {
+        "A101.field.agentCode": {
+          "label": "Advisor code"
+        },
+        "A102.row.agentCode": {
+          "label": "Advisor code"
+        },
+        "A102.section.agent": {
+          "label": "Advisor Information"
+        }
+      }
+    },
+    "[\"delta\",\"life\"]": {
+      "tenantId": "delta",
+      "productId": "life",
+      "components": {
+        "A101.section.productDesign": {
+          "label": "Life Product Setup"
+        }
+      }
+    },
+    "[\"delta-12\",\"life\"]": {
+      "tenantId": "delta-12",
+      "productId": "life",
+      "components": {
+        "A101.field.lifeDesign.currency": {
+          "label": "Contract currency",
+          "component": "radio",
+          "defaultValue": "AUD",
+          "options": [
+            "USD",
+            "AUD",
+            "JPY"
+          ]
+        },
+        "A101.section.productDesign": {
+          "label": "Policy Design"
+        },
+        "A102.section.productDesign": {
+          "label": "Policy Design Details"
+        },
+        "A102.row.lifeDesign.currency": {
+          "label": "Contract currency"
+        },
+        "A105.field.filter": {
+          "label": "Search policyholders"
+        }
+      }
+    }
+  }
+}
