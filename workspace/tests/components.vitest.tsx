@@ -79,11 +79,10 @@ test('sub-tenant renders registered currency radio and inherited agent label',()
     const query=new QueryClient({defaultOptions:{queries:{retry:false}}});
     render(<QueryClientProvider client={query}><Host ctx={{tenantId:'delta-12',productId:'life',userId:'alice',locale:'en',permissions:['application:create']}}/></QueryClientProvider>);
     expect(screen.getByRole('tab',{name:'Contractor Information'})).toBeVisible();
-    fireEvent.click(screen.getByRole('tab',{name:'Product Design'}));
+    fireEvent.click(screen.getByRole('tab',{name:'Policy Design'}));
     expect(screen.getByRole('heading',{name:'Policy Design'})).toBeVisible();
     expect(screen.getByRole('radio',{name:'Australian dollar (AUD)'})).toBeChecked();
     fireEvent.click(screen.getByRole('tab',{name:'Agent Information'}));
-    fireEvent.click(screen.getByRole('button',{name:'Agent Information'}));
     expect(screen.getByLabelText(/Advisor code/)).toBeVisible();
 });
 

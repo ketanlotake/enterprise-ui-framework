@@ -45,15 +45,16 @@ export function WorkflowSection({ title:baseTitle, configId, icon, children, ope
     const title=config?.label??baseTitle;
     const template=useScreenTemplate();
     const id = useId();
+    const toggle=template.templateId==='registration-tabbed'?undefined:onToggle;
     return <Paper component="section" variant="outlined" sx={surface} aria-labelledby={`${id}-title`}>
         <Stack direction="row" alignItems="center" spacing={1.5} sx={{ px: 2, py: template.density==='compact' ? .75 : 1.25 }}>
-            {onToggle ? <Button type="button" disabled={disabled} aria-expanded={open} aria-controls={`${id}-content`} onClick={onToggle} sx={{ flex: 1, minWidth: 0, justifyContent: 'flex-start', textAlign: 'left', color: 'text.primary', gap: 1.5, p: 0, minHeight: 44 }}>
+            {toggle ? <Button type="button" disabled={disabled} aria-expanded={open} aria-controls={`${id}-content`} onClick={toggle} sx={{ flex: 1, minWidth: 0, justifyContent: 'flex-start', textAlign: 'left', color: 'text.primary', gap: 1.5, p: 0, minHeight: 44 }}>
                 <WorkflowIcon icon={icon}/><Typography component="span" id={`${id}-title`} sx={{ flex: 1, fontWeight: 650, fontSize: { xs: 15, sm: 17 } }}>{title}</Typography>
                 <Box component="span" aria-hidden="true" sx={{ fontSize: 19, lineHeight: 1 }}>{open ? '⌃' : '⌄'}</Box>
             </Button> : <><WorkflowIcon icon={icon}/><Typography component="h2" id={`${id}-title`} sx={{ flex: 1, minWidth: 0, fontWeight: 650, fontSize: { xs: 15, sm: 17 } }}>{title}</Typography>{onEdit && <AppButton configId={configId?configId+".edit":undefined} variant="text" type="button" aria-label={`Edit ${title}`} disabled={disabled} onClick={onEdit} sx={{ minHeight: 44 }}>Edit</AppButton>}</>}
         </Stack>
         {/* Keep collapsed inputs mounted so validation and values remain registered. */}
-        <Box id={`${id}-content`} hidden={Boolean(onToggle && !open)} sx={{ px: 2.5, pb: template.density==='compact'?1.25:2.25, '&[hidden]': { display: 'none' } }}>{children}</Box>
+        <Box id={`${id}-content`} hidden={Boolean(toggle && !open)} sx={{ px: 2.5, pb: template.density==='compact'?1.25:2.25, '&[hidden]': { display: 'none' } }}>{children}</Box>
     </Paper>;
 }
 export function PolicyCard({ title:baseTitle, subtitle:baseSubtitle, value, valueLabel, children }: { title: string; subtitle: string; value: string; valueLabel: string; children?: ReactNode }) {

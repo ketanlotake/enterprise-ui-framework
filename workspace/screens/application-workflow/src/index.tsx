@@ -37,12 +37,12 @@ export function ApplicationWorkflow({ workspace, variant }: { workspace: AppCont
     // Synchronous guard handles rapid taps before React has rerendered disabled buttons.
     const submitting = useRef(false);
     const openPanel = (panel: Panel) => setPanels(old => ({ ...old, [panel]: !old[panel] }));
-    const edit = (panel?: Panel|'product') => {
+    const edit = (panel?: Panel|'product'|'coverage') => {
         if (submitting.current) return;
         if (state.step === 'confirmation') methods.reset(structuredClone(state.snapshot));
         mutation.reset(); setConfirmed(false); setInvalid(false);
-        setInitialSection(panel==='product'?(variant.ProductFields?'section.productFields':'coverage'):panel?'section.'+panel:undefined);
-        if (panel&&panel!=='product') setPanels(old => ({ ...old, [panel]: true }));
+        setInitialSection(panel==='coverage'?'coverage':panel==='product'?(variant.ProductFields?'section.productFields':'coverage'):panel?'section.'+panel:undefined);
+        if (panel&&panel!=='product'&&panel!=='coverage') setPanels(old => ({ ...old, [panel]: true }));
         setState({ step: 'registration' });
     };
     const review = methods.handleSubmit(data => {

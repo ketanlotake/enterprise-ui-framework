@@ -52,7 +52,7 @@ export function WorkflowColumns({sections,main,aside,revealAll,initialSection}:{
     const layout=useComponentPresentation('layout'), entry=get(template.templateId,'registration-two-column');
     if(entry.kind!=='workflow')throw Error('Incompatible columns template');
     const items=orderTemplateSections(sections??[{id:'content',label:'Information',node:main}],template.sectionOrder,id=>configuration[screenId+'.'+id]?.order)
-        .map(s=>({...s,label:configuration[screenId+'.'+s.id]?.label??s.label}));
+        .map(s=>({...s,label:configuration[screenId+'.'+s.id]?.label??(s.id==='section.productFields'?configuration[screenId+'.section.productDesign']?.label:undefined)??s.label}));
     const Layout=entry.Columns;
     const config=layout?.columns===1&&Layout===TwoColumn?{...template,sidebarPosition:'bottom' as const}:template;
     return <Box data-template-id={template.templateId||'registration-two-column'}><Layout sections={items} aside={aside} config={config} revealAll={revealAll} initialSection={initialSection}/></Box>;
