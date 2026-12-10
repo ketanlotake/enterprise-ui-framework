@@ -1,5 +1,6 @@
 import 'server-only';
 import { cache } from 'react';
+import { measureServerStage } from '@framework/request-pipeline';
 import { notFound, redirect } from 'next/navigation';
 import { isTenant, isProduct, can, type Permission } from '@company/platform-context';
 import { ApiError } from '@company/data-access';
@@ -8,11 +9,11 @@ import { getUser } from './session';
 export const requireContext = cache(async (tenant: string, product: string) => {
     if (!isTenant(tenant) || !isProduct(product))
         notFound();
-    const userId = await getUser();
+    const userId = await measureServerStage('session',getUser);
     if (!userId)
         redirect('/login');
     try {
-        const ctx = await getContext({ tenantId: tenant, productId: product, userId });
+        const ctx = await measureServerStage('backend-context',()=>getContext({ tenantId: tenant, productId: product, userId }));
         if (ctx.tenantId !== tenant || ctx.productId !== product || ctx.userId !== userId)
             throw new Error('Backend context mismatch');
         return ctx;
