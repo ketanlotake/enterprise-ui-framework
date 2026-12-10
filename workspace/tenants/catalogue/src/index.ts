@@ -10,3 +10,5 @@ export function can(ctx: AppContext, permission: Permission): boolean { return c
 export function scopeKey(ctx: AppContext) {
     return [ctx.tenantId, ctx.productId, ctx.userId, ctx.locale, [...ctx.permissions].sort().join(','), CONFIGURATION_VERSION, tenantPath(ctx.tenantId).join('/')] as const;
 }
+
+export { resolveScreenTemplate, templateDefinitions, type TemplateScreenId } from './template-configuration.ts';

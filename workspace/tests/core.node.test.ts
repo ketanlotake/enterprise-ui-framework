@@ -196,3 +196,29 @@ test('configured constraints inherit and cannot widen',()=>{
     assert.equal(configuredFieldIssues({currency:'AUD'},config).length,0);
     assert.equal(configuredFieldIssues({currency:''},config).length,1);
 });
+
+import { resolveTemplateConfiguration, orderTemplateSections } from '../../framework/configuration/src/templates.ts';
+import { resolveScreenTemplate, templateDefinitions, type TemplateScreenId } from '../tenants/catalogue/src/template-configuration.ts';
+test('template inheritance across all scopes and screens is immutable and cached',()=>{
+    for(const tenant of TENANTS)for(const product of PRODUCTS)for(const screen of Object.keys(templateDefinitions) as TemplateScreenId[]){
+        const result=resolveScreenTemplate(tenant,product,screen);
+        assert.ok((templateDefinitions[screen].ids as readonly string[]).includes(result.templateId));
+        assert.equal(result,resolveScreenTemplate(tenant,product,screen));
+        assert.ok(Object.isFrozen(result));assert.ok(Object.isFrozen(result.sectionOrder));
+    }
+    assert.equal(resolveScreenTemplate('alpha','life','A101').templateId,'registration-two-column');
+    assert.equal(resolveScreenTemplate('delta-13','life','A101').templateId,'registration-single-column');
+    assert.equal(resolveScreenTemplate('delta-12','health','A101').templateId,'registration-single-column');
+    assert.equal(resolveScreenTemplate('delta-12','life','A101').templateId,'registration-tabbed');
+    assert.equal(resolveScreenTemplate('delta-12','life','A103').templateId,'completion-wide');
+});
+test('template patches use closest scope, validate IDs and never remove required sections',()=>{
+    const scope={tenantId:'child',productId:'life'}, ancestry=['parent','child'], ids=['a','b','c'];
+    const layers=[{screens:{A101:{templateId:'a',showProgress:false}}},{productId:'life',screens:{A101:{templateId:'b'}}},{tenantId:'parent',productId:'life',screens:{A101:{templateId:'c'}}},{tenantId:'child',screens:{A101:{templateId:'a',sectionOrder:['b']}}}];
+    const result=resolveTemplateConfiguration(layers,scope,ancestry,'A101','a',ids,['a','b','c']);
+    assert.equal(result.templateId,'a');assert.equal(result.showProgress,false);
+    assert.deepEqual(orderTemplateSections([{id:'a'},{id:'b'},{id:'c'}],result.sectionOrder).map(x=>x.id),['b','a','c']);
+    assert.throws(()=>resolveTemplateConfiguration([{screens:{A101:{templateId:'wrong'}}}],scope,ancestry,'A101','a',ids),/Invalid template property/);
+    assert.throws(()=>resolveTemplateConfiguration(layers,scope,['parent'],'A101','a',ids),/ancestry/);
+    assert.throws(()=>resolveTemplateConfiguration([layers[0]!,layers[0]!],scope,ancestry,'A101','a',ids),/Duplicate/);
+});

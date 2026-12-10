@@ -1,0 +1,51 @@
+/** Business-independent, data-only template configuration. */
+export type TemplatePatch=Readonly<{
+    templateId?:string; showProgress?:boolean; showSubtitle?:boolean;
+    sidebarVisible?:boolean; sidebarPosition?:'left'|'right'|'top'|'bottom';
+    headerAlign?:'start'|'center'; actionAlign?:'start'|'center'|'end'; stickyActions?:boolean;
+    density?:'comfortable'|'compact'; maxWidth?:number; sectionOrder?:readonly string[];
+}>;
+export type TemplateLayer=Readonly<{tenantId?:string;productId?:string;screens:Readonly<Record<string,TemplatePatch>>}>;
+export type ResolvedTemplate=Readonly<Required<TemplatePatch>>;
+export type TemplateScope=Readonly<{tenantId:string;productId:string}>;
+export const templateDefaults:Omit<ResolvedTemplate,'templateId'>=Object.freeze({
+    showProgress:true,showSubtitle:true,sidebarVisible:true,sidebarPosition:'right',
+    headerAlign:'start',actionAlign:'end',stickyActions:false,density:'comfortable',maxWidth:1360,sectionOrder:Object.freeze([])
+});
+const booleanKeys=['showProgress','showSubtitle','sidebarVisible','stickyActions'];
+const enums:Record<string,readonly string[]>={sidebarPosition:['left','right','top','bottom'],headerAlign:['start','center'],actionAlign:['start','center','end'],density:['comfortable','compact']};
+export function resolveTemplateConfiguration(layers:readonly TemplateLayer[],scope:TemplateScope,ancestry:readonly string[],screenId:string,defaultId:string,allowedIds:readonly string[],allowedSections:readonly string[]=[]):ResolvedTemplate {
+    if(ancestry.at(-1)!==scope.tenantId||new Set(ancestry).size!==ancestry.length)throw Error('Invalid template ancestry');
+    if(!allowedIds.includes(defaultId))throw Error('Unregistered default template: '+defaultId);
+    const registry=new Map<string,TemplateLayer>();
+    for(const layer of layers){
+        const key=JSON.stringify([layer.tenantId??null,layer.productId??null]);
+        if(registry.has(key))throw Error('Duplicate template scope: '+key);
+        registry.set(key,layer);
+        const patch=layer.screens[screenId];
+        if(!patch)continue;
+        for(const [prop,value] of Object.entries(patch)){
+            const valid=booleanKeys.includes(prop)&&typeof value==='boolean'||
+                Object.hasOwn(enums,prop)&&typeof value==='string'&&enums[prop]!.includes(value)||
+                prop==='templateId'&&typeof value==='string'&&allowedIds.includes(value)||
+                prop==='maxWidth'&&typeof value==='number'&&Number.isInteger(value)&&value>=320&&value<=1920||
+                prop==='sectionOrder'&&Array.isArray(value)&&new Set(value).size===value.length&&value.every(v=>typeof v==='string'&&allowedSections.includes(v));
+            if(!valid)throw Error('Invalid template property: '+screenId+'.'+prop);
+        }
+    }
+    let result:ResolvedTemplate={...templateDefaults,templateId:defaultId};
+    function apply(tenantId?:string,productId?:string){
+        const patch=registry.get(JSON.stringify([tenantId??null,productId??null]))?.screens[screenId];
+        if(patch)result={...result,...patch};
+    }
+    apply();apply(undefined,scope.productId);
+    for(const tenantId of ancestry){apply(tenantId);apply(tenantId,scope.productId);}
+    return Object.freeze({...result,sectionOrder:Object.freeze([...result.sectionOrder])});
+}
+/** Explicit order is partial: unlisted mandatory slots are appended, never removed. */
+export function orderTemplateSections<T extends {id:string}>(items:readonly T[],sectionOrder:readonly string[],componentOrder:(id:string)=>number|undefined=()=>undefined):T[]{
+    const rank=new Map(sectionOrder.map((id,i)=>[id,i]));
+    return items.map((item,index)=>({item,index,rank:rank.get(item.id),order:componentOrder(item.id)??index*10}))
+        .sort((a,b)=>(a.rank??Infinity)-(b.rank??Infinity)||a.order-b.order||a.index-b.index)
+        .map(x=>x.item);
+}

@@ -1,0 +1,105 @@
+[
+  {
+    "screens": {
+      "A101": {
+        "templateId": "registration-two-column"
+      },
+      "A102": {
+        "templateId": "confirmation-two-column"
+      },
+      "A103": {
+        "templateId": "completion-centered"
+      },
+      "A104": {
+        "templateId": "dashboard-standard"
+      },
+      "A105": {
+        "templateId": "search-stacked"
+      }
+    }
+  },
+  {
+    "productId": "life",
+    "screens": {
+      "A101": {
+        "showProgress": true
+      },
+      "A102": {
+        "showProgress": true
+      }
+    }
+  },
+  {
+    "tenantId": "delta",
+    "screens": {
+      "A101": {
+        "templateId": "registration-single-column",
+        "sidebarPosition": "bottom"
+      },
+      "A102": {
+        "templateId": "confirmation-single-column",
+        "sidebarPosition": "bottom"
+      },
+      "A104": {
+        "templateId": "dashboard-compact",
+        "density": "compact"
+      },
+      "A105": {
+        "templateId": "search-side-filter"
+      }
+    }
+  },
+  {
+    "tenantId": "delta",
+    "productId": "life",
+    "screens": {
+      "A101": {
+        "sectionOrder": [
+          "section.productFields",
+          "section.contractor",
+          "section.insured",
+          "section.agent",
+          "section.payment"
+        ]
+      }
+    }
+  },
+  {
+    "tenantId": "delta-12",
+    "screens": {
+      "A103": {
+        "templateId": "completion-wide",
+        "maxWidth": 1000
+      }
+    }
+  },
+  {
+    "tenantId": "delta-12",
+    "productId": "life",
+    "screens": {
+      "A101": {
+        "templateId": "registration-tabbed",
+        "sidebarVisible": false,
+        "sectionOrder": [
+          "section.contractor",
+          "section.insured",
+          "section.productFields",
+          "section.payment",
+          "section.agent"
+        ],
+        "stickyActions": true
+      },
+      "A102": {
+        "templateId": "confirmation-tabbed",
+        "sidebarVisible": false,
+        "sectionOrder": [
+          "section.contractor",
+          "section.insured",
+          "section.productDesign",
+          "section.payment",
+          "section.agent"
+        ]
+      }
+    }
+  }
+]
