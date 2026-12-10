@@ -25,6 +25,7 @@ export function RegistrationScreen({ input }: ScreenProps<Input,AppContext>) {
                     <WorkflowSection {...panelTitles.insured} open={panels.insured} onToggle={() => openPanel('insured')}><InsuredPersonInformation/></WorkflowSection>
                     <WorkflowSection {...panelTitles.agent} open={panels.agent} onToggle={() => openPanel('agent')}><AgentInformation/></WorkflowSection>
                     <WorkflowSection {...panelTitles.payment} open={panels.payment} onToggle={() => openPanel('payment')}><PaymentSection/></WorkflowSection>
+                    {variant.ProductFields && <variant.ProductFields/>}
                 </>} aside={<RegistrationPolicy control={methods.control} variant={variant}/>}/>
                 {invalid && <Alert severity="error" sx={{ mt: 2 }}>Please complete or correct the required fields before continuing.</Alert>}
                 <WorkflowActions>

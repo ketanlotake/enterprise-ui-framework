@@ -14,6 +14,7 @@ export interface ApplicationVariantOptions {
     readonly coverageLabel: (value: string) => string;
     readonly employerRequired: boolean;
     readonly productDefaults?: Partial<ApplicationInput>;
+    readonly ProductFields?: ComponentType;
     readonly productSummary?: (data: Readonly<ApplicationInput>) => readonly (readonly [string, string])[];
 }
 // Compile schema and freeze static options once per variant, outside render.

@@ -1,8 +1,9 @@
 "use client";
 import type { ReactNode } from 'react';
 import { Controller, useFormContext, useWatch } from 'react-hook-form';
-import { MenuItem, Stack, Typography, Divider, Button, Box } from '@mui/material';
+import { MenuItem, Stack, Typography, Button, Box } from '@mui/material';
 import { AppField } from '@company/design-system';
+import { WorkflowSection } from '@company/screen-templates';
 import type { ApplicationInput, LifeDesign } from '@company/data-access';
 import type { ScreenOverride } from '@company/screen-engine';
 export const lifeCoverageOptions = ['10m', '20m'] as const;
@@ -11,7 +12,7 @@ const labels: Readonly<Record<string, string>> = Object.freeze({"10m": "¥10 mil
 export const lifeCoverageLabel = (value: string) => labels[value] ?? value;
 export function LifeCoverage({ options = lifeCoverageOptions }: { options?: readonly string[] } = {}) {
     const { control } = useFormContext<ApplicationInput>();
-    return <Stack spacing={2}><Controller name="coverage" control={control} render={({ field, fieldState }) => <AppField required select label="Coverage" {...field} error={!!fieldState.error} helperText={fieldState.error?.message}>{options.map(value => <MenuItem key={value} value={value}>{lifeCoverageLabel(value)}</MenuItem>)}</AppField>}/><LifeProductDesign/></Stack>;
+    return <Stack spacing={2}><Controller name="coverage" control={control} render={({ field, fieldState }) => <AppField required select label="Coverage" {...field} error={!!fieldState.error} helperText={fieldState.error?.message}>{options.map(value => <MenuItem key={value} value={value}>{lifeCoverageLabel(value)}</MenuItem>)}</AppField>}/></Stack>;
 }
 
 export const lifeDesignDefaults: Readonly<LifeDesign> = Object.freeze({ referenceDate: '', course: '', currency: '', guaranteePeriod: '', rider: '', premiumMethod: '', accumulationRate: '', singlePremium: '', exchangeRate: '', crossRate: '', receiptCurrency: '', installments: '', desiredPayment: '' });
@@ -33,37 +34,37 @@ function DesignField({ name, label, options, required, disabled, type = 'text', 
         </AppField>}/>;
 }
 function Group({ title, children }: { title: string; children: ReactNode }) {
-    return <Stack spacing={1.5}><Divider/><Typography variant="subtitle2" fontWeight={700}>{title}</Typography>{children}</Stack>;
+    return <WorkflowSection title={title} icon="shield"><Stack spacing={1.5}>{children}</Stack></WorkflowSection>;
 }
 export function LifeProductDesign() {
-    const { control } = useFormContext<ApplicationInput>();
+    const { control, setValue } = useFormContext<ApplicationInput>();
     const design = useWatch({ control, name: 'lifeDesign' });
     const regular = design?.course === 'regular';
     const foreign = !!design?.currency && design.currency !== 'JPY';
     const desired = design?.premiumMethod === 'desired';
-    return <Stack spacing={2}>
-        <Group title="Design details">
+    return <Stack spacing={1.5}>
+        <Group title="Product Design">
             <DesignField name="referenceDate" label="Calculation reference date" type="date" required/>
             <DesignField name="course" label="Course" options={courseOptions} required/>
             <DesignField name="currency" label="Policy currency" options={currencyOptions} required/>
             <DesignField name="guaranteePeriod" label="Interest rate guarantee period" options={guaranteeOptions} required/>
             <Typography variant="caption" color="text.secondary">This is whole life insurance, not a product intended to be surrendered at the end of the guarantee period.</Typography>
             <DesignField name="rider" label="Premium payment rider" options={riderOptions} required/>
+            <Button type="button" variant="outlined" onClick={() => setValue('lifeDesign', {...lifeDesignDefaults}, {shouldDirty:true,shouldValidate:true})}>Reset product design</Button>
         </Group>
-        <Group title="Premium and interest">
+        <Group title="Premium Settings">
             <DesignField name="premiumMethod" label="Premium input method" options={methodOptions} required/>
-            <DesignField name="accumulationRate" label="Accumulation interest rate (%)" hint="Insurer-provided rate; not calculated by this demo."/>
+            <DesignField name="accumulationRate" label="Accumulation interest rate (%)" disabled hint="Insurer quote required; not calculated by this demo."/>
             <DesignField name="singlePremium" label={`Single-payment premium (${design?.currency ?? 'policy currency'})`} required={!desired} disabled={desired}/>
             <Typography variant="caption" color="text.secondary">The reference screen indicates a higher rate for basic coverage of at least AUD 500,000 in the AUD example. Eligibility must be confirmed with the insurer.</Typography>
-        </Group>
-        <Group title="Exchange rates">
+            <Typography variant="subtitle2" fontWeight={700}>Exchange rates</Typography>
             <DesignField name="exchangeRate" label="Foreign exchange rate (JPY per unit)" required={foreign} disabled={!foreign}/>
             <Button type="button" variant="outlined" disabled>Get insurer TTM rate</Button>
             <DesignField name="crossRate" label="Cross rate (1 USD in AUD)" disabled={design?.currency !== 'AUD'}/>
             <Button type="button" variant="outlined" disabled>Get cross rate</Button>
             <Typography variant="caption" color="text.secondary">Live rate retrieval requires an insurer integration. Enter available rates manually.</Typography>
         </Group>
-        <Group title="Periodic payments">
+        <Group title="Payout Settings">
             <DesignField name="receiptCurrency" label="Periodic payment receipt currency" options={receiptOptions} required={regular} disabled={!regular}/>
             <DesignField name="installments" label="Number of receipt installments" required={regular} disabled={!regular}/>
             <DesignField name="desiredPayment" label="Desired amount per payment" required={desired} disabled={!desired} hint="Enter in the selected receipt currency; confirm applicable units with insurer."/>

@@ -25,7 +25,7 @@ export function RegistrationPolicy({ control, variant }: { control: Control<Appl
 }
 export function ConfirmationPolicy({ variant, data, onEdit, disabled }: { variant: ApplicationVariant; data: Readonly<ApplicationInput>; onEdit?: () => void; disabled?: boolean }) {
     return <PolicyCard title={variant.title} subtitle={variant.coverageTitle} valueLabel="Selected coverage" value={variant.coverageLabel(data.coverage)}>
-        <SummaryRows rows={[["Payment frequency", paymentLabel(data.payment)], ...(variant.productSummary?.(data) ?? []), ...(variant.employerRequired ? [['Employer', data.employer ?? ''] as const] : [])]}/>
+        <SummaryRows rows={[["Payment frequency", paymentLabel(data.payment)], ...(!variant.ProductFields ? variant.productSummary?.(data) ?? [] : []), ...(variant.employerRequired ? [['Employer', data.employer ?? ''] as const] : [])]}/>
         {onEdit && <Button type="button" onClick={onEdit} disabled={disabled} sx={{ minHeight: 44, mt: 1 }}>Edit product information</Button>}
     </PolicyCard>;
 }
