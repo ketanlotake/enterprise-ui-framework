@@ -1,4 +1,4 @@
-import { createConfigurationCache, type ComponentConfiguration } from '#framework/configuration';
+import { createConfigurationCache, configurationKey, type ComponentConfiguration } from '#framework/configuration';
 import { tenantPath, CONFIGURATION_VERSION, isTenant, isProduct } from './scope.ts';
 import { resolveTenantPolicy, policyCacheStats } from './hierarchy.ts';
 import { resolvePresentation, componentCacheStats } from './component-configuration.ts';
@@ -21,13 +21,13 @@ function scopedComponents(scope:ConfigurationScope,ids:readonly string[]):Compon
 export function resolvePageConfiguration(scope:ConfigurationScope,screenId:TemplateScreenId){
     validate(scope);if(!Object.hasOwn(templateDefinitions,screenId))throw Error('Unknown screen');
     const {tenantId,productId}=scope;
-    return pages(JSON.stringify([CONFIGURATION_VERSION,tenantId,productId,screenId]),()=>measure('pages',Object.freeze({
+    return pages(configurationKey(CONFIGURATION_VERSION,tenantId,productId,screenId),()=>measure('pages',Object.freeze({
         scope:Object.freeze({tenantId,productId}),screenId,components:scopedComponents(scope,[screenId]),template:resolveScreenTemplate(tenantId,productId,screenId)
     })));
 }
 export function resolveApplicationConfiguration(scope:ConfigurationScope){
     validate(scope);const {tenantId,productId}=scope;
-    return applications(JSON.stringify([CONFIGURATION_VERSION,tenantId,productId]),()=>{
+    return applications(configurationKey(CONFIGURATION_VERSION,tenantId,productId),()=>{
         const config=Object.freeze({scope:Object.freeze({tenantId,productId}),ancestry:tenantPath(tenantId),policy:resolveTenantPolicy(tenantId,productId),
             components:scopedComponents(scope,['A101','A102','A103']),templates:Object.freeze({A101:resolveScreenTemplate(tenantId,productId,'A101'),A102:resolveScreenTemplate(tenantId,productId,'A102'),A103:resolveScreenTemplate(tenantId,productId,'A103')})});
         return measure('applications',config);

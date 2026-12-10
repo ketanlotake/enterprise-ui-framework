@@ -1,57 +1,58 @@
 package com.example.enterprise;
-import com.fasterxml.jackson.databind.*;
-import java.io.IOException;
+import java.lang.reflect.Method;
+import java.lang.reflect.RecordComponent;
+import java.math.BigDecimal;
 import java.util.*;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import static com.example.enterprise.Models.*;
 @Component
 public final class ComponentPolicy {
-    private final JsonNode layers, tenants;
-    private final ObjectMapper mapper;
-    public ComponentPolicy(ObjectMapper mapper) throws IOException {
-        this.mapper=mapper;
-        try(var s=new ClassPathResource("component-config.json").getInputStream()){layers=mapper.readTree(s);}
-        try(var s=new ClassPathResource("tenant-catalog.json").getInputStream()){tenants=mapper.readTree(s).path("tenants");}
+    private final ConfigurationMetadata metadata;
+    private final Map<String,List<Method>> accessors;
+    public ComponentPolicy(ConfigurationMetadata metadata){
+        this.metadata=metadata;
+        var paths=new HashMap<String,List<Method>>();
+        for(var policy:metadata.policies())for(var field:policy.fields())
+            paths.computeIfAbsent(field.path(),ComponentPolicy::resolvePath);
+        accessors=Map.copyOf(paths);
     }
-    public void validate(Context ctx, ApplicationInput input) {
-        Set<String> ancestry=new HashSet<>();
-        for(String id=ctx.tenantId();id!=null;){
-            if(!ancestry.add(id)||!tenants.has(id))throw new IllegalArgumentException("Invalid hierarchy");
-            JsonNode node=tenants.get(id);id=node.has("parentId")?node.get("parentId").asText():null;
+    /** Compile permitted DTO record access paths once, fail startup on an invalid field path. */
+    private static List<Method> resolvePath(String path){
+        Class<?> type=ApplicationInput.class;var methods=new ArrayList<Method>();
+        for(String part:path.split("\\.")){
+            if(!type.isRecord())throw new IllegalArgumentException("Invalid configured field: "+path);
+            RecordComponent field=Arrays.stream(type.getRecordComponents()).filter(c->c.getName().equals(part)).findFirst()
+                .orElseThrow(()->new IllegalArgumentException("Unknown configured field: "+path));
+            methods.add(field.getAccessor());type=field.getType();
         }
-        JsonNode body=mapper.valueToTree(input);
-        for(JsonNode layer:layers){
-            if(layer.has("tenantId")&&!ancestry.contains(layer.get("tenantId").asText()))continue;
-            if(layer.has("productId")&&!ctx.productId().equals(layer.get("productId").asText()))continue;
-            var entries=layer.path("components").fields();
-            while(entries.hasNext()){
-                var entry=entries.next();String id=entry.getKey();
-                if(!id.startsWith("A101.field."))continue;
-                JsonNode value=body;
-                for(String part:id.substring("A101.field.".length()).split("\\."))value=value.path(part);
-                JsonNode c=entry.getValue();
-                String str=value.isMissingNode()||value.isNull()?"":value.asText();
-                boolean invalid=false;
-                if(str.isEmpty())invalid=c.path("required").asBoolean(false)||c.path("readOnly").asBoolean(false)&&!str.equals(c.path("defaultValue").asText());
-                else{
-                    if(c.has("options")){boolean match=false;for(JsonNode option:c.get("options"))if(str.equals(option.asText()))match=true;invalid|=!match;}
-                    if(c.path("readOnly").asBoolean(false))invalid|=!str.equals(c.path("defaultValue").asText());
-                    if(c.has("minLength"))invalid|=str.length()<c.get("minLength").asInt();
-                    if(c.has("maxLength"))invalid|=str.length()>c.get("maxLength").asInt();
-                    if(c.has("min")||c.has("max")||c.has("precision")){
-                        try{
-                            var n=new java.math.BigDecimal(str);
-                            if(c.has("min"))invalid|=n.compareTo(c.get("min").decimalValue())<0;
-                            if(c.has("max"))invalid|=n.compareTo(c.get("max").decimalValue())>0;
-                            if(c.has("precision"))invalid|=!str.matches("\\d+(\\.\\d+)?")||n.scale()>c.get("precision").asInt();
-                        }catch(NumberFormatException ex){invalid=true;}
-                    }
+        if(type!=String.class)throw new IllegalArgumentException("Non-string configured field: "+path);
+        return List.copyOf(methods);
+    }
+    private String read(ApplicationInput input,String path){
+        Object value=input;
+        try{for(Method method:accessors.get(path)){if(value==null)return "";value=method.invoke(value);}}
+        catch(ReflectiveOperationException ex){throw new IllegalStateException("Cannot access configured field",ex);}
+        return value==null?"":(String)value;
+    }
+    public void validate(Context ctx,ApplicationInput input){
+        for(var c:metadata.policy(ctx.tenantId(),ctx.productId()).fields()){
+            String str=read(input,c.path());boolean invalid;
+            if(str.isEmpty())invalid=c.required()||c.readOnly()&&!str.equals(c.defaultValue());
+            else{
+                invalid=c.options()!=null&&!c.options().contains(str)||c.readOnly()&&!str.equals(c.defaultValue())
+                    ||c.minLength()!=null&&str.length()<c.minLength()||c.maxLength()!=null&&str.length()>c.maxLength();
+                if(c.min()!=null||c.max()!=null||c.precision()!=null){
+                    try{
+                        var n=new BigDecimal(str);
+                        if(c.min()!=null)invalid|=n.compareTo(c.min())<0;
+                        if(c.max()!=null)invalid|=n.compareTo(c.max())>0;
+                        if(c.precision()!=null)invalid|=!str.matches("\\d+(\\.\\d+)?")||n.scale()>c.precision();
+                    }catch(NumberFormatException ex){invalid=true;}
                 }
-                if(invalid)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Configured field constraint failed: "+id);
             }
+            if(invalid)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Configured field constraint failed: A101.field."+c.path());
         }
     }
 }

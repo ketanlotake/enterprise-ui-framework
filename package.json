@@ -21,7 +21,7 @@
     "generate:screen": "node tools/generate-screen.mjs",
     "format": "prettier --write .",
     "verify:layout": "node tools/verify-layout.mjs",
-    "verify:version": "node tools/verify-version.mjs",
+    "verify:version": "node --experimental-strip-types tools/verify-version.mjs",
     "test:pr-policy": "node --test tools/verify-pr-policy.test.mjs",
     "verify:docs": "node tools/verify-docs.mjs",
     "compile:config": "node --experimental-strip-types tools/compile-configuration.mjs",
