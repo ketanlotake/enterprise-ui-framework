@@ -46,3 +46,27 @@ test('tablet registration, review, edit and actual submission', async ({ page })
     await expect(page.getByText('Playwright Customer').first()).toBeVisible();
 });
 test('read-only user cannot bypass tenant authorization', async ({ page }) => { await login(page, 'bob'); await page.goto('/beta/life'); await expect(page.getByRole('link', { name: 'New application' })).toHaveCount(0); const forbidden = await page.request.get('/api/alpha/life/customers'); expect(forbidden.status()).toBe(403); const write = await page.request.post('/api/beta/life/applications', { headers: { Origin: 'http://localhost:3000' }, data: { name: 'Test', email: 'a@example.test', address: 'Tokyo', insuredPersonName: 'Sample Insured', agentCode: 'AG001', coverage: '10m', payment: 'monthly', employer: 'Test' } }); expect(write.status()).toBe(403); });
+
+test('scoped templates render on tablet and preserve mandatory coverage',async({page})=>{
+    await login(page);await page.setViewportSize({width:1180,height:820});
+    await page.goto('/alpha/life/application');
+    await expect(page.locator('[data-screen-template="registration-two-column"]')).toBeVisible();
+    await page.goto('/delta-13/life/application');
+    await expect(page.locator('[data-screen-template="registration-single-column"]')).toBeVisible();
+    await page.goto('/delta-12/life/application');
+    await expect(page.locator('[data-screen-template="registration-tabbed"]')).toBeVisible();
+    await page.getByLabel(/Full name/).fill('Scoped draft');
+    await page.getByRole('tab',{name:'Product Design'}).click();
+    await expect(page.getByRole('radio',{name:'Australian dollar (AUD)'})).toBeChecked();
+    await page.getByRole('tab',{name:'Coverage'}).click();
+    await expect(page.getByRole('combobox',{name:/Coverage/})).toBeVisible();
+    await page.getByRole('tab',{name:'Contractor Information'}).click();
+    await expect(page.getByLabel(/Full name/)).toHaveValue('Scoped draft');
+    await page.getByRole('button',{name:'Next: Confirmation'}).click();
+    await expect(page.getByText(/Please complete or correct/)).toBeVisible();
+    await expect(page.getByRole('combobox',{name:/Coverage/})).toBeVisible();
+    for(const size of [{width:820,height:1180},{width:390,height:844}]){
+        await page.setViewportSize(size);
+        expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
+    }
+});

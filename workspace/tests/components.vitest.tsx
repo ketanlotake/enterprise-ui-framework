@@ -78,8 +78,27 @@ test('sub-tenant renders registered currency radio and inherited agent label',()
     const Host=lifeHost.ProductHost;
     const query=new QueryClient({defaultOptions:{queries:{retry:false}}});
     render(<QueryClientProvider client={query}><Host ctx={{tenantId:'delta-12',productId:'life',userId:'alice',locale:'en',permissions:['application:create']}}/></QueryClientProvider>);
+    expect(screen.getByRole('tab',{name:'Contractor Information'})).toBeVisible();
+    fireEvent.click(screen.getByRole('tab',{name:'Product Design'}));
     expect(screen.getByRole('heading',{name:'Policy Design'})).toBeVisible();
     expect(screen.getByRole('radio',{name:'Australian dollar (AUD)'})).toBeChecked();
+    fireEvent.click(screen.getByRole('tab',{name:'Agent Information'}));
     fireEvent.click(screen.getByRole('button',{name:'Agent Information'}));
     expect(screen.getByLabelText(/Advisor code/)).toBeVisible();
+});
+
+test('tabbed template preserves inputs and reveals mandatory coverage on invalid review',async()=>{
+    const Host=lifeHost.ProductHost;
+    const query=new QueryClient({defaultOptions:{queries:{retry:false}}});
+    render(<QueryClientProvider client={query}><Host ctx={{tenantId:'delta-12',productId:'life',userId:'alice',locale:'en',permissions:['application:create']}}/></QueryClientProvider>);
+    expect(screen.getByRole('heading',{name:'Information Registration'}).closest('[data-screen-template]')).toHaveAttribute('data-screen-template','registration-tabbed');
+    fireEvent.change(screen.getByLabelText(/Full name/),{target:{value:'Retained draft'}});
+    fireEvent.click(screen.getByRole('tab',{name:'Coverage'}));
+    expect(screen.getByRole('combobox',{name:/Coverage/})).toBeVisible();
+    fireEvent.click(screen.getByRole('tab',{name:'Contractor Information'}));
+    expect(screen.getByLabelText(/Full name/)).toHaveValue('Retained draft');
+    fireEvent.click(screen.getByRole('button',{name:/Next: Confirmation/}));
+    await waitFor(()=>expect(screen.getByText(/Please complete or correct/)).toBeVisible());
+    expect(screen.getByRole('combobox',{name:/Coverage/})).toBeVisible();
+    expect(screen.getByLabelText(/Full name/)).toHaveValue('Retained draft');
 });
