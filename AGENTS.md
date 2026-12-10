@@ -18,3 +18,6 @@ Business screen base templates belong to workspace/screen-templates, not framewo
 
 ## Typed configuration
 Author declarative TypeScript in workspace/tenants/catalogue/src/configuration. Register new modules in the explicit manifest and run pnpm compile:config; commit generated identity TypeScript and Java properties. Do not create application configuration JSON files or manually edit generated artifacts. Verify config parity, typecheck, client boundary and scoped tests in the same PR. Keep full business configuration on server; send effective route metadata only. See docs/typed-configuration.md and ADR-006.
+
+## First-render performance
+Use production build for browser performance verification. Preserve tenant authorization and parent form state; do not preload all scopes, cache user-specific metadata globally, or claim latency improvements without comparative measurements. See docs/first-render-performance.md. Run pnpm test:perf after pnpm build and backend startup.

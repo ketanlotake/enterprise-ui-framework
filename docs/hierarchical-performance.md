@@ -51,3 +51,7 @@ Real identity provider and access policies, persistent application/draft storage
 ## Typed configuration optimization
 
 The current resolver indexes scope layers, selects only relevant ancestry patches and uses entry-bounded LRU caches. Route-specific server snapshots replace client-side full business catalogue imports. See [typed configuration](typed-configuration.md) for actual capacity, metrics and synthetic tests. Build-time validation still enumerates the known scope matrix. No production performance or memory benchmark is claimed.
+
+## First-render performance
+
+See [production rendering and budgets](first-render-performance.md). Automatic bulk workspace prefetch remains disabled; intent-only prefetch is added. A102/A103 code and unvisited registration tab content are deferred; production browser regression checks are now part of CI.

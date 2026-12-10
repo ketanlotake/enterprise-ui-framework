@@ -17,3 +17,5 @@ Material development changes only. Git is the full history; entries below are de
 For future entries include work-item/PR link, changed behavior, affected documentation, decisions or assumptions, actual verification and remaining work.
 
 2026-12-11 — PR #2 refined before merge: direct TypeScript indexes, no application configuration JSON, generated Java properties and minimal identity TypeScript; regression verification in PR checks.
+
+- First-render performance: production browser regression budgets and emitted chunk report; request stage timing; authorized count streaming; deferred workflow screens/registration tabs; intent-only workspace prefetch. See [design and benchmark](first-render-performance.md).

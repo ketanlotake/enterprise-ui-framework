@@ -24,11 +24,16 @@ export function Tabbed({sections,aside,config,revealAll,initialSection}:LayoutPr
     const first=config.sidebarVisible&&(config.sidebarPosition==='left'||config.sidebarPosition==='top');
     if(first){const coverage=content.pop()!;content.unshift(coverage);}
     const [active,setActive]=useState(()=>content.some(s=>s.id===initialSection)?initialSection!:content[0]?.id??'coverage');
-    // Inputs stay mounted across tabs. Validation reveals every panel, including coverage.
+    // Registration defers unvisited tab bodies, then keeps visited inputs mounted.
+    // Defaults and schema live in the parent form, so unopened fields still validate.
+    const [visited,setVisited]=useState<ReadonlySet<string>>(()=>new Set([active]));
+    const defer=config.templateId==='registration-tabbed';
+    function select(value:string){setActive(value);setVisited(old=>old.has(value)?old:new Set([...old,value]));}
+    // Validation reveals every panel, including coverage.
     return <Stack spacing={2}>
-        {!revealAll&&<Tabs value={active} onChange={(_,value:string)=>setActive(value)} variant="scrollable" scrollButtons="auto" aria-label="Application sections">
+        {!revealAll&&<Tabs value={active} onChange={(_,value:string)=>select(value)} variant="scrollable" scrollButtons="auto" aria-label="Application sections">
             {content.map(s=><Tab key={s.id} value={s.id} label={s.label} id={id+'-tab-'+s.id} aria-controls={id+'-panel-'+s.id}/>)}
         </Tabs>}
-        {content.map(s=><Box key={s.id} role={revealAll?undefined:'tabpanel'} id={id+'-panel-'+s.id} aria-labelledby={revealAll?undefined:id+'-tab-'+s.id} hidden={!revealAll&&active!==s.id} sx={{minWidth:0,'&[hidden]':{display:'none'}}}>{s.node}</Box>)}
+        {content.map(s=><Box key={s.id} role={revealAll?undefined:'tabpanel'} id={id+'-panel-'+s.id} aria-labelledby={revealAll?undefined:id+'-tab-'+s.id} hidden={!revealAll&&active!==s.id} sx={{minWidth:0,'&[hidden]':{display:'none'}}}>{!defer||revealAll||active===s.id||visited.has(s.id)?s.node:null}</Box>)}
     </Stack>;
 }

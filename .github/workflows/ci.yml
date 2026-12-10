@@ -28,6 +28,7 @@ jobs:
       - run: pnpm test:core
       - run: pnpm test
       - run: pnpm build
+      - run: pnpm analyze:bundle
       - run: pnpm storybook:build
       - run: mvn -f workspace/backend/pom.xml test
       - run: mvn -f workspace/backend/pom.xml spring-boot:run > /tmp/backend.log 2>&1 &
@@ -39,3 +40,10 @@ jobs:
           cat /tmp/backend.log; exit 1
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
+      - run: pnpm test:perf
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: first-render-performance
+          path: playwright-performance-report
+          if-no-files-found: ignore

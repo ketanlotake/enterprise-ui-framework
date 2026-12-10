@@ -280,3 +280,12 @@ test('scope index keys distinguish wildcard, delimiters and arbitrary IDs',()=>{
     assert.notEqual(configurationKey(undefined,'life'),configurationKey('~','life'));
     assert.notEqual(configurationKey('a|b','c'),configurationKey('a','b|c'));
 });
+
+import { createTimings } from '../../framework/server/request-pipeline/src/timing.ts';
+test('request stage timing records independent success/failure and total durations',async()=>{
+    let now=0;const one=createTimings(()=>now),two=createTimings(()=>now);
+    await one.measure('access',async()=>{now+=5;});
+    assert.throws(()=>one.measureSync('parse',()=>{now+=3;throw Error('invalid');}));
+    assert.equal(one.header(),'app;dur=8.0, access;dur=5.0, parse;dur=3.0');
+    assert.deepEqual(two.snapshot(),{});
+});

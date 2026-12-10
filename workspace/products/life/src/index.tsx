@@ -40,10 +40,10 @@ function Group({ title, configId, children }: { configId:string;title: string; c
 export function LifeProductDesign() {
     const { control, setValue } = useFormContext<ApplicationInput>();
     const {configuration}=useScreenConfiguration();
-    const design = useWatch({ control, name: 'lifeDesign' });
-    const regular = design?.course === 'regular';
-    const foreign = !!design?.currency && design.currency !== 'JPY';
-    const desired = design?.premiumMethod === 'desired';
+    const [course,currency,premiumMethod]=useWatch({control,name:['lifeDesign.course','lifeDesign.currency','lifeDesign.premiumMethod']});
+    const regular=course==='regular';
+    const foreign=!!currency&&currency!=='JPY';
+    const desired=premiumMethod==='desired';
     return <Stack spacing={1.5}><ConfiguredOrder items={[{id:'section.productDesign',node:<Group configId="section.productDesign" title="Product Design">
             <DesignField name="referenceDate" label="Calculation reference date" type="date" required/>
             <DesignField name="course" label="Course" options={courseOptions} required/>
@@ -55,12 +55,12 @@ export function LifeProductDesign() {
         </Group>},{id:"section.premium",node:<Group configId="section.premium" title="Premium Settings">
             <DesignField name="premiumMethod" label="Premium input method" options={methodOptions} required/>
             <DesignField name="accumulationRate" label="Accumulation interest rate (%)" disabled hint="Insurer quote required; not calculated by this demo."/>
-            <DesignField name="singlePremium" label={`Single-payment premium (${design?.currency ?? 'policy currency'})`} required={!desired} disabled={desired}/>
+            <DesignField name="singlePremium" label={`Single-payment premium (${currency ?? 'policy currency'})`} required={!desired} disabled={desired}/>
             <Typography variant="caption" color="text.secondary">The reference screen indicates a higher rate for basic coverage of at least AUD 500,000 in the AUD example. Eligibility must be confirmed with the insurer.</Typography>
             <Typography variant="subtitle2" fontWeight={700}>Exchange rates</Typography>
             <DesignField name="exchangeRate" label="Foreign exchange rate (JPY per unit)" required={foreign} disabled={!foreign}/>
             <AppButton configId="action.ttm" configurableVisibility type="button" variant="outlined" disabled>Get insurer TTM rate</AppButton>
-            <DesignField name="crossRate" label="Cross rate (1 USD in AUD)" disabled={design?.currency !== 'AUD'}/>
+            <DesignField name="crossRate" label="Cross rate (1 USD in AUD)" disabled={currency !== 'AUD'}/>
             <AppButton configId="action.crossRate" configurableVisibility type="button" variant="outlined" disabled>Get cross rate</AppButton>
             <Typography variant="caption" color="text.secondary">Live rate retrieval requires an insurer integration. Enter available rates manually.</Typography>
         </Group>},{id:"section.payout",node:<Group configId="section.payout" title="Payout Settings">

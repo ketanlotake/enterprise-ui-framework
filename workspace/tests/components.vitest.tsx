@@ -80,6 +80,7 @@ test('sub-tenant renders registered currency radio and inherited agent label',()
     const query=new QueryClient({defaultOptions:{queries:{retry:false}}});
     render(<QueryClientProvider client={query}><Host ctx={{tenantId:'delta-12',productId:'life',userId:'alice',locale:'en',permissions:['application:create']}} configuration={resolveApplicationConfiguration({tenantId:'delta-12',productId:'life'})}/></QueryClientProvider>);
     expect(screen.getByRole('tab',{name:'Contractor Information'})).toBeVisible();
+    expect(screen.queryByLabelText(/Calculation reference date/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab',{name:'Policy Design'}));
     expect(screen.getByRole('heading',{name:'Policy Design'})).toBeVisible();
     expect(screen.getByRole('radio',{name:'Australian dollar (AUD)'})).toBeChecked();
@@ -106,3 +107,11 @@ test('tabbed template preserves inputs and reveals mandatory coverage on invalid
 import { registeredTemplateIds } from '@workspace/screen-templates';
 import { templateDefinitions } from '@company/platform-context';
 test('every scoped template has a workspace renderer',()=>expect([...registeredTemplateIds].sort()).toEqual(Object.values(templateDefinitions).flatMap(x=>[...x.ids]).sort()));
+
+import { lazyScreen } from '@framework/screen-engine';
+import { registrationDefinition } from '../screens/A101-information-registration/screen';
+test('lazy screen preload shares one module promise and validates screen ID',async()=>{
+    const load=vi.fn(async()=>registrationDefinition);const lazy=lazyScreen('A101',load);
+    expect(lazy.preload()).toBe(lazy.preload());await lazy.preload();expect(load).toHaveBeenCalledTimes(1);
+    await expect(lazyScreen('wrong',load).preload()).rejects.toThrow('Lazy screen ID mismatch');
+});

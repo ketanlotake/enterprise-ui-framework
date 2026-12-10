@@ -1,3 +1,5 @@
+import { createTimings } from './timing.ts';
+export * from './timing.ts';
 import { randomUUID } from 'node:crypto';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { WorkspaceContext } from '@framework/contracts';
@@ -30,20 +32,20 @@ export function createApiExecutor<C extends WorkspaceContext>(access: AccessAdap
     return function defineApi<Input, Output>(endpoint: Endpoint<Input, Output, C>) {
         return async (request: Request, { params }: { params: Promise<RouteParams> }) => {
             const requestId = randomUUID();
-            const started = performance.now();
-            const headers = () => ({ 'Cache-Control': 'private, no-store', 'X-Request-ID': requestId, 'Server-Timing': `app;dur=${(performance.now() - started).toFixed(1)}` });
+            const timings = createTimings();
+            const headers = () => ({ 'Cache-Control': 'private, no-store', 'X-Request-ID': requestId, 'Server-Timing': timings.header() });
             return requestTrace.run(Object.freeze({ requestId }), async () => {
                 try {
                     if (endpoint.requireOrigin && !access.sameOrigin(request)) throw new RequestError(403);
                     const route = await params;
-                    const resolved = await access.resolve(request, route, requestId);
+                    const resolved = await timings.measure('access',()=>access.resolve(request, route, requestId));
                     if (resolved.tenantId !== route.tenant || resolved.productId !== route.product)
                         throw new RequestError(403);
                     if (!resolved.permissions.includes(endpoint.permission)) throw new RequestError(403);
                     const context = Object.freeze({ ...resolved,
                         permissions: Object.freeze([...resolved.permissions]), requestId }) as RequestContext<C>;
-                    const input = await endpoint.parse(request);
-                    const result = await endpoint.execute(context, input);
+                    const input = await timings.measure('parse',()=>endpoint.parse(request));
+                    const result = await timings.measure('service',()=>endpoint.execute(context, input));
                     return Response.json(result, { status: endpoint.status ?? 200, headers: headers() });
                 } catch (error) {
                     const status = error instanceof RequestError ? error.status : errorStatus(error);

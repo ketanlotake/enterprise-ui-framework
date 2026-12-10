@@ -124,3 +124,7 @@ See [workspace/framework separation](docs/workspace-framework.md). A101 registra
 ## Configuration authoring
 
 Edit TypeScript modules under workspace/tenants/catalogue/src/configuration, not generated artifacts. Run pnpm compile:config and commit generated files; pnpm verify:config checks parity. See [typed configuration design](docs/typed-configuration.md).
+
+## Production rendering performance
+
+Run pnpm build then pnpm start for manual production verification. Stop the portal before pnpm test:perf; the benchmark starts its own production server. Run pnpm analyze:bundle after build. pnpm test:e2e uses production mode by default; pnpm test:e2e:dev is available for debugging. See [first-render performance](docs/first-render-performance.md).

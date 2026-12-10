@@ -14,3 +14,5 @@ workspace/services/data-access/generated/
 # Configuration properties are deterministic checked-in backend build metadata.
 !workspace/backend/generated/
 !workspace/backend/generated/configuration.properties
+
+/playwright-performance-report/
