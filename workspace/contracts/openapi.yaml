@@ -1,5 +1,5 @@
 openapi: 3.0.3
-info: {title: Enterprise demo API, version: 0.3.0}
+info: {title: Enterprise demo API, version: 1.0.0-dev}
 servers:
   - url: http://localhost:8080
 security:

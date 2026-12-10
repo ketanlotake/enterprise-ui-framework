@@ -15,6 +15,7 @@ jobs:
         with: {distribution: temurin, java-version: '21', cache: maven}
       - run: pnpm install --no-frozen-lockfile
       - run: cp workspace/apps/portal/.env.example workspace/apps/portal/.env.local
+      - run: pnpm verify:version
       - run: pnpm verify:layout
       - run: pnpm lint
       - run: pnpm typecheck

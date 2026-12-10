@@ -1,7 +1,7 @@
 {
   "name": "enterprise-ui-starter",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0-dev",
   "packageManager": "pnpm@10.12.1",
   "engines": {
     "node": ">=22.16"
@@ -20,7 +20,8 @@
     "generate:api": "openapi-generator-cli generate -i workspace/contracts/openapi.yaml -g typescript-fetch -o workspace/services/data-access/generated --additional-properties=typescriptThreePlus=true",
     "generate:screen": "node tools/generate-screen.mjs",
     "format": "prettier --write .",
-    "verify:layout": "node tools/verify-layout.mjs"
+    "verify:layout": "node tools/verify-layout.mjs",
+    "verify:version": "node tools/verify-version.mjs"
   },
   "dependencies": {
     "next": "^16.0.10",

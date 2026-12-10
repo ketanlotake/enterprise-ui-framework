@@ -1,6 +1,10 @@
-# Enterprise UI starter
+# Enterprise UI framework — V1 development
 
 Reference implementation of a multi-tenant Next.js modular monolith backed by Spring Boot. Four root tenants plus 32 sub-tenants × two demo products, five numbered business screen views across the existing three routes, with a shared screen definition, typed component slots, scoped client runtime and HTTP request pipeline. **Local demonstration, not production-ready software.** No real identity provider or persistent database is included.
+
+## Development baseline
+
+The application and framework are being built from scratch as **V1**. This is an unreleased development baseline, not a finalized public contract. Normal commits do not change the project version. See [commit and release policy](docs/development-workflow.md).
 
 ## Run locally (Mac / Linux)
 
@@ -40,22 +44,22 @@ Visit http://localhost:3000. Select Alice to access all demo scopes/products; Bo
 | /beta/life/customers as Bob | Read access, no application navigation |
 | /alpha/life as Bob | Denied |
 
-V2 submissions require insuredPersonName and agentCode in addition to the existing fields (API contract 0.2.0). The UI supplies both. Application submission adds a sample customer to the in-memory tenant/product list; reload the list to see it. Restarting the backend clears data. This is not an insurance policy creation workflow.
+Application submissions require insuredPersonName and agentCode in addition to the existing fields. The UI supplies both. Application submission adds a sample customer to the in-memory tenant/product list; reload the list to see it. Restarting the backend clears data. This is not an insurance policy creation workflow.
 
 ## Key source files
 
 - `workspace/apps/portal/app/[tenant]/[product]`: routes, layouts, permission checks, server dashboard.
 - `workspace/apps/portal/src/application-composition.tsx`: application composition root, lazy product hosts and typed variant slots.
-- `framework/client/screen-engine/src/config.ts`: legacy optional structural resolver; `slots.ts` and `ScreenRuntime.tsx` implement the V2 immutable definitions and scoped execution.
-- `libs/platform/shell`: theme, navigation, tenant context, per-scope TanStack Query and Zustand providers, next-intl menu translations.
-- `libs/design-system`: MUI wrapper components and theme tokens.
-- `libs/shared/screen-templates`: page, form section, search/list, loading and error patterns.
-- `libs/domains/customer`: shared form sections and table/query example.
-- `libs/domains/application`: form orchestration, shared payment, validation and mutations.
+- `framework/client/screen-engine/src/config.ts`: legacy optional structural resolver; `slots.ts` and `ScreenRuntime.tsx` implement the immutable definitions and scoped execution.
+- `workspace/shell`: theme, navigation, tenant context, per-scope TanStack Query and Zustand providers, next-intl menu translations.
+- `framework/design-system`: MUI wrapper components and theme tokens.
+- `framework/screen-templates`: page, form section, search/list, loading and error patterns.
+- `workspace/domains/customer`: shared form sections and table/query example.
+- `workspace/screens/application-workflow`: form orchestration, shared payment, validation and mutations.
 - `workspace/products/life`, `workspace/products/health`: product-specific coverage and overrides.
-- `libs/tenants`: brand configuration, tenant and combined overrides, extension component.
-- `libs/data-access`: runtime Zod contract validation and typed client/server adapters.
-- `backend`: Spring Boot controller, service, authorization, repository and tests.
+- `workspace/tenants`: brand configuration, tenant and combined overrides, extension component.
+- `workspace/services/data-access`: runtime Zod contract validation and typed client/server adapters.
+- `workspace/backend`: Spring Boot controller, service, authorization, repository and tests.
 - `workspace/contracts/openapi.yaml`: sample API contract.
 - `eslint.config.mjs`: Nx scope and layer restrictions; `nx.json`, each `project.json`: targets and cache configuration.
 
@@ -82,31 +86,31 @@ pnpm exec nx graph          # inspect module relationships
 
 ## Framework choices and limitations
 
-Next.js 16, React 19, Nx 22, MUI 7, TanStack Query 5, React Hook Form, Zod 4, Zustand 5, next-intl 4, Storybook 9, Vitest 3 and Spring Boot 3.5 / Java 21. These are baseline version ranges, not claims of the latest secure versions. Review security updates and create a lockfile before using this as a company baseline. Nx tasks use explicit `nx:run-commands` targets and project tags, not inferred Next.js plugin targets. The V2 demo uses dynamic product-host imports; actual production bundle splitting and performance must be measured. The first shared UI patterns are implemented; dashboard charts, complex wizards and master-detail templates are candidates for later extensions. Full application copy is English; the menu demonstrates localization. Observability, real identity federation, persistent tenant isolation and visual regression infrastructure are not implemented. See `docs/architecture.md` for the production migration checklist and conventions.
+Next.js 16, React 19, Nx 22, MUI 7, TanStack Query 5, React Hook Form, Zod 4, Zustand 5, next-intl 4, Storybook 9, Vitest 3 and Spring Boot 3.5 / Java 21. These are baseline version ranges, not claims of the latest secure versions. Review security updates and create a lockfile before using this as a company baseline. Nx tasks use explicit `nx:run-commands` targets and project tags, not inferred Next.js plugin targets. The V1 development baseline uses dynamic product-host imports; actual production bundle splitting and performance must be measured. The first shared UI patterns are implemented; dashboard charts, complex wizards and master-detail templates are candidates for later extensions. Full application copy is English; the menu demonstrates localization. Observability, real identity federation, persistent tenant isolation and visual regression infrastructure are not implemented. See `docs/architecture.md` for the production migration checklist and conventions.
 
 ## Verification
 
 The archive is generated in an environment without npm registry connectivity, pnpm or Maven. Dependency-free Node tests and static source checks are run locally; the full Next build, lint, Storybook, integration and E2E commands are supplied but require a connected development environment. See `VERIFICATION.md` for actual results. No package lockfile is fabricated.
 
-## V2 framework changes
+## Screen runtime and request pipeline
 
 - Shared initial screen: contractor, insured person, agent and payment; resolve only the product information variant.
 - Product variant binds UI, validation and action labels together. Beta adds employer information without cloning the screen.
 - Scope: immutable screen definitions, per-mounted-screen context/form, per-workspace query/UI store and per-request server context.
 - Common protected business API pipeline: access adapter, scope/permission validation, bounded JSON parsing, stateless services, request IDs and safe errors. Session endpoints remain separate.
 - Real enterprise authentication/authorization is not integrated: the demo adapter must be replaced with the actual external interface. The backend still only stores a demo customer, not a full application.
-- See docs/architecture.md for the V2 architecture and VERIFICATION.md for actual checks.
+- See docs/architecture.md for the screen runtime architecture and VERIFICATION.md for actual checks.
 
-## V3 hierarchical tenancy and performance
+## Hierarchical tenancy and performance
 
-See [V3 architecture and benchmark plan](docs/hierarchical-performance.md). Try `/delta-12/life/application` (20m only, inherited required employer) and `/delta-20/health/application` (premium only, required employer). The shared JSON catalogue is deployment-versioned and packaged into both frontend and backend. Demo access does not inherit from parents.
+See [Architecture and benchmark plan](docs/hierarchical-performance.md). Try `/delta-12/life/application` (20m only, inherited required employer) and `/delta-20/health/application` (premium only, required employer). The shared JSON catalogue is deployment-versioned and packaged into both frontend and backend. Demo access does not inherit from parents.
 
 Optional virtual threads: start Spring Boot with `ENABLE_VIRTUAL_THREADS=true` and compare against the default platform-thread mode. Run the local read-only workload using `k6 run workspace/tests/performance/read-load.js` after starting the application. Tune per-process upstream concurrency and timeouts via `.env.example`; do not treat defaults as production capacity.
 
-## V4 — approved registration and confirmation workflow
+## Registration and confirmation workflow
 
 Open `/alpha/life/application` for the blue-accented reference layout or `/delta-12/life/application` for the inherited Delta 12 variant. Information Registration and Confirmation are two modes of the same mounted workflow and route. Completion appears only after a successful backend receipt. Registration uses collapsible common sections and an editable product-design card; confirmation uses read-only values and edit actions, with no bottom-right completion preview. The same tenant theme and product label formatter are used in both modes. See [UI workflow architecture](docs/ui-workflow.md).
 
-## V5 migration
+## Workspace and framework separation
 
-See [workspace/framework separation](docs/workspace-framework.md). A101 registration, A102 confirmation, A103 completion, A104 dashboard and A105 customer search. Existing route URLs are unchanged. The next screen ID is A106. Earlier docs describe historical paths.
+See [workspace/framework separation](docs/workspace-framework.md). A101 registration, A102 confirmation, A103 completion, A104 dashboard and A105 customer search. Existing route URLs are unchanged. The next screen ID is A106. Earlier design notes describe historical paths, not released versions.

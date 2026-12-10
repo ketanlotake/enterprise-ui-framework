@@ -1,4 +1,4 @@
-# Framework V3 — hierarchical tenancy and performance
+# V1 development — hierarchical tenancy and performance
 
 ## Implemented scope
 
@@ -6,7 +6,7 @@ Four synthetic root tenants (`alpha`, `beta`, `gamma`, `delta`), with 32 childre
 
 ## Configuration
 
-`libs/platform/context/src/tenant-catalog.json` is the shared, deployment-versioned demo catalogue. Maven packages the exact same file as a classpath resource. TypeScript resolves global product defaults, then each root-to-leaf tenant's common settings and product-specific settings; Java independently builds authoritative coverage/employer policy from the same file at startup. Allowed options replace earlier options, must be nonempty and within the base product's capabilities; inherited mandatory employer validation cannot be weakened. Themes merge tokens. Titles and labels use most-specific explicit values. D12 Life restricts coverage to 20m, inherits mandatory employer from Delta Life, changes title/theme. D20 Health restricts coverage to premium and requires employer. The UI receives the same option list and schema, while backend checks remain authoritative. The hierarchical slot resolver selects child+product, parent+product, global product, then generic tenant/default replacements. Delta 20 Health demonstrates a different React component that reuses the shared product field. Functional variants are cached by component identity and resolved settings. This example does not execute arbitrary configuration code or implement dynamic runtime configuration distribution.
+`workspace/tenants/catalogue/src/tenant-catalog.json` is the shared, deployment-versioned demo catalogue. Maven packages the exact same file as a classpath resource. TypeScript resolves global product defaults, then each root-to-leaf tenant's common settings and product-specific settings; Java independently builds authoritative coverage/employer policy from the same file at startup. Allowed options replace earlier options, must be nonempty and within the base product's capabilities; inherited mandatory employer validation cannot be weakened. Themes merge tokens. Titles and labels use most-specific explicit values. D12 Life restricts coverage to 20m, inherits mandatory employer from Delta Life, changes title/theme. D20 Health restricts coverage to premium and requires employer. The UI receives the same option list and schema, while backend checks remain authoritative. The hierarchical slot resolver selects child+product, parent+product, global product, then generic tenant/default replacements. Delta 20 Health demonstrates a different React component that reuses the shared product field. Functional variants are cached by component identity and resolved settings. This example does not execute arbitrary configuration code or implement dynamic runtime configuration distribution.
 
 ```mermaid
 flowchart TD

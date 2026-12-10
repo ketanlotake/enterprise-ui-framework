@@ -13,9 +13,9 @@
 
 > **Read this first:** This document consolidates the architecture, framework abstraction, sample implementation and development standards. "Current" describes the reference starter. "Target" describes the recommended production design. Proposed APIs and infrastructure are not claims of existing implementation. The starter is not production-ready.
 
-> **V2 update:** [Chapter 22](#22-framework-v2--revised-design-and-implementation-current) is the current implementation reference and supersedes earlier V1 implementation descriptions. The earlier chapters retain the original design history.
+> **Screen runtime design note:** [Chapter 22](#22-screen-runtime--revised-design-and-implementation) is the current implementation reference and supersedes earlier implementation descriptions. The earlier chapters retain the original design history.
 
-> **V3 update:** [Chapter 23](#23-framework-v3--hierarchical-tenancy-and-performance-current) and the [detailed V3 guide](hierarchical-performance.md) describe the current hierarchical implementation. Older chapters retain design history.
+> **Hierarchical tenancy design note:** [Chapter 23](#23-hierarchical-tenancy-and-performance) and the [detailed hierarchy guide](hierarchical-performance.md) describe the current hierarchical implementation. Older chapters retain design history.
 
 ## Contents
 
@@ -40,8 +40,8 @@
 19. [Production roadmap and acceptance criteria](#19-production-roadmap-and-acceptance-criteria)
 20. [Implementation status and references](#20-implementation-status-and-references)
 21. [Technology selection — alternatives, trade-offs and recommendations](#21-technology-selection--alternatives-trade-offs-and-recommendations)
-22. [Framework V2 — revised design and implementation](#22-framework-v2--revised-design-and-implementation-current)
-23. [Framework V3 — hierarchical tenancy and performance](#23-framework-v3--hierarchical-tenancy-and-performance-current)
+22. [Screen runtime — revised design and implementation](#22-screen-runtime--revised-design-and-implementation)
+23. [Hierarchical tenancy and performance](#23-hierarchical-tenancy-and-performance)
 
 ---
 
@@ -1416,9 +1416,9 @@ At initial generation, five dependency-free Node tests passed, 45 TS/TSX source 
 
 **Validation:** Compare shortlisted options on the same representative screens; measure build/bundle size, interaction latency, change effort, accessibility, tenant security, licensing and operational costs. No comparative benchmarks have been executed. Supporting packages (React DOM, type declarations, Nx plugins, Emotion adapters, RHF resolvers and test helpers) follow their parent technology choices; they are not separate architectural decisions. See Chapter 20 for official documentation. Review current compatibility and licensing, especially paid data-grid features.
 
-## 22. Framework V2 — revised design and implementation (current)
+## 22. Screen runtime — revised design and implementation
 
-> This section supersedes V1 implementation details in Chapters 1–20 where they conflict. Chapters 1–20 document the original reference architecture and remain useful for background. The revised target is 50 common screens, multiple tenants/products and an external identity/access system. The demo implements two products and two tenants, not all 50 screens.
+> This section supersedes original implementation details in Chapters 1–20 where they conflict. Chapters 1–20 document the original reference architecture and remain useful for background. The revised target is 50 common screens, multiple tenants/products and an external identity/access system. The demo implements two products and two tenants, not all 50 screens.
 
 ### 22.1 Shared-screen design
 
@@ -1450,7 +1450,7 @@ flowchart TD
 
 Scope resolution is combined tenant/product, product, tenant-only, default. For product contracts, register a combined override when a tenant needs a different implementation; a generic tenant fallback must not accidentally replace a product's required behavior. Duplicate registrations and missing required slots throw. The product host additionally rejects a product scope mismatch.
 
-The initial screen uses a flat API contract for the demo: existing contractor name/email/address, new required insuredPersonName and agentCode, coverage, optional employer and payment. OpenAPI 0.2.0 and Java validation match the new fields. Existing callers must provide the two new fields. The backend still persists only the sample customer in memory; a durable application draft and agent verification require production work.
+The initial screen uses a flat API contract for the demo: existing contractor name/email/address, new required insuredPersonName and agentCode, coverage, optional employer and payment. OpenAPI and Java validation match the new fields. Existing callers must provide the two new fields. The backend still persists only the sample customer in memory; a durable application draft and agent verification require production work.
 
 ### 22.2 Resource lifecycle
 
@@ -1514,15 +1514,15 @@ The protected customers and applications endpoints share the executor. Session l
 | P2 | Profile render, bundle, network and memory; evaluate React Compiler with compatibility tests |
 | P2 | Expand catalogue to 50 screens only as business requirements become available |
 
-The V2 update does not upgrade dependency versions. Use a currently supported Node LTS, review current security patches and validate compatibility before upgrading. No performance benchmarks or production readiness claims are made.
+The runtime update does not upgrade dependency versions. Use a currently supported Node LTS, review current security patches and validate compatibility before upgrading. No performance benchmarks or production readiness claims are made.
 
-## 23. Framework V3 — hierarchical tenancy and performance (current)
+## 23. Hierarchical tenancy and performance
 
-> This section supersedes V2 where the implementation differs. See the [detailed V3 design and benchmark plan](hierarchical-performance.md).
+> This section supersedes the earlier runtime design where the implementation differs. See the [detailed hierarchy design and benchmark plan](hierarchical-performance.md).
 
 The demo now has four parent tenants and 32 children of Delta, with two products and existing shared screens. Actual enterprise tenant identities and policies remain to be supplied. Existing URL and API patterns accept the effective tenant identifier, for example /delta-12/life/application. The canonical deployment-versioned JSON catalogue is packaged in both Next.js and Spring Boot. Policy resolution inherits root-to-leaf common and product-specific settings, and authoritative access and data isolation remain at the effective tenant scope. The product host selects hierarchical component slots and caches equivalent immutable functional variants.
 
-| Area | V3 change |
+| Area | Hierarchy change |
 | --- | --- |
 | Configuration | Versioned policy resolution, bounded cache, parent/sub-tenant overrides |
 | Component variation | Child/product, ancestor/product and product fallback; demo Delta 20 Health replacement |
