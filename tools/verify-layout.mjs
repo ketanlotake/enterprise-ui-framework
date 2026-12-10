@@ -13,6 +13,8 @@ for(const path of walk(join(root,'framework')).filter(p=>/\.[cm]?tsx?$/.test(p))
         if(target && relative(join(root,'framework'),target).startsWith('..')) throw Error('Framework must not import workspace: '+relative(root,path)+' -> '+spec);
     }
 }
+if(!aliases['@company/screen-templates']?.[0]?.startsWith('workspace/screen-templates/')||!aliases['@workspace/screen-templates']?.[0]?.startsWith('workspace/screen-templates/'))throw Error('Business template aliases must resolve to workspace');
+if(existsSync(join(root,'framework/screen-templates/src/WorkflowLayout.tsx')))throw Error('Insurance workflow template must belong to workspace');
 const ids=readdirSync(join(root,'workspace/screens')).filter(n=>/^A\d+-/.test(n)).map(n=>n.split('-')[0]);
 if(ids.length!==new Set(ids).size)throw Error('Duplicate screen folder ID');
 console.log('Verified framework import direction, alias targets and unique screen folder IDs.');

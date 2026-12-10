@@ -7,4 +7,6 @@
 | [ADR-003 — Workflow and request isolation](ADR-003.md) | Adopted for V1 development |
 | [ADR-004 — V1 and multi-team releases](ADR-004.md) | Adopted for V1 development; admin enforcement pending |
 
+| [ADR-005 — Developer-owned scoped screen templates](ADR-005.md) | Adopted for V1 development |
+
 These records capture decisions already reflected in the repository, not final production approval. Use the [ADR template](template.md) for material new decisions.
