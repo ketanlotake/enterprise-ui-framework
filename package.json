@@ -21,7 +21,8 @@
     "generate:screen": "node tools/generate-screen.mjs",
     "format": "prettier --write .",
     "verify:layout": "node tools/verify-layout.mjs",
-    "verify:version": "node tools/verify-version.mjs"
+    "verify:version": "node tools/verify-version.mjs",
+    "test:pr-policy": "node --test tools/verify-pr-policy.test.mjs"
   },
   "dependencies": {
     "next": "^16.0.10",

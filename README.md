@@ -4,7 +4,7 @@ Reference implementation of a multi-tenant Next.js modular monolith backed by Sp
 
 ## Development baseline
 
-The application and framework are being built from scratch as **V1**. This is an unreleased development baseline, not a finalized public contract. Normal commits do not change the project version. See [commit and release policy](docs/development-workflow.md).
+The application and framework are being built from scratch as **V1**. This is an unreleased development baseline, not a finalized public contract. Normal commits do not change the project version. See [multi-team branching, commit and release policy](docs/development-workflow.md) and [development commit history](docs/commit-history.md).
 
 ## Run locally (Mac / Linux)
 

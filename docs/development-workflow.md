@@ -1,4 +1,4 @@
-# V1 development, commits and releases
+# V1 development, multi-team integration and release workflow
 
 Status: unreleased initial development. Requirements and public contracts are not frozen.
 
@@ -11,12 +11,35 @@ Status: unreleased initial development. Requirements and public contracts are no
 | HTTP API namespace | /api/v1 |
 | Catalogue schema label | v1 |
 
-Do not bump these values for ordinary features, fixes, refactors or configuration changes. A Git SHA uniquely identifies a build; CI run IDs identify attempts. A deployment can use an immutable image tag such as git-<short-sha>. Configuration content changes ship with the code snapshot; the static resolver cache is per process and recreated on deployment. A future dynamic configuration service needs its own content revision/hash, not an application release bump. Dependency versions and OpenAPI specification version (3.0.3) are separate from product version.
+Ordinary features, fixes, refactors and configuration edits never bump these values. Git SHA identifies the code; CI run IDs identify build attempts; use immutable artifact digests for deployment. The static catalogue cache is rebuilt on deployment. A future dynamic configuration service needs its own revision/hash. Dependency versions and the OpenAPI specification version are independent.
 
-## Branching
-Use trunk-based development. Main is the sole long-lived branch. Small, authorized changes may be direct commits if validated; use short-lived branches for larger work and review, then squash merge or fast-forward when preserving coherent commits is valuable. Remove merged task branches after integration. Do not keep develop, release or version branches during initial development. Do not force-push shared main.
+## Branch model: trunk-based with release stabilization
 
-## Conventional commit examples
+| Branch | Source | Merge target | Purpose |
+| --- | --- | --- | --- |
+| main | — | — | Only permanent integration branch |
+| feature/<scope>/<task> | main | main | New functionality |
+| fix/<scope>/<task> | main | main | Normal fixes |
+| refactor/<scope>/<task> | main | main | Internal improvements |
+| docs, test, perf, chore, ci, build/<scope>/<task> | main | main | Focused work |
+| release/<major>.<minor> | Approved main SHA | No wholesale merge | Approved release line and stabilization |
+| fix/<scope>/<task> | release line | Same release line | Reviewed backport |
+| hotfix/<scope>/<task> | Supported release line or deployed tag | Release line, then forward-port | Emergency production repair |
+
+Examples: feature/platform/PLAT-101-config-resolver, feature/life/LIFE-205-premium-form, fix/backend/INS-301-validation. Scope and task may use letters, digits and hyphens. Keep branches small and integrate frequently; use an approved disabled-by-default feature flag or incremental compatible changes for unfinished work. Do not use branches for tenants, products, teams or environments. No permanent develop branch.
+
+## Everyday multi-team development
+1. Sync main, create a task branch, and commit one coherent change at a time.
+2. Open a PR early (draft if incomplete). Use a Conventional Commit PR title; the squash commit inherits it.
+3. Obtain review from the owning team(s), resolve discussions, and pass CI. For cross-boundary changes get both owners; contract changes need frontend and backend agreement. Use small PRs and a merge queue if the repository plan supports it; otherwise require an up-to-date branch and rerun CI.
+4. Squash merge to main and delete the task branch. Do not force-push shared history. Revert a bad merged commit with a reviewed revert PR.
+5. Main can deploy to development/integration using immutable commit-based builds. No production release is implied.
+
+## Ownership
+Platform: framework/**. Application development: workspace/screens, workspace/products, workspace/domains, workspace/shell, workspace/tenants and portal. Backend: workspace/backend. API contracts: workspace/contracts and workspace/services/data-access require both sides. Release engineering: .github/workflows and tools. QA owns acceptance coverage with feature teams. Actual team handles are not supplied; CODEOWNERS uses the repository owner as a temporary fallback. Replace it with verified accounts/teams and configure required reviews before enforcing team-specific signoff. A CODEOWNERS line with two owners means either can satisfy GitHub's code-owner review, not both; enforce cross-team approval separately where required.
+
+## Commit conventions
+Use type(scope): imperative summary; scopes describe affected modules or stable screen IDs, not versions. Examples:
 - feat(life): add premium design fields
 - feat(config): support sub-tenant field overrides
 - fix(validation): reject invalid currency combinations
@@ -25,20 +48,28 @@ Use trunk-based development. Main is the sole long-lived branch. Small, authoriz
 - docs(architecture): clarify workspace ownership
 - chore(repo): maintain unreleased v1 baseline
 - ci(verify): add version guard
+Add issue reference, rationale, compatibility and test evidence in PR/commit body. Reverts use revert(scope): undo change. No automatic version bump from a commit type. Existing shared commit IDs are immutable; see commit-history.md for normalized milestone descriptions.
 
-Use an imperative subject and one logical change. Explain why, scope and test evidence in the body where useful. Do not put version numbers in feature subjects or use a breaking-change marker as an automatic release trigger. Use git revert for a shared-history rollback.
+## Release train (only after owner approves)
+No release branch is created during current V1 discovery. When requirements and contracts are approved and the release is scheduled:
+1. Select a green main commit; create release/1.0 from that SHA for the first release. Restrict release scope to approved stabilization work, no new features.
+2. Through a release PR, intentionally coordinate version metadata and version guard for 1.0.0; keep unreleased main metadata unchanged until explicitly approved for the next development cycle. Test frontend/backend compatibility, database migration and rollback plan when available, and all tenant/product smoke scenarios.
+3. CI builds the candidate from an exact release commit. Record commit SHA, artifact/image digests, config revision, dependencies/lockfile and acceptance evidence. Deploy the same immutable artifacts through integration, QA/UAT, staging and production; environment settings are external. No rebuild between promotions.
+4. QA/product owner/release owner approve the candidate and production change. Create annotated v1.0.0 tag pointing to the approved commit, publish release notes, and promote the approved artifacts. Subsequent patch releases use v1.0.1 etc. Keep release/1.0 only while it needs maintenance; remove after end of support.
+5. For a fix, prefer main first and cherry-pick to a fix branch from release/1.0 with a reviewed PR. For emergency production work, hotfix from the deployed tag or current supported branch; ensure the release line contains no unrelated unreleased work before promoting. Forward-port the fix to main with a separate PR. Never merge the entire release line into main, and do not backport version-only changes.
+6. Roll back by redeploying the prior approved immutable artifact with compatible configuration/data; use revert/fix commits for source changes. No production deployment automation or registry is configured in this demo.
 
-## Release gates
-Before merging, run applicable lint, typecheck, core/unit tests, layout verification, build, backend tests and E2E. CI status must be reported accurately. Main may be protected with required checks as team collaboration grows. Keep the version guard enabled until the owner explicitly approves the first release.
+After first release, patch = compatible fixes, minor = compatible new features, major = breaking public contract changes. Release branches and tags are release-owner decisions, not automatic commit effects.
 
-Only after requirements, contracts and acceptance tests are approved, intentionally change metadata to 1.0.0, create an annotated v1.0.0 tag and publish release notes. After that, adopt SemVer: patch for compatible fixes, minor for compatible features, major for breaking public contract changes. Releases can contain many commits; never increment versions on each commit. No automatic release tool is enabled now.
+## GitHub settings to activate (repository admin)
+The connector cannot configure rulesets, branch deletion or GitHub team membership. In Settings > General enable squash merging (use PR title and description as default commit message), disable merge/rebase merge for normal PRs, and enable automatically delete head branches. In Settings > Rules > Rulesets protect main and release/*: require PR, at least one approving review, code-owner review, dismiss stale approvals, resolve conversations, require CI / verify and PR policy / check, block force pushes and deletion. Require current target or merge queue where supported; enable merge queue only with the merge_group CI trigger. Restrict release branch creation and release tags to authorized release maintainers using rulesets where available. Configure real team handles, reviewer access, GitHub environments with approvals and registry credentials before any production pipeline. CODEOWNERS and workflows alone are not branch protection.
 
-## Delete already merged remote feature branches
-From an authenticated local clone:
+## Existing branch cleanup
+Both historical feature branches were verified fully merged. From an authenticated clone, verify again and remove:
 ```sh
 git fetch origin --prune
 git branch -r --merged origin/main
 git push origin --delete feature/hierarchical-component-config feature/life-product-layout
 git fetch origin --prune
 ```
-Confirm the branches are merged before deletion. This does not remove their commits from main.
+Never delete unmerged work.

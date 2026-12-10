@@ -1,10 +1,11 @@
 # Repository development rules
 
-## Version
-This repository is in unreleased V1 development. Do not create a V2/V3 architecture label or bump project/API/catalogue versions for ordinary work. Keep npm and OpenAPI at 1.0.0-dev, Maven at 1.0.0-SNAPSHOT and catalogue schema label at v1. Do not create release tags or publish releases without explicit owner approval. Dependency versions are independent and must not be changed just to match V1.
+## Version and release
+This repository is in unreleased V1 development. Keep npm and OpenAPI at 1.0.0-dev, Maven at 1.0.0-SNAPSHOT and catalogue schema label at v1. Normal commits do not bump versions. No version-labelled architecture generations, release branches, tags or publishing until explicitly authorized by the owner. After approval use coordinated SemVer releases and immutable commit/artifact identities; see docs/development-workflow.md.
 
-## Commits and branches
-Use main as the integration branch. For small changes, commit directly when authorized and verify CI. For larger or risky changes, use a short-lived task branch, validate and squash merge (or fast-forward a coherent commit series), then delete the merged branch. Never force-push main or delete unmerged work without explicit owner approval. Use Conventional Commits with a meaningful scope; one coherent change per commit. Do not rewrite published history just to rename development milestones.
+## Branching and commits
+Main is the only permanent integration branch. Multi-team work uses short-lived task branches from current main, named <type>/<scope>/<work-item-or-task-slug>. Open a PR to main, run required checks, obtain appropriate owner review, then squash merge with a Conventional Commit title. Do not force-push or rewrite shared history. Do not commit directly to main once team protection is enabled; the repository owner may bootstrap governance before protection is configured. Delete merged task branches. Never delete unmerged work without explicit approval. No permanent develop/team/tenant/product branches.
+Release branches release/<major>.<minor> are created only from an approved main commit when a release train needs stabilization. Fix release issues on main first when practical, then cherry-pick through a reviewed fix branch targeting release. Urgent production hotfixes branch from the supported release line or exact deployed tag, then are forward-ported to main and affected supported lines. Never merge a release branch wholesale back into main.
 
-## Verification and boundaries
-Run pnpm verify:version, pnpm verify:layout, lint, typecheck, relevant tests, and build before integration where possible. Do not describe pending or failed CI as passing. Preserve framework/workspace ownership; keep business configuration in workspace and mandatory policy enforced at the server. See docs/development-workflow.md.
+## Review and validation
+Use appropriate platform, development, backend and contract reviewers. The current CODEOWNERS owner is an interim fallback; replace with real team handles after team setup. Run version guard, layout checks, lint, typecheck, relevant tests and builds; full CI is required before merge. Do not claim pending or failed CI passed. Preserve framework/workspace ownership and authoritative server validation. Read docs/development-workflow.md for release gates, branch settings and commit conventions.

@@ -1,5 +1,7 @@
 name: CI
-on: [push, pull_request]
+on: [push, pull_request, merge_group, workflow_dispatch]
+permissions:
+  contents: read
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -15,6 +17,7 @@ jobs:
         with: {distribution: temurin, java-version: '21', cache: maven}
       - run: pnpm install --no-frozen-lockfile
       - run: cp workspace/apps/portal/.env.example workspace/apps/portal/.env.local
+      - run: node --test tools/verify-pr-policy.test.mjs
       - run: pnpm verify:version
       - run: pnpm verify:layout
       - run: pnpm lint

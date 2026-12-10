@@ -1,7 +1,15 @@
-# Replace example teams with real organization teams before enabling required reviews.
-# /framework/ @your-org/platform-team
-# /workspace/ @your-org/development-team
-# /tools/ @your-org/platform-team
-# /.github/ @your-org/platform-team
-# /nx.json @your-org/platform-team
-# /tsconfig.base.json @your-org/platform-team
+# Interim owner fallback; replace with verified team handles when available.
+* @ketanlotake
+/framework/ @ketanlotake
+/workspace/screens/ @ketanlotake
+/workspace/products/ @ketanlotake
+/workspace/domains/ @ketanlotake
+/workspace/tenants/ @ketanlotake
+/workspace/apps/portal/ @ketanlotake
+/workspace/shell/ @ketanlotake
+/workspace/backend/ @ketanlotake
+/workspace/contracts/ @ketanlotake
+/workspace/services/data-access/ @ketanlotake
+/.github/ @ketanlotake
+/tools/ @ketanlotake
+/AGENTS.md @ketanlotake
