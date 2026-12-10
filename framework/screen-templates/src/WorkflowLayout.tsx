@@ -2,6 +2,8 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { Box, Button, Paper, Stack, Typography, alpha } from '@mui/material';
 
+import { useComponentPresentation } from '@framework/design-system';
+
 // Static, translucent-looking surfaces: no live blur, animation or image assets.
 const surface = { borderRadius: 4, borderColor: '#e5e9f0', bgcolor: '#fff', boxShadow: '0 2px 8px rgba(30,45,70,.035)' };
 const steps = ['Information Registration', 'Confirmation', 'Completion'] as const;
@@ -20,11 +22,12 @@ export function WorkflowIcon({ icon }: { icon: SectionIcon }) {
     </Box>;
 }
 export function WorkflowFrame({ step, title, subtitle, children }: { step: WorkflowStep; title: string; subtitle: string; children: ReactNode }) {
+    const config=useComponentPresentation('screen');
     const heading = useRef<HTMLHeadingElement>(null);
     useEffect(() => { heading.current?.focus(); }, [step]);
     return <Box sx={{ maxWidth: 1360, mx: 'auto', minWidth: 0 }}>
-        <Typography ref={heading} tabIndex={-1} component="h1" sx={{ fontSize: { xs: 28, sm: 36 }, fontWeight: 750, letterSpacing: '-.035em', lineHeight: 1.2, outline: 'none' }}>{title}</Typography>
-        <Typography color="text.secondary" sx={{ mt: .75, fontSize: { xs: 14, sm: 16 } }}>{subtitle}</Typography>
+        <Typography ref={heading} tabIndex={-1} component="h1" sx={{ fontSize: { xs: 28, sm: 36 }, fontWeight: 750, letterSpacing: '-.035em', lineHeight: 1.2, outline: 'none' }}>{config?.label??title}</Typography>
+        <Typography color="text.secondary" sx={{ mt: .75, fontSize: { xs: 14, sm: 16 } }}>{config?.description??subtitle}</Typography>
         <Box component="ol" aria-label="Application progress" sx={{ listStyle: 'none', px: 0, py: { xs: 2, sm: 3 }, m: 0, mb: 1.5, display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 2 } }}>
             {steps.map((label, index) => <Box component="li" key={label} aria-current={step === index + 1 ? 'step' : undefined} sx={{ minWidth: 0, display: 'flex', alignItems: 'center', gap: { xs: .75, sm: 1.25 }, flex: index < 2 ? 1 : '0 1 auto' }}>
                 <Box component="span" aria-hidden="true" sx={{ display: 'grid', placeItems: 'center', width: 32, height: 32, flexShrink: 0, borderRadius: '50%', bgcolor: step >= index + 1 ? 'primary.main' : '#e9edf4', color: step >= index + 1 ? 'primary.contrastText' : 'text.secondary', fontWeight: 600 }}>{step > index + 1 ? '✓' : index + 1}</Box>
@@ -40,7 +43,9 @@ export function WorkflowColumns({ main, aside }: { main: ReactNode; aside: React
         <Stack spacing={1.5} sx={{ minWidth: 0 }}>{main}</Stack><Box sx={{ minWidth: 0 }}>{aside}</Box>
     </Box>;
 }
-export function WorkflowSection({ title, icon, children, open, onToggle, onEdit, disabled }: { title: string; icon: SectionIcon; children: ReactNode; open?: boolean; onToggle?: () => void; onEdit?: () => void; disabled?: boolean }) {
+export function WorkflowSection({ title:baseTitle, configId, icon, children, open, onToggle, onEdit, disabled }: { configId?:string; title: string; icon: SectionIcon; children: ReactNode; open?: boolean; onToggle?: () => void; onEdit?: () => void; disabled?: boolean }) {
+    const config=useComponentPresentation(configId);
+    const title=config?.label??baseTitle;
     const id = useId();
     return <Paper component="section" variant="outlined" sx={surface} aria-labelledby={`${id}-title`}>
         <Stack direction="row" alignItems="center" spacing={1.5} sx={{ px: 2, py: 1.25 }}>
@@ -53,7 +58,9 @@ export function WorkflowSection({ title, icon, children, open, onToggle, onEdit,
         <Box id={`${id}-content`} hidden={Boolean(onToggle && !open)} sx={{ px: 2.5, pb: 2.25, '&[hidden]': { display: 'none' } }}>{children}</Box>
     </Paper>;
 }
-export function PolicyCard({ title, subtitle, value, valueLabel, children }: { title: string; subtitle: string; value: string; valueLabel: string; children?: ReactNode }) {
+export function PolicyCard({ title:baseTitle, subtitle:baseSubtitle, value, valueLabel, children }: { title: string; subtitle: string; value: string; valueLabel: string; children?: ReactNode }) {
+    const config=useComponentPresentation('card.policy');
+    const title=config?.label??baseTitle, subtitle=config?.description??baseSubtitle;
     return <Paper component="section" aria-label="Product design" variant="outlined" sx={theme => ({ ...surface, overflow: 'hidden', borderColor: alpha(theme.palette.primary.main, .18), bgcolor: alpha(theme.palette.primary.main, .065) })}>
         <Stack spacing={2} sx={{ p: 2.5 }}>
             <Stack direction="row" spacing={1} alignItems="center"><Box sx={{ flex: 1, minWidth: 0 }}><Typography component="h2" sx={{ fontSize: { xs: 20, sm: 23 }, fontWeight: 750, letterSpacing: '-.035em', overflowWrap: 'anywhere' }}>{title}</Typography><Typography color="text.secondary" variant="body2">{subtitle}</Typography></Box><WorkflowIcon icon="shield"/></Stack>

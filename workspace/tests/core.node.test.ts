@@ -164,3 +164,22 @@ test('generic configuration cache reuses only allowed keys',()=>{
     assert.equal(resolve('known',()=>({id:'two'})),first);
     assert.throws(()=>resolve('unknown',()=>({id:'unknown'})));
 });
+
+import { resolveComponentConfiguration } from '../../framework/configuration/src/index.ts';
+test('component presentation inherits per property with child product last',()=>{
+    const id='A101.field.currency';
+    const layers=[
+        {components:{[id]:{label:'Currency',description:'Default'}}},
+        {productId:'life',components:{[id]:{label:'Policy currency'}}},
+        {tenantId:'delta',components:{[id]:{description:'Parent'}}},
+        {tenantId:'delta',productId:'life',components:{[id]:{label:'Contract currency'}}},
+        {tenantId:'delta-12',components:{[id]:{description:'Child'}}},
+        {tenantId:'delta-12',productId:'life',components:{[id]:{label:'Branch currency'}}}
+    ];
+    const a=resolveComponentConfiguration(layers,{tenantId:'delta-12',productId:'life'},['delta','delta-12']);
+    assert.deepEqual(a[id],{label:'Branch currency',description:'Child'});
+    const b=resolveComponentConfiguration(layers,{tenantId:'delta-13',productId:'life'},['delta','delta-13']);
+    assert.deepEqual(b[id],{label:'Contract currency',description:'Parent'});
+    assert.ok(Object.isFrozen(a[id]));
+    assert.throws(()=>resolveComponentConfiguration(layers,{tenantId:'delta-12',productId:'life'},['delta']));
+});

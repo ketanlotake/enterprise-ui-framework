@@ -1,8 +1,8 @@
 "use client";
 import type { ReactNode } from 'react';
 import { Controller, useFormContext, useWatch } from 'react-hook-form';
-import { MenuItem, Stack, Typography, Button, Box } from '@mui/material';
-import { AppField } from '@company/design-system';
+import { MenuItem, Stack, Typography, Box } from '@mui/material';
+import { AppField, AppButton } from '@company/design-system';
 import { WorkflowSection } from '@company/screen-templates';
 import type { ApplicationInput, LifeDesign } from '@company/data-access';
 import type { ScreenOverride } from '@company/screen-engine';
@@ -33,8 +33,8 @@ function DesignField({ name, label, options, required, disabled, type = 'text', 
             {options?.map(([value, text]) => <MenuItem key={value} value={value}>{text}</MenuItem>)}
         </AppField>}/>;
 }
-function Group({ title, children }: { title: string; children: ReactNode }) {
-    return <WorkflowSection title={title} icon="shield"><Stack spacing={1.5}>{children}</Stack></WorkflowSection>;
+function Group({ title, configId, children }: { configId:string;title: string; children: ReactNode }) {
+    return <WorkflowSection configId={configId} title={title} icon="shield"><Stack spacing={1.5}>{children}</Stack></WorkflowSection>;
 }
 export function LifeProductDesign() {
     const { control, setValue } = useFormContext<ApplicationInput>();
@@ -43,32 +43,32 @@ export function LifeProductDesign() {
     const foreign = !!design?.currency && design.currency !== 'JPY';
     const desired = design?.premiumMethod === 'desired';
     return <Stack spacing={1.5}>
-        <Group title="Product Design">
+        <Group configId="section.productDesign" title="Product Design">
             <DesignField name="referenceDate" label="Calculation reference date" type="date" required/>
             <DesignField name="course" label="Course" options={courseOptions} required/>
             <DesignField name="currency" label="Policy currency" options={currencyOptions} required/>
             <DesignField name="guaranteePeriod" label="Interest rate guarantee period" options={guaranteeOptions} required/>
             <Typography variant="caption" color="text.secondary">This is whole life insurance, not a product intended to be surrendered at the end of the guarantee period.</Typography>
             <DesignField name="rider" label="Premium payment rider" options={riderOptions} required/>
-            <Button type="button" variant="outlined" onClick={() => setValue('lifeDesign', {...lifeDesignDefaults}, {shouldDirty:true,shouldValidate:true})}>Reset product design</Button>
+            <AppButton configId="action.resetDesign" type="button" variant="outlined" onClick={() => setValue('lifeDesign', {...lifeDesignDefaults}, {shouldDirty:true,shouldValidate:true})}>Reset product design</AppButton>
         </Group>
-        <Group title="Premium Settings">
+        <Group configId="section.premium" title="Premium Settings">
             <DesignField name="premiumMethod" label="Premium input method" options={methodOptions} required/>
             <DesignField name="accumulationRate" label="Accumulation interest rate (%)" disabled hint="Insurer quote required; not calculated by this demo."/>
             <DesignField name="singlePremium" label={`Single-payment premium (${design?.currency ?? 'policy currency'})`} required={!desired} disabled={desired}/>
             <Typography variant="caption" color="text.secondary">The reference screen indicates a higher rate for basic coverage of at least AUD 500,000 in the AUD example. Eligibility must be confirmed with the insurer.</Typography>
             <Typography variant="subtitle2" fontWeight={700}>Exchange rates</Typography>
             <DesignField name="exchangeRate" label="Foreign exchange rate (JPY per unit)" required={foreign} disabled={!foreign}/>
-            <Button type="button" variant="outlined" disabled>Get insurer TTM rate</Button>
+            <AppButton configId="action.ttm" type="button" variant="outlined" disabled>Get insurer TTM rate</AppButton>
             <DesignField name="crossRate" label="Cross rate (1 USD in AUD)" disabled={design?.currency !== 'AUD'}/>
-            <Button type="button" variant="outlined" disabled>Get cross rate</Button>
+            <AppButton configId="action.crossRate" type="button" variant="outlined" disabled>Get cross rate</AppButton>
             <Typography variant="caption" color="text.secondary">Live rate retrieval requires an insurer integration. Enter available rates manually.</Typography>
         </Group>
-        <Group title="Payout Settings">
+        <Group configId="section.payout" title="Payout Settings">
             <DesignField name="receiptCurrency" label="Periodic payment receipt currency" options={receiptOptions} required={regular} disabled={!regular}/>
             <DesignField name="installments" label="Number of receipt installments" required={regular} disabled={!regular}/>
             <DesignField name="desiredPayment" label="Desired amount per payment" required={desired} disabled={!desired} hint="Enter in the selected receipt currency; confirm applicable units with insurer."/>
-            <Button type="button" variant="outlined" disabled>Calculate premium</Button>
+            <AppButton configId="action.calculatePremium" type="button" variant="outlined" disabled>Calculate premium</AppButton>
             <Box><Typography variant="caption" color="text.secondary">Premium calculation is unavailable until the insurer calculation service is connected.</Typography></Box>
         </Group>
     </Stack>;

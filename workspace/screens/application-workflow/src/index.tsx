@@ -4,7 +4,8 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createApplication, type ApplicationInput } from '@company/data-access';
-import { scopeKey, type AppContext } from '@company/platform-context';
+import { scopeKey, resolvePresentation, type AppContext } from '@company/platform-context';
+import { ComponentConfigurationProvider } from '@framework/design-system';
 import { ScreenRuntime } from '@company/screen-engine';
 import { beginReview, canSubmit, finishReview, type ReviewState } from './workflow';
 import { initialPanels, type Panel } from './sections';
@@ -57,7 +58,8 @@ export function ApplicationWorkflow({ workspace, variant }: { workspace: AppCont
             submitting.current = false; // explicit retry only; no automatic mutation retries
         }
     }
-    if (state.step === 'registration') return <ScreenRuntime key={registrationDefinition.id} definition={registrationDefinition} workspace={workspace} input={{methods,variant,panels,invalid,review,openPanel,setInvalid,setPanels}}/>;
-    if (state.step === 'completion' && !showReceiptDetails) return <ScreenRuntime key={completionDefinition.id} definition={completionDefinition} workspace={workspace} input={{variant,state,setShowReceiptDetails}}/>;
-    return <ScreenRuntime key={confirmationDefinition.id} definition={confirmationDefinition} workspace={workspace} input={{variant,state,pending:mutation.isPending,mutationError:mutation.isError,confirmed,edit,setConfirmed,submit,setShowReceiptDetails}}/>;
+    const configuration=resolvePresentation(workspace.tenantId,workspace.productId);
+    if (state.step === 'registration') return <ComponentConfigurationProvider screenId={registrationDefinition.id} configuration={configuration}><ScreenRuntime key={registrationDefinition.id} definition={registrationDefinition} workspace={workspace} input={{methods,variant,panels,invalid,review,openPanel,setInvalid,setPanels}}/></ComponentConfigurationProvider>;
+    if (state.step === 'completion' && !showReceiptDetails) return <ComponentConfigurationProvider screenId={completionDefinition.id} configuration={configuration}><ScreenRuntime key={completionDefinition.id} definition={completionDefinition} workspace={workspace} input={{variant,state,setShowReceiptDetails}}/></ComponentConfigurationProvider>;
+    return <ComponentConfigurationProvider screenId={confirmationDefinition.id} configuration={configuration}><ScreenRuntime key={confirmationDefinition.id} definition={confirmationDefinition} workspace={workspace} input={{variant,state,pending:mutation.isPending,mutationError:mutation.isError,confirmed,edit,setConfirmed,submit,setShowReceiptDetails}}/></ComponentConfigurationProvider>;
 }

@@ -1,6 +1,7 @@
 import type { WorkspaceContext } from '@framework/contracts';
 import { CONFIGURATION_VERSION, tenantPath, type TenantId, type ProductId } from './hierarchy.ts';
 export * from './hierarchy.ts';
+export { resolvePresentation } from './component-configuration.ts';
 export type Permission = 'customer:read' | 'application:create';
 export interface AppContext extends WorkspaceContext {
     tenantId: TenantId; productId: ProductId; userId: string; permissions: Permission[]; locale: 'en' | 'ja';

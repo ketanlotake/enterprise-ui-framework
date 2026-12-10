@@ -36,5 +36,5 @@ export function ReviewSections({ data, edit, pending }: { data: Readonly<Applica
         agent: [['Agent code', data.agentCode]],
         payment: [['Payment frequency', paymentLabel(data.payment)]],
     };
-    return <>{panelIds.map(panel => <WorkflowSection key={panel} {...panelTitles[panel]} onEdit={edit ? () => edit(panel) : undefined} disabled={pending}><SummaryRows rows={rows[panel]}/></WorkflowSection>)}</>;
+    return <>{panelIds.map(panel => <WorkflowSection key={panel} configId={`section.${panel}`} {...panelTitles[panel]} onEdit={edit ? () => edit(panel) : undefined} disabled={pending}><SummaryRows rows={rows[panel]}/></WorkflowSection>)}</>;
 }

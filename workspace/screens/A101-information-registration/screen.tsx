@@ -8,7 +8,7 @@ import { FormProvider, type UseFormReturn } from 'react-hook-form';
 import type { BaseSyntheticEvent } from 'react';
 import { WorkflowFrame, WorkflowColumns, WorkflowSection, WorkflowActions } from '@company/screen-templates';
 import { AppButton } from '@company/design-system';
-import { Alert, Box, Button } from '@mui/material';
+import { Alert, Box } from '@mui/material';
 import { CustomerSection, AddressSection, InsuredPersonInformation, AgentInformation } from '@company/customer';
 import { PaymentSection, applicationDefaults } from '../application-workflow/src/model';
 import { RegistrationPolicy, panelTitles, initialPanels, type Panel } from '../application-workflow/src/sections';
@@ -19,18 +19,18 @@ export function RegistrationScreen({ input }: ScreenProps<Input,AppContext>) {
         <FormProvider {...methods}>
             <Box component="form" noValidate onSubmit={review}>
                 <WorkflowColumns main={<>
-                    <WorkflowSection {...panelTitles.contractor} open={panels.contractor} onToggle={() => openPanel('contractor')}>
+                    <WorkflowSection configId="section.contractor" {...panelTitles.contractor} open={panels.contractor} onToggle={() => openPanel('contractor')}>
                         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'minmax(0,1fr) minmax(0,1fr)' }, gap: 2, '& > :first-of-type': { gridColumn: '1 / -1' } }}><CustomerSection/><AddressSection/></Box>
                     </WorkflowSection>
-                    <WorkflowSection {...panelTitles.insured} open={panels.insured} onToggle={() => openPanel('insured')}><InsuredPersonInformation/></WorkflowSection>
-                    <WorkflowSection {...panelTitles.agent} open={panels.agent} onToggle={() => openPanel('agent')}><AgentInformation/></WorkflowSection>
-                    <WorkflowSection {...panelTitles.payment} open={panels.payment} onToggle={() => openPanel('payment')}><PaymentSection/></WorkflowSection>
+                    <WorkflowSection configId="section.insured" {...panelTitles.insured} open={panels.insured} onToggle={() => openPanel('insured')}><InsuredPersonInformation/></WorkflowSection>
+                    <WorkflowSection configId="section.agent" {...panelTitles.agent} open={panels.agent} onToggle={() => openPanel('agent')}><AgentInformation/></WorkflowSection>
+                    <WorkflowSection configId="section.payment" {...panelTitles.payment} open={panels.payment} onToggle={() => openPanel('payment')}><PaymentSection/></WorkflowSection>
                     {variant.ProductFields && <variant.ProductFields/>}
                 </>} aside={<RegistrationPolicy control={methods.control} variant={variant}/>}/>
                 {invalid && <Alert severity="error" sx={{ mt: 2 }}>Please complete or correct the required fields before continuing.</Alert>}
                 <WorkflowActions>
-                    <Button variant="outlined" type="button" onClick={() => { methods.reset(applicationDefaults(variant)); setInvalid(false); setPanels(initialPanels()); }}>Clear</Button>
-                    <AppButton type="submit">Next: Confirmation →</AppButton>
+                    <AppButton configId="action.clear" variant="outlined" type="button" onClick={() => { methods.reset(applicationDefaults(variant)); setInvalid(false); setPanels(initialPanels()); }}>Clear</AppButton>
+                    <AppButton configId="action.next" type="submit">Next: Confirmation →</AppButton>
                 </WorkflowActions>
             </Box>
         </FormProvider>

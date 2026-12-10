@@ -17,7 +17,7 @@ export function CompletionScreen({ input }: ScreenProps<Input,AppContext>) {
             <Box><Typography component="h2" sx={{ fontSize: { xs: 30, sm: 42 }, fontWeight: 750, letterSpacing: '-.035em' }}>Application confirmed.</Typography><Typography color="text.secondary" sx={{ mt: 1 }}>Your application has been successfully submitted.</Typography></Box>
             <Box sx={{ width: '100%', textAlign: 'left' }}><PolicyCard title={variant.title} subtitle={variant.coverageTitle} valueLabel="Selected coverage" value={variant.coverageLabel(state.snapshot.coverage)}/></Box>
             <Typography color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>Application saved: {state.receiptId}</Typography>
-            <AppButton onClick={() => setShowReceiptDetails(true)} sx={{ minHeight: 48, px: 4, borderRadius: 3 }}>View application details →</AppButton>
+            <AppButton configId="action.details" onClick={() => setShowReceiptDetails(true)} sx={{ minHeight: 48, px: 4, borderRadius: 3 }}>View application details →</AppButton>
         </Stack>
     </WorkflowFrame>;
 }
