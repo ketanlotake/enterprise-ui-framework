@@ -17,6 +17,7 @@ Prerequisites: Node 22.16+ (22 LTS recommended), pnpm 10, Java 21, Maven 3.9+, i
 ```bash
 corepack enable                 # or npm install -g pnpm@10
 pnpm install                    # creates pnpm-lock.yaml; commit it after review
+pnpm compile:config             # regenerate from typed configuration source
 cp workspace/apps/portal/.env.example workspace/apps/portal/.env.local
 ```
 
@@ -108,7 +109,7 @@ The archive is generated in an environment without npm registry connectivity, pn
 
 ## Hierarchical tenancy and performance
 
-See [Architecture and benchmark plan](docs/hierarchical-performance.md). Try `/delta-12/life/application` (20m only, inherited required employer) and `/delta-20/health/application` (premium only, required employer). The shared JSON catalogue is deployment-versioned and packaged into both frontend and backend. Demo access does not inherit from parents.
+See [Architecture and benchmark plan](docs/hierarchical-performance.md). Try `/delta-12/life/application` (20m only, inherited required employer) and `/delta-20/health/application` (premium only, required employer). The typed catalogue is deployment-versioned; Next imports it directly and Spring Boot loads generated effective properties. Demo access does not inherit from parents.
 
 Optional virtual threads: start Spring Boot with `ENABLE_VIRTUAL_THREADS=true` and compare against the default platform-thread mode. Run the local read-only workload using `k6 run workspace/tests/performance/read-load.js` after starting the application. Tune per-process upstream concurrency and timeouts via `.env.example`; do not treat defaults as production capacity.
 
@@ -119,3 +120,7 @@ Open `/alpha/life/application` for the blue-accented reference layout or `/delta
 ## Workspace and framework separation
 
 See [workspace/framework separation](docs/workspace-framework.md). A101 registration, A102 confirmation, A103 completion, A104 dashboard and A105 customer search. Existing route URLs are unchanged. The next screen ID is A106. Earlier design notes describe historical paths, not released versions.
+
+## Configuration authoring
+
+Edit TypeScript modules under workspace/tenants/catalogue/src/configuration, not generated artifacts. Run pnpm compile:config and commit generated files; pnpm verify:config checks parity. See [typed configuration design](docs/typed-configuration.md).

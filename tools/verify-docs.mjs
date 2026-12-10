@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const indexes=['docs/README.md','docs/screens/README.md','docs/decisions/README.md'];
-const required=[...indexes,'AGENTS.md','README.md','VERIFICATION.md','docs/documentation-policy.md','docs/project-status.md','docs/change-journal.md','docs/development-workflow.md','docs/component-catalogue.md','docs/screen-templates.md','docs/products/life.md','docs/screens/template.md','docs/decisions/template.md'];
+const required=[...indexes,'AGENTS.md','README.md','VERIFICATION.md','docs/documentation-policy.md','docs/project-status.md','docs/change-journal.md','docs/development-workflow.md','docs/component-catalogue.md','docs/screen-templates.md','docs/typed-configuration.md','docs/products/life.md','docs/screens/template.md','docs/decisions/template.md'];
 for(const p of required)if(!existsSync(resolve(root,p)))throw new Error('Missing documentation: '+p);
 let count=0;
 for(const p of indexes){

@@ -222,3 +222,61 @@ test('template patches use closest scope, validate IDs and never remove required
     assert.throws(()=>resolveTemplateConfiguration(layers,scope,['parent'],'A101','a',ids),/ancestry/);
     assert.throws(()=>resolveTemplateConfiguration([layers[0]!,layers[0]!],scope,ancestry,'A101','a',ids),/Duplicate/);
 });
+
+import { selectScopedLayers, configurationKey } from '../../framework/configuration/src/index.ts';
+import { resolveApplicationConfiguration, resolvePageConfiguration, configurationStats, resolvePresentation } from '../tenants/catalogue/src/index.ts';
+import { componentLayers, templateLayers } from '../tenants/catalogue/src/configuration/layers.ts';
+test('indexed configuration matches original full-layer resolution for every scope',()=>{
+    for(const tenantId of TENANTS)for(const productId of PRODUCTS){
+        const scope={tenantId,productId},ancestry=tenantPath(tenantId);
+        assert.deepEqual(resolvePresentation(tenantId,productId),resolveComponentConfiguration(componentLayers,scope,ancestry));
+        for(const screen of Object.keys(templateDefinitions) as TemplateScreenId[]){
+            const def=templateDefinitions[screen];
+            assert.deepEqual(resolveScreenTemplate(tenantId,productId,screen),resolveTemplateConfiguration(templateLayers,scope,ancestry,screen,def.ids[0],def.ids,def.sections));
+        }
+    }
+});
+test('authorized route snapshots contain only requested scope and workflow screens',()=>{
+    const scope={tenantId:'delta-12',productId:'life'} as const;
+    const application=resolveApplicationConfiguration(scope);
+    const page=resolvePageConfiguration(scope,'A105');
+    assert.equal(application,resolveApplicationConfiguration(scope));
+    assert.deepEqual(Object.keys(application.templates),['A101','A102','A103']);
+    assert.equal(application.templates.A101.templateId,'registration-tabbed');
+    assert.ok(Object.keys(application.components).every(id=>/^A10[123]\./.test(id)));
+    assert.ok(Object.keys(page.components).every(id=>id.startsWith('A105.')));
+    assert.equal(page.components['A105.field.filter']?.label,'Search policyholders');
+    assert.ok(Object.isFrozen(application.components));
+    assert.deepEqual(JSON.parse(JSON.stringify(page)).scope,scope);
+    assert.equal(Object.getPrototypeOf(page.components),Object.prototype);
+    assert.throws(()=>resolveApplicationConfiguration({tenantId:'unknown',productId:'life'}),/Unknown/);
+    assert.ok(configurationStats().applications.hits>0);
+    assert.ok(configurationStats().payloads.applications.maxBytes>0);
+    assert.ok(configurationStats().payloads.pages.maxBytes>0);
+    console.log('Delta-12 Life workflow JSON bytes:',Buffer.byteLength(JSON.stringify(application)),'A105 JSON bytes:',Buffer.byteLength(JSON.stringify(page)));
+});
+test('LRU cache enforces capacity, evicts least recently used and reports metrics',()=>{
+    const cache=createConfigurationCache<number>(key=>key!=='invalid',2);
+    assert.equal(cache('a',()=>1),1);assert.equal(cache('b',()=>2),2);
+    assert.equal(cache('a',()=>99),1);assert.equal(cache('c',()=>3),3);
+    assert.equal(cache('b',()=>20),20);assert.equal(cache.stats().size,2);
+    assert.equal(cache.stats().hits,1);assert.equal(cache.stats().misses,4);assert.equal(cache.stats().evictions,2);
+    assert.throws(()=>cache('invalid',()=>0),/Invalid/);
+});
+test('indexed lookup handles thousands of independent layers without scanning unrelated scopes',()=>{
+    const index=new Map<string,number>();
+    for(let t=0;t<500;t++)for(let p=0;p<20;p++)index.set(configurationKey('t'+t,'p'+p),t*20+p);
+    const cache=createConfigurationCache<number[]>(()=>true,128);
+    const started=performance.now();
+    for(let t=0;t<500;t++)for(let p=0;p<20;p++){
+        const scope={tenantId:'t'+t,productId:'p'+p};
+        assert.deepEqual(cache(configurationKey(scope.tenantId,scope.productId),()=>selectScopedLayers(index,scope,[scope.tenantId])),[t*20+p]);
+    }
+    assert.equal(cache.stats().size,128);
+    console.log('Synthetic 10,000-layer/lookup test ms:',(performance.now()-started).toFixed(2));
+});
+
+test('scope index keys distinguish wildcard, delimiters and arbitrary IDs',()=>{
+    assert.notEqual(configurationKey(undefined,'life'),configurationKey('~','life'));
+    assert.notEqual(configurationKey('a|b','c'),configurationKey('a','b|c'));
+});

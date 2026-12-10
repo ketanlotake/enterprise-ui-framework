@@ -9,6 +9,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties="demo.secret=local-backend-secret-change-before-use") @AutoConfigureMockMvc
 class PortalTest {
     @Autowired MockMvc mvc;
+    @Autowired ConfigurationMetadata metadata;
+    @Test void generatedRulesRetainEffectiveScope(){
+        var life=metadata.policy("delta-12","life");
+        org.junit.jupiter.api.Assertions.assertEquals(java.util.Set.of("20m"),life.coverageOptions());
+        org.junit.jupiter.api.Assertions.assertTrue(life.employerRequired());
+        var currency=life.fields().stream().filter(f->f.path().equals("lifeDesign.currency")).findFirst().orElseThrow();
+        org.junit.jupiter.api.Assertions.assertEquals(java.util.Set.of("USD","AUD","JPY"),currency.options());
+        org.junit.jupiter.api.Assertions.assertEquals("AUD",currency.defaultValue());
+        org.junit.jupiter.api.Assertions.assertTrue(metadata.policy("delta-12","health").fields().isEmpty());
+        org.junit.jupiter.api.Assertions.assertFalse(metadata.supports("delta-33","life"));
+    }
     static final String SECRET="local-backend-secret-change-before-use";
     static final String BODY="""
         {"name":"New Alpha","email":"new@example.test","address":"Tokyo","insuredPersonName":"Sample Insured","agentCode":"AG001","coverage":"10m","payment":"monthly"}

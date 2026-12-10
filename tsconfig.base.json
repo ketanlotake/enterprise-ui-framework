@@ -93,6 +93,12 @@
       ],
       "@workspace/screen-templates": [
         "workspace/screen-templates/src/index.tsx"
+      ],
+      "@workspace/scope": [
+        "workspace/tenants/catalogue/src/scope.ts"
+      ],
+      "@workspace/configuration-types": [
+        "workspace/tenants/catalogue/src/snapshot.ts"
       ]
     }
   }

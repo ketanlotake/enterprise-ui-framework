@@ -1,3 +1,4 @@
+import { configurationKey } from './keys.ts';
 /** Business-independent, data-only template configuration. */
 export type TemplatePatch=Readonly<{
     templateId?:string; showProgress?:boolean; showSubtitle?:boolean;
@@ -19,7 +20,7 @@ export function resolveTemplateConfiguration(layers:readonly TemplateLayer[],sco
     if(!allowedIds.includes(defaultId))throw Error('Unregistered default template: '+defaultId);
     const registry=new Map<string,TemplateLayer>();
     for(const layer of layers){
-        const key=JSON.stringify([layer.tenantId??null,layer.productId??null]);
+        const key=configurationKey(layer.tenantId,layer.productId);
         if(registry.has(key))throw Error('Duplicate template scope: '+key);
         registry.set(key,layer);
         const patch=layer.screens[screenId];
@@ -35,7 +36,7 @@ export function resolveTemplateConfiguration(layers:readonly TemplateLayer[],sco
     }
     let result:ResolvedTemplate={...templateDefaults,templateId:defaultId};
     function apply(tenantId?:string,productId?:string){
-        const patch=registry.get(JSON.stringify([tenantId??null,productId??null]))?.screens[screenId];
+        const patch=registry.get(configurationKey(tenantId,productId))?.screens[screenId];
         if(patch)result={...result,...patch};
     }
     apply();apply(undefined,scope.productId);

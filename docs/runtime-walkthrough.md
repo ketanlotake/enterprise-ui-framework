@@ -4,7 +4,7 @@ Current demo flow for /alpha/life/application (other valid scopes resolve their 
 
 1. Next.js route/layout under `workspace/apps/portal/app/[tenant]/[product]` receives tenant and product. Portal context/session code resolves the authenticated demo workspace and required permissions; URL parameters are not authority.
 2. `workspace/apps/portal/src/application-composition.tsx` selects a product host. `src/variants/life.tsx` and `health.tsx` register product components, summary and defaults.
-3. `src/variants/shared.tsx` resolves tenant policy, inherited component slot and presentation configuration. `workspace/tenants/catalogue/src/hierarchy.ts` supplies trusted ancestry; `component-configuration.ts` reads the JSON catalogue. `framework/configuration/src/index.ts` resolves immutable cached configuration.
+3. `src/variants/shared.tsx` resolves tenant policy, inherited component slot and presentation configuration. `workspace/tenants/catalogue/src/hierarchy.ts` supplies trusted ancestry; `component-configuration.ts` selects applicable TypeScript layers from the module-level Map. `framework/configuration/src/index.ts` resolves immutable cached configuration.
 4. `workspace/screens/application-workflow/src/model.tsx` binds variant schema to product and tenant rules. `index.tsx` owns each mounted workflow's form, accordion state and mutation state. Configuration cache shares metadata, never customer drafts.
 5. `framework/client/screen-engine/src/ScreenRuntime.tsx` renders the numbered screen with execution context. A101 uses framework templates and design-system controls, with common domain sections and product-specific fields. The component provider resolves stable IDs; the screen template provider resolves the registered template via template-configuration.ts. The workspace registry renders the selected frame, layout and action slots without changing workflow state.
 6. A101 Next validates with React Hook Form and Zod, reveals invalid panels, or deep-clones/freezes a review snapshot using `workflow.ts`. No application API call at this stage.
@@ -16,3 +16,7 @@ Current demo flow for /alpha/life/application (other valid scopes resolve their 
 The demo does not implement durable application storage or server-side idempotency, real identity federation or insurer quote processing. See [architecture](architecture.md) and [screen specifications](screens/README.md).
 
 See [screen template resolution](screen-templates.md) for inheritance and renderer ownership.
+
+## Current configuration delivery
+
+After requirePermission/requireContext succeeds, the server route invokes the configuration adapter. Application composition receives the A101–A103 snapshot; dashboard/search receive only the respective screen snapshot. Client hosts resolve component slots from supplied ancestry and policy; they do not load full business catalogues. See [typed configuration flow](typed-configuration.md).

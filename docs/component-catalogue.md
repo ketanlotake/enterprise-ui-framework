@@ -1,6 +1,6 @@
 # Configurable component catalogue
 
-The configuration source is [component-config.json](../workspace/tenants/catalogue/src/component-config.json). The resolver accepts data only. A property is effective only when the corresponding renderer or validation adapter implements it. Raw MUI children do not automatically become configurable.
+The configuration source is [typed configuration manifest](../workspace/tenants/catalogue/src/configuration/index.ts). The resolver accepts data only. A property is effective only when the corresponding renderer or validation adapter implements it. Raw MUI children do not automatically become configurable.
 
 | Component ID or pattern | Current adapter |
 | --- | --- |

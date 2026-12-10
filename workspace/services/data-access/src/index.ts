@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isTenant, type AppContext } from '@company/platform-context';
+import { isTenant, type AppContext } from '@workspace/scope';
 // Runtime validation complements generated OpenAPI compile-time types.
 export const contextSchema = z.object({ tenantId: z.string().refine(isTenant, 'Unknown tenant'), productId: z.enum(['life', 'health']), userId: z.string(), permissions: z.array(z.enum(['customer:read', 'application:create'])), locale: z.enum(['en', 'ja']) });
 export const customerSchema = z.object({ id: z.string(), name: z.string(), email: z.string() });

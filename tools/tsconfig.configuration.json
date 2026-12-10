@@ -1,0 +1,6 @@
+{
+  "extends": "../tsconfig.base.json",
+  "include": [
+    "../workspace/tenants/catalogue/src/configuration/**/*.ts"
+  ]
+}

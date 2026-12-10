@@ -4,15 +4,16 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AppButton } from '@company/design-system';
 import { lifeHost } from '../apps/portal/src/variants/life';
 import { healthHost } from '../apps/portal/src/variants/health';
-import { TENANTS, PRODUCTS, resolveTenantPolicy } from '@company/platform-context';
+import { TENANTS, PRODUCTS, resolveTenantPolicy, resolveApplicationConfiguration } from '@company/platform-context';
 test('accessible design-system button', () => { render(<AppButton>Continue</AppButton>); expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled(); });
 for (const tenantId of TENANTS) for (const productId of PRODUCTS) {
     test(`${tenantId}/${productId} component and schema resolve together`, () => {
         const host = productId === 'life' ? lifeHost : healthHost;
         const ctx = { tenantId, productId };
-        const variant = host.resolveVariant(ctx);
+        const config=resolveApplicationConfiguration(ctx);
+        const variant = host.resolveVariant(ctx,config);
         const policy = resolveTenantPolicy(tenantId, productId);
-        expect(variant).toBe(host.resolveVariant(ctx));
+        expect(variant).toBe(host.resolveVariant(ctx,config));
         expect(Boolean(variant.Extra)).toBe(policy.employerRequired);
         const body = { name: 'Example', email: 'a@example.test', address: 'Tokyo', insuredPersonName: 'Insured', agentCode: 'AG01', coverage: policy.coverageOptions[0]!, payment: 'monthly', employer: 'Example', ...(productId === 'life' ? { lifeDesign: { referenceDate: '2026-12-10', course: 'optional', currency: 'JPY', guaranteePeriod: '10', rider: 'none', premiumMethod: 'direct', singlePremium: '1000000' } } : {}) };
         expect(variant.schema.safeParse(body).success).toBe(true);
@@ -26,7 +27,7 @@ test('two mounted screens do not share mutable form state', () => {
     const ctx = { tenantId: 'alpha', productId: 'life', userId: 'alice', locale: 'en', permissions: ['application:create'] } as const;
     const workspace = { ...ctx, permissions: [...ctx.permissions] };
     const query = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(<QueryClientProvider client={query}><div data-testid="a"><Host ctx={workspace}/></div><div data-testid="b"><Host ctx={workspace}/></div></QueryClientProvider>);
+    render(<QueryClientProvider client={query}><div data-testid="a"><Host ctx={workspace} configuration={resolveApplicationConfiguration(workspace)}/></div><div data-testid="b"><Host ctx={workspace} configuration={resolveApplicationConfiguration(workspace)}/></div></QueryClientProvider>);
     const a = within(screen.getByTestId('a')).getByLabelText(/Full name/);
     const b = within(screen.getByTestId('b')).getByLabelText(/Full name/);
     fireEvent.change(a, { target: { value: 'Independent name' } });
@@ -35,8 +36,8 @@ test('two mounted screens do not share mutable form state', () => {
 });
 
 test('equivalent branch variants share a schema; specific component override remains distinct', () => {
-    expect(lifeHost.resolveVariant({tenantId: 'delta-01', productId: 'life'})).toBe(lifeHost.resolveVariant({tenantId: 'delta-02', productId: 'life'}));
-    expect(healthHost.resolveVariant({tenantId: 'delta-20', productId: 'health'}).Coverage).not.toBe(healthHost.resolveVariant({tenantId: 'delta-21', productId: 'health'}).Coverage);
+    expect(lifeHost.resolveVariant({tenantId: 'delta-01', productId: 'life'},resolveApplicationConfiguration({tenantId: 'delta-01', productId: 'life'}))).toBe(lifeHost.resolveVariant({tenantId: 'delta-02', productId: 'life'},resolveApplicationConfiguration({tenantId: 'delta-02', productId: 'life'})));
+    expect(healthHost.resolveVariant({tenantId: 'delta-20', productId: 'health'},resolveApplicationConfiguration({tenantId: 'delta-20', productId: 'health'})).Coverage).not.toBe(healthHost.resolveVariant({tenantId: 'delta-21', productId: 'health'},resolveApplicationConfiguration({tenantId: 'delta-21', productId: 'health'})).Coverage);
 });
 
 test('registration keeps drafts on review/edit; review does not submit', async () => {
@@ -45,7 +46,7 @@ test('registration keeps drafts on review/edit; review does not submit', async (
     const ctx = { tenantId: 'alpha', productId: 'life', userId: 'alice', locale: 'en', permissions: ['application:create'] } as const;
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     try {
-        render(<QueryClientProvider client={query}><Host ctx={{ ...ctx, permissions: [...ctx.permissions] }}/></QueryClientProvider>);
+        render(<QueryClientProvider client={query}><Host ctx={{ ...ctx, permissions: [...ctx.permissions] }} configuration={resolveApplicationConfiguration(ctx)}/></QueryClientProvider>);
         expect(screen.getByRole('heading', { name: 'Information Registration' }).closest('[data-screen-id]')).toHaveAttribute('data-screen-id','A101');
         fireEvent.change(screen.getByLabelText(/Full name/), { target: { value: 'Customer A' } });
         fireEvent.change(screen.getByLabelText(/Email/), { target: { value: 'a@example.test' } });
@@ -77,7 +78,7 @@ test('registration keeps drafts on review/edit; review does not submit', async (
 test('sub-tenant renders registered currency radio and inherited agent label',()=>{
     const Host=lifeHost.ProductHost;
     const query=new QueryClient({defaultOptions:{queries:{retry:false}}});
-    render(<QueryClientProvider client={query}><Host ctx={{tenantId:'delta-12',productId:'life',userId:'alice',locale:'en',permissions:['application:create']}}/></QueryClientProvider>);
+    render(<QueryClientProvider client={query}><Host ctx={{tenantId:'delta-12',productId:'life',userId:'alice',locale:'en',permissions:['application:create']}} configuration={resolveApplicationConfiguration({tenantId:'delta-12',productId:'life'})}/></QueryClientProvider>);
     expect(screen.getByRole('tab',{name:'Contractor Information'})).toBeVisible();
     fireEvent.click(screen.getByRole('tab',{name:'Policy Design'}));
     expect(screen.getByRole('heading',{name:'Policy Design'})).toBeVisible();
@@ -89,7 +90,7 @@ test('sub-tenant renders registered currency radio and inherited agent label',()
 test('tabbed template preserves inputs and reveals mandatory coverage on invalid review',async()=>{
     const Host=lifeHost.ProductHost;
     const query=new QueryClient({defaultOptions:{queries:{retry:false}}});
-    render(<QueryClientProvider client={query}><Host ctx={{tenantId:'delta-12',productId:'life',userId:'alice',locale:'en',permissions:['application:create']}}/></QueryClientProvider>);
+    render(<QueryClientProvider client={query}><Host ctx={{tenantId:'delta-12',productId:'life',userId:'alice',locale:'en',permissions:['application:create']}} configuration={resolveApplicationConfiguration({tenantId:'delta-12',productId:'life'})}/></QueryClientProvider>);
     expect(screen.getByRole('heading',{name:'Information Registration'}).closest('[data-screen-template]')).toHaveAttribute('data-screen-template','registration-tabbed');
     fireEvent.change(screen.getByLabelText(/Full name/),{target:{value:'Retained draft'}});
     fireEvent.click(screen.getByRole('tab',{name:'Coverage'}));

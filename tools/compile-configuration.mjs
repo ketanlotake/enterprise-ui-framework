@@ -1,0 +1,70 @@
+import {readFileSync,writeFileSync,existsSync,readdirSync,mkdirSync} from 'node:fs';
+import {tenantCatalogue,configurationLayers} from '../workspace/tenants/catalogue/src/configuration/index.ts';
+import {templateDefinitions} from '../workspace/tenants/catalogue/src/configuration/contracts.ts';
+import {resolvePolicy} from '../workspace/tenants/catalogue/src/configuration/policy.ts';
+import {componentLayers,templateLayers} from '../workspace/tenants/catalogue/src/configuration/layers.ts';
+import {createHierarchy,resolveComponentConfiguration,resolveTemplateConfiguration,configurationKey} from '../framework/configuration/src/index.ts';
+const catalogue=tenantCatalogue,hierarchy=createHierarchy(catalogue.tenants),products=Object.keys(catalogue.products);
+const seen=new Set();
+for(const layer of configurationLayers){
+    const {tenantId,productId}=layer;
+    if(tenantId!==undefined&&!hierarchy.has(tenantId)||productId!==undefined&&!products.includes(productId))throw Error('Unknown configuration scope');
+    const key=configurationKey(tenantId,productId);
+    if(seen.has(key))throw Error('Duplicate configuration scope '+key);seen.add(key);
+    if(layer.templates)for(const screen of Object.keys(layer.templates))if(!Object.hasOwn(templateDefinitions,screen))throw Error('Unknown template screen '+screen);
+    if(layer.components)for(const id of Object.keys(layer.components))if(!Object.hasOwn(templateDefinitions,id.split('.')[0]))throw Error('Unknown component screen '+id);
+}
+let count=0;const scopes=[];
+for(const tenantId of hierarchy.ids)for(const productId of products){
+    const ancestry=hierarchy.path(tenantId),scope={tenantId,productId},base=catalogue.products[productId].coverageOptions;
+    for(const id of ancestry){
+        const tenant=catalogue.tenants[id];
+        for(const patch of [tenant.settings,tenant.products?.[productId]])if(patch?.coverageOptions&&(!patch.coverageOptions.length||new Set(patch.coverageOptions).size!==patch.coverageOptions.length||patch.coverageOptions.some(x=>!base.includes(x))))throw Error('Invalid coverage '+id+'/'+productId);
+        for(const key of Object.keys(tenant.products??{}))if(!products.includes(key))throw Error('Unknown tenant product '+key);
+    }
+    const policy=resolvePolicy(catalogue,tenantId,productId,ancestry);
+    const components=resolveComponentConfiguration(componentLayers,scope,ancestry);
+    scopes.push({...scope,policy,components});
+    for(const [id,def] of Object.entries(templateDefinitions)){resolveTemplateConfiguration(templateLayers,scope,ancestry,id,def.ids[0],def.ids,def.sections);count++;}
+}
+const constraintKeys=['required','readOnly','defaultValue','minLength','maxLength','min','max','precision','options'];
+function escapeProperty(value){
+    return String(value).replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/\r/g,'\\r').replace(/\t/g,'\\t').replace(/\f/g,'\\f').replace(/^ +/,s=>s.replace(/ /g,'\\ '));
+}
+function backendProperties(scopes){
+    const lines=['# Generated from typed configuration. Do not edit.','version='+catalogue.version];
+    const put=(key,value)=>lines.push(key+'='+escapeProperty(value));
+    put('scope.count',scopes.length);
+    scopes.forEach(({tenantId,productId,policy,components},i)=>{
+        const p='scope.'+i+'.';
+        put(p+'tenant',tenantId);put(p+'product',productId);put(p+'employerRequired',policy.employerRequired);
+        put(p+'coverage.count',policy.coverageOptions.length);
+        policy.coverageOptions.forEach((value,j)=>put(p+'coverage.'+j,value));
+        const fields=Object.entries(components).filter(([id,c])=>id.startsWith('A101.field.')&&constraintKeys.some(key=>c[key]!==undefined));
+        put(p+'field.count',fields.length);
+        fields.forEach(([id,c],j)=>{
+            const q=p+'field.'+j+'.';put(q+'id',id.substring('A101.field.'.length));
+            for(const key of constraintKeys){
+                if(c[key]===undefined)continue;
+                if(key==='options'){put(q+'options.count',c.options.length);c.options.forEach((value,k)=>put(q+'options.'+k,value));}
+                else put(q+key,c[key]);
+            }
+        });
+    });
+    return lines.join('\n')+'\n';
+}
+
+const identity={version:catalogue.version,products,tenants:Object.fromEntries(Object.entries(catalogue.tenants).map(([id,t])=>[id,t.parentId?{parentId:t.parentId}:{}]))};
+const outputs={
+    'workspace/tenants/catalogue/src/scope-index.ts':'/** Generated minimal identity metadata. Do not edit. Run pnpm compile:config. */\nexport default '+JSON.stringify(identity,null,2)+' as const;\n',
+    'workspace/backend/generated/configuration.properties':backendProperties(scopes)
+};
+const configRoot=new URL('../workspace/tenants/catalogue/src/',import.meta.url);
+function rejectJson(dir){for(const entry of readdirSync(dir,{withFileTypes:true})){const url=new URL(entry.name+(entry.isDirectory()?'/':''),dir);if(entry.isDirectory())rejectJson(url);else if(entry.name.endsWith('.json'))throw Error('Application configuration JSON is forbidden: '+url.pathname);}}
+rejectJson(configRoot);
+for(const [name,content] of Object.entries(outputs)){
+    const target=new URL('../'+name,import.meta.url);
+    if(process.argv.includes('--check')){if(!existsSync(target)||readFileSync(target,'utf8')!==content)throw Error('Stale generated configuration: '+name+'; run pnpm compile:config');}
+    else{mkdirSync(new URL('./',target),{recursive:true});writeFileSync(target,content);}
+}
+console.log('Configuration validated: '+count+' screen scopes; '+scopes.length+' backend policy scopes; '+Object.keys(outputs).length+' generated non-JSON artifacts.');

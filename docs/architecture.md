@@ -1520,7 +1520,7 @@ The runtime update does not upgrade dependency versions. Use a currently support
 
 > This section supersedes the earlier runtime design where the implementation differs. See the [detailed hierarchy design and benchmark plan](hierarchical-performance.md).
 
-The demo now has four parent tenants and 32 children of Delta, with two products and existing shared screens. Actual enterprise tenant identities and policies remain to be supplied. Existing URL and API patterns accept the effective tenant identifier, for example /delta-12/life/application. The canonical deployment-versioned JSON catalogue is packaged in both Next.js and Spring Boot. Policy resolution inherits root-to-leaf common and product-specific settings, and authoritative access and data isolation remain at the effective tenant scope. The product host selects hierarchical component slots and caches equivalent immutable functional variants.
+The demo now has four parent tenants and 32 children of Delta, with two products and existing shared screens. Actual enterprise tenant identities and policies remain to be supplied. Existing URL and API patterns accept the effective tenant identifier, for example /delta-12/life/application. The canonical deployment-versioned TypeScript catalogue is loaded by Next.js; generated effective properties are packaged by Spring Boot. Policy resolution inherits root-to-leaf common and product-specific settings, and authoritative access and data isolation remain at the effective tenant scope. The product host selects hierarchical component slots and caches equivalent immutable functional variants.
 
 | Area | Hierarchy change |
 | --- | --- |
@@ -1541,3 +1541,7 @@ Local verification: 16 dependency-free tests passed, including 72 scope resoluti
 ---
 
 **Guiding principle:** Abstract infrastructure aggressively, abstract business functionality carefully, and keep ordinary React composition available. The framework is successful when it makes the correct implementation the easiest implementation without becoming a second programming language.
+
+## Current typed configuration architecture
+
+[ADR-006](decisions/ADR-006.md) and the [typed configuration design flow](typed-configuration.md) supersede earlier central-JSON and browser resolution descriptions. Developers author TypeScript, server imports typed configuration directly and builds in-memory indexes; compiler validates and emits only minimal identity TypeScript and Java properties; authorized routes pass effective snapshots to client screens. Existing business and API behavior is retained.

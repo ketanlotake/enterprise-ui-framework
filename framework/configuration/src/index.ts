@@ -17,13 +17,28 @@ export function createHierarchy<T extends { parentId?: string }>(tenants: Readon
     return Object.freeze({ ids, has, path, root: (id: string) => path(id)[0]! });
 }
 /** Finite keys supplied by the application; never cache user data here. */
-export function createConfigurationCache<T>(allowed: (key: string) => boolean) {
-    const cache = new Map<string,T>();
-    return (key: string, build: () => T): T => {
-        if (!allowed(key)) throw new Error('Invalid configuration key');
-        if (cache.has(key)) return cache.get(key)!;
-        const value = build(); cache.set(key,value); return value;
+export function createConfigurationCache<T>(allowed: (key: string) => boolean, capacity=512) {
+    if(!Number.isSafeInteger(capacity)||capacity<1)throw Error('Invalid configuration cache capacity');
+    const cache=new Map<string,T>();let hits=0,misses=0,evictions=0,buildMs=0;
+    const resolve=(key:string,build:()=>T):T=>{
+        if(!allowed(key))throw Error('Invalid configuration key');
+        if(cache.has(key)){hits++;const value=cache.get(key)!;cache.delete(key);cache.set(key,value);return value;}
+        misses++;const start=performance.now();const value=build();buildMs+=performance.now()-start;
+        if(cache.size>=capacity){cache.delete(cache.keys().next().value!);evictions++;}
+        cache.set(key,value);return value;
     };
+    return Object.assign(resolve,{stats:()=>Object.freeze({size:cache.size,capacity,hits,misses,evictions,buildMs})});
+}
+import { configurationKey } from './keys.ts';
+export * from './keys.ts';
+/** Select only applicable indexed layers in deterministic root-to-leaf order. */
+export function selectScopedLayers<T>(index:ReadonlyMap<string,T>,scope:{tenantId:string;productId:string},ancestry:readonly string[]):T[]{
+    if(ancestry.at(-1)!==scope.tenantId||new Set(ancestry).size!==ancestry.length)throw Error('Invalid configuration ancestry');
+    const selected:T[]=[];
+    function add(tenantId?:string,productId?:string){const key=configurationKey(tenantId,productId);const layer=index.get(key);if(layer!==undefined)selected.push(layer);}
+    add();add(undefined,scope.productId);
+    for(const tenantId of ancestry){add(tenantId);add(tenantId,scope.productId);}
+    return selected;
 }
 
 /** Generic presentation patches. Business validation and handlers are not data-configurable. */
@@ -34,13 +49,13 @@ export function resolveComponentConfiguration(layers: readonly ComponentLayer[],
     if (ancestry.at(-1)!==scope.tenantId || new Set(ancestry).size!==ancestry.length) throw new Error('Invalid component ancestry');
     const registry = new Map<string, ComponentLayer>();
     for (const layer of layers) {
-        const key=JSON.stringify([layer.tenantId??null,layer.productId??null]);
+        const key=configurationKey(layer.tenantId,layer.productId);
         if(registry.has(key)) throw new Error('Duplicate component layer: '+key);
         registry.set(key,layer);
     }
     const result: Record<string,ComponentPresentation> = Object.create(null);
     function apply(tenantId?:string, productId?:string) {
-        const layer=registry.get(JSON.stringify([tenantId??null,productId??null]));
+        const layer=registry.get(configurationKey(tenantId,productId));
         for(const [id,patch] of Object.entries(layer?.components??{})) {
             if(!/^A[0-9]+\.[a-zA-Z][a-zA-Z0-9_.-]*$/.test(id)) throw new Error('Invalid component ID: '+id);
             for(const [key,value] of Object.entries(patch)) {
