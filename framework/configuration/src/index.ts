@@ -63,7 +63,7 @@ export function resolveComponentConfiguration(layers: readonly ComponentLayer[],
     for(const tenantId of ancestry){apply(tenantId);apply(tenantId,scope.productId);}
     for(const [id,c] of Object.entries(result)){
         if(c.options?.length===0||c.defaultValue!==undefined&&c.options&&!c.options.includes(c.defaultValue)||
-            c.min!==undefined&&c.max!==undefined&&c.min>c.max||c.minLength!==undefined&&c.maxLength!==undefined&&c.minLength>c.max||
+            c.min!==undefined&&c.max!==undefined&&c.min>c.max||c.minLength!==undefined&&c.maxLength!==undefined&&c.minLength>c.maxLength||
             c.readOnly&&c.defaultValue===undefined)throw new Error('Conflicting component configuration: '+id);
     }
     return Object.freeze(result);

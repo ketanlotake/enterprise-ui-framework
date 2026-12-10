@@ -1,6 +1,6 @@
 "use client";
 import { Button, type ButtonProps, FormControl, FormLabel, FormControlLabel, RadioGroup, Radio, FormHelperText, TextField, type TextFieldProps, createTheme, ThemeProvider, CssBaseline } from '@mui/material';
-import { type ReactNode, useMemo, createContext, useContext, useId, Children, isValidElement, type ReactElement, Fragment } from 'react';
+import { type ReactNode, useMemo, createContext, useContext, useId, Children, isValidElement, type ReactElement, type FocusEvent, Fragment } from 'react';
 import type { ComponentConfiguration } from '@framework/configuration';
 const ComponentConfigurationContext = createContext<{screenId:string;configuration:ComponentConfiguration}>({screenId:'',configuration:{}});
 export function ComponentConfigurationProvider({screenId,configuration,children}:{screenId:string;configuration:ComponentConfiguration;children:ReactNode}) {
@@ -46,7 +46,7 @@ export function AppField({configId,configurableVisibility=false,...props}: TextF
     if(props.select&&config?.component==='radio'){
         return <FormControl fullWidth required={required} disabled={props.disabled||config.readOnly} error={props.error}>
             <FormLabel id={id}>{label}</FormLabel>
-            <RadioGroup aria-labelledby={id} name={props.name} value={props.value??''} onChange={props.onChange} onBlur={props.onBlur}>
+            <RadioGroup aria-labelledby={id} name={props.name} value={props.value??''} onChange={props.onChange} onBlur={event=>{if(event.target instanceof HTMLInputElement)props.onBlur?.(event as unknown as FocusEvent<HTMLInputElement>);}}>
                 {Children.toArray(children).map(c=>isValidElement(c)?<FormControlLabel key={String((c as ReactElement<{value?:unknown}>).props.value)} value={(c as ReactElement<{value?:unknown}>).props.value} control={<Radio/>} label={(c as ReactElement<{children?:ReactNode}>).props.children}/>:null)}
             </RadioGroup>{helper&&<FormHelperText>{helper}</FormHelperText>}
         </FormControl>;
