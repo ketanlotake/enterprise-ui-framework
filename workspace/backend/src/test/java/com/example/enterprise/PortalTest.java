@@ -49,4 +49,11 @@ class PortalTest {
         invalid=invalid.substring(0,invalid.length()-1)+",\"lifeDesign\":{\"referenceDate\":\"2026-12-10\",\"course\":\"optional\",\"currency\":\"CAD\",\"guaranteePeriod\":\"10\",\"rider\":\"none\",\"premiumMethod\":\"direct\",\"singlePremium\":\"1000\"}}";
         mvc.perform(post("/api/v1/delta-12/life/applications").header("X-Demo-Secret",SECRET).header("X-Demo-User","alice").contentType("application/json").content(invalid)).andExpect(status().isBadRequest());
     }
+
+    @Test void registeredProductPayloadCannotBeSubmittedToAnotherProduct() throws Exception {
+        String valid=BODY.strip().replace("\"10m\"","\"standard\"");
+        valid=valid.substring(0,valid.length()-1)+",\"lifeDesign\":{\"referenceDate\":\"2026-12-10\",\"course\":\"optional\",\"currency\":\"JPY\",\"guaranteePeriod\":\"10\",\"rider\":\"none\",\"premiumMethod\":\"direct\",\"singlePremium\":\"1000\"}}";
+        mvc.perform(post("/api/v1/alpha/health/applications").header("X-Demo-Secret",SECRET).header("X-Demo-User","alice").contentType("application/json").content(valid)).andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/alpha/life/applications").header("X-Demo-Secret",SECRET).header("X-Demo-User","alice").contentType("application/json").content(valid.replace("\"standard\"","\"10m\""))).andExpect(status().isCreated());
+    }
 }

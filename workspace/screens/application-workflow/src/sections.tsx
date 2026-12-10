@@ -5,7 +5,6 @@ import { AppButton } from '@company/design-system';
 import { WorkflowSection, PolicyCard, SummaryRows, type SectionIcon, type TemplateSection } from '@company/screen-templates';
 import type { ApplicationInput } from '@company/data-access';
 import type { ApplicationVariant } from './model';
-import type { RendererId } from '@workspace/configuration-types';
 import { materializeComposition } from '@framework/configuration';
 import type { ReactNode } from 'react';
 export type Panel = 'contractor' | 'insured' | 'agent' | 'payment';
@@ -33,26 +32,28 @@ export function RegistrationPolicy({ control, variant }: { control: Control<Appl
 }
 export function ConfirmationPolicy({ variant, data, onEdit, disabled }: { variant: ApplicationVariant; data: Readonly<ApplicationInput>; onEdit?: () => void; disabled?: boolean }) {
     return <PolicyCard title={variant.title} subtitle={variant.coverageTitle} valueLabel="Selected coverage" value={variant.coverageLabel(data.coverage)}>
-        <SummaryRows rows={[["Payment frequency", paymentLabel(data.payment)], ...(!variant.ProductFields ? variant.productSummary?.(data) ?? [] : []), ...(variant.employerRequired ? [['Employer', data.employer ?? ''] as const] : [])]}/>
+        <SummaryRows rows={[["Payment frequency", paymentLabel(data.payment)], ...(variant.employerRequired ? [['Employer', data.employer ?? ''] as const] : [])]}/>
         {onEdit && <AppButton configId="action.editProduct" variant="text" type="button" onClick={onEdit} disabled={disabled} sx={{ minHeight: 44, mt: 1 }}>Edit product information</AppButton>}
     </PolicyCard>;
 }
-export function reviewSectionItems({ variant, data, edit, pending }: { variant:ApplicationVariant; data: Readonly<ApplicationInput>; edit?: (panel: Panel|'product') => void; pending: boolean }):TemplateSection[] {
+export function reviewSectionItems({ variant, data, edit, pending }: { variant:ApplicationVariant; data: Readonly<ApplicationInput>; edit?: (sectionId:string) => void; pending: boolean }):TemplateSection[] {
     const rows: Record<Panel, readonly (readonly [string, string, string?])[]> = {
         contractor: [['Full name', data.name,'name'], ['Email address', data.email,'email'], ['Address', data.address,'address']],
         insured: [['Full name', data.insuredPersonName,'insuredPersonName']],
         agent: [['Agent code', data.agentCode,'agentCode']],
         payment: [['Payment frequency', paymentLabel(data.payment),'payment']],
     };
-    const renderPanel=(panel:Panel)=>({label:panelTitles[panel].title,node:<WorkflowSection configId={'section.'+panel} {...panelTitles[panel]} onEdit={edit?()=>edit(panel):undefined} disabled={pending}><SummaryRows rows={rows[panel]}/></WorkflowSection>});
+    const renderPanel=(panel:Panel)=>({label:panelTitles[panel].title,node:<WorkflowSection configId={'section.'+panel} {...panelTitles[panel]} onEdit={edit?()=>edit('section.'+panel):undefined} disabled={pending}><SummaryRows rows={rows[panel]}/></WorkflowSection>});
+    const productRenderers=Object.fromEntries(Object.entries(variant.reviewRenderers).map(([renderer,definition])=>[renderer,()=>{
+        const section=variant.composition.A102.find(item=>item.renderer===renderer);
+        if(!section)throw Error('Missing review section: '+renderer);
+        return {label:definition.label,node:<WorkflowSection configId={section.id} title={definition.label} icon="shield" onEdit={edit?()=>edit(definition.registrationSection):undefined} disabled={pending}><SummaryRows rows={definition.rows(data)}/></WorkflowSection>};
+    }]));
     return materializeComposition(variant.composition.A102.filter(section=>section.id!=='coverage'),{
+        ...productRenderers,
         contractor:()=>renderPanel('contractor'),
         insured:()=>renderPanel('insured'),
         agent:()=>renderPanel('agent'),
         payment:()=>renderPanel('payment'),
-        'life.productDesign':()=>{
-            if(!variant.productSummary)throw Error('Missing product summary renderer');
-            return {label:'Product Design Details',node:<WorkflowSection configId="section.productDesign" title="Product Design Details" icon="shield" onEdit={edit?()=>edit('product'):undefined} disabled={pending}><SummaryRows rows={variant.productSummary(data)}/></WorkflowSection>};
-        }
-    } satisfies Record<Exclude<RendererId<'A102'>,'coverage.summary'>,()=>{label:string;node:ReactNode}>);
+    } satisfies Record<string,()=>{label:string;node:ReactNode}>);
 }

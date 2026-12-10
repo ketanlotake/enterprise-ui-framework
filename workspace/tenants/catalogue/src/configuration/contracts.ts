@@ -10,7 +10,8 @@ export const templateDefinitions={
 } as const;
 export type TemplateScreenId=keyof typeof templateDefinitions;
 
-export type ProductId='life'|'health';
+import type { ProductId } from './product-registry.ts';
+export type { ProductId } from './product-registry.ts';
 export type Brand={name:string;primary:string;radius:number};
 export type PolicyPatch={coverageOptions?:readonly string[];employerRequired?:boolean;submitLabel?:string;title?:string;brand?:Partial<Brand>};
 export type TenantDefinition={parentId?:string;brand?:Partial<Brand>;settings?:PolicyPatch;products?:Partial<Record<ProductId,PolicyPatch>>};

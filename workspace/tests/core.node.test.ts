@@ -305,3 +305,22 @@ test('authorized compositions are complete, scoped and deterministic across ever
         assert.equal(coverage,productId==='life'?'coverage.life':tenantId==='delta-20'?'coverage.health.delta20':'coverage.health');
     }
 });
+
+import { getProductDefinition, productRegistrations } from '../tenants/catalogue/src/configuration/product-registry.ts';
+import { compositionDefinitions } from '../tenants/catalogue/src/configuration/composition-contracts.ts';
+import { assertComponentId } from '../tenants/catalogue/src/configuration/component-ids.ts';
+test('registered product metadata owns compatibility, required sections and presentation IDs',()=>{
+    assert.deepEqual(Object.keys(productRegistrations),PRODUCTS);
+    assert.throws(()=>getProductDefinition('not-registered'),/Unknown/);
+    for(const productId of PRODUCTS){
+        const def=getProductDefinition(productId);
+        for(const id of def.componentIds)assertComponentId(id);
+        for(const screen of ['A101','A102'] as const){
+            const plan=resolveApplicationConfiguration({tenantId:'alpha',productId}).composition[screen];
+            for(const id of def.screens[screen].requiredSections)assert.ok(plan.some(section=>section.id===id));
+            const registry={...compositionDefinitions[screen].registry,...def.screens[screen].registry};
+            for(const section of plan)assert.ok((registry as Record<string,readonly string[]>)[section.id]?.includes(section.renderer));
+        }
+    }
+    assert.throws(()=>assertComponentId('A101.field.unregistered'),/Unknown/);
+});

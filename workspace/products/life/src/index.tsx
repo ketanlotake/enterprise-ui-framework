@@ -4,11 +4,9 @@ import { Controller, useFormContext, useWatch } from 'react-hook-form';
 import { MenuItem, Stack, Typography, Box } from '@mui/material';
 import { AppField, AppButton, useScreenConfiguration, useComponentPresentation, ConfiguredOrder } from '@company/design-system';
 import { WorkflowSection } from '@company/screen-templates';
-import { configuredDefaults } from '@framework/configuration';
+import { configuredDefaults, type FieldIssue } from '@framework/configuration';
 import type { ApplicationInput, LifeDesign } from '@company/data-access';
-import type { ScreenOverride } from '@company/screen-engine';
 export const lifeCoverageOptions = ['10m', '20m'] as const;
-export const lifeOverride = { title: 'Life insurance application', operations: [{ kind: 'insertAfter', anchor: 'address', section: { id: 'lifeCoverage', title: 'Life insurance coverage' } }] } satisfies ScreenOverride;
 const labels: Readonly<Record<string, string>> = Object.freeze({"10m": "¥10 million", "20m": "¥20 million"});
 export const lifeCoverageLabel = (value: string) => labels[value] ?? value;
 export function LifeCoverage({ options = lifeCoverageOptions }: { options?: readonly string[] } = {}) {
@@ -86,4 +84,9 @@ export function lifeDesignSummary(data: Readonly<ApplicationInput>): readonly (r
         ...(d.course === 'regular' ? [['Receipt currency',label(receiptOptions,d.receiptCurrency ?? ''),'lifeDesign.receiptCurrency'], ['Receipt installments',d.installments ?? '','lifeDesign.installments']] as const : []),
         ...(d.premiumMethod === 'desired' ? [['Desired amount per payment', d.desiredPayment ?? '','lifeDesign.desiredPayment'] as const] : [])
     ];
+}
+
+/** Product-owned presence validation; the common workflow delegates to this hook. */
+export function lifeApplicationIssues(data:Readonly<ApplicationInput>):readonly FieldIssue[]{
+    return data.lifeDesign?[]:[{path:['lifeDesign','referenceDate'],message:'Complete product design'}];
 }

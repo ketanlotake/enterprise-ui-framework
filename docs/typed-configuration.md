@@ -8,11 +8,13 @@ Developers author TypeScript under `workspace/tenants/catalogue/src/configuratio
 configuration/
   contracts.ts
   component-ids.ts              # exact presentation ID union
-  composition-contracts.ts      # screen-specific section/renderer contracts
+  composition-contracts.ts      # common screen-specific contracts
+  product-contract.ts           # data-only product registration contract
+  product-registry.ts           # explicit product metadata manifest
   index.ts                       # explicit module manifest
   common/templates.ts
-  products/life/{business-rules,templates,components,composition}.ts
-  products/health/{business-rules,composition}.ts
+  products/life/{business-rules,templates,components,definition}.ts
+  products/health/{business-rules,definition}.ts
   tenants/alpha/tenant.ts
   tenants/beta/tenant.ts
   tenants/gamma/tenant.ts
@@ -28,7 +30,7 @@ configuration/
     sub-tenants/delta-01/tenant.ts ... delta-32/tenant.ts
 ```
 
-Only create override files when needed; import them into the manifest. Use `as const satisfies TemplateSettings`, `ComponentSettings` or `TenantDefinition`. Screen IDs, template IDs and template section IDs are typed by screen; component setting keys are restricted to the registered exact IDs, properties and values. Composition operations are typed against the target screen's section and renderer IDs. Keep source files pure, data-only, no I/O or mutable state. No real customer data or secrets.
+Only create override files when needed; import them into the manifest. Use `as const satisfies TemplateSettings`, `ComponentSettings` or `TenantDefinition`. Screen IDs, template IDs and template section IDs are typed by screen; component setting keys are restricted to the registered exact IDs, properties and values. Product-owned base operations use the generic structural contract; scoped overrides are typed against registered screen section/renderer IDs. Product IDs, business-rule catalogue and product presentation IDs derive from product registrations. Keep source files pure, data-only, no I/O or mutable state. No real customer data or secrets.
 
 ## Design flow
 

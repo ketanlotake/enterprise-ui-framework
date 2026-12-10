@@ -1,4 +1,7 @@
 import type { ComposedSection, CompositionRegistry } from '#framework/configuration';
+import { productRegistrations, type ProductId } from './product-registry.ts';
+import type { CompositionScreenId } from './product-contract.ts';
+export type { CompositionScreenId } from './product-contract.ts';
 const common={
     'section.contractor':['contractor'],
     'section.insured':['insured'],
@@ -11,23 +14,18 @@ const base=[
     {id:'section.agent',renderer:'agent'},
     {id:'section.payment',renderer:'payment'}
 ] as const satisfies readonly ComposedSection[];
-/** Data-only workspace registry. The platform has no insurance/screen knowledge. */
+const requiredSections=[...base.map(section=>section.id),'coverage'] as const;
+/** Common workspace screen contracts contain no product renderer IDs. */
 export const compositionDefinitions={
-    A101:{
-        registry:{...common,'section.productFields':['life.productFields'],coverage:['coverage.life','coverage.health','coverage.health.delta20']},
-        base
-    },
-    A102:{
-        registry:{...common,'section.productDesign':['life.productDesign'],coverage:['coverage.summary']},
-        base:[...base,{id:'coverage',renderer:'coverage.summary'}]
-    }
-} as const satisfies Record<string,{registry:CompositionRegistry;base:readonly ComposedSection[]}>;
-export type CompositionScreenId=keyof typeof compositionDefinitions;
-type Registry<S extends CompositionScreenId>=(typeof compositionDefinitions)[S]['registry'];
-type SectionId<S extends CompositionScreenId>=keyof Registry<S>&string;
-export type RendererId<S extends CompositionScreenId>=Registry<S>[SectionId<S>] extends infer R ? R extends readonly (infer V)[] ? V : never : never;
-export type CoverageRendererId=(typeof compositionDefinitions)['A101']['registry']['coverage'][number];
-type RendererFor<S extends CompositionScreenId,I extends SectionId<S>>=Registry<S>[I] extends readonly (infer R)[] ? R : never;
+    A101:{registry:common,base,requiredSections},
+    A102:{registry:{...common,coverage:['coverage.summary']},base:[...base,{id:'coverage',renderer:'coverage.summary'}],requiredSections}
+} as const satisfies Record<CompositionScreenId,{registry:CompositionRegistry;base:readonly ComposedSection[];requiredSections:readonly string[]}>;
+type ProductRegistry<S extends CompositionScreenId>=(typeof productRegistrations)[ProductId]['screens'][S]['registry'];
+type Registry<S extends CompositionScreenId>=(typeof compositionDefinitions)[S]['registry']|ProductRegistry<S>;
+type Keys<R>=R extends unknown ? keyof R : never;
+type SectionId<S extends CompositionScreenId>=Keys<Registry<S>>&string;
+type RendererForRegistry<R,I>=R extends unknown ? I extends keyof R ? R[I] extends readonly (infer V)[] ? V : never : never : never;
+type RendererFor<S extends CompositionScreenId,I extends SectionId<S>>=RendererForRegistry<Registry<S>,I>;
 type Operation<S extends CompositionScreenId>={[I in SectionId<S>]:
     | {readonly kind:'add';readonly id:I;readonly renderer:RendererFor<S,I>;readonly after:SectionId<S>|null}
     | {readonly kind:'replace';readonly id:I;readonly renderer:RendererFor<S,I>}
@@ -37,5 +35,7 @@ type Operation<S extends CompositionScreenId>={[I in SectionId<S>]:
 export type CompositionSettings=Readonly<{[S in CompositionScreenId]?:readonly Operation<S>[]}>;
 export type ApplicationComposition=Readonly<Record<CompositionScreenId,readonly ComposedSection[]>>;
 export function compositionSectionIds<S extends CompositionScreenId>(screen:S):readonly Exclude<SectionId<S>,'coverage'>[]{
-    return Object.freeze(Object.keys(compositionDefinitions[screen].registry).filter(id=>id!=='coverage')) as readonly Exclude<SectionId<S>,'coverage'>[];
+    const ids=new Set(Object.keys(compositionDefinitions[screen].registry));
+    for(const product of Object.values(productRegistrations))for(const id of Object.keys(product.screens[screen].registry))ids.add(id);
+    return Object.freeze([...ids].filter(id=>id!=='coverage')) as readonly Exclude<SectionId<S>,'coverage'>[];
 }

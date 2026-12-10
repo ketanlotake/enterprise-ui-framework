@@ -17,6 +17,11 @@ for (const tenantId of TENANTS) for (const productId of PRODUCTS) {
         expect(Boolean(variant.Extra)).toBe(policy.employerRequired);
         const body = { name: 'Example', email: 'a@example.test', address: 'Tokyo', insuredPersonName: 'Insured', agentCode: 'AG01', coverage: policy.coverageOptions[0]!, payment: 'monthly', employer: 'Example', ...(productId === 'life' ? { lifeDesign: { referenceDate: '2026-12-10', course: 'optional', currency: 'JPY', guaranteePeriod: '10', rider: 'none', premiumMethod: 'direct', singlePremium: '1000000' } } : {}) };
         expect(variant.schema.safeParse(body).success).toBe(true);
+        const {lifeDesign:unusedDesign,...withoutDesign}=body;
+        expect(Boolean(unusedDesign)).toBe(productId==='life');
+        expect(variant.schema.safeParse(withoutDesign).success).toBe(productId!=='life');
+        for(const section of config.composition.A101.filter(s=>s.id!=='coverage'&&!['contractor','insured','agent','payment'].includes(s.renderer)))expect(variant.registrationRenderers[section.renderer]).toBeDefined();
+        for(const section of config.composition.A102.filter(s=>s.id!=='coverage'&&!['contractor','insured','agent','payment'].includes(s.renderer)))expect(variant.reviewRenderers[section.renderer]).toBeDefined();
         expect(variant.schema.safeParse({ ...body, coverage: 'invalid' }).success).toBe(false);
         expect(variant.schema.safeParse({ ...body, employer: '' }).success).toBe(!policy.employerRequired);
     });

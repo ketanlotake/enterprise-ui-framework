@@ -6,7 +6,6 @@ import type { ApplicationVariant } from '../application-workflow/src/model';
 import { SCREEN_IDS } from '../catalogue';
 import { FormProvider, type UseFormReturn } from 'react-hook-form';
 import type { BaseSyntheticEvent, ReactNode } from 'react';
-import type { CoverageRendererId, RendererId } from '@workspace/configuration-types';
 import { materializeComposition } from '@framework/configuration';
 import { WorkflowFrame, WorkflowColumns, WorkflowSection, WorkflowActions } from '@company/screen-templates';
 import { AppButton } from '@company/design-system';
@@ -21,17 +20,14 @@ export function RegistrationScreen({ input }: ScreenProps<Input,AppContext>) {
         label:panelTitles[panel].title,
         node:<WorkflowSection configId={'section.'+panel} {...panelTitles[panel]} open={panels[panel]} onToggle={()=>openPanel(panel)}>{node}</WorkflowSection>
     });
+    const productRenderers=Object.fromEntries(Object.entries(variant.registrationRenderers).map(([id,{label,Component}])=>[id,()=>({label,node:<Component/>})]));
     const sections=materializeComposition(variant.composition.A101.filter(section=>section.id!=='coverage'),{
+        ...productRenderers,
         contractor:()=>renderPanel('contractor',<Box sx={{display:'grid',gridTemplateColumns:{xs:'1fr',sm:'minmax(0,1fr) minmax(0,1fr)'},gap:2,'& > :first-of-type':{gridColumn:'1 / -1'}}}><CustomerSection/><AddressSection/></Box>),
         insured:()=>renderPanel('insured',<InsuredPersonInformation/>),
         agent:()=>renderPanel('agent',<AgentInformation/>),
         payment:()=>renderPanel('payment',<PaymentSection/>),
-        'life.productFields':()=>{
-            const ProductFields=variant.ProductFields;
-            if(!ProductFields)throw Error('Missing product fields renderer');
-            return {label:'Product Design',node:<ProductFields/>};
-        }
-    } satisfies Record<Exclude<RendererId<'A101'>,CoverageRendererId>,()=>{label:string;node:ReactNode}>);
+    } satisfies Record<string,()=>{label:string;node:ReactNode}>);
     return <WorkflowFrame step={1} title="Information Registration" subtitle="Enter the required information to apply for insurance.">
         <FormProvider {...methods}>
             <Box component="form" noValidate onSubmit={review}>

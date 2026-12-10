@@ -7,9 +7,9 @@ import { SCREEN_IDS } from '../catalogue';
 import { WorkflowFrame, WorkflowColumns, WorkflowActions } from '@company/screen-templates';
 import { AppButton, useComponentPresentation } from '@company/design-system';
 import { Alert, Box, Checkbox, FormControlLabel } from '@mui/material';
-import { ConfirmationPolicy, reviewSectionItems, type Panel } from '../application-workflow/src/sections';
+import { ConfirmationPolicy, reviewSectionItems } from '../application-workflow/src/sections';
 import type { ReviewState } from '../application-workflow/src/workflow';
-type Input = { variant:ApplicationVariant; state:Exclude<ReviewState<ApplicationInput>,{step:'registration'}>; pending:boolean; mutationError:boolean; confirmed:boolean; edit:(panel?:Panel|'product'|'coverage')=>void; setConfirmed:(value:boolean)=>void; submit:()=>Promise<void>; setShowReceiptDetails:(value:boolean)=>void };
+type Input = { variant:ApplicationVariant; state:Exclude<ReviewState<ApplicationInput>,{step:'registration'}>; pending:boolean; mutationError:boolean; confirmed:boolean; edit:(sectionId?:string)=>void; setConfirmed:(value:boolean)=>void; submit:()=>Promise<void>; setShowReceiptDetails:(value:boolean)=>void };
 export function ConfirmationScreen({ input }: ScreenProps<Input,AppContext>) {
     const { variant,state,pending,mutationError,confirmed,edit,setConfirmed,submit,setShowReceiptDetails } = input;
     const complete = state.step === 'completion';

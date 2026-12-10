@@ -21,3 +21,5 @@ For future entries include work-item/PR link, changed behavior, affected documen
 - First-render performance: production browser regression budgets and emitted chunk report; request stage timing; authorized count streaming; deferred workflow screens/registration tabs; intent-only workspace prefetch. See [design and benchmark](first-render-performance.md).
 
 - Typed screen composition: A101/A102 structural plans resolved server-side; exact component IDs; product-local renderer registries; legacy resolver, renderer and slot code/tests removed. See [screen composition](screen-composition.md) and [ADR-007](decisions/ADR-007.md). CI results and owner review are tracked in the feature PR.
+
+- PR #4 refinement: product compatibility, required sections, renderer maps and validation delegated to product registrations; removed stale ScreenOverride imports and unused legacy overrides after prior CI typecheck identified them. Added product registration and payload-applicability tests. New revision requires fresh CI.
