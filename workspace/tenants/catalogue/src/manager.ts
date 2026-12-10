@@ -5,6 +5,7 @@ import { resolvePresentation, componentCacheStats } from './component-configurat
 import { resolveScreenTemplate, templateCacheStats, templateDefinitions } from './template-configuration.ts';
 import { resolveApplicationComposition } from './configuration/composition.ts';
 import type { TemplateScreenId } from './configuration/contracts.ts';
+import { APPLICATION_SCREEN_IDS, type ApplicationScreenId } from './screen-ids.ts';
 import type { ApplicationConfiguration, ConfigurationScope, PageConfiguration } from './snapshot.ts';
 const pages=createConfigurationCache<PageConfiguration>(()=>true,512);
 const applications=createConfigurationCache<ApplicationConfiguration>(()=>true,128);
@@ -26,11 +27,16 @@ export function resolvePageConfiguration(scope:ConfigurationScope,screenId:Templ
         scope:Object.freeze({tenantId,productId}),screenId,components:scopedComponents(scope,[screenId]),template:resolveScreenTemplate(tenantId,productId,screenId)
     })));
 }
+function resolveWorkflowTemplates(tenantId:ConfigurationScope['tenantId'],productId:ConfigurationScope['productId']){
+    const templates={} as Record<ApplicationScreenId,ReturnType<typeof resolveScreenTemplate>>;
+    for(const screenId of APPLICATION_SCREEN_IDS)templates[screenId]=resolveScreenTemplate(tenantId,productId,screenId);
+    return Object.freeze(templates);
+}
 export function resolveApplicationConfiguration(scope:ConfigurationScope){
     validate(scope);const {tenantId,productId}=scope;
     return applications(configurationKey(CONFIGURATION_VERSION,tenantId,productId),()=>{
         const config=Object.freeze({scope:Object.freeze({tenantId,productId}),ancestry:tenantPath(tenantId),policy:resolveTenantPolicy(tenantId,productId),
-            components:scopedComponents(scope,['A101','A102','A103']),composition:resolveApplicationComposition(scope,tenantPath(tenantId)),templates:Object.freeze({A101:resolveScreenTemplate(tenantId,productId,'A101'),A102:resolveScreenTemplate(tenantId,productId,'A102'),A103:resolveScreenTemplate(tenantId,productId,'A103')})});
+            components:scopedComponents(scope,APPLICATION_SCREEN_IDS),composition:resolveApplicationComposition(scope,tenantPath(tenantId)),templates:resolveWorkflowTemplates(tenantId,productId)});
         return measure('applications',config);
     });
 }

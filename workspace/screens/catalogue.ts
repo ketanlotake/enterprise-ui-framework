@@ -1,4 +1,5 @@
-export const SCREEN_IDS = Object.freeze({ registration:'A101', confirmation:'A102', completion:'A103', dashboard:'A104', customers:'A105' } as const);
+import { SCREEN_IDS } from '#workspace/screen-ids';
+export { SCREEN_IDS };
 export const SCREEN_CATALOGUE = Object.freeze([
     {id:SCREEN_IDS.registration, name:'Information Registration', folder:'A101-information-registration'},
     {id:SCREEN_IDS.confirmation, name:'Confirmation', folder:'A102-confirmation'},

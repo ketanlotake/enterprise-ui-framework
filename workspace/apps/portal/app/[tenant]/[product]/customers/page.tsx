@@ -1,3 +1,4 @@
+import { SCREEN_IDS } from '#workspace/screen-ids';
 import { resolvePageConfiguration } from '../../../../src/configuration';
 import { requirePermission } from '../../../../src/context';
 import { CustomerSearchScreen } from '@workspace/customer-search';
@@ -6,4 +7,4 @@ export default async function Page({ params }: {
         tenant: string;
         product: string;
     }>;
-}) { const { tenant, product } = await params; const ctx = await requirePermission(tenant, product, 'customer:read'); return <CustomerSearchScreen ctx={ctx} configuration={resolvePageConfiguration(ctx,'A105')}/>; }
+}) { const { tenant, product } = await params; const ctx = await requirePermission(tenant, product, 'customer:read'); return <CustomerSearchScreen ctx={ctx} configuration={resolvePageConfiguration(ctx,SCREEN_IDS.customers)}/>; }

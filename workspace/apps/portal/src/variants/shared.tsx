@@ -2,6 +2,7 @@
 import { defineApplicationVariant, ApplicationWorkflow, type ApplicationVariant, type CoverageComponent, type RegistrationRenderer, type ReviewRenderer, type ProductValidation } from '@company/application';
 import { EmploymentSection } from '@company/tenants';
 import { scopeKey, type AppContext, type ProductId, type TenantId } from '@workspace/scope';
+import { SCREEN_IDS } from '#workspace/screen-ids';
 import type { ApplicationConfiguration } from '@workspace/configuration-types';
 import { createConfigurationCache } from '@framework/configuration';
 /** Product-local executable registration; only the selected lazy host imports its implementations. */
@@ -23,7 +24,7 @@ export function createProductHost(definition:ProductUiDefinition) {
     function resolveVariant(scope:{tenantId:TenantId;productId:ProductId},snapshot:ApplicationConfiguration){
         if(scope.productId!==definition.id||snapshot.scope.tenantId!==scope.tenantId||snapshot.scope.productId!==scope.productId)throw Error('Product host scope mismatch');
         const policy=snapshot.policy,title=policy.title??definition.title,configuration=snapshot.components;
-        const renderer=snapshot.composition.A101.find(section=>section.id==='coverage')?.renderer;
+        const renderer=snapshot.composition[SCREEN_IDS.registration].find(section=>section.id==='coverage')?.renderer;
         const Coverage=renderer&&Object.hasOwn(definition.coverageRenderers,renderer)?definition.coverageRenderers[renderer]:undefined;
         if(!Coverage)throw Error('Unregistered coverage renderer: '+renderer);
         const key=JSON.stringify([snapshot.composition,configuration,policy.coverageOptions,policy.employerRequired,policy.submitLabel,title]);

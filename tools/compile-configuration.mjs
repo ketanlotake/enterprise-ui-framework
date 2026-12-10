@@ -1,4 +1,6 @@
 import {readFileSync,writeFileSync,existsSync,readdirSync,mkdirSync} from 'node:fs';
+import {SCREEN_IDS} from '../workspace/tenants/catalogue/src/screen-ids.ts';
+const fieldPrefix=SCREEN_IDS.registration+'.field.';
 import {tenantCatalogue,configurationLayers} from '../workspace/tenants/catalogue/src/configuration/index.ts';
 import {assertComponentId} from '../workspace/tenants/catalogue/src/configuration/component-ids.ts';
 import {compositionDefinitions} from '../workspace/tenants/catalogue/src/configuration/composition-contracts.ts';
@@ -45,10 +47,10 @@ function backendProperties(scopes){
         put(p+'tenant',tenantId);put(p+'product',productId);put(p+'employerRequired',policy.employerRequired);
         put(p+'coverage.count',policy.coverageOptions.length);
         policy.coverageOptions.forEach((value,j)=>put(p+'coverage.'+j,value));
-        const fields=Object.entries(components).filter(([id,c])=>id.startsWith('A101.field.')&&constraintKeys.some(key=>c[key]!==undefined));
+        const fields=Object.entries(components).filter(([id,c])=>id.startsWith(fieldPrefix)&&constraintKeys.some(key=>c[key]!==undefined));
         put(p+'field.count',fields.length);
         fields.forEach(([id,c],j)=>{
-            const q=p+'field.'+j+'.';put(q+'id',id.substring('A101.field.'.length));
+            const q=p+'field.'+j+'.';put(q+'id',id.substring(fieldPrefix.length));
             for(const key of constraintKeys){
                 if(c[key]===undefined)continue;
                 if(key==='options'){put(q+'options.count',c.options.length);c.options.forEach((value,k)=>put(q+'options.'+k,value));}

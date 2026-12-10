@@ -52,7 +52,7 @@ public final class ComponentPolicy {
                     }catch(NumberFormatException ex){invalid=true;}
                 }
             }
-            if(invalid)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Configured field constraint failed: A101.field."+c.path());
+            if(invalid)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Configured field constraint failed: "+c.path());
         }
     }
 }

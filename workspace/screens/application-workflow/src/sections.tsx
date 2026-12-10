@@ -4,6 +4,7 @@ import { Stack } from '@mui/material';
 import { AppButton } from '@company/design-system';
 import { WorkflowSection, PolicyCard, SummaryRows, type SectionIcon, type TemplateSection } from '@company/screen-templates';
 import type { ApplicationInput } from '@company/data-access';
+import { SCREEN_IDS } from '#workspace/screen-ids';
 import type { ApplicationVariant } from './model';
 import { materializeComposition } from '@framework/configuration';
 import type { ReactNode } from 'react';
@@ -17,7 +18,7 @@ export const panelTitles: Record<Panel, { title: string; icon: SectionIcon }> = 
 const panelIds = Object.keys(panelTitles) as Panel[];
 export const initialPanels = (variant?:ApplicationVariant): Record<Panel, boolean> => {
     const base:Record<Panel,boolean>={contractor:true,insured:false,agent:false,payment:false};
-    for(const key of panelIds){const expanded=variant?.configuration?.['A101.section.'+key]?.expanded;if(expanded!==undefined)base[key]=expanded;}
+    for(const key of panelIds){const expanded=variant?.configuration?.[SCREEN_IDS.registration+'.section.'+key]?.expanded;if(expanded!==undefined)base[key]=expanded;}
     return base;
 };
 const paymentLabel = (value: ApplicationInput['payment']) => value === 'annual' ? 'Annual' : 'Monthly';
@@ -45,11 +46,11 @@ export function reviewSectionItems({ variant, data, edit, pending }: { variant:A
     };
     const renderPanel=(panel:Panel)=>({label:panelTitles[panel].title,node:<WorkflowSection configId={'section.'+panel} {...panelTitles[panel]} onEdit={edit?()=>edit('section.'+panel):undefined} disabled={pending}><SummaryRows rows={rows[panel]}/></WorkflowSection>});
     const productRenderers=Object.fromEntries(Object.entries(variant.reviewRenderers).map(([renderer,definition])=>[renderer,()=>{
-        const section=variant.composition.A102.find(item=>item.renderer===renderer);
+        const section=variant.composition[SCREEN_IDS.confirmation].find(item=>item.renderer===renderer);
         if(!section)throw Error('Missing review section: '+renderer);
         return {label:definition.label,node:<WorkflowSection configId={section.id} title={definition.label} icon="shield" onEdit={edit?()=>edit(definition.registrationSection):undefined} disabled={pending}><SummaryRows rows={definition.rows(data)}/></WorkflowSection>};
     }]));
-    return materializeComposition(variant.composition.A102.filter(section=>section.id!=='coverage'),{
+    return materializeComposition(variant.composition[SCREEN_IDS.confirmation].filter(section=>section.id!=='coverage'),{
         ...productRenderers,
         contractor:()=>renderPanel('contractor'),
         insured:()=>renderPanel('insured'),

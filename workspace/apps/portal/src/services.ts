@@ -1,5 +1,5 @@
 import 'server-only';
-import { SCREEN_IDS } from '../../../screens/catalogue';
+import { SCREEN_IDS } from '#workspace/screen-ids';
 import { createApplicationServer, getCustomersServer } from '@company/data-access/server';
 import type { ApplicationInput, Customer } from '@company/data-access';
 import { resolvePresentation, type AppContext } from '@company/platform-context';

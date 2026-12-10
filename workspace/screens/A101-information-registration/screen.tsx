@@ -22,7 +22,7 @@ export function RegistrationScreen({ input }: ScreenProps<Input,AppContext>) {
         node:<WorkflowSection configId={'section.'+panel} {...panelTitles[panel]} open={panels[panel]} onToggle={()=>openPanel(panel)}>{node}</WorkflowSection>
     });
     const productRenderers=Object.fromEntries(Object.entries(variant.registrationRenderers).map(([id,{label,labelConfigId,Component}])=>[id,()=>({label,labelConfigId,node:<Component/>})]));
-    const sections=materializeComposition(variant.composition.A101.filter(section=>section.id!=='coverage'),{
+    const sections=materializeComposition(variant.composition[SCREEN_IDS.registration].filter(section=>section.id!=='coverage'),{
         ...productRenderers,
         contractor:()=>renderPanel('contractor',<Box sx={{display:'grid',gridTemplateColumns:{xs:'1fr',sm:'minmax(0,1fr) minmax(0,1fr)'},gap:2,'& > :first-of-type':{gridColumn:'1 / -1'}}}><CustomerSection/><AddressSection/></Box>),
         insured:()=>renderPanel('insured',<InsuredPersonInformation/>),
