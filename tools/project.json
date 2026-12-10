@@ -5,7 +5,7 @@
     "generate-screen": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "node tools/generate-screen.mjs {args.product} {args.name}"
+        "command": "node tools/generate-screen.mjs {args.id} {args.name}"
       }
     }
   }

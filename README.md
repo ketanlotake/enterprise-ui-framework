@@ -1,6 +1,6 @@
 # Enterprise UI starter
 
-Reference implementation of a multi-tenant Next.js modular monolith backed by Spring Boot. Four root tenants plus 32 sub-tenants × two demo products, three screen types (216 possible workspace/screen combinations), with a shared screen definition, typed component slots, scoped client runtime and HTTP request pipeline. **Local demonstration, not production-ready software.** No real identity provider or persistent database is included.
+Reference implementation of a multi-tenant Next.js modular monolith backed by Spring Boot. Four root tenants plus 32 sub-tenants × two demo products, five numbered business screen views across the existing three routes, with a shared screen definition, typed component slots, scoped client runtime and HTTP request pipeline. **Local demonstration, not production-ready software.** No real identity provider or persistent database is included.
 
 ## Run locally (Mac / Linux)
 
@@ -9,14 +9,14 @@ Prerequisites: Node 22.16+ (22 LTS recommended), pnpm 10, Java 21, Maven 3.9+, i
 ```bash
 corepack enable                 # or npm install -g pnpm@10
 pnpm install                    # creates pnpm-lock.yaml; commit it after review
-cp apps/portal/.env.example apps/portal/.env.local
+cp workspace/apps/portal/.env.example workspace/apps/portal/.env.local
 ```
 
 Terminal 1:
 
 ```bash
 export BACKEND_DEMO_SECRET=local-backend-secret-change-before-use
-mvn -f backend/pom.xml spring-boot:run
+mvn -f workspace/backend/pom.xml spring-boot:run
 ```
 
 Terminal 2:
@@ -44,19 +44,19 @@ V2 submissions require insuredPersonName and agentCode in addition to the existi
 
 ## Key source files
 
-- `apps/portal/app/[tenant]/[product]`: routes, layouts, permission checks, server dashboard.
-- `apps/portal/src/application-composition.tsx`: application composition root, lazy product hosts and typed variant slots.
-- `libs/platform/screen-engine/src/config.ts`: legacy optional structural resolver; `slots.ts` and `ScreenRuntime.tsx` implement the V2 immutable definitions and scoped execution.
+- `workspace/apps/portal/app/[tenant]/[product]`: routes, layouts, permission checks, server dashboard.
+- `workspace/apps/portal/src/application-composition.tsx`: application composition root, lazy product hosts and typed variant slots.
+- `framework/client/screen-engine/src/config.ts`: legacy optional structural resolver; `slots.ts` and `ScreenRuntime.tsx` implement the V2 immutable definitions and scoped execution.
 - `libs/platform/shell`: theme, navigation, tenant context, per-scope TanStack Query and Zustand providers, next-intl menu translations.
 - `libs/design-system`: MUI wrapper components and theme tokens.
 - `libs/shared/screen-templates`: page, form section, search/list, loading and error patterns.
 - `libs/domains/customer`: shared form sections and table/query example.
 - `libs/domains/application`: form orchestration, shared payment, validation and mutations.
-- `libs/products/life`, `libs/products/health`: product-specific coverage and overrides.
+- `workspace/products/life`, `workspace/products/health`: product-specific coverage and overrides.
 - `libs/tenants`: brand configuration, tenant and combined overrides, extension component.
 - `libs/data-access`: runtime Zod contract validation and typed client/server adapters.
 - `backend`: Spring Boot controller, service, authorization, repository and tests.
-- `contracts/openapi.yaml`: sample API contract.
+- `workspace/contracts/openapi.yaml`: sample API contract.
 - `eslint.config.mjs`: Nx scope and layer restrictions; `nx.json`, each `project.json`: targets and cache configuration.
 
 ## Commands
@@ -71,9 +71,9 @@ pnpm storybook              # component documentation at localhost:6006
 pnpm storybook:build
 pnpm exec playwright install chromium
 pnpm test:e2e               # backend must be running; starts Next if needed
-mvn -f backend/pom.xml test  # backend integration tests
-pnpm generate:screen life policy-details
-pnpm exec nx run workspace-tools:generate-screen --product=life --name=another-screen
+mvn -f workspace/backend/pom.xml test  # backend integration tests
+pnpm generate:screen A106 policy-details
+pnpm exec nx run workspace-tools:generate-screen --id=A107 --name=another-screen
 pnpm generate:api           # requires Java + downloads generator; generates optional client
 pnpm exec nx graph          # inspect module relationships
 ```
@@ -101,8 +101,12 @@ The archive is generated in an environment without npm registry connectivity, pn
 
 See [V3 architecture and benchmark plan](docs/hierarchical-performance.md). Try `/delta-12/life/application` (20m only, inherited required employer) and `/delta-20/health/application` (premium only, required employer). The shared JSON catalogue is deployment-versioned and packaged into both frontend and backend. Demo access does not inherit from parents.
 
-Optional virtual threads: start Spring Boot with `ENABLE_VIRTUAL_THREADS=true` and compare against the default platform-thread mode. Run the local read-only workload using `k6 run performance/read-load.js` after starting the application. Tune per-process upstream concurrency and timeouts via `.env.example`; do not treat defaults as production capacity.
+Optional virtual threads: start Spring Boot with `ENABLE_VIRTUAL_THREADS=true` and compare against the default platform-thread mode. Run the local read-only workload using `k6 run workspace/tests/performance/read-load.js` after starting the application. Tune per-process upstream concurrency and timeouts via `.env.example`; do not treat defaults as production capacity.
 
 ## V4 — approved registration and confirmation workflow
 
 Open `/alpha/life/application` for the blue-accented reference layout or `/delta-12/life/application` for the inherited Delta 12 variant. Information Registration and Confirmation are two modes of the same mounted workflow and route. Completion appears only after a successful backend receipt. Registration uses collapsible common sections and an editable product-design card; confirmation uses read-only values and edit actions, with no bottom-right completion preview. The same tenant theme and product label formatter are used in both modes. See [UI workflow architecture](docs/ui-workflow.md).
+
+## V5 migration
+
+See [workspace/framework separation](docs/workspace-framework.md). A101 registration, A102 confirmation, A103 completion, A104 dashboard and A105 customer search. Existing route URLs are unchanged. The next screen ID is A106. Earlier docs describe historical paths.

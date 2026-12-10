@@ -14,15 +14,16 @@ jobs:
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '21', cache: maven}
       - run: pnpm install --no-frozen-lockfile
-      - run: cp apps/portal/.env.example apps/portal/.env.local
+      - run: cp workspace/apps/portal/.env.example workspace/apps/portal/.env.local
+      - run: pnpm verify:layout
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test:core
       - run: pnpm test
       - run: pnpm build
       - run: pnpm storybook:build
-      - run: mvn -f backend/pom.xml test
-      - run: mvn -f backend/pom.xml spring-boot:run > /tmp/backend.log 2>&1 &
+      - run: mvn -f workspace/backend/pom.xml test
+      - run: mvn -f workspace/backend/pom.xml spring-boot:run > /tmp/backend.log 2>&1 &
       - run: |
           for i in $(seq 1 90); do
             if curl -fsS -H "X-Demo-Secret: $BACKEND_DEMO_SECRET" -H "X-Demo-User: alice" http://localhost:8080/api/v1/alpha/life/context; then exit 0; fi

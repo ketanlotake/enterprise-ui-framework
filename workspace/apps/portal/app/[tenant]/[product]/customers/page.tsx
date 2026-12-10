@@ -1,0 +1,8 @@
+import { requirePermission } from '../../../../src/context';
+import { CustomerSearchScreen } from '@workspace/customer-search';
+export default async function Page({ params }: {
+    params: Promise<{
+        tenant: string;
+        product: string;
+    }>;
+}) { const { tenant, product } = await params; const ctx = await requirePermission(tenant, product, 'customer:read'); return <CustomerSearchScreen ctx={ctx}/>; }

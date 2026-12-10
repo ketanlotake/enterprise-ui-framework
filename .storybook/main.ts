@@ -1,3 +1,3 @@
 import type { StorybookConfig } from '@storybook/react-vite';
-const config: StorybookConfig = { stories: ['../libs/**/*.stories.tsx'], framework: '@storybook/react-vite' };
+const config: StorybookConfig = { stories: ['../framework/**/*.stories.tsx', '../workspace/**/*.stories.tsx'], framework: '@storybook/react-vite' };
 export default config;

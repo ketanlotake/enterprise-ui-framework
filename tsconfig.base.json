@@ -20,43 +20,76 @@
     "baseUrl": ".",
     "paths": {
       "@company/platform-context": [
-        "libs/platform/context/src/index.ts"
+        "workspace/tenants/catalogue/src/index.ts"
       ],
       "@company/screen-engine": [
-        "libs/platform/screen-engine/src/index.ts"
+        "framework/client/screen-engine/src/index.ts"
       ],
       "@company/platform-shell": [
-        "libs/platform/shell/src/index.tsx"
+        "workspace/shell/src/index.tsx"
       ],
       "@company/design-system": [
-        "libs/design-system/src/index.tsx"
+        "framework/design-system/src/index.tsx"
       ],
       "@company/screen-templates": [
-        "libs/shared/screen-templates/src/index.tsx"
+        "framework/screen-templates/src/index.tsx"
       ],
       "@company/data-access": [
-        "libs/data-access/src/index.ts"
+        "workspace/services/data-access/src/index.ts"
       ],
       "@company/customer": [
-        "libs/domains/customer/src/index.tsx"
+        "workspace/domains/customer/src/index.tsx"
       ],
       "@company/application": [
-        "libs/domains/application/src/index.tsx"
+        "workspace/screens/application-workflow/src/index.tsx"
       ],
       "@company/life": [
-        "libs/products/life/src/index.tsx"
+        "workspace/products/life/src/index.tsx"
       ],
       "@company/health": [
-        "libs/products/health/src/index.tsx"
+        "workspace/products/health/src/index.tsx"
       ],
       "@company/tenants": [
-        "libs/tenants/src/index.tsx"
+        "workspace/tenants/extensions/src/index.tsx"
       ],
       "@company/data-access/server": [
-        "libs/data-access/src/server.ts"
+        "workspace/services/data-access/src/server.ts"
       ],
       "@company/tenants/brands": [
-        "libs/tenants/src/brands.ts"
+        "workspace/tenants/extensions/src/brands.ts"
+      ],
+      "@framework/contracts": [
+        "framework/core/contracts/src/index.ts"
+      ],
+      "@framework/configuration": [
+        "framework/configuration/src/index.ts"
+      ],
+      "@framework/request-pipeline": [
+        "framework/server/request-pipeline/src/index.ts"
+      ],
+      "@framework/http-client": [
+        "framework/server/http-client/src/index.ts"
+      ],
+      "@framework/runtime": [
+        "framework/client/runtime/src/index.ts"
+      ],
+      "@workspace/dashboard": [
+        "workspace/screens/A104-dashboard/screen.tsx"
+      ],
+      "@workspace/customer-search": [
+        "workspace/screens/A105-customer-search/screen.tsx"
+      ],
+      "#framework/configuration": [
+        "framework/configuration/src/index.ts"
+      ],
+      "@framework/screen-engine": [
+        "framework/client/screen-engine/src/index.ts"
+      ],
+      "@framework/design-system": [
+        "framework/design-system/src/index.tsx"
+      ],
+      "@framework/screen-templates": [
+        "framework/screen-templates/src/index.tsx"
       ]
     }
   }

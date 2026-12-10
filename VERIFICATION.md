@@ -29,3 +29,7 @@ The repository is a reference starter. Demo sign-in is not authentication suitab
 - PASS: TypeScript parser checks on all 58 TS/TSX sources and standalone strict type check of the dependency-free workflow transition module.
 - ADDED, NOT RUN: React component regression for review/edit and no writes before confirmation; Playwright end-to-end for validation, editing, tablet/phone widths, single submission and receipt details. Full dependency-aware typecheck, lint, build and runtime visual verification remain pending: npm registry DNS is unavailable; pnpm and Maven are not installed.
 - Existing demo API and persistence are unchanged. The approved style is implemented with supported V3 fields; actual insurer quotation fields/rates require the real business contract. No real policy or PDF is created; performance is not benchmarked.
+
+## V5 migration
+
+PASS: 20 dependency-free Node tests (Node 22.16.0), including the three new screen ID, generic hierarchy and configuration cache tests, all 72 tenant/product combinations and the 100-request isolation simulation. All 12 source/test blobs used by the test run matched the staged GitHub tree; local package import mapping matched the repository mapping. All TypeScript alias targets were confirmed to exist. NOT RUN: dependency-aware typecheck, Next.js build, Nx lint, Vitest, browser and Java integration tests; network dependency access is unavailable. No performance or visual benchmark is claimed.

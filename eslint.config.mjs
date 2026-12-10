@@ -7,6 +7,8 @@ export default [
   ...nextVitals,
   { files: ['**/*.ts','**/*.tsx'], rules: {
     '@nx/enforce-module-boundaries': ['error', { enforceBuildableLibDependency: false, depConstraints: [
+      scope('owner:platform',['owner:platform']),
+      scope('owner:development',['owner:platform','owner:development']),
       scope('scope:app',['scope:app','scope:platform','scope:shared','scope:domain','scope:life','scope:health','scope:tenant']),
       scope('scope:platform',['scope:platform','scope:shared']),
       scope('scope:shared',['scope:shared','scope:platform']),
@@ -25,5 +27,5 @@ export default [
     ] }],
     '@typescript-eslint/no-explicit-any':'error'
   }},
-  { files: ['apps/portal/**/*.{ts,tsx}'], settings: { next: { rootDir: 'apps/portal' } } }
+  { files: ['workspace/apps/portal/**/*.{ts,tsx}'], settings: { next: { rootDir: 'workspace/apps/portal' } } }
 ];

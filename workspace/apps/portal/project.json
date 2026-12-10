@@ -1,0 +1,43 @@
+{
+  "name": "portal",
+  "projectType": "application",
+  "sourceRoot": "workspace/apps/portal",
+  "tags": [
+    "scope:app",
+    "type:app",
+    "owner:development"
+  ],
+  "targets": {
+    "dev": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "next dev",
+        "cwd": "workspace/apps/portal"
+      },
+      "cache": false
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "next build",
+        "cwd": "workspace/apps/portal"
+      }
+    },
+    "start": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "next start",
+        "cwd": "workspace/apps/portal"
+      },
+      "cache": false
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "eslint app src proxy.ts",
+        "cwd": "workspace/apps/portal"
+      },
+      "cache": false
+    }
+  }
+}

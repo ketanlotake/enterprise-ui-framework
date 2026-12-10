@@ -1,0 +1,36 @@
+"use client";
+import type { ComponentType } from 'react';
+import { useFormContext, Controller } from 'react-hook-form';
+import { MenuItem } from '@mui/material';
+import { AppField } from '@company/design-system';
+import { applicationSchema, type ApplicationInput } from '@company/data-access';
+export interface ApplicationVariantOptions {
+    readonly title: string;
+    readonly submitLabel: string;
+    readonly coverageTitle: string;
+    readonly Coverage: ComponentType<{ options: readonly string[] }>;
+    readonly Extra?: ComponentType;
+    readonly coverageOptions: readonly string[];
+    readonly coverageLabel: (value: string) => string;
+    readonly employerRequired: boolean;
+}
+// Compile schema and freeze static options once per variant, outside render.
+export function defineApplicationVariant(options: ApplicationVariantOptions) {
+    const coverageOptions = Object.freeze([...options.coverageOptions]);
+    const employerRequired = options.employerRequired;
+    const schema = applicationSchema.superRefine((data, issue) => {
+        if (!coverageOptions.includes(data.coverage))
+            issue.addIssue({ code: 'custom', path: ['coverage'], message: 'Select valid coverage' });
+        if (employerRequired && !data.employer?.trim())
+            issue.addIssue({ code: 'custom', path: ['employer'], message: 'Employer is required' });
+    });
+    return Object.freeze({ ...options, coverageOptions, schema });
+}
+export type ApplicationVariant = ReturnType<typeof defineApplicationVariant>;
+export const defaults: Readonly<ApplicationInput> = Object.freeze({ name: '', email: '', address: '',
+    insuredPersonName: '', agentCode: '', coverage: '', employer: '', payment: 'monthly' });
+export function PaymentSection() {
+    const { control } = useFormContext<ApplicationInput>();
+    return <Controller name="payment" control={control} render={({ field }) =>
+        <AppField select label="Payment frequency" {...field}><MenuItem value="monthly">Monthly</MenuItem><MenuItem value="annual">Annual</MenuItem></AppField>}/>;
+}
