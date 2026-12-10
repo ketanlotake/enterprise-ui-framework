@@ -17,7 +17,7 @@ export function lazyScreen<Input,C extends WorkspaceContext>(id:string,load:()=>
 }
 /** Start one likely next module after rendering; cancel on unmount. */
 export function preloadWhenIdle(preload:()=>Promise<unknown>,timeout=1500){
-    if(typeof window==='undefined')return ()=>{};
+    if(typeof window==='undefined')return ()=>undefined;
     const load=()=>{void preload().catch(()=>{/* Actual navigation handles the chunk failure. */});};
     if(typeof window.requestIdleCallback==='function'){
         const id=window.requestIdleCallback(load,{timeout});return ()=>window.cancelIdleCallback(id);

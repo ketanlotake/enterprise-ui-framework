@@ -40,7 +40,7 @@ function Group({ title, configId, children }: { configId:string;title: string; c
 export function LifeProductDesign() {
     const { control, setValue } = useFormContext<ApplicationInput>();
     const {configuration}=useScreenConfiguration();
-    const [course,currency,premiumMethod]=useWatch({control,name:['lifeDesign.course','lifeDesign.currency','lifeDesign.premiumMethod'],exact:true});
+    const [course,currency,premiumMethod]=useWatch({control,name:['lifeDesign.course','lifeDesign.currency','lifeDesign.premiumMethod']});
     const regular=course==='regular';
     const foreign=!!currency&&currency!=='JPY';
     const desired=premiumMethod==='desired';

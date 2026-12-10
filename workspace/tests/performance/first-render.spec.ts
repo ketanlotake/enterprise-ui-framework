@@ -23,7 +23,8 @@ async function collect(browser:Browser,scope:string):Promise<Sample[]>{
                 await tab.click();await expect(page.getByLabel(/Insured person name/)).toBeVisible();
                 await page.getByRole('tab',{name:'Contractor Information'}).click();
             }else{
-                await accordion.click();await expect(page.getByLabel(/Insured person name/)).toBeVisible();
+                await expect(accordion).toHaveAttribute('aria-expanded','false');
+                await accordion.click();await expect(accordion).toHaveAttribute('aria-expanded','true');await expect(page.getByLabel(/Insured person name/)).toBeVisible();
             }
             const formReady=Date.now()-start;
             const metrics=await page.evaluate(()=>{
