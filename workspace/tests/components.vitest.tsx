@@ -102,3 +102,7 @@ test('tabbed template preserves inputs and reveals mandatory coverage on invalid
     expect(screen.getByRole('combobox',{name:/Coverage/})).toBeVisible();
     expect(screen.getByLabelText(/Full name/)).toHaveValue('Retained draft');
 });
+
+import { registeredTemplateIds } from '@workspace/screen-templates';
+import { templateDefinitions } from '@company/platform-context';
+test('every scoped template has a workspace renderer',()=>expect([...registeredTemplateIds].sort()).toEqual(Object.values(templateDefinitions).flatMap(x=>[...x.ids]).sort()));

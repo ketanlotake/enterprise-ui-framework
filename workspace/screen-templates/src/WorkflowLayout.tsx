@@ -22,7 +22,7 @@ export function WorkflowIcon({ icon }: { icon: SectionIcon }) {
         <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">{paths[icon]}</svg>
     </Box>;
 }
-export function WorkflowFrame({ step, title, subtitle, children }: { step: WorkflowStep; title: string; subtitle: string; children: ReactNode }) {
+export function BaseWorkflowFrame({ step, title, subtitle, children }: { step: WorkflowStep; title: string; subtitle: string; children: ReactNode }) {
     const config=useComponentPresentation('screen');
     const template=useScreenTemplate();
     const heading = useRef<HTMLHeadingElement>(null);
@@ -46,7 +46,7 @@ export function WorkflowSection({ title:baseTitle, configId, icon, children, ope
     const template=useScreenTemplate();
     const id = useId();
     return <Paper component="section" variant="outlined" sx={surface} aria-labelledby={`${id}-title`}>
-        <Stack direction="row" alignItems="center" spacing={1.5} sx={{ px: 2, py: template.density==='compact'?.75:1.25 }}>
+        <Stack direction="row" alignItems="center" spacing={1.5} sx={{ px: 2, py: template.density==='compact' ? .75 : 1.25 }}>
             {onToggle ? <Button type="button" disabled={disabled} aria-expanded={open} aria-controls={`${id}-content`} onClick={onToggle} sx={{ flex: 1, minWidth: 0, justifyContent: 'flex-start', textAlign: 'left', color: 'text.primary', gap: 1.5, p: 0, minHeight: 44 }}>
                 <WorkflowIcon icon={icon}/><Typography component="span" id={`${id}-title`} sx={{ flex: 1, fontWeight: 650, fontSize: { xs: 15, sm: 17 } }}>{title}</Typography>
                 <Box component="span" aria-hidden="true" sx={{ fontSize: 19, lineHeight: 1 }}>{open ? '⌃' : '⌄'}</Box>
@@ -72,7 +72,7 @@ export function SummaryRows({ rows }: { rows: readonly (readonly [string, string
     const resolved=rows.map((row,index)=>({row,index,config:row[2]?configuration[screenId+'.row.'+row[2]]:undefined})).sort((a,b)=>(a.config?.order??a.index*10)-(b.config?.order??b.index*10)||a.index-b.index);
     return <Box component="dl" sx={{ m: 0 }}>{resolved.map(({row:[label,value,id],config}, i) => <Box key={id??label} sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.6fr)', gap: 1.5, py: 1, borderBottom: i < rows.length - 1 ? '1px solid #e8ecf2' : 'none' }}><Typography component="dt" color="text.secondary" variant="body2">{config?.label??label}</Typography><Typography component="dd" sx={{ m: 0, fontWeight: 500, fontSize: 14, overflowWrap: 'anywhere' }}>{value}</Typography></Box>)}</Box>;
 }
-export function WorkflowActions({ children }: { children: ReactNode }) {
+export function BaseWorkflowActions({ children }: { children: ReactNode }) {
     const template=useScreenTemplate();
     return <Box sx={{ position:template.stickyActions?'sticky':'static', bottom:0, zIndex:template.stickyActions?2:undefined, bgcolor:template.stickyActions?'background.default':undefined, pb:template.stickyActions?1:0, mt: 3, pt: 2, borderTop: '1px solid #e3e8ef', display: 'flex', flexWrap: 'wrap', justifyContent: template.actionAlign==='start'?'flex-start':template.actionAlign==='center'?'center':'flex-end', alignItems: 'center', gap: 1.5, '& .MuiButton-root': { minHeight: 46, borderRadius: 3, px: 3 } }}>{children}</Box>;
 }

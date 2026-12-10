@@ -45,7 +45,8 @@
         "density": "compact"
       },
       "A105": {
-        "templateId": "search-side-filter"
+        "templateId": "search-side-filter",
+        "sidebarPosition": "left"
       }
     }
   },
