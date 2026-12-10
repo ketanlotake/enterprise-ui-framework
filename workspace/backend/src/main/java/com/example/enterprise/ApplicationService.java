@@ -12,6 +12,8 @@ public class ApplicationService {
     public ApplicationService(CustomerRepository repository, TenantCatalog catalog) { this.repository=repository; this.catalog=catalog; }
     public Receipt create(Context ctx, ApplicationInput input) {
         var policy = catalog.policy(ctx.tenantId(), ctx.productId());
+        if (input.lifeDesign()!=null && !"life".equals(ctx.productId()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Life product design is not applicable");
         if (!policy.coverageOptions().contains(input.coverage()) || !Set.of("monthly","annual").contains(input.payment()) ||
             (policy.employerRequired() && (input.employer()==null || input.employer().isBlank())))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Product or tenant validation failed");

@@ -14,7 +14,7 @@ for (const tenantId of TENANTS) for (const productId of PRODUCTS) {
         const policy = resolveTenantPolicy(tenantId, productId);
         expect(variant).toBe(host.resolveVariant(ctx));
         expect(Boolean(variant.Extra)).toBe(policy.employerRequired);
-        const body = { name: 'Example', email: 'a@example.test', address: 'Tokyo', insuredPersonName: 'Insured', agentCode: 'AG01', coverage: policy.coverageOptions[0]!, payment: 'monthly', employer: 'Example' };
+        const body = { name: 'Example', email: 'a@example.test', address: 'Tokyo', insuredPersonName: 'Insured', agentCode: 'AG01', coverage: policy.coverageOptions[0]!, payment: 'monthly', employer: 'Example', ...(productId === 'life' ? { lifeDesign: { referenceDate: '2026-12-10', course: 'optional', currency: 'JPY', guaranteePeriod: '10', rider: 'none', premiumMethod: 'direct', singlePremium: '1000000' } } : {}) };
         expect(variant.schema.safeParse(body).success).toBe(true);
         expect(variant.schema.safeParse({ ...body, coverage: 'invalid' }).success).toBe(false);
         expect(variant.schema.safeParse({ ...body, employer: '' }).success).toBe(!policy.employerRequired);

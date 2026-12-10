@@ -19,7 +19,8 @@ export const lifeDesignSchema = z.object({
     }
     const positive = (key: 'singlePremium' | 'exchangeRate' | 'crossRate' | 'desiredPayment' | 'installments' | 'accumulationRate', required: boolean, integer = false) => {
         const value = d[key];
-        if ((!value && required) || (value && (!/^\d+(\.\d+)?$/.test(value) || !Number.isFinite(Number(value)) || Number(value) <= 0 || (integer && !Number.isSafeInteger(Number(value)))))) {
+        const invalid = value ? !/^\d+(\.\d+)?$/.test(value) || !Number.isFinite(Number(value)) || Number(value) <= 0 || (integer && !Number.isSafeInteger(Number(value))) : required;
+        if (invalid) {
             ctx.addIssue({ code: 'custom', path: [key], message: integer ? 'Enter a positive whole number' : 'Enter a positive amount' });
         }
     };

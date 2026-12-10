@@ -13,6 +13,7 @@ export interface ApplicationVariantOptions {
     readonly coverageOptions: readonly string[];
     readonly coverageLabel: (value: string) => string;
     readonly employerRequired: boolean;
+    readonly productDefaults?: Partial<ApplicationInput>;
     readonly productSummary?: (data: Readonly<ApplicationInput>) => readonly (readonly [string, string])[];
 }
 // Compile schema and freeze static options once per variant, outside render.
@@ -20,6 +21,8 @@ export function defineApplicationVariant(options: ApplicationVariantOptions) {
     const coverageOptions = Object.freeze([...options.coverageOptions]);
     const employerRequired = options.employerRequired;
     const schema = applicationSchema.superRefine((data, issue) => {
+        if (options.productDefaults?.lifeDesign && !data.lifeDesign)
+            issue.addIssue({ code: 'custom', path: ['lifeDesign', 'referenceDate'], message: 'Complete product design' });
         if (!coverageOptions.includes(data.coverage))
             issue.addIssue({ code: 'custom', path: ['coverage'], message: 'Select valid coverage' });
         if (employerRequired && !data.employer?.trim())
@@ -30,6 +33,9 @@ export function defineApplicationVariant(options: ApplicationVariantOptions) {
 export type ApplicationVariant = ReturnType<typeof defineApplicationVariant>;
 export const defaults: Readonly<ApplicationInput> = Object.freeze({ name: '', email: '', address: '',
     insuredPersonName: '', agentCode: '', coverage: '', employer: '', payment: 'monthly' });
+export function applicationDefaults(variant: ApplicationVariant): ApplicationInput {
+    return { ...defaults, ...structuredClone(variant.productDefaults ?? {}) };
+}
 export function PaymentSection() {
     const { control } = useFormContext<ApplicationInput>();
     return <Controller name="payment" control={control} render={({ field }) =>

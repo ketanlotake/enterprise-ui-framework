@@ -14,6 +14,7 @@ export function LifeCoverage({ options = lifeCoverageOptions }: { options?: read
     return <Stack spacing={2}><Controller name="coverage" control={control} render={({ field, fieldState }) => <AppField required select label="Coverage" {...field} error={!!fieldState.error} helperText={fieldState.error?.message}>{options.map(value => <MenuItem key={value} value={value}>{lifeCoverageLabel(value)}</MenuItem>)}</AppField>}/><LifeProductDesign/></Stack>;
 }
 
+export const lifeDesignDefaults: Readonly<LifeDesign> = Object.freeze({ referenceDate: '', course: '', currency: '', guaranteePeriod: '', rider: '', premiumMethod: '', accumulationRate: '', singlePremium: '', exchangeRate: '', crossRate: '', receiptCurrency: '', installments: '', desiredPayment: '' });
 const courseOptions = [['regular','Regular payment course'],['optional','Optional receipt course'],['accumulation','Accumulation increase course']] as const;
 const currencyOptions = [['USD','US dollar (USD)'],['AUD','Australian dollar (AUD)'],['JPY','Japanese yen (JPY)']] as const;
 const guaranteeOptions = [['5','5 years — rate reset'],['10','10 years — rate reset'],['20','20 years — rate reset'],['lifetime','Lifetime — no rate reset']] as const;

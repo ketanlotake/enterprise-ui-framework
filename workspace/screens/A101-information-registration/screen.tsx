@@ -10,7 +10,7 @@ import { WorkflowFrame, WorkflowColumns, WorkflowSection, WorkflowActions } from
 import { AppButton } from '@company/design-system';
 import { Alert, Box, Button } from '@mui/material';
 import { CustomerSection, AddressSection, InsuredPersonInformation, AgentInformation } from '@company/customer';
-import { PaymentSection, defaults } from '../application-workflow/src/model';
+import { PaymentSection, applicationDefaults } from '../application-workflow/src/model';
 import { RegistrationPolicy, panelTitles, initialPanels, type Panel } from '../application-workflow/src/sections';
 type Input = { methods: UseFormReturn<ApplicationInput>; variant: ApplicationVariant; panels: Record<Panel,boolean>; invalid: boolean; review: (event?: BaseSyntheticEvent) => Promise<void>; openPanel: (panel:Panel)=>void; setInvalid:(value:boolean)=>void; setPanels:(value:Record<Panel,boolean>)=>void };
 export function RegistrationScreen({ input }: ScreenProps<Input,AppContext>) {
@@ -28,7 +28,7 @@ export function RegistrationScreen({ input }: ScreenProps<Input,AppContext>) {
                 </>} aside={<RegistrationPolicy control={methods.control} variant={variant}/>}/>
                 {invalid && <Alert severity="error" sx={{ mt: 2 }}>Please complete or correct the required fields before continuing.</Alert>}
                 <WorkflowActions>
-                    <Button variant="outlined" type="button" onClick={() => { methods.reset({ ...defaults }); setInvalid(false); setPanels(initialPanels()); }}>Clear</Button>
+                    <Button variant="outlined" type="button" onClick={() => { methods.reset(applicationDefaults(variant)); setInvalid(false); setPanels(initialPanels()); }}>Clear</Button>
                     <AppButton type="submit">Next: Confirmation →</AppButton>
                 </WorkflowActions>
             </Box>

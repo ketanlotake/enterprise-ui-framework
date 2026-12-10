@@ -8,7 +8,7 @@ import { scopeKey, type AppContext } from '@company/platform-context';
 import { ScreenRuntime } from '@company/screen-engine';
 import { beginReview, canSubmit, finishReview, type ReviewState } from './workflow';
 import { initialPanels, type Panel } from './sections';
-import { defaults, type ApplicationVariant } from './model';
+import { applicationDefaults, type ApplicationVariant } from './model';
 import { registrationDefinition } from '../../A101-information-registration/screen';
 import { confirmationDefinition } from '../../A102-confirmation/screen';
 import { completionDefinition } from '../../A103-completion/screen';
@@ -16,7 +16,7 @@ export { defineApplicationVariant, PaymentSection, type ApplicationVariant } fro
 // Stateless browser-side service, shared by all mounted screens.
 export const applicationService = Object.freeze({ save: createApplication });
 export function useInitialController(ctx: AppContext, variant: ApplicationVariant) {
-    const methods = useForm<ApplicationInput>({ resolver: zodResolver(variant.schema), defaultValues: { ...defaults }, shouldUnregister: false, shouldFocusError: false });
+    const methods = useForm<ApplicationInput>({ resolver: zodResolver(variant.schema), defaultValues: applicationDefaults(variant), shouldUnregister: false, shouldFocusError: false });
     const cache = useQueryClient();
     const mutation = useMutation({ mutationFn: (input: ApplicationInput) => applicationService.save(ctx, input),
         retry: false, onSuccess: () => { void cache.invalidateQueries({ queryKey: ['customers', ...scopeKey(ctx)] }); } });
