@@ -27,7 +27,7 @@ export function createConfigurationCache<T>(allowed: (key: string) => boolean) {
 }
 
 /** Generic presentation patches. Business validation and handlers are not data-configurable. */
-export type ComponentPresentation = Readonly<{ label?: string; description?: string; visible?: boolean }>;
+export type ComponentPresentation = Readonly<{ label?: string; description?: string; visible?: boolean; order?: number; columns?: 1|2; component?: 'select'|'radio'; variant?: 'text'|'outlined'|'contained'; options?: readonly string[]; defaultValue?: string; required?: boolean; readOnly?: boolean; minLength?: number; maxLength?: number; min?: number; max?: number; precision?: number; expanded?: boolean; validationMessage?: string }>;
 export type ComponentLayer = Readonly<{ tenantId?: string; productId?: string; components: Readonly<Record<string, ComponentPresentation>> }>;
 export type ComponentConfiguration = Readonly<Record<string, ComponentPresentation>>;
 export function resolveComponentConfiguration(layers: readonly ComponentLayer[], scope: { tenantId: string; productId: string }, ancestry: readonly string[]): ComponentConfiguration {
@@ -44,12 +44,56 @@ export function resolveComponentConfiguration(layers: readonly ComponentLayer[],
         for(const [id,patch] of Object.entries(layer?.components??{})) {
             if(!/^A[0-9]+\.[a-zA-Z][a-zA-Z0-9_.-]*$/.test(id)) throw new Error('Invalid component ID: '+id);
             for(const [key,value] of Object.entries(patch)) {
-                if(!((key==='label'||key==='description')&&typeof value==='string'||key==='visible'&&typeof value==='boolean')) throw new Error('Invalid presentation property: '+key);
+                if(!(['label','description','defaultValue','validationMessage'].includes(key)&&typeof value==='string'||['visible','required','readOnly','expanded'].includes(key)&&typeof value==='boolean'||['order','min','max','minLength','maxLength','precision'].includes(key)&&typeof value==='number'&&Number.isFinite(value)&&(!['minLength','maxLength','precision'].includes(key)||Number.isSafeInteger(value)&&value>=0)||key==='columns'&&(value===1||value===2)||key==='component'&&['select','radio'].includes(String(value))||key==='variant'&&['text','outlined','contained'].includes(String(value))||key==='options'&&Array.isArray(value)&&value.length>0&&value.every(v=>typeof v==='string')&&new Set(value).size===value.length)) throw new Error('Invalid presentation property: '+key);
             }
-            result[id]=Object.freeze({...result[id],...patch});
+            const prior=result[id], merged={...prior,...patch};
+            if(prior?.required)merged.required=true;
+            if(prior?.options&&patch.options)merged.options=patch.options.filter(v=>prior.options!.includes(v));
+            if(prior?.min!==undefined&&patch.min!==undefined)merged.min=Math.max(prior.min,patch.min);
+            if(prior?.max!==undefined&&patch.max!==undefined)merged.max=Math.min(prior.max,patch.max);
+            if(prior?.minLength!==undefined&&patch.minLength!==undefined)merged.minLength=Math.max(prior.minLength,patch.minLength);
+            if(prior?.maxLength!==undefined&&patch.maxLength!==undefined)merged.maxLength=Math.min(prior.maxLength,patch.maxLength);
+            if(prior?.precision!==undefined&&patch.precision!==undefined)merged.precision=Math.min(prior.precision,patch.precision);
+            if(prior?.readOnly){merged.readOnly=true;merged.defaultValue=prior.defaultValue;}
+            if(merged.options)merged.options=Object.freeze([...merged.options]);
+            result[id]=Object.freeze(merged);
         }
     }
     apply();apply(undefined,scope.productId);
     for(const tenantId of ancestry){apply(tenantId);apply(tenantId,scope.productId);}
+    for(const [id,c] of Object.entries(result)){
+        if(c.options?.length===0||c.defaultValue!==undefined&&c.options&&!c.options.includes(c.defaultValue)||
+            c.min!==undefined&&c.max!==undefined&&c.min>c.max||c.minLength!==undefined&&c.maxLength!==undefined&&c.minLength>c.max||
+            c.readOnly&&c.defaultValue===undefined)throw new Error('Conflicting component configuration: '+id);
+    }
     return Object.freeze(result);
+}
+
+export type FieldIssue={path:string[];message:string};
+export function configuredFieldIssues(data:unknown,config:ComponentConfiguration,screen='A101'):FieldIssue[]{
+    const issues:FieldIssue[]=[];
+    for(const [id,c] of Object.entries(config)){
+        const prefix=screen+'.field.';if(!id.startsWith(prefix))continue;
+        const path=id.slice(prefix.length).split('.');let value:unknown=data;
+        for(const key of path)value=value&&typeof value==='object'&&Object.hasOwn(value,key)?(value as Record<string,unknown>)[key]:undefined;
+        const str=String(value??''), num=Number(str);
+        const invalid=!str?!!c.required||!!c.readOnly&&str!==c.defaultValue:
+            !!c.options&&!c.options.includes(str)||!!c.readOnly&&str!==c.defaultValue||
+            c.minLength!==undefined&&str.length<c.minLength||c.maxLength!==undefined&&str.length>c.maxLength||
+            c.min!==undefined&&(!Number.isFinite(num)||num<c.min)||c.max!==undefined&&(!Number.isFinite(num)||num>c.max)||
+            c.precision!==undefined&&(!/^\d+(\.\d+)?$/.test(str)||(str.split('.')[1]?.length??0)>c.precision);
+        if(invalid)issues.push({path,message:c.validationMessage??'Value does not meet configured requirements'});
+    }
+    return issues;
+}
+export function configuredDefaults<T extends object>(source:T,config:ComponentConfiguration,screen='A101'):T{
+    const result=structuredClone(source);
+    for(const [id,c] of Object.entries(config)){
+        const prefix=screen+'.field.';if(!id.startsWith(prefix)||c.defaultValue===undefined)continue;
+        const path=id.slice(prefix.length).split('.');let node:unknown=result;
+        for(const key of path.slice(0,-1))node=node&&typeof node==='object'&&Object.hasOwn(node,key)?(node as Record<string,unknown>)[key]:undefined;
+        const key=path.at(-1)!;
+        if(node&&typeof node==='object'&&Object.hasOwn(node,key))(node as Record<string,unknown>)[key]=c.defaultValue;
+    }
+    return result;
 }

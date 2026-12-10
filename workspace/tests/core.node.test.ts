@@ -183,3 +183,16 @@ test('component presentation inherits per property with child product last',()=>
     assert.ok(Object.isFrozen(a[id]));
     assert.throws(()=>resolveComponentConfiguration(layers,{tenantId:'delta-12',productId:'life'},['delta']));
 });
+
+import { configuredDefaults, configuredFieldIssues } from '../../framework/configuration/src/index.ts';
+test('configured constraints inherit and cannot widen',()=>{
+    const id='A101.field.currency';
+    const layers=[{productId:'life',components:{[id]:{options:['USD','AUD'],required:true}}},{tenantId:'delta',components:{[id]:{options:['AUD','JPY'],required:false,defaultValue:'AUD'}}}];
+    const config=resolveComponentConfiguration(layers,{tenantId:'delta',productId:'life'},['delta']);
+    assert.deepEqual(config[id]?.options,['AUD']);
+    assert.equal(config[id]?.required,true);
+    assert.deepEqual(configuredDefaults({currency:''},config),{currency:'AUD'});
+    assert.equal(configuredFieldIssues({currency:'JPY'},config).length,1);
+    assert.equal(configuredFieldIssues({currency:'AUD'},config).length,0);
+    assert.equal(configuredFieldIssues({currency:''},config).length,1);
+});
