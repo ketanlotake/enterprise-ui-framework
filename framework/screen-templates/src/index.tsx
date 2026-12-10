@@ -1,18 +1,22 @@
 "use client";
 import { Alert, Box, Paper, Stack, Typography, CircularProgress } from '@mui/material';
 import type { ReactNode } from 'react';
+import { useComponentPresentation } from '@framework/design-system';
 export function PageTemplate({ title, actions, children }: {
     title: string;
     actions?: ReactNode;
     children: ReactNode;
 }) {
-    return <Stack spacing={3}><Stack direction="row" justifyContent="space-between" alignItems="center"><Typography variant="h4" component="h1">{title}</Typography>{actions}</Stack>{children}</Stack>;
+    const config=useComponentPresentation('screen');
+    return <Stack spacing={3}><Stack direction="row" justifyContent="space-between" alignItems="center"><Typography variant="h4" component="h1">{config?.label??title}</Typography>{actions}</Stack>{children}</Stack>;
 }
-export function FormSection({ title, children }: {
+export function FormSection({ title, configId, children }: {
     title: string;
+    configId?:string;
     children: ReactNode;
 }) {
-    return <Paper component="section" variant="outlined" sx={{ p: 3 }}><Stack spacing={2}><Typography variant="h6" component="h2">{title}</Typography>{children}</Stack></Paper>;
+    const config=useComponentPresentation(configId);
+    return <Paper component="section" variant="outlined" sx={{ p: 3 }}><Stack spacing={2}><Typography variant="h6" component="h2">{config?.label??title}</Typography>{children}</Stack></Paper>;
 }
 export function SearchListTemplate({ title, filters, children }: {
     title: string;

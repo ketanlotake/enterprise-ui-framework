@@ -1,6 +1,7 @@
 "use client";
 import { useWatch, type Control } from 'react-hook-form';
-import { Button, Stack } from '@mui/material';
+import { Stack } from '@mui/material';
+import { AppButton, ConfiguredOrder } from '@company/design-system';
 import { WorkflowSection, PolicyCard, SummaryRows, type SectionIcon } from '@company/screen-templates';
 import type { ApplicationInput } from '@company/data-access';
 import type { ApplicationVariant } from './model';
@@ -26,15 +27,15 @@ export function RegistrationPolicy({ control, variant }: { control: Control<Appl
 export function ConfirmationPolicy({ variant, data, onEdit, disabled }: { variant: ApplicationVariant; data: Readonly<ApplicationInput>; onEdit?: () => void; disabled?: boolean }) {
     return <PolicyCard title={variant.title} subtitle={variant.coverageTitle} valueLabel="Selected coverage" value={variant.coverageLabel(data.coverage)}>
         <SummaryRows rows={[["Payment frequency", paymentLabel(data.payment)], ...(!variant.ProductFields ? variant.productSummary?.(data) ?? [] : []), ...(variant.employerRequired ? [['Employer', data.employer ?? ''] as const] : [])]}/>
-        {onEdit && <Button type="button" onClick={onEdit} disabled={disabled} sx={{ minHeight: 44, mt: 1 }}>Edit product information</Button>}
+        {onEdit && <AppButton configId="action.editProduct" variant="text" type="button" onClick={onEdit} disabled={disabled} sx={{ minHeight: 44, mt: 1 }}>Edit product information</AppButton>}
     </PolicyCard>;
 }
 export function ReviewSections({ data, edit, pending }: { data: Readonly<ApplicationInput>; edit?: (panel: Panel) => void; pending: boolean }) {
-    const rows: Record<Panel, readonly (readonly [string, string])[]> = {
-        contractor: [['Full name', data.name], ['Email address', data.email], ['Address', data.address]],
-        insured: [['Full name', data.insuredPersonName]],
-        agent: [['Agent code', data.agentCode]],
-        payment: [['Payment frequency', paymentLabel(data.payment)]],
+    const rows: Record<Panel, readonly (readonly [string, string, string?])[]> = {
+        contractor: [['Full name', data.name,'name'], ['Email address', data.email,'email'], ['Address', data.address,'address']],
+        insured: [['Full name', data.insuredPersonName,'insuredPersonName']],
+        agent: [['Agent code', data.agentCode,'agentCode']],
+        payment: [['Payment frequency', paymentLabel(data.payment),'payment']],
     };
-    return <>{panelIds.map(panel => <WorkflowSection key={panel} configId={`section.${panel}`} {...panelTitles[panel]} onEdit={edit ? () => edit(panel) : undefined} disabled={pending}><SummaryRows rows={rows[panel]}/></WorkflowSection>)}</>;
+    return <ConfiguredOrder items={panelIds.map(panel=>({id:'section.'+panel,node:<WorkflowSection configId={`section.${panel}`} {...panelTitles[panel]} onEdit={edit ? () => edit(panel) : undefined} disabled={pending}><SummaryRows rows={rows[panel]}/></WorkflowSection>}))}/>;
 }

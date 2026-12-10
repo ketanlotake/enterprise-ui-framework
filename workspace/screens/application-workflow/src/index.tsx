@@ -27,7 +27,7 @@ export function useInitialController(ctx: AppContext, variant: ApplicationVarian
 export function ApplicationWorkflow({ workspace, variant }: { workspace: AppContext; variant: ApplicationVariant }) {
     const { methods, mutation } = useInitialController(workspace, variant);
     const [state, setState] = useState<ReviewState<ApplicationInput>>({ step: 'registration' });
-    const [panels, setPanels] = useState(initialPanels);
+    const [panels, setPanels] = useState(()=>{const base=initialPanels();for(const key of Object.keys(base) as Panel[]){const expanded=variant.configuration?.['A101.section.'+key]?.expanded;if(expanded!==undefined)base[key]=expanded;}return base;});
     const [invalid, setInvalid] = useState(false);
     const [confirmed, setConfirmed] = useState(false);
     const [showReceiptDetails, setShowReceiptDetails] = useState(false);
@@ -36,7 +36,7 @@ export function ApplicationWorkflow({ workspace, variant }: { workspace: AppCont
     const openPanel = (panel: Panel) => setPanels(old => ({ ...old, [panel]: !old[panel] }));
     const edit = (panel?: Panel) => {
         if (submitting.current) return;
-        if (state.step === 'confirmation') methods.reset({ ...state.snapshot });
+        if (state.step === 'confirmation') methods.reset(structuredClone(state.snapshot));
         mutation.reset(); setConfirmed(false); setInvalid(false);
         if (panel) setPanels(old => ({ ...old, [panel]: true }));
         setState({ step: 'registration' });
