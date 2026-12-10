@@ -5,7 +5,7 @@ import { useFormContext, useFormState } from 'react-hook-form';
 import { Table, TableBody, TableCell, TableHead, TableRow } from '@mui/material';
 import { AppField, useScreenConfiguration } from '@company/design-system';
 import { ErrorState, LoadingState, SearchListTemplate } from '@company/screen-templates';
-import { scopeKey, type AppContext } from '@company/platform-context';
+import { scopeKey, type AppContext } from '@workspace/scope';
 import { getCustomers, type ApplicationInput } from '@company/data-access';
 export function CustomerSection() {
     const { register, control } = useFormContext<ApplicationInput>();

@@ -7,7 +7,7 @@ import { AppBar, Box, Button, Container, Stack, Toolbar, Typography } from '@mui
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { DesignProvider, type Brand } from '@company/design-system';
-import { can, type AppContext } from '@company/platform-context';
+import { can, type AppContext } from '@workspace/scope';
 import { createWorkspaceRuntime } from '@framework/runtime';
 const Context = createContext<AppContext | null>(null);
 export function useAppContext() { const ctx = useContext(Context); if (!ctx)

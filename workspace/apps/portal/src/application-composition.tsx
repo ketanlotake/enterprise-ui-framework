@@ -1,11 +1,13 @@
 "use client";
 import dynamic from 'next/dynamic';
-import type { AppContext } from '@company/platform-context';
+import type { AppContext } from '@workspace/scope';
+import type { ApplicationConfiguration } from '@workspace/configuration-types';
+type Props={ctx:AppContext;configuration:ApplicationConfiguration};
 // Static import specifiers let Next create separate product chunks.
-const Life = dynamic<{ ctx: AppContext }>(() => import('./variants/life'));
-const Health = dynamic<{ ctx: AppContext }>(() => import('./variants/health'));
+const Life = dynamic<Props>(() => import('./variants/life'));
+const Health = dynamic<Props>(() => import('./variants/health'));
 const hosts = Object.freeze({ life: Life, health: Health });
-export function ApplicationComposition({ ctx }: { ctx: AppContext }) {
+export function ApplicationComposition({ ctx,configuration }: Props) {
     const Host = hosts[ctx.productId];
-    return <Host ctx={ctx}/>;
+    return <Host ctx={ctx} configuration={configuration}/>;
 }
