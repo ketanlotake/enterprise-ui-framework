@@ -82,6 +82,24 @@ components:
         coverage: {type: string}
         employer: {type: string, maxLength: 100}
         payment: {type: string, enum: [monthly, annual]}
+        lifeDesign: {$ref: '#/components/schemas/LifeDesign'}
+    LifeDesign:
+      type: object
+      required: [referenceDate, course, currency, guaranteePeriod, rider, premiumMethod]
+      properties:
+        referenceDate: {type: string, format: date}
+        course: {type: string, enum: [regular, optional, accumulation]}
+        currency: {type: string, enum: [USD, AUD, JPY]}
+        guaranteePeriod: {type: string, enum: ['5', '10', '20', lifetime]}
+        rider: {type: string, enum: [none, yen, foreign]}
+        premiumMethod: {type: string, enum: [direct, desired]}
+        accumulationRate: {type: string}
+        singlePremium: {type: string}
+        exchangeRate: {type: string}
+        crossRate: {type: string}
+        receiptCurrency: {type: string, enum: [JPY, foreign, '']}
+        installments: {type: string}
+        desiredPayment: {type: string}
     Receipt:
       type: object
       required: [id]

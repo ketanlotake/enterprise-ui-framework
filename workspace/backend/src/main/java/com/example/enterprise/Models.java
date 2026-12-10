@@ -11,6 +11,11 @@ public final class Models {
         @NotBlank @Size(max=100) String insuredPersonName,
         @NotBlank @Size(max=100) String agentCode,
         @NotBlank String coverage, @Size(max=100) String employer,
-        @NotBlank String payment) {}
+        @NotBlank String payment, @jakarta.validation.Valid LifeDesign lifeDesign) {}
+    public record LifeDesign(@NotBlank String referenceDate, @NotBlank String course, @NotBlank String currency,
+        @NotBlank String guaranteePeriod, @NotBlank String rider, @NotBlank String premiumMethod,
+        @Size(max=30) String accumulationRate, @Size(max=30) String singlePremium,
+        @Size(max=30) String exchangeRate, @Size(max=30) String crossRate,
+        String receiptCurrency, @Size(max=10) String installments, @Size(max=30) String desiredPayment) {}
     public record Receipt(String id) {}
 }

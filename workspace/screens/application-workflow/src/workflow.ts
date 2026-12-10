@@ -4,7 +4,15 @@ export type ReviewState<T> =
     | { readonly step: 'confirmation'; readonly snapshot: Readonly<T> }
     | { readonly step: 'completion'; readonly snapshot: Readonly<T>; readonly receiptId: string };
 export function beginReview<T extends object>(data: T): ReviewState<T> {
-    return { step: 'confirmation', snapshot: Object.freeze({ ...data }) };
+    const snapshot = structuredClone(data);
+    function freeze(value: unknown): void {
+        if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+            for (const child of Object.values(value)) freeze(child);
+            Object.freeze(value);
+        }
+    }
+    freeze(snapshot);
+    return { step: 'confirmation', snapshot };
 }
 export function finishReview<T>(state: ReviewState<T>, receiptId: string): ReviewState<T> {
     if (state.step !== 'confirmation' || !receiptId.trim()) throw new Error('Valid confirmation and receipt required');

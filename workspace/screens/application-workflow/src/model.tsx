@@ -13,6 +13,7 @@ export interface ApplicationVariantOptions {
     readonly coverageOptions: readonly string[];
     readonly coverageLabel: (value: string) => string;
     readonly employerRequired: boolean;
+    readonly productSummary?: (data: Readonly<ApplicationInput>) => readonly (readonly [string, string])[];
 }
 // Compile schema and freeze static options once per variant, outside render.
 export function defineApplicationVariant(options: ApplicationVariantOptions) {

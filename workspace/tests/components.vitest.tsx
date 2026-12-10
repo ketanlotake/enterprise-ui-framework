@@ -56,9 +56,16 @@ test('registration keeps drafts on review/edit; review does not submit', async (
         fireEvent.change(screen.getByLabelText(/Agent code/), { target: { value: 'AG01' } });
         fireEvent.mouseDown(screen.getByRole('combobox', { name: /Coverage/ }));
         fireEvent.click(await screen.findByRole('option', { name: '¥20 million' }));
+        fireEvent.change(screen.getByLabelText(/Calculation reference date/), { target: { value: '2026-12-10' } });
+        for (const [field, option] of [['Course','Optional receipt course'], ['Policy currency','Japanese yen (JPY)'], ['Interest rate guarantee period','10 years — rate reset'], ['Premium payment rider','No rider — selected currency'], ['Premium input method','Enter premium directly']]) {
+            fireEvent.mouseDown(screen.getByRole('combobox', { name: new RegExp(field!) }));
+            fireEvent.click(await screen.findByRole('option', { name: option! }));
+        }
+        fireEvent.change(screen.getByLabelText(/Single-payment premium/), { target: { value: '1000000' } });
         fireEvent.click(screen.getByRole('button', { name: /Next: Confirmation/ }));
         const heading = await screen.findByRole('heading', { name: 'Confirm Your Information' });
         expect(heading.closest('[data-screen-id]')).toHaveAttribute('data-screen-id','A102');
+        expect(screen.getByText('1000000 JPY')).toBeVisible();
         expect(screen.getByRole('button', { name: 'Submit application' })).toBeDisabled();
         expect(fetchSpy).not.toHaveBeenCalled();
         fireEvent.click(screen.getByRole('button', { name: 'Edit Contractor Information' }));
