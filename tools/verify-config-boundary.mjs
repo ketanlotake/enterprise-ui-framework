@@ -12,7 +12,7 @@ function locate(from,spec){const target=aliases[spec]?.[0]?resolve(root,aliases[
 function visit(path,chain=[]){
     if(seen.has(path))return;seen.add(path);
     const rel=relative(root,path);
-    if(/workspace\/tenants\/catalogue\/src\/(?:configuration\/|index\.ts$|hierarchy\.ts$|manager\.ts$|component-configuration\.ts$|template-configuration\.ts$|(?:tenant-catalog|component-config|template-config|configuration-index)\.json$)/.test(rel))throw Error('Server configuration in browser dependency graph: '+[...chain,rel].join(' -> '));
+    if(/workspace\/tenants\/catalogue\/src\/(?:configuration\/|index\.ts$|hierarchy\.ts$|manager\.ts$|component-configuration\.ts$|template-configuration\.ts$)/.test(rel))throw Error('Server configuration in browser dependency graph: '+[...chain,rel].join(' -> '));
     if(!/\.(ts|tsx)$/.test(path))return;
     const source=parse(path);
     function follow(spec){const target=locate(path,spec);if(target)visit(target,[...chain,rel]);}

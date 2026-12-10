@@ -1,12 +1,12 @@
 import type { WorkspaceContext } from '@framework/contracts';
 import { createHierarchy } from '#framework/configuration';
-import raw from './scope-index.json' with {type:'json'};
+import raw from './scope-index.ts';
 import type { ProductId } from './configuration/contracts.ts';
 export type { ProductId } from './configuration/contracts.ts';
 export type TenantId=string;
 export const CONFIGURATION_VERSION=raw.version;
-export const PRODUCTS=Object.freeze(raw.products as ProductId[]);
-const hierarchy=createHierarchy(raw.tenants);
+export const PRODUCTS=Object.freeze([...raw.products] as ProductId[]);
+const hierarchy=createHierarchy<{parentId?:string}>(raw.tenants);
 export const TENANTS=hierarchy.ids;
 export function isTenant(value:string):value is TenantId{return hierarchy.has(value);}
 export function isProduct(value:string):value is ProductId{return PRODUCTS.some(p=>p===value);}

@@ -1,4 +1,5 @@
-{
+/** Generated minimal identity metadata. Do not edit. Run pnpm compile:config. */
+export default {
   "version": "v1",
   "products": [
     "life",
@@ -106,4 +107,4 @@
       "parentId": "delta"
     }
   }
-}
+} as const;

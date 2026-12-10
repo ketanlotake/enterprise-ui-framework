@@ -29,11 +29,13 @@ export function createConfigurationCache<T>(allowed: (key: string) => boolean, c
     };
     return Object.assign(resolve,{stats:()=>Object.freeze({size:cache.size,capacity,hits,misses,evictions,buildMs})});
 }
+import { configurationKey } from './keys.ts';
+export * from './keys.ts';
 /** Select only applicable indexed layers in deterministic root-to-leaf order. */
-export function selectScopedLayers<T>(index:Readonly<Record<string,T>>,scope:{tenantId:string;productId:string},ancestry:readonly string[]):T[]{
+export function selectScopedLayers<T>(index:ReadonlyMap<string,T>,scope:{tenantId:string;productId:string},ancestry:readonly string[]):T[]{
     if(ancestry.at(-1)!==scope.tenantId||new Set(ancestry).size!==ancestry.length)throw Error('Invalid configuration ancestry');
     const selected:T[]=[];
-    function add(tenantId?:string,productId?:string){const key=JSON.stringify([tenantId??null,productId??null]);if(Object.hasOwn(index,key))selected.push(index[key]!);}
+    function add(tenantId?:string,productId?:string){const key=configurationKey(tenantId,productId);const layer=index.get(key);if(layer!==undefined)selected.push(layer);}
     add();add(undefined,scope.productId);
     for(const tenantId of ancestry){add(tenantId);add(tenantId,scope.productId);}
     return selected;
@@ -47,13 +49,13 @@ export function resolveComponentConfiguration(layers: readonly ComponentLayer[],
     if (ancestry.at(-1)!==scope.tenantId || new Set(ancestry).size!==ancestry.length) throw new Error('Invalid component ancestry');
     const registry = new Map<string, ComponentLayer>();
     for (const layer of layers) {
-        const key=JSON.stringify([layer.tenantId??null,layer.productId??null]);
+        const key=configurationKey(layer.tenantId,layer.productId);
         if(registry.has(key)) throw new Error('Duplicate component layer: '+key);
         registry.set(key,layer);
     }
     const result: Record<string,ComponentPresentation> = Object.create(null);
     function apply(tenantId?:string, productId?:string) {
-        const layer=registry.get(JSON.stringify([tenantId??null,productId??null]));
+        const layer=registry.get(configurationKey(tenantId,productId));
         for(const [id,patch] of Object.entries(layer?.components??{})) {
             if(!/^A[0-9]+\.[a-zA-Z][a-zA-Z0-9_.-]*$/.test(id)) throw new Error('Invalid component ID: '+id);
             for(const [key,value] of Object.entries(patch)) {

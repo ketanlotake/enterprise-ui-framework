@@ -223,18 +223,16 @@ test('template patches use closest scope, validate IDs and never remove required
     assert.throws(()=>resolveTemplateConfiguration([layers[0]!,layers[0]!],scope,ancestry,'A101','a',ids),/Duplicate/);
 });
 
-import { selectScopedLayers } from '../../framework/configuration/src/index.ts';
+import { selectScopedLayers, configurationKey } from '../../framework/configuration/src/index.ts';
 import { resolveApplicationConfiguration, resolvePageConfiguration, configurationStats, resolvePresentation } from '../tenants/catalogue/src/index.ts';
-import generatedComponents from '../tenants/catalogue/src/component-config.json' with {type:'json'};
-import generatedTemplates from '../tenants/catalogue/src/template-config.json' with {type:'json'};
-import type { ComponentLayer, TemplateLayer } from '../../framework/configuration/src/index.ts';
+import { componentLayers, templateLayers } from '../tenants/catalogue/src/configuration/layers.ts';
 test('indexed configuration matches original full-layer resolution for every scope',()=>{
     for(const tenantId of TENANTS)for(const productId of PRODUCTS){
         const scope={tenantId,productId},ancestry=tenantPath(tenantId);
-        assert.deepEqual(resolvePresentation(tenantId,productId),resolveComponentConfiguration(generatedComponents as unknown as readonly ComponentLayer[],scope,ancestry));
+        assert.deepEqual(resolvePresentation(tenantId,productId),resolveComponentConfiguration(componentLayers,scope,ancestry));
         for(const screen of Object.keys(templateDefinitions) as TemplateScreenId[]){
             const def=templateDefinitions[screen];
-            assert.deepEqual(resolveScreenTemplate(tenantId,productId,screen),resolveTemplateConfiguration(generatedTemplates as unknown as readonly TemplateLayer[],scope,ancestry,screen,def.ids[0],def.ids,def.sections));
+            assert.deepEqual(resolveScreenTemplate(tenantId,productId,screen),resolveTemplateConfiguration(templateLayers,scope,ancestry,screen,def.ids[0],def.ids,def.sections));
         }
     }
 });
@@ -266,13 +264,13 @@ test('LRU cache enforces capacity, evicts least recently used and reports metric
     assert.throws(()=>cache('invalid',()=>0),/Invalid/);
 });
 test('indexed lookup handles thousands of independent layers without scanning unrelated scopes',()=>{
-    const index:Record<string,number>={};
-    for(let t=0;t<500;t++)for(let p=0;p<20;p++)index[JSON.stringify(['t'+t,'p'+p])]=t*20+p;
+    const index=new Map<string,number>();
+    for(let t=0;t<500;t++)for(let p=0;p<20;p++)index.set(configurationKey('t'+t,'p'+p),t*20+p);
     const cache=createConfigurationCache<number[]>(()=>true,128);
     const started=performance.now();
     for(let t=0;t<500;t++)for(let p=0;p<20;p++){
         const scope={tenantId:'t'+t,productId:'p'+p};
-        assert.deepEqual(cache(JSON.stringify([scope.tenantId,scope.productId]),()=>selectScopedLayers(index,scope,[scope.tenantId])),[t*20+p]);
+        assert.deepEqual(cache(configurationKey(scope.tenantId,scope.productId),()=>selectScopedLayers(index,scope,[scope.tenantId])),[t*20+p]);
     }
     assert.equal(cache.stats().size,128);
     console.log('Synthetic 10,000-layer/lookup test ms:',(performance.now()-started).toFixed(2));
