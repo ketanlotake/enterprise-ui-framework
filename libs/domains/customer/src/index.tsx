@@ -1,22 +1,24 @@
 "use client";
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useFormContext } from 'react-hook-form';
+import { useFormContext, useFormState } from 'react-hook-form';
 import { Table, TableBody, TableCell, TableHead, TableRow } from '@mui/material';
 import { AppField } from '@company/design-system';
 import { ErrorState, LoadingState, SearchListTemplate } from '@company/screen-templates';
 import { scopeKey, type AppContext } from '@company/platform-context';
 import { getCustomers, type ApplicationInput } from '@company/data-access';
 export function CustomerSection() {
-    const { register, formState: { errors } } = useFormContext<ApplicationInput>();
+    const { register, control } = useFormContext<ApplicationInput>();
+    const { errors } = useFormState({ control, name: ['name', 'email'], exact: true });
     const { ref: nameRef, ...name } = register('name');
     const { ref: emailRef, ...email } = register('email');
-    return <><AppField label="Full name" {...name} inputRef={nameRef} error={!!errors.name} helperText={errors.name?.message}/><AppField label="Email" type="email" {...email} inputRef={emailRef} error={!!errors.email} helperText={errors.email?.message}/></>;
+    return <><AppField required label="Full name" {...name} inputRef={nameRef} error={!!errors.name} helperText={errors.name?.message}/><AppField required label="Email" type="email" {...email} inputRef={emailRef} error={!!errors.email} helperText={errors.email?.message}/></>;
 }
 export function AddressSection() {
-    const { register, formState: { errors } } = useFormContext<ApplicationInput>();
+    const { register, control } = useFormContext<ApplicationInput>();
+    const { errors } = useFormState({ control, name: 'address', exact: true });
     const { ref, ...address } = register('address');
-    return <AppField label="Address" {...address} inputRef={ref} error={!!errors.address} helperText={errors.address?.message}/>;
+    return <AppField required label="Address" {...address} inputRef={ref} error={!!errors.address} helperText={errors.address?.message}/>;
 }
 export function CustomersScreen({ ctx }: {
     ctx: AppContext;

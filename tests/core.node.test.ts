@@ -124,3 +124,22 @@ test('hierarchical slots select child then parent product implementations withou
     assert.equal(resolveHierarchicalSlot(slot, { tenantId: 'delta-12', productId: 'health' }, tenantPath('delta-12')), 'health');
     assert.throws(() => resolveHierarchicalSlot(slot, { tenantId: 'delta-12', productId: 'life' }, ['alpha']));
 });
+
+import { beginReview, canSubmit, finishReview, type ReviewState } from '../libs/domains/application/src/workflow.ts';
+test('review snapshots are independent and only confirmed non-pending drafts can submit', () => {
+    const source = { name: 'First', coverage: '20m' };
+    const first = beginReview(source);
+    source.name = 'Changed';
+    const second = beginReview(source);
+    assert.equal(first.step, 'confirmation');
+    if (first.step !== 'confirmation' || second.step !== 'confirmation') throw new Error('Review required');
+    assert.equal(first.snapshot.name, 'First'); assert.equal(second.snapshot.name, 'Changed');
+    assert.ok(Object.isFrozen(first.snapshot));
+    assert.equal(canSubmit(first, false, false), false);
+    assert.equal(canSubmit(first, true, true), false);
+    assert.equal(canSubmit(first, true, false), true);
+    const complete = finishReview(first, 'receipt-1');
+    assert.equal(complete.step, 'completion'); assert.equal(canSubmit(complete, true, false), false);
+    assert.throws(() => finishReview({ step: 'registration' } as ReviewState<typeof source>, 'receipt-2'));
+    assert.throws(() => finishReview(first, ''));
+});

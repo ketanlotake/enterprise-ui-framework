@@ -5,7 +5,7 @@ import { defineApplicationVariant, initialScreenDefinition, type ApplicationVari
 import { EmploymentSection } from '@company/tenants';
 import { resolveTenantPolicy, tenantPath, scopeKey, type AppContext, type ProductId, type TenantId } from '@company/platform-context';
 type CoverageComponent = ComponentType<{ options: readonly string[] }>;
-export function createProductHost(productId: ProductId, Coverage: CoverageComponent, title: string, coverageTitle: string, overrides: readonly SlotEntry<CoverageComponent>[] = []) {
+export function createProductHost(productId: ProductId, Coverage: CoverageComponent, title: string, coverageTitle: string, coverageLabel: (value: string) => string, overrides: readonly SlotEntry<CoverageComponent>[] = []) {
     const slot = defineSlot('initial.coverage', [{ productId, value: Coverage }, ...overrides]);
     // One per loaded product host; share equivalent immutable functional variants across branches.
     const variants = new Map<CoverageComponent, Map<string, ApplicationVariant>>();
@@ -18,7 +18,7 @@ export function createProductHost(productId: ProductId, Coverage: CoverageCompon
         let componentVariants = variants.get(selected);
         if (!componentVariants) { componentVariants = new Map(); variants.set(selected, componentVariants); }
         const existing = componentVariants.get(key); if (existing) return existing;
-        const value = defineApplicationVariant({ Coverage: selected, coverageTitle, title: resolvedTitle,
+        const value = defineApplicationVariant({ Coverage: selected, coverageTitle, coverageLabel, title: resolvedTitle,
             coverageOptions: policy.coverageOptions, employerRequired: policy.employerRequired,
             submitLabel: policy.submitLabel, Extra: policy.employerRequired ? EmploymentSection : undefined });
         componentVariants.set(key, value); return value;

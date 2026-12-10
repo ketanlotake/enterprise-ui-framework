@@ -10,7 +10,7 @@ export function DesignProvider({ brand, children }: {
     brand: Brand;
     children: ReactNode;
 }) {
-    const theme = useMemo(() => createTheme({ palette: { primary: { main: brand.primary }, background: { default: '#f4f6fa' } }, shape: { borderRadius: brand.radius }, typography: { fontFamily: 'Arial, sans-serif' }, components: { MuiButton: { defaultProps: { disableElevation: true }, styleOverrides: { root: { textTransform: 'none' } } } } }), [brand]);
+    const theme = useMemo(() => createTheme({ palette: { primary: { main: brand.primary }, background: { default: '#f4f6fa' } }, shape: { borderRadius: brand.radius }, typography: { fontFamily: '-apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif' }, components: { MuiButton: { defaultProps: { disableElevation: true }, styleOverrides: { root: { textTransform: 'none' } } } } }), [brand]);
     return <ThemeProvider theme={theme}><CssBaseline />{children}</ThemeProvider>;
 }
 export function AppButton(props: ButtonProps) { return <Button variant="contained" {...props}/>; }

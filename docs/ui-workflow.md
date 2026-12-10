@@ -1,0 +1,36 @@
+# V4 — information registration and confirmation
+
+## Approved UI
+
+Apple-inspired, iPad-friendly visual style: neutral background, white rounded cards, subtle static translucent surfaces, a simple top header, three-step progress indicator and one prominent product-design card. No sidebar or bottom-right completion block on the application route. Landscape uses a 2:1 CSS grid; smaller screens use one column. Native CSS/MUI, system fonts, inline SVG icons, no additional dependencies, live blur or animation. The existing tenant theme supplies the accent color (Alpha blue, other tenants retain their configured branding).
+
+## Flow and resource scopes
+
+```mermaid
+flowchart TD
+    A[Authorized application route] --> B[Lazy product host / inherited tenant policy]
+    B --> C[Shared immutable screen definition]
+    C --> D[Mounted workflow: one RHF instance]
+    D --> E[Information Registration]
+    E -->|Validate only| F[Immutable review snapshot]
+    F --> G[Confirmation]
+    G -->|Edit, no API call| E
+    G -->|Explicit confirmation, one pending submission| H[Existing protected API / Spring Boot]
+    H -->|Validated receipt| I[Completion]
+    H -->|Error| G
+    I --> J[Read-only submitted details for this session]
+```
+
+- Shared UI templates: `libs/shared/screen-templates/src/WorkflowLayout.tsx` (frame, stepper, responsive columns, section, policy card, summary rows, actions). The shell shows the minimal header only on the application route; other routes retain existing navigation.
+- `libs/domains/application/src/index.tsx` is the workflow controller/composition. The same scoped RHF instance survives edit/review transitions; collapsed registration inputs remain mounted and errors open all panels. Confirmation displays a frozen validated snapshot. No draft is saved to localStorage. Only the explicit final action posts to the existing BFF. A synchronous in-flight guard prevents repeated taps within the mounted workflow; automatic mutation retry is disabled. An ambiguous network failure is not proof of non-creation; durable backend idempotency is still required before production.
+- `workflow.ts` defines pure immutable review/receipt transitions. A receipt is mandatory for completion. Completion details refer to the in-memory submitted snapshot, not a persistent retrieval API.
+- `coverageLabel` is supplied by the selected product host, shared with its coverage selector, so review values cannot drift from product-specific display labels. V3 inheritance/slot resolution, mandatory employer validation, tenant isolation, authorization and server-side validation are unchanged. The effective tenant/product configuration is not duplicated.
+- Only the product preview subscribes to coverage changes; common fields use localized RHF error subscriptions. Step transitions mount the active view; confirmation does not construct another editable form. Performance is designed, not benchmarked.
+
+## Demo contract boundary
+
+The implemented form uses all fields in the existing V3 `ApplicationInput` contract: contractor name, email and address, insured person name, agent code, coverage, payment frequency, and employer when required by the resolved policy. The approved mockups are visual references, not actual insurer specifications. Additional Japanese quotation data (kana/kanji name parts, birth dates, gender, relationship, structured addresses and phones, branch/CIF, calculation dates, course/currency/rate-guarantee/deposit options, single premium, insurer-sourced exchange and cross rates, calculated amounts and full agent details) requires an agreed API/domain model, validation and calculation integration. No fabricated calculated product values, document outputs or unsupported fields are shown. The backend still saves only a demo customer in memory; it does not create an actual policy or persistent application.
+
+## Verification
+
+`pnpm test:core` tests immutable snapshots and receipt transitions. `pnpm test` covers shared variant schemas, form isolation, review/edit preservation and no writes before confirmation. `pnpm test:e2e` exercises validation, editing, tablet/phone widths, final submission and read-only completion against the demo backend. Run the full CI and inspect the screens on actual iPad hardware before production use.

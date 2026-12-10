@@ -1,5 +1,5 @@
-import { test, expect } from 'vitest';
-import { render, screen, within, fireEvent } from '@testing-library/react';
+import { test, expect, vi } from 'vitest';
+import { render, screen, within, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AppButton } from '@company/design-system';
 import { lifeHost } from '../apps/portal/src/variants/life';
@@ -27,8 +27,8 @@ test('two mounted screens do not share mutable form state', () => {
     const workspace = { ...ctx, permissions: [...ctx.permissions] };
     const query = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(<QueryClientProvider client={query}><div data-testid="a"><Host ctx={workspace}/></div><div data-testid="b"><Host ctx={workspace}/></div></QueryClientProvider>);
-    const a = within(screen.getByTestId('a')).getByLabel('Full name');
-    const b = within(screen.getByTestId('b')).getByLabel('Full name');
+    const a = within(screen.getByTestId('a')).getByLabelText(/Full name/);
+    const b = within(screen.getByTestId('b')).getByLabelText(/Full name/);
     fireEvent.change(a, { target: { value: 'Independent name' } });
     expect(a).toHaveValue('Independent name');
     expect(b).toHaveValue('');
@@ -37,4 +37,30 @@ test('two mounted screens do not share mutable form state', () => {
 test('equivalent branch variants share a schema; specific component override remains distinct', () => {
     expect(lifeHost.resolveVariant({tenantId: 'delta-01', productId: 'life'})).toBe(lifeHost.resolveVariant({tenantId: 'delta-02', productId: 'life'}));
     expect(healthHost.resolveVariant({tenantId: 'delta-20', productId: 'health'}).Coverage).not.toBe(healthHost.resolveVariant({tenantId: 'delta-21', productId: 'health'}).Coverage);
+});
+
+test('registration keeps drafts on review/edit; review does not submit', async () => {
+    const Host = lifeHost.ProductHost;
+    const query = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    const ctx = { tenantId: 'alpha', productId: 'life', userId: 'alice', locale: 'en', permissions: ['application:create'] } as const;
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    try {
+        render(<QueryClientProvider client={query}><Host ctx={{ ...ctx, permissions: [...ctx.permissions] }}/></QueryClientProvider>);
+        fireEvent.change(screen.getByLabelText(/Full name/), { target: { value: 'Customer A' } });
+        fireEvent.change(screen.getByLabelText(/Email/), { target: { value: 'a@example.test' } });
+        fireEvent.change(screen.getByLabelText(/Address/), { target: { value: 'Tokyo' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Insured Person Information' }));
+        fireEvent.change(screen.getByLabelText(/Insured person name/), { target: { value: 'Insured A' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Agent Information' }));
+        fireEvent.change(screen.getByLabelText(/Agent code/), { target: { value: 'AG01' } });
+        fireEvent.mouseDown(screen.getByRole('combobox', { name: /Coverage/ }));
+        fireEvent.click(await screen.findByRole('option', { name: '¥20 million' }));
+        fireEvent.click(screen.getByRole('button', { name: /Next: Confirmation/ }));
+        await screen.findByRole('heading', { name: 'Confirm Your Information' });
+        expect(screen.getByRole('button', { name: 'Submit application' })).toBeDisabled();
+        expect(fetchSpy).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole('button', { name: 'Edit Contractor Information' }));
+        await waitFor(() => expect(screen.getByLabelText(/Full name/)).toHaveValue('Customer A'));
+        expect(fetchSpy).not.toHaveBeenCalled();
+    } finally { fetchSpy.mockRestore(); }
 });

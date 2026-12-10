@@ -1,5 +1,5 @@
 "use client";
-import { LifeCoverage } from '@company/life';
+import { LifeCoverage, lifeCoverageLabel } from '@company/life';
 import { createProductHost } from './shared';
-export const lifeHost = createProductHost('life', LifeCoverage, 'Life insurance application', 'Life insurance coverage');
+export const lifeHost = createProductHost('life', LifeCoverage, 'Life insurance application', 'Life insurance coverage', lifeCoverageLabel);
 export default lifeHost.ProductHost;

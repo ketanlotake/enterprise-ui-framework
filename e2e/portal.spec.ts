@@ -1,4 +1,48 @@
 import { test, expect } from '@playwright/test';
 async function login(page: import('@playwright/test').Page, user: 'alice' | 'bob' = 'alice') { await page.goto('/login'); await page.getByLabel('Demo user').selectOption(user); await page.getByRole('button', { name: 'Sign in' }).click(); await expect(page).toHaveURL(/select/); }
-test('tenant/product sections and actual submission', async ({ page }) => { await login(page); await page.goto('/beta/health/application'); await expect(page.getByRole('heading', { name: 'Beta health application' })).toBeVisible(); await page.getByLabel('Full name').fill('Playwright Customer'); await page.getByLabel('Email').fill('playwright@example.test'); await page.getByLabel('Address', { exact: true }).fill('Tokyo'); await page.getByLabel('Insured person name').fill('Sample Insured'); await page.getByLabel('Agent code').fill('AG001'); await page.getByLabel('Employer').fill('Example Inc'); await page.getByRole('combobox', { name: 'Coverage' }).click(); await page.getByRole('option', { name: 'Premium' }).click(); await page.getByRole('button', { name: 'Send for review' }).click(); await expect(page.getByText(/Application saved:/)).toBeVisible(); await page.goto('/beta/health/customers'); await expect(page.getByText('Playwright Customer').first()).toBeVisible(); });
+test('tablet registration, review, edit and actual submission', async ({ page }) => {
+    await login(page);
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await page.goto('/beta/health/application');
+    await expect(page.getByRole('heading', { name: 'Information Registration' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Beta health application' })).toBeVisible();
+    let writes = 0;
+    page.on('request', req => { if (req.method() === 'POST' && new URL(req.url()).pathname.endsWith('/applications')) writes++; });
+    await page.getByRole('button', { name: 'Next: Confirmation' }).click();
+    await expect(page.getByText('Please complete or correct the required fields before continuing.')).toBeVisible();
+    await page.getByLabel(/Full name/).fill('Playwright Customer');
+    await page.getByLabel(/Email/).fill('playwright@example.test');
+    await page.getByLabel(/Address/).fill('Tokyo');
+    await page.getByLabel(/Insured person name/).fill('Sample Insured');
+    await page.getByLabel(/Agent code/).fill('AG001');
+    await page.getByLabel(/Employer/).fill('Example Inc');
+    await page.getByRole('combobox', { name: /Coverage/ }).click();
+    await page.getByRole('option', { name: 'Premium' }).click();
+    await page.getByRole('button', { name: 'Next: Confirmation' }).click();
+    await expect(page.getByRole('heading', { name: 'Confirm Your Information' })).toBeVisible();
+    await expect(page.getByText('Playwright Customer', { exact: true })).toBeVisible();
+    await expect(page.getByText('Premium', { exact: true })).toBeVisible();
+    expect(writes).toBe(0);
+    await expect(page.getByRole('button', { name: 'Send for review' })).toBeDisabled();
+    await page.getByRole('button', { name: 'Edit Contractor Information' }).click();
+    await expect(page.getByLabel(/Full name/)).toHaveValue('Playwright Customer');
+    await page.getByLabel(/Address/).fill('Tokyo, Japan');
+    await page.getByRole('button', { name: 'Next: Confirmation' }).click();
+    await expect(page.getByText('Tokyo, Japan', { exact: true })).toBeVisible();
+    expect(writes).toBe(0);
+    for (const size of [{ width: 820, height: 1180 }, { width: 390, height: 844 }]) {
+        await page.setViewportSize(size);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+    }
+    await page.getByRole('checkbox', { name: /I confirm/ }).check();
+    await page.getByRole('button', { name: 'Send for review' }).click();
+    await expect(page.getByRole('heading', { name: 'Application confirmed.' })).toBeVisible();
+    await expect(page.getByText(/Application saved:/)).toBeVisible();
+    expect(writes).toBe(1);
+    await page.getByRole('button', { name: /View application details/ }).click();
+    await expect(page.getByRole('heading', { name: 'Application Details' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Edit Contractor Information' })).toHaveCount(0);
+    await page.goto('/beta/health/customers');
+    await expect(page.getByText('Playwright Customer').first()).toBeVisible();
+});
 test('read-only user cannot bypass tenant authorization', async ({ page }) => { await login(page, 'bob'); await page.goto('/beta/life'); await expect(page.getByRole('link', { name: 'New application' })).toHaveCount(0); const forbidden = await page.request.get('/api/alpha/life/customers'); expect(forbidden.status()).toBe(403); const write = await page.request.post('/api/beta/life/applications', { headers: { Origin: 'http://localhost:3000' }, data: { name: 'Test', email: 'a@example.test', address: 'Tokyo', insuredPersonName: 'Sample Insured', agentCode: 'AG001', coverage: '10m', payment: 'monthly', employer: 'Test' } }); expect(write.status()).toBe(403); });

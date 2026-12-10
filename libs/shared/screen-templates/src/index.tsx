@@ -25,3 +25,6 @@ export function LoadingState() { return <Box role="status" aria-label="Loading" 
 export function ErrorState({ message }: {
     message: string;
 }) { return <Alert severity="error">{message}</Alert>; }
+
+export { WorkflowFrame, WorkflowColumns, WorkflowSection, PolicyCard, SummaryRows, WorkflowActions } from './WorkflowLayout';
+export type { WorkflowStep, SectionIcon } from './WorkflowLayout';

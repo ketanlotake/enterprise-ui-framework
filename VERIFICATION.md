@@ -22,3 +22,10 @@ The repository is a reference starter. Demo sign-in is not authentication suitab
 - PASS: 16 dependency-free Node tests, including all 72 demo tenant/product policy resolutions, parent/child product inheritance, hierarchical slot precedence, cache-scope isolation, admission limits and idempotent permit release, timing/overload responses, and the prior 100-request isolation test. These are unit/simulation tests, not live throughput measurements.
 - PASS: TypeScript syntax checks, JSON/YAML/XML parsing, and strict type checking of the dependency-free hierarchy/slot/admission modules.
 - NOT RUN: full dependency-aware typecheck, Next.js build, Vitest, Java integration, Playwright, k6 load test; dependency registry is unavailable in the generation environment and pnpm/Maven/k6 are not installed. Added test cases are available for CI. Production tenant policy/access integration and persistent storage remain pending; virtual threads are opt-in.
+
+## V4 update — 2026-12-10
+
+- PASS: 17 dependency-free Node tests, including the existing hierarchical tenant/admission/request tests and new immutable review snapshot, confirmation gate and receipt transition test.
+- PASS: TypeScript parser checks on all 58 TS/TSX sources and standalone strict type check of the dependency-free workflow transition module.
+- ADDED, NOT RUN: React component regression for review/edit and no writes before confirmation; Playwright end-to-end for validation, editing, tablet/phone widths, single submission and receipt details. Full dependency-aware typecheck, lint, build and runtime visual verification remain pending: npm registry DNS is unavailable; pnpm and Maven are not installed.
+- Existing demo API and persistence are unchanged. The approved style is implemented with supported V3 fields; actual insurer quotation fields/rates require the real business contract. No real policy or PDF is created; performance is not benchmarked.

@@ -102,3 +102,7 @@ The archive is generated in an environment without npm registry connectivity, pn
 See [V3 architecture and benchmark plan](docs/hierarchical-performance.md). Try `/delta-12/life/application` (20m only, inherited required employer) and `/delta-20/health/application` (premium only, required employer). The shared JSON catalogue is deployment-versioned and packaged into both frontend and backend. Demo access does not inherit from parents.
 
 Optional virtual threads: start Spring Boot with `ENABLE_VIRTUAL_THREADS=true` and compare against the default platform-thread mode. Run the local read-only workload using `k6 run performance/read-load.js` after starting the application. Tune per-process upstream concurrency and timeouts via `.env.example`; do not treat defaults as production capacity.
+
+## V4 — approved registration and confirmation workflow
+
+Open `/alpha/life/application` for the blue-accented reference layout or `/delta-12/life/application` for the inherited Delta 12 variant. Information Registration and Confirmation are two modes of the same mounted workflow and route. Completion appears only after a successful backend receipt. Registration uses collapsible common sections and an editable product-design card; confirmation uses read-only values and edit actions, with no bottom-right completion preview. The same tenant theme and product label formatter are used in both modes. See [UI workflow architecture](docs/ui-workflow.md).
