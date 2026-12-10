@@ -62,10 +62,9 @@ test('registration keeps drafts on review/edit; review does not submit', async (
         fireEvent.change(screen.getByLabelText(/Agent code/), { target: { value: 'AG01' } });
         fireEvent.mouseDown(screen.getByRole('combobox', { name: /Coverage/ }));
         fireEvent.click(await screen.findByRole('option', { name: '¥20 million' }));
-        fireEvent.change(screen.getByLabelText(/Calculation reference date/), { target: { value: '2026-12-10' } });
-        for (const [field, option] of [['Course','Optional receipt course'], ['Policy currency','Japanese yen (JPY)'], ['Interest rate guarantee period','10 years — rate reset'], ['Premium payment rider','No rider — selected currency'], ['Premium input method','Enter premium directly']]) {
-            fireEvent.mouseDown(screen.getByRole('combobox', { name: new RegExp(field!) }));
-            fireEvent.click(await screen.findByRole('option', { name: option! }));
+        fireEvent.change(screen.getByLabelText(/Premium effective date/), { target: { value: '2026-12-10' } });
+        for (const option of ['Optional receipt course','Japanese yen (JPY)','10 years — rate reset','No rider — selected currency','Enter premium directly']) {
+            fireEvent.click(screen.getByRole('radio',{name:option,exact:true}));
         }
         fireEvent.change(screen.getByLabelText(/Single-payment premium/), { target: { value: '1000000' } });
         fireEvent.click(screen.getByRole('button', { name: /Next: Confirmation/ }));
@@ -85,7 +84,7 @@ test('sub-tenant renders registered currency radio and inherited agent label',()
     const query=new QueryClient({defaultOptions:{queries:{retry:false}}});
     render(<QueryClientProvider client={query}><Host ctx={{tenantId:'delta-12',productId:'life',userId:'alice',locale:'en',permissions:['application:create']}} configuration={resolveApplicationConfiguration({tenantId:'delta-12',productId:'life'})}/></QueryClientProvider>);
     expect(screen.getByRole('tab',{name:'Contractor Information'})).toBeVisible();
-    expect(screen.queryByLabelText(/Calculation reference date/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Premium effective date/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab',{name:'Policy Design'}));
     expect(screen.getByRole('heading',{name:'Policy Design'})).toBeVisible();
     expect(screen.getByRole('radio',{name:'Australian dollar (AUD)'})).toBeChecked();
@@ -119,4 +118,31 @@ test('lazy screen preload shares one module promise and validates screen ID',asy
     const load=vi.fn(async()=>registrationDefinition);const lazy=lazyScreen('A101',load);
     expect(lazy.preload()).toBe(lazy.preload());await lazy.preload();expect(load).toHaveBeenCalledTimes(1);
     await expect(lazyScreen('wrong',load).preload()).rejects.toThrow('Lazy screen ID mismatch');
+});
+
+test('reference Life design uses scoped radio choices and contextual monetary controls',()=>{
+    const Host=lifeHost.ProductHost;
+    const query=new QueryClient({defaultOptions:{queries:{retry:false}}});
+    const ctx={tenantId:'alpha',productId:'life',userId:'alice',locale:'en',permissions:['application:create']} as const;
+    render(<QueryClientProvider client={query}><Host ctx={{...ctx,permissions:[...ctx.permissions]}} configuration={resolveApplicationConfiguration(ctx)}/></QueryClientProvider>);
+    expect(screen.getByLabelText(/Premium effective date/)).toBeVisible();
+    expect(screen.queryByRole('radio',{name:'Australian dollar (AUD)'})).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/Single-payment premium/)).toBeDisabled();
+    expect(screen.getByLabelText(/Foreign exchange rate/)).toBeDisabled();
+    expect(screen.getByLabelText(/Number of receipt installments/)).toBeDisabled();
+    fireEvent.click(screen.getByRole('radio',{name:'Regular payment course',exact:true}));
+    fireEvent.click(screen.getByRole('radio',{name:'US dollar (USD)',exact:true}));
+    fireEvent.click(screen.getByRole('radio',{name:'Enter premium directly',exact:true}));
+    expect(screen.getByLabelText(/Single-payment premium/)).toBeEnabled();
+    expect(screen.getByLabelText(/Foreign exchange rate/)).toBeEnabled();
+    expect(screen.getByLabelText(/Cross rate \(1 AUD/)).toBeDisabled();
+    expect(screen.getByText(/USD 400,000/)).toBeVisible();
+    expect(screen.getByLabelText(/Number of receipt installments/)).toBeEnabled();
+    fireEvent.click(screen.getByRole('radio',{name:'Japanese yen (JPY)',exact:true}));
+    expect(screen.getByLabelText(/Foreign exchange rate/)).toBeDisabled();
+    expect(screen.queryByText(/USD 400,000/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio',{name:'Calculate premium from desired amount per payment',exact:true}));
+    expect(screen.getByLabelText(/Single-payment premium/)).toBeDisabled();
+    expect(screen.getByLabelText(/Desired amount per payment/)).toBeEnabled();
+    expect(screen.getByRole('button',{name:'Calculate premium',exact:true})).toBeDisabled();
 });

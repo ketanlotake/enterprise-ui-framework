@@ -83,11 +83,10 @@ test('tabbed Life workflow reviews, edits coverage and submits once',async({page
     await page.getByRole('tab',{name:'Agent Information'}).click();
     await page.getByLabel(/Advisor code/).fill('AG12');
     await page.getByRole('tab',{name:'Policy Design'}).click();
-    await page.getByLabel(/Calculation reference date/).fill('2026-12-10');
+    await page.getByLabel(/Premium effective date/).fill('2026-12-10');
     await page.getByRole('radio',{name:'Japanese yen (JPY)'}).check();
-    for(const [field,option] of [['Course','Optional receipt course'],['Interest rate guarantee period','10 years — rate reset'],['Premium payment rider','No rider — selected currency'],['Premium input method','Enter premium directly']]){
-        await page.getByRole('combobox',{name:new RegExp(field!)}).click();
-        await page.getByRole('option',{name:option!}).click();
+    for(const option of ['Optional receipt course','10 years — rate reset','No rider — selected currency','Enter premium directly']){
+        await page.getByRole('radio',{name:option,exact:true}).check();
     }
     await page.getByLabel(/Single-payment premium/).fill('1000000');
     await page.getByRole('tab',{name:'Coverage'}).click();
@@ -114,4 +113,22 @@ test('tabbed Life workflow reviews, edits coverage and submits once',async({page
     await expect(page.locator('[data-screen-template="confirmation-tabbed"]')).toBeVisible();
     await page.getByRole('tab',{name:'Coverage'}).click();
     await expect(page.getByRole('button',{name:'Edit product information'})).toHaveCount(0);
+});
+
+test('Life reference form has aligned responsive groups and no sample quote values',async({page})=>{
+    await login(page);
+    await page.goto('/alpha/life/application');
+    for(const size of [{width:1180,height:820},{width:820,height:1180},{width:390,height:844}]){
+        await page.setViewportSize(size);
+        await expect(page.getByRole('heading',{name:'Premium Settings'})).toBeVisible();
+        expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
+    }
+    await expect(page.getByRole('radio',{name:'Australian dollar (AUD)'})).toHaveCount(0);
+    await page.getByRole('radio',{name:'US dollar (USD)',exact:true}).check();
+    await page.getByRole('radio',{name:'Enter premium directly',exact:true}).check();
+    await expect(page.getByLabel(/Single-payment premium/)).toHaveValue('');
+    await expect(page.getByLabel(/Foreign exchange rate/)).toHaveValue('');
+    await expect(page.getByLabel(/Accumulation interest rate/)).toHaveValue('');
+    await expect(page.getByText(/USD 400,000/)).toBeVisible();
+    await expect(page.getByRole('button',{name:'Get insurer TTM rate'})).toBeDisabled();
 });
