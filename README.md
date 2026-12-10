@@ -109,7 +109,7 @@ The archive is generated in an environment without npm registry connectivity, pn
 
 ## Hierarchical tenancy and performance
 
-See [Architecture and benchmark plan](docs/hierarchical-performance.md). Try `/delta-12/life/application` (20m only, inherited required employer) and `/delta-20/health/application` (premium only, required employer). The shared JSON catalogue is deployment-versioned and packaged into both frontend and backend. Demo access does not inherit from parents.
+See [Architecture and benchmark plan](docs/hierarchical-performance.md). Try `/delta-12/life/application` (20m only, inherited required employer) and `/delta-20/health/application` (premium only, required employer). The typed catalogue is deployment-versioned; Next imports it directly and Spring Boot loads generated effective properties. Demo access does not inherit from parents.
 
 Optional virtual threads: start Spring Boot with `ENABLE_VIRTUAL_THREADS=true` and compare against the default platform-thread mode. Run the local read-only workload using `k6 run workspace/tests/performance/read-load.js` after starting the application. Tune per-process upstream concurrency and timeouts via `.env.example`; do not treat defaults as production capacity.
 
@@ -123,4 +123,4 @@ See [workspace/framework separation](docs/workspace-framework.md). A101 registra
 
 ## Configuration authoring
 
-Edit TypeScript modules under workspace/tenants/catalogue/src/configuration, not generated JSON. Run pnpm compile:config and commit generated files; pnpm verify:config checks parity. See [typed configuration design](docs/typed-configuration.md).
+Edit TypeScript modules under workspace/tenants/catalogue/src/configuration, not generated artifacts. Run pnpm compile:config and commit generated files; pnpm verify:config checks parity. See [typed configuration design](docs/typed-configuration.md).

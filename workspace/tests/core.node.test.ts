@@ -275,3 +275,8 @@ test('indexed lookup handles thousands of independent layers without scanning un
     assert.equal(cache.stats().size,128);
     console.log('Synthetic 10,000-layer/lookup test ms:',(performance.now()-started).toFixed(2));
 });
+
+test('scope index keys distinguish wildcard, delimiters and arbitrary IDs',()=>{
+    assert.notEqual(configurationKey(undefined,'life'),configurationKey('~','life'));
+    assert.notEqual(configurationKey('a|b','c'),configurationKey('a','b|c'));
+});

@@ -5,7 +5,7 @@ Status: template implementation merged in PR #1; typed configuration delivery fo
 ## Ownership
 Platform provides the generic scoped resolver (`framework/configuration/src/templates.ts`), rendering runtime, design system and generic FormSection/LoadingState/ErrorState primitives. Development owns all business templates in `workspace/screen-templates/src`: workflow header/progress/actions and policy card (WorkflowLayout.tsx), columns/tabs (layouts.tsx), dashboard/search/completion (pages.tsx), typed renderer registry (registry.tsx) and provider (context.tsx). The compatibility alias @company/screen-templates now points to workspace; new development can use @workspace/screen-templates. Framework must not import either workspace alias. @framework/screen-templates exports only generic primitives.
 
-Generated template metadata lives in [template-config.json](../workspace/tenants/catalogue/src/template-config.json); [template-configuration.ts](../workspace/tenants/catalogue/src/template-configuration.ts) declares allowed screen-specific IDs and resolves/cache metadata. The generic resolver has no screen or business knowledge. The workspace registry binds IDs to typed React renderers for frame, columns, actions, body, page or search. Developers can introduce new compatible implementations without changing platform code. Arbitrary executable configuration and unregistered IDs are rejected.
+Template settings live in [typed configuration modules](../workspace/tenants/catalogue/src/configuration/index.ts); [template-configuration.ts](../workspace/tenants/catalogue/src/template-configuration.ts) declares allowed screen-specific IDs and resolves/cache metadata. The generic resolver has no screen or business knowledge. The workspace registry binds IDs to typed React renderers for frame, columns, actions, body, page or search. Developers can introduce new compatible implementations without changing platform code. Arbitrary executable configuration and unregistered IDs are rejected.
 
 ## Resolution
 Base defaults → common configuration → product → parent tenant → parent+product → child tenant → child+product (repeat root-to-leaf). Later applicable explicit properties override earlier ones. Unknown scope, duplicate scope, invalid screen/renderer/property, duplicate or unknown section IDs and invalid width fail resolution. Cache key contains V1 catalogue label, tenant, product and screen ID. Metadata is immutable; each mounted tab/accordion/form state remains local. Version stays V1.
@@ -47,28 +47,24 @@ No config can remove a required field or action. Sidebar contains coverage/emplo
 | Delta-12 Life | Tabs; sticky actions | Tabs | Wide | Compact | Side filter |
 
 Example Delta-12 Life entry:
-```json
-{
-  "tenantId": "delta-12",
-  "productId": "life",
-  "screens": {
-    "A101": {
-      "templateId": "registration-tabbed",
-      "sidebarVisible": false,
-      "sectionOrder": ["section.contractor", "section.insured", "section.productFields", "section.payment", "section.agent"],
-      "stickyActions": true
-    }
+```typescript
+export default {
+  A101: {
+    templateId: 'registration-tabbed',
+    sidebarVisible: false,
+    sectionOrder: ['section.contractor', 'section.insured', 'section.productFields', 'section.payment', 'section.agent'],
+    stickyActions: true
   }
-}
+} as const satisfies TemplateSettings;
 ```
 A101 order keys: section.contractor, section.insured, section.agent, section.payment, section.productFields. A102 uses section.productDesign instead of section.productFields. Product-only sections appear only when applicable; absent slots are not fabricated. Coverage remains a separate named slot. The example includes a Coverage tab rather than hiding mandatory inputs.
 
 ## Developer workflow
-1. Identify stable screen ID and scope; choose registered template ID and update the scope-owned TypeScript template module; regenerate JSON. No new tenant-specific screen copy.
+1. Identify stable screen ID and scope; choose registered template ID and update the scope-owned TypeScript template module; regenerate the required identity/Java metadata. No new tenant-specific screen copy.
 2. For a new renderer, implement typed frame/layout/action/page/body slots in workspace, register ID in registry.tsx and template-configuration.ts, and verify compatible screen kinds. Add tests proving every required slot renders once, preserves state and can be accessed after errors.
 3. Update screen and template specs, ADR if needed, change journal and test evidence. Use feature/templates/<task> or the appropriate scope, PR, required CI and owner review. Do not change version.
 4. For new screens, add template definition, catalogue entry, authorized route, and numbered spec.
 
 Tests: core resolution across 36 tenants × 2 products × 5 screens (360 combinations), precedence, invalid IDs, duplicate scopes and mandatory slot ordering; React tests for registered ID agreement, scoped radio, tab-state preservation and invalid coverage visibility; Playwright tablet/phone test across Alpha, Delta-13 and Delta-12 and tabbed Life review/edit/submit-once flow. Exact results belong in CI/VERIFICATION.md. This is not a production insurer workflow or visual acceptance signoff.
 
-Configuration source of truth is now modular TypeScript, not generated JSON. See [typed configuration and design flow](typed-configuration.md). Template resolution occurs on the server and route-specific snapshots are passed into client screens.
+Configuration source of truth is now modular TypeScript, with direct in-memory indexes. See [typed configuration and design flow](typed-configuration.md). Template resolution occurs on the server and route-specific snapshots are passed into client screens.

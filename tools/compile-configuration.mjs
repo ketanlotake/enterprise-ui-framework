@@ -32,7 +32,7 @@ function escapeProperty(value){
     return String(value).replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/\r/g,'\\r').replace(/\t/g,'\\t').replace(/\f/g,'\\f').replace(/^ +/,s=>s.replace(/ /g,'\\ '));
 }
 function backendProperties(scopes){
-    const lines=['# Generated from typed configuration. Do not edit.','version=v1'];
+    const lines=['# Generated from typed configuration. Do not edit.','version='+catalogue.version];
     const put=(key,value)=>lines.push(key+'='+escapeProperty(value));
     put('scope.count',scopes.length);
     scopes.forEach(({tenantId,productId,policy,components},i)=>{

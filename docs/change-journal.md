@@ -15,3 +15,5 @@ Material development changes only. Git is the full history; entries below are de
 | 2026-12-11 | Typed configuration source, deterministic compiler, indexed lookup, bounded LRU and route-scoped server snapshots | [Typed configuration](typed-configuration.md), [ADR-006](decisions/ADR-006.md); CI evidence in PR |
 
 For future entries include work-item/PR link, changed behavior, affected documentation, decisions or assumptions, actual verification and remaining work.
+
+2026-12-11 — PR #2 refined before merge: direct TypeScript indexes, no application configuration JSON, generated Java properties and minimal identity TypeScript; regression verification in PR checks.
