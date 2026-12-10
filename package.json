@@ -7,11 +7,11 @@
     "node": ">=22.16"
   },
   "scripts": {
-    "dev": "nx run portal:dev",
-    "build": "nx run portal:build",
+    "dev": "pnpm verify:config && nx run portal:dev",
+    "build": "pnpm verify:config && nx run portal:build",
     "start": "nx run portal:start",
     "lint": "nx run-many -t lint",
-    "typecheck": "tsc -p workspace/apps/portal/tsconfig.json --noEmit",
+    "typecheck": "tsc -p workspace/apps/portal/tsconfig.json --noEmit && tsc -p tools/tsconfig.configuration.json --noEmit",
     "test": "vitest run",
     "test:core": "node --experimental-strip-types --test workspace/tests/core.node.test.ts",
     "test:e2e": "playwright test",
@@ -23,7 +23,9 @@
     "verify:layout": "node tools/verify-layout.mjs",
     "verify:version": "node tools/verify-version.mjs",
     "test:pr-policy": "node --test tools/verify-pr-policy.test.mjs",
-    "verify:docs": "node tools/verify-docs.mjs"
+    "verify:docs": "node tools/verify-docs.mjs",
+    "compile:config": "node --experimental-strip-types tools/compile-configuration.mjs",
+    "verify:config": "node --experimental-strip-types tools/compile-configuration.mjs --check"
   },
   "dependencies": {
     "next": "^16.0.10",

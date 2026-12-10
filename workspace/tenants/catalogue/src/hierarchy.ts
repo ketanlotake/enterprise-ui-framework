@@ -1,24 +1,13 @@
-import { createHierarchy, createConfigurationCache } from '#framework/configuration';
+import { createConfigurationCache } from '#framework/configuration';
 import raw from './tenant-catalog.json' with { type: 'json' };
-export const PRODUCTS = ['life', 'health'] as const;
-export type ProductId = (typeof PRODUCTS)[number];
-// IDs are runtime-validated against the catalogue; never trust the URL alone.
-export type TenantId = string;
-type Brand = { name: string; primary: string; radius: number };
-type Patch = { coverageOptions?: readonly string[]; employerRequired?: boolean; submitLabel?: string; title?: string; brand?: Partial<Brand> };
-type Tenant = { parentId?: string; brand?: Partial<Brand>; settings?: Patch; products?: Partial<Record<ProductId, Patch>> };
-const catalogue: { version: string; products: Record<ProductId, { coverageOptions: readonly string[] }>; tenants: Record<string, Tenant> } = raw;
-export const CONFIGURATION_VERSION = catalogue.version;
-const hierarchy = createHierarchy(catalogue.tenants);
-export const TENANTS = hierarchy.ids;
-export function isTenant(value: string): value is TenantId { return hierarchy.has(value); }
-export function isProduct(value: string): value is ProductId { return PRODUCTS.some(p => p === value); }
-export const tenantPath = hierarchy.path;
-export const rootTenant = hierarchy.root;
+import { CONFIGURATION_VERSION, isTenant, isProduct, tenantPath, type TenantId, type ProductId } from './scope.ts';
+import type { TenantCatalogue, Brand, PolicyPatch as Patch } from './configuration/contracts.ts';
+const catalogue=raw as TenantCatalogue;
+export * from './scope.ts';
 export type EffectivePolicy = Readonly<{ coverageOptions: readonly string[]; employerRequired: boolean; submitLabel: string; title?: string; brand: Readonly<Brand> }>;
 // Bounded by known catalogue tenants × products. Version changes deploy a new module.
-const allowedKeys = new Set(TENANTS.flatMap(t => PRODUCTS.map(p => JSON.stringify([CONFIGURATION_VERSION,t,p]))));
-const resolveCached = createConfigurationCache<EffectivePolicy>(key => allowedKeys.has(key));
+const resolveCached = createConfigurationCache<EffectivePolicy>(()=>true,128);
+export const policyCacheStats=resolveCached.stats;
 export function resolveTenantPolicy(tenantId: TenantId, productId: ProductId): EffectivePolicy {
     if (!isTenant(tenantId) || !isProduct(productId)) throw new Error('Unknown tenant or product');
     const key = JSON.stringify([CONFIGURATION_VERSION, tenantId, productId]);
