@@ -1,6 +1,5 @@
 import type { TenantCatalogue, ConfigurationLayer } from './contracts.ts';
-import life from './products/life/business-rules.ts';
-import health from './products/health/business-rules.ts';
+import { productPolicies } from './product-registry.ts';
 import tenant0 from './tenants/alpha/tenant.ts';
 import tenant1 from './tenants/beta/tenant.ts';
 import tenant2 from './tenants/gamma/tenant.ts';
@@ -41,6 +40,7 @@ import layer0_templates from './common/templates.ts';
 const scope0={templates:layer0_templates} as const satisfies ConfigurationLayer;
 import layer1_templates from './products/life/templates.ts';
 import layer1_components from './products/life/components.ts';
+import delta20HealthComposition from './tenants/delta/sub-tenants/delta-20/products/health/composition.ts';
 const scope1={productId:"life",templates:layer1_templates,components:layer1_components} as const satisfies ConfigurationLayer;
 import layer2_templates from './tenants/delta/templates.ts';
 import layer2_components from './tenants/delta/components.ts';
@@ -53,5 +53,6 @@ const scope4={tenantId:"delta-12",templates:layer4_templates} as const satisfies
 import layer5_templates from './tenants/delta/sub-tenants/delta-12/products/life/templates.ts';
 import layer5_components from './tenants/delta/sub-tenants/delta-12/products/life/components.ts';
 const scope5={tenantId:"delta-12",productId:"life",templates:layer5_templates,components:layer5_components} as const satisfies ConfigurationLayer;
-export const tenantCatalogue={version:'v1',products:{life,health},tenants:{"alpha":tenant0,"beta":tenant1,"gamma":tenant2,"delta":tenant3,"delta-01":tenant4,"delta-02":tenant5,"delta-03":tenant6,"delta-04":tenant7,"delta-05":tenant8,"delta-06":tenant9,"delta-07":tenant10,"delta-08":tenant11,"delta-09":tenant12,"delta-10":tenant13,"delta-11":tenant14,"delta-12":tenant15,"delta-13":tenant16,"delta-14":tenant17,"delta-15":tenant18,"delta-16":tenant19,"delta-17":tenant20,"delta-18":tenant21,"delta-19":tenant22,"delta-20":tenant23,"delta-21":tenant24,"delta-22":tenant25,"delta-23":tenant26,"delta-24":tenant27,"delta-25":tenant28,"delta-26":tenant29,"delta-27":tenant30,"delta-28":tenant31,"delta-29":tenant32,"delta-30":tenant33,"delta-31":tenant34,"delta-32":tenant35}} as const satisfies TenantCatalogue;
-export const configurationLayers=[scope0,scope1,scope2,scope3,scope4,scope5] as const satisfies readonly ConfigurationLayer[];
+export const tenantCatalogue={version:'v1',products:productPolicies,tenants:{"alpha":tenant0,"beta":tenant1,"gamma":tenant2,"delta":tenant3,"delta-01":tenant4,"delta-02":tenant5,"delta-03":tenant6,"delta-04":tenant7,"delta-05":tenant8,"delta-06":tenant9,"delta-07":tenant10,"delta-08":tenant11,"delta-09":tenant12,"delta-10":tenant13,"delta-11":tenant14,"delta-12":tenant15,"delta-13":tenant16,"delta-14":tenant17,"delta-15":tenant18,"delta-16":tenant19,"delta-17":tenant20,"delta-18":tenant21,"delta-19":tenant22,"delta-20":tenant23,"delta-21":tenant24,"delta-22":tenant25,"delta-23":tenant26,"delta-24":tenant27,"delta-25":tenant28,"delta-26":tenant29,"delta-27":tenant30,"delta-28":tenant31,"delta-29":tenant32,"delta-30":tenant33,"delta-31":tenant34,"delta-32":tenant35}} as const satisfies TenantCatalogue;
+const delta20HealthScope={tenantId:'delta-20',productId:'health',composition:delta20HealthComposition} as const satisfies ConfigurationLayer;
+export const configurationLayers=[scope0,scope1,scope2,scope3,scope4,scope5,delta20HealthScope] as const satisfies readonly ConfigurationLayer[];

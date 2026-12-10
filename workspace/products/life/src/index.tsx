@@ -4,11 +4,9 @@ import { Controller, useFormContext, useWatch } from 'react-hook-form';
 import { MenuItem, Stack, Typography, Box } from '@mui/material';
 import { AppField, AppButton, useScreenConfiguration, useComponentPresentation, ConfiguredOrder } from '@company/design-system';
 import { WorkflowSection } from '@company/screen-templates';
-import { configuredDefaults } from '@framework/configuration';
+import { configuredDefaults, type FieldIssue } from '@framework/configuration';
 import type { ApplicationInput, LifeDesign } from '@company/data-access';
-import type { ScreenOverride } from '@company/screen-engine';
 export const lifeCoverageOptions = ['10m', '20m'] as const;
-export const lifeOverride = { title: 'Life insurance application', operations: [{ kind: 'insertAfter', anchor: 'address', section: { id: 'lifeCoverage', title: 'Life insurance coverage' } }] } satisfies ScreenOverride;
 const labels: Readonly<Record<string, string>> = Object.freeze({"10m": "¥10 million", "20m": "¥20 million"});
 export const lifeCoverageLabel = (value: string) => labels[value] ?? value;
 export function LifeCoverage({ options = lifeCoverageOptions }: { options?: readonly string[] } = {}) {
@@ -39,7 +37,7 @@ function Group({ title, configId, children }: { configId:string;title: string; c
 }
 export function LifeProductDesign() {
     const { control, setValue } = useFormContext<ApplicationInput>();
-    const {configuration}=useScreenConfiguration();
+    const {configuration,screenId}=useScreenConfiguration();
     const [course,currency,premiumMethod]=useWatch({control,name:['lifeDesign.course','lifeDesign.currency','lifeDesign.premiumMethod']});
     const regular=course==='regular';
     const foreign=!!currency&&currency!=='JPY';
@@ -51,7 +49,7 @@ export function LifeProductDesign() {
             <DesignField name="guaranteePeriod" label="Interest rate guarantee period" options={guaranteeOptions} required/>
             <Typography variant="caption" color="text.secondary">This is whole life insurance, not a product intended to be surrendered at the end of the guarantee period.</Typography>
             <DesignField name="rider" label="Premium payment rider" options={riderOptions} required/>
-            <AppButton configId="action.resetDesign" configurableVisibility type="button" variant="outlined" onClick={() => setValue('lifeDesign', configuredDefaults({lifeDesign:{...lifeDesignDefaults}},configuration).lifeDesign, {shouldDirty:true,shouldValidate:true})}>Reset product design</AppButton>
+            <AppButton configId="action.resetDesign" configurableVisibility type="button" variant="outlined" onClick={() => setValue('lifeDesign', configuredDefaults({lifeDesign:{...lifeDesignDefaults}},configuration,screenId).lifeDesign, {shouldDirty:true,shouldValidate:true})}>Reset product design</AppButton>
         </Group>},{id:"section.premium",node:<Group configId="section.premium" title="Premium Settings">
             <DesignField name="premiumMethod" label="Premium input method" options={methodOptions} required/>
             <DesignField name="accumulationRate" label="Accumulation interest rate (%)" disabled hint="Insurer quote required; not calculated by this demo."/>
@@ -86,4 +84,9 @@ export function lifeDesignSummary(data: Readonly<ApplicationInput>): readonly (r
         ...(d.course === 'regular' ? [['Receipt currency',label(receiptOptions,d.receiptCurrency ?? ''),'lifeDesign.receiptCurrency'], ['Receipt installments',d.installments ?? '','lifeDesign.installments']] as const : []),
         ...(d.premiumMethod === 'desired' ? [['Desired amount per payment', d.desiredPayment ?? '','lifeDesign.desiredPayment'] as const] : [])
     ];
+}
+
+/** Product-owned presence validation; the common workflow delegates to this hook. */
+export function lifeApplicationIssues(data:Readonly<ApplicationInput>):readonly FieldIssue[]{
+    return data.lifeDesign?[]:[{path:['lifeDesign','referenceDate'],message:'Complete product design'}];
 }

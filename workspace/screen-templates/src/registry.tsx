@@ -1,5 +1,5 @@
 "use client";
-import type { ComponentType, ComponentProps, ReactNode } from 'react';
+import type { ComponentType, ComponentProps } from 'react';
 import { Box } from '@mui/material';
 import { useScreenConfiguration, useComponentPresentation } from '@framework/design-system';
 import { orderTemplateSections } from '@framework/configuration';
@@ -9,17 +9,17 @@ import { StandardPage, CompactPage, StackedSearch, SideFilterSearch, CenteredCom
 import { useScreenTemplate } from './context';
 type FrameProps=ComponentProps<typeof BaseWorkflowFrame>;
 type ActionsProps=ComponentProps<typeof BaseWorkflowActions>;
-type WorkflowRegistration={kind:'workflow';Frame:ComponentType<FrameProps>;Columns:ComponentType<LayoutProps>;Actions:ComponentType<ActionsProps>};
+type WorkflowRegistration={kind:'workflow';Frame:ComponentType<FrameProps>;Columns:ComponentType<LayoutProps>;Actions:ComponentType<ActionsProps>;deferInactiveSections?:boolean};
 type CompletionRegistration={kind:'completion';Frame:ComponentType<FrameProps>;Body:ComponentType<CompletionProps>;Actions:ComponentType<ActionsProps>};
 type PageRegistration={kind:'page';Page:ComponentType<PageProps>};
 type SearchRegistration={kind:'search';Search:ComponentType<SearchProps>};
 type Registration=WorkflowRegistration|CompletionRegistration|PageRegistration|SearchRegistration;
-const workflow=(Columns:ComponentType<LayoutProps>):WorkflowRegistration=>Object.freeze({kind:'workflow',Frame:BaseWorkflowFrame,Columns,Actions:BaseWorkflowActions});
+const workflow=(Columns:ComponentType<LayoutProps>,deferInactiveSections=false):WorkflowRegistration=>Object.freeze({kind:'workflow',Frame:BaseWorkflowFrame,Columns,Actions:BaseWorkflowActions,deferInactiveSections});
 /** Workspace-owned typed renderer registry. New implementations can replace any compatible slot. */
 const registry:Readonly<Record<string,Registration>>=Object.freeze({
     'registration-two-column':workflow(TwoColumn),
     'registration-single-column':workflow(SingleColumn),
-    'registration-tabbed':workflow(Tabbed),
+    'registration-tabbed':workflow(Tabbed,true),
     'confirmation-two-column':workflow(TwoColumn),
     'confirmation-single-column':workflow(SingleColumn),
     'confirmation-tabbed':workflow(Tabbed),
@@ -38,7 +38,7 @@ function get(id:string,fallback:string){
     return entry;
 }
 export function WorkflowFrame(props:FrameProps){
-    const template=useScreenTemplate(), entry=get(template.templateId,props.step===3?'completion-centered':'registration-two-column');
+    const template=useScreenTemplate(), entry=get(template.templateId,'registration-two-column');
     if(entry.kind!=='workflow'&&entry.kind!=='completion')throw Error('Incompatible workflow template');
     const Frame=entry.Frame;return <Frame {...props}/>;
 }
@@ -47,15 +47,15 @@ export function WorkflowActions(props:ActionsProps){
     if(entry.kind!=='workflow'&&entry.kind!=='completion')throw Error('Incompatible action template');
     const Actions=entry.Actions;return <Actions {...props}/>;
 }
-export function WorkflowColumns({sections,main,aside,revealAll,initialSection}:{sections?:readonly TemplateSection[];main?:ReactNode;aside:ReactNode;revealAll?:boolean;initialSection?:string}){
+export function WorkflowColumns({sections,aside,revealAll,initialSection}:{sections:readonly TemplateSection[];aside:TemplateSection;revealAll?:boolean;initialSection?:string}){
     const template=useScreenTemplate(), {screenId,configuration}=useScreenConfiguration();
     const layout=useComponentPresentation('layout'), entry=get(template.templateId,'registration-two-column');
     if(entry.kind!=='workflow')throw Error('Incompatible columns template');
-    const items=orderTemplateSections(sections??[{id:'content',label:'Information',node:main}],template.sectionOrder,id=>configuration[screenId+'.'+id]?.order)
-        .map(s=>({...s,label:configuration[screenId+'.'+s.id]?.label??(s.id==='section.productFields'?configuration[screenId+'.section.productDesign']?.label:undefined)??s.label}));
+    const items=orderTemplateSections(sections,template.sectionOrder,id=>configuration[screenId+'.'+id]?.order)
+        .map(s=>({...s,label:configuration[screenId+'.'+s.id]?.label??(s.labelConfigId?configuration[screenId+'.'+s.labelConfigId]?.label:undefined)??s.label}));
     const Layout=entry.Columns;
     const config=layout?.columns===1&&Layout===TwoColumn?{...template,sidebarPosition:'bottom' as const}:template;
-    return <Box data-template-id={template.templateId||'registration-two-column'}><Layout sections={items} aside={aside} config={config} revealAll={revealAll} initialSection={initialSection}/></Box>;
+    return <Box data-template-id={template.templateId||'registration-two-column'}><Layout sections={items} aside={aside} config={config} deferInactiveSections={entry.deferInactiveSections} revealAll={revealAll} initialSection={initialSection}/></Box>;
 }
 export function PageTemplate(props:PageProps){
     const entry=get(useScreenTemplate().templateId,'dashboard-standard');

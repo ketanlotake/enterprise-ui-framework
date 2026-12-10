@@ -9,7 +9,7 @@ public class CustomerRepository {
     private final ConcurrentHashMap<Scope, List<Customer>> data = new ConcurrentHashMap<>();
     private List<Customer> rows(Context ctx) {
         return data.computeIfAbsent(new Scope(ctx.tenantId(),ctx.productId()), scope -> Collections.synchronizedList(new ArrayList<>(List.of(
-            new Customer(scope.tenant()+"-"+scope.product()+"-001", (scope.tenant().equals("alpha") ? "Alpha" : scope.tenant().equals("beta") ? "Beta" : scope.tenant())+" Sample Customer", scope.tenant()+"@example.test")
+            DemoCustomerFixtures.initial(scope.tenant(),scope.product())
         ))));
     }
     public List<Customer> list(Context ctx) { var rows = rows(ctx); synchronized (rows) { return List.copyOf(rows); } }

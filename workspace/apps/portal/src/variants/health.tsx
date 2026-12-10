@@ -5,7 +5,5 @@ import { createProductHost } from './shared';
 function Delta20HealthCoverage({ options }: { options: readonly string[] }) {
     return <><p>Delta 20 premium plan information</p><HealthCoverage options={options}/></>;
 }
-export const healthHost = createProductHost('health', HealthCoverage, 'Health insurance application', 'Health insurance coverage', healthCoverageLabel, [
-    { tenantId: 'delta-20', productId: 'health', value: Delta20HealthCoverage }
-]);
+export const healthHost = createProductHost({id:'health',title:'Health insurance application',coverageTitle:'Health insurance coverage',coverageLabel:healthCoverageLabel,coverageRenderers:{'coverage.health':HealthCoverage,'coverage.health.delta20':Delta20HealthCoverage}});
 export default healthHost.ProductHost;

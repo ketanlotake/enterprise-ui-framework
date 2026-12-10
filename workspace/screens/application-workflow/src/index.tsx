@@ -18,10 +18,10 @@ import { LoadingState } from '@framework/screen-templates';
 const confirmation=lazyScreen(SCREEN_IDS.confirmation,()=>import('../../A102-confirmation/screen').then(m=>m.confirmationDefinition));
 const completion=lazyScreen(SCREEN_IDS.completion,()=>import('../../A103-completion/screen').then(m=>m.completionDefinition));
 const confirmationDefinition=confirmation.definition,completionDefinition=completion.definition;
-export { defineApplicationVariant, PaymentSection, type ApplicationVariant } from './model';
+export { defineApplicationVariant, type ApplicationVariant, type CoverageComponent, type RegistrationRenderer, type ReviewRenderer, type ProductValidation } from './model';
 // Stateless browser-side service, shared by all mounted screens.
-export const applicationService = Object.freeze({ save: createApplication });
-export function useInitialController(ctx: AppContext, variant: ApplicationVariant) {
+const applicationService = Object.freeze({ save: createApplication });
+function useInitialController(ctx: AppContext, variant: ApplicationVariant) {
     const methods = useForm<ApplicationInput>({ resolver: zodResolver(variant.schema), defaultValues: applicationDefaults(variant), shouldUnregister: false, shouldFocusError: false });
     const cache = useQueryClient();
     const mutation = useMutation({ mutationFn: (input: ApplicationInput) => applicationService.save(ctx, input),
@@ -44,12 +44,15 @@ export function ApplicationWorkflow({ workspace, variant, templates }: { workspa
         if(state.step==='confirmation')return preloadWhenIdle(completion.preload);
     },[state.step]);
     const openPanel = (panel: Panel) => setPanels(old => ({ ...old, [panel]: !old[panel] }));
-    const edit = (panel?: Panel|'product'|'coverage') => {
+    const edit = (sectionId?:string) => {
         if (submitting.current) return;
         if (state.step === 'confirmation') methods.reset(structuredClone(state.snapshot));
         mutation.reset(); setConfirmed(false); setInvalid(false);
-        setInitialSection(panel==='coverage'?'coverage':panel==='product'?(variant.ProductFields?'section.productFields':'coverage'):panel?'section.'+panel:undefined);
-        if (panel&&panel!=='product'&&panel!=='coverage') setPanels(old => ({ ...old, [panel]: true }));
+        setInitialSection(sectionId);
+        setPanels(old=>{
+            const panel=(Object.keys(old) as Panel[]).find(key=>'section.'+key===sectionId);
+            return panel?{...old,[panel]:true}:old;
+        });
         setState({ step: 'registration' });
     };
     const review = methods.handleSubmit(data => {
@@ -70,7 +73,7 @@ export function ApplicationWorkflow({ workspace, variant, templates }: { workspa
         }
     }
     const configuration=variant.configuration??{};
-    if (state.step === 'registration') return <ComponentConfigurationProvider screenId={registrationDefinition.id} configuration={configuration}><ScreenTemplateProvider configuration={templates.A101}><ScreenRuntime key={registrationDefinition.id} definition={registrationDefinition} workspace={workspace} input={{methods,variant,panels,invalid,initialSection,review,openPanel,setInvalid,setPanels}}/></ScreenTemplateProvider></ComponentConfigurationProvider>;
-    if (state.step === 'completion' && !showReceiptDetails) return <ComponentConfigurationProvider screenId={completionDefinition.id} configuration={configuration}><ScreenTemplateProvider configuration={templates.A103}><Suspense fallback={<LoadingState/>}><ScreenRuntime key={completionDefinition.id} definition={completionDefinition} workspace={workspace} input={{variant,state,setShowReceiptDetails}}/></Suspense></ScreenTemplateProvider></ComponentConfigurationProvider>;
-    return <ComponentConfigurationProvider screenId={confirmationDefinition.id} configuration={configuration}><ScreenTemplateProvider configuration={templates.A102}><Suspense fallback={<LoadingState/>}><ScreenRuntime key={confirmationDefinition.id} definition={confirmationDefinition} workspace={workspace} input={{variant,state,pending:mutation.isPending,mutationError:mutation.isError,confirmed,edit,setConfirmed,submit,setShowReceiptDetails}}/></Suspense></ScreenTemplateProvider></ComponentConfigurationProvider>;
+    if (state.step === 'registration') return <ComponentConfigurationProvider screenId={registrationDefinition.id} configuration={configuration}><ScreenTemplateProvider configuration={templates[SCREEN_IDS.registration]}><ScreenRuntime key={registrationDefinition.id} definition={registrationDefinition} workspace={workspace} input={{methods,variant,panels,invalid,initialSection,review,openPanel,setInvalid,setPanels}}/></ScreenTemplateProvider></ComponentConfigurationProvider>;
+    if (state.step === 'completion' && !showReceiptDetails) return <ComponentConfigurationProvider screenId={completionDefinition.id} configuration={configuration}><ScreenTemplateProvider configuration={templates[SCREEN_IDS.completion]}><Suspense fallback={<LoadingState/>}><ScreenRuntime key={completionDefinition.id} definition={completionDefinition} workspace={workspace} input={{variant,state,setShowReceiptDetails}}/></Suspense></ScreenTemplateProvider></ComponentConfigurationProvider>;
+    return <ComponentConfigurationProvider screenId={confirmationDefinition.id} configuration={configuration}><ScreenTemplateProvider configuration={templates[SCREEN_IDS.confirmation]}><Suspense fallback={<LoadingState/>}><ScreenRuntime key={confirmationDefinition.id} definition={confirmationDefinition} workspace={workspace} input={{variant,state,pending:mutation.isPending,mutationError:mutation.isError,confirmed,edit,setConfirmed,submit,setShowReceiptDetails}}/></Suspense></ScreenTemplateProvider></ComponentConfigurationProvider>;
 }

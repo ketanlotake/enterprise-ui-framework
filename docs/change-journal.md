@@ -19,3 +19,11 @@ For future entries include work-item/PR link, changed behavior, affected documen
 2026-12-11 — PR #2 refined before merge: direct TypeScript indexes, no application configuration JSON, generated Java properties and minimal identity TypeScript; regression verification in PR checks.
 
 - First-render performance: production browser regression budgets and emitted chunk report; request stage timing; authorized count streaming; deferred workflow screens/registration tabs; intent-only workspace prefetch. See [design and benchmark](first-render-performance.md).
+
+- Typed screen composition: A101/A102 structural plans resolved server-side; exact component IDs; product-local renderer registries; legacy resolver, renderer and slot code/tests removed. See [screen composition](screen-composition.md) and [ADR-007](decisions/ADR-007.md). CI results and owner review are tracked in the feature PR.
+
+- PR #4 refinement: product compatibility, required sections, renderer maps and validation delegated to product registrations; removed stale ScreenOverride imports and unused legacy overrides after prior CI typecheck identified them. Added product registration and payload-applicability tests. New revision requires fresh CI.
+
+- Generic boundary audit: removed A101 defaults and A-only component-ID format in platform configuration; derived screen composition enumeration from registered definitions, moved section aliases/aside/steps/tab capabilities into workspace registrations, and isolated demo access/seed names in fixtures. Added layout guard and arbitrary-screen regression. Prior PR revision typecheck failed on product policy record cast; addressed by complete registered-key iteration. New CI required.
+
+- Follow-up: registered shared screen identities and workflow membership, corrected the Nx cross-project import using a scoped alias, extracted product transport-schema logic into contract modules without changing the wire format, and extended literal guard to selected shared runtime modules. Prior boundary/configuration checks passed; lint reported the corrected relative import. Latest CI remains required.

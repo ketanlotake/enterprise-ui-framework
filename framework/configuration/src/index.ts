@@ -57,7 +57,7 @@ export function resolveComponentConfiguration(layers: readonly ComponentLayer[],
     function apply(tenantId?:string, productId?:string) {
         const layer=registry.get(configurationKey(tenantId,productId));
         for(const [id,patch] of Object.entries(layer?.components??{})) {
-            if(!/^A[0-9]+\.[a-zA-Z][a-zA-Z0-9_.-]*$/.test(id)) throw new Error('Invalid component ID: '+id);
+            if(!/^[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)+$/.test(id)) throw new Error('Invalid component ID: '+id);
             for(const [key,value] of Object.entries(patch)) {
                 if(!(['label','description','defaultValue','validationMessage'].includes(key)&&typeof value==='string'||['visible','required','readOnly','expanded'].includes(key)&&typeof value==='boolean'||['order','min','max','minLength','maxLength','precision'].includes(key)&&typeof value==='number'&&Number.isFinite(value)&&(!['minLength','maxLength','precision'].includes(key)||Number.isSafeInteger(value)&&value>=0)||key==='columns'&&(value===1||value===2)||key==='component'&&['select','radio'].includes(String(value))||key==='variant'&&['text','outlined','contained'].includes(String(value))||key==='options'&&Array.isArray(value)&&value.length>0&&value.every(v=>typeof v==='string')&&new Set(value).size===value.length)) throw new Error('Invalid presentation property: '+key);
             }
@@ -85,7 +85,7 @@ export function resolveComponentConfiguration(layers: readonly ComponentLayer[],
 }
 
 export type FieldIssue={path:string[];message:string};
-export function configuredFieldIssues(data:unknown,config:ComponentConfiguration,screen='A101'):FieldIssue[]{
+export function configuredFieldIssues(data:unknown,config:ComponentConfiguration,screen:string):FieldIssue[]{
     const issues:FieldIssue[]=[];
     for(const [id,c] of Object.entries(config)){
         const prefix=screen+'.field.';if(!id.startsWith(prefix))continue;
@@ -101,7 +101,7 @@ export function configuredFieldIssues(data:unknown,config:ComponentConfiguration
     }
     return issues;
 }
-export function configuredDefaults<T extends object>(source:T,config:ComponentConfiguration,screen='A101'):T{
+export function configuredDefaults<T extends object>(source:T,config:ComponentConfiguration,screen:string):T{
     const result=structuredClone(source);
     for(const [id,c] of Object.entries(config)){
         const prefix=screen+'.field.';if(!id.startsWith(prefix)||c.defaultValue===undefined)continue;
@@ -114,3 +114,5 @@ export function configuredDefaults<T extends object>(source:T,config:ComponentCo
 }
 
 export * from './templates.ts';
+
+export * from './composition.ts';

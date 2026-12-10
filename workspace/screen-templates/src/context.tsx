@@ -7,3 +7,6 @@ export function ScreenTemplateProvider({configuration,children}:{configuration:R
     return <TemplateContext.Provider value={configuration}>{children}</TemplateContext.Provider>;
 }
 export function useScreenTemplate(){return useContext(TemplateContext);}
+
+/** Layout-level interaction policy; no template IDs are checked by individual sections. */
+export const SectionExpansionContext=createContext(false);

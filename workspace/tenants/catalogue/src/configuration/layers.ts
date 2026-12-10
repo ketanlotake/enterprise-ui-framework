@@ -7,3 +7,5 @@ export const templateLayers:readonly TemplateLayer[]=Object.freeze(layers.flatMa
 export const componentIndex=indexScopedLayers(componentLayers);
 export const templateIndex=indexScopedLayers(templateLayers);
 export const catalogue=tenantCatalogue;
+
+export const compositionIndex=indexScopedLayers(layers.flatMap(layer=>layer.composition?[Object.freeze({tenantId:layer.tenantId,productId:layer.productId,composition:layer.composition})]:[]));

@@ -76,6 +76,7 @@
     "@openapitools/openapi-generator-cli": "^2.25.0"
   },
   "imports": {
-    "#framework/configuration": "./framework/configuration/src/index.ts"
+    "#framework/configuration": "./framework/configuration/src/index.ts",
+    "#workspace/screen-ids": "./workspace/tenants/catalogue/src/screen-ids.ts"
   }
 }

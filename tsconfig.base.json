@@ -99,6 +99,9 @@
       ],
       "@workspace/configuration-types": [
         "workspace/tenants/catalogue/src/snapshot.ts"
+      ],
+      "#workspace/screen-ids": [
+        "workspace/tenants/catalogue/src/screen-ids.ts"
       ]
     }
   }

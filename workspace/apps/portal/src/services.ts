@@ -1,4 +1,5 @@
 import 'server-only';
+import { SCREEN_IDS } from '#workspace/screen-ids';
 import { createApplicationServer, getCustomersServer } from '@company/data-access/server';
 import type { ApplicationInput, Customer } from '@company/data-access';
 import { resolvePresentation, type AppContext } from '@company/platform-context';
@@ -12,7 +13,7 @@ class CustomerService implements Service<undefined, Customer[], AppContext> {
 }
 class ApplicationService implements Service<ApplicationInput, { id: string }, AppContext> {
     constructor(private readonly save: typeof createApplicationServer) {}
-    executionDomain(context: RequestContext<AppContext>, input: ApplicationInput) { if(configuredFieldIssues(input,resolvePresentation(context.tenantId,context.productId)).length)throw new RequestError(400); return this.save(context, input); }
+    executionDomain(context: RequestContext<AppContext>, input: ApplicationInput) { if(configuredFieldIssues(input,resolvePresentation(context.tenantId,context.productId),SCREEN_IDS.registration).length)throw new RequestError(400); return this.save(context, input); }
 }
 export const customerService: Service<undefined, Customer[], AppContext> = new CustomerService(getCustomersServer);
 export const applicationService: Service<ApplicationInput, { id: string }, AppContext> = new ApplicationService(createApplicationServer);

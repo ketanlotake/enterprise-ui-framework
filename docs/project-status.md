@@ -11,7 +11,8 @@ Status as of 2026-12-11: unreleased development; no approved production release.
 | Life design | 13 input/display fields; demo conditions; insurer rates and calculation actions disabled |
 | Scoped screen templates | Workspace registry for A101–A105; inherited layout and properties; CI/owner review tracked in PR |
 | Typed configuration | Modular source, direct TypeScript indexes and generated Java properties, bounded server caches and route snapshots; CI evidence in PR |
-| Component configuration | Scoped labels, controls, options, defaults, constraints, supported ordering and visibility; unregistered widgets need adapters |
+| Structural screen composition | A101/A102 immutable scoped plans; registered product metadata, lazy renderer maps and validation hooks; CI/owner review in PR |
+| Component configuration | Exact registered IDs, scoped labels, controls, options, defaults, constraints, supported ordering and visibility; unregistered widgets need adapters |
 | Backend | Spring Boot demo validates tenant policy/configured constraints; stores sample customer in memory, not full application |
 | Development governance | Fixed V1 metadata, Conventional Commit PR policy, review template, interim CODEOWNERS |
 | Release | Trunk-based strategy documented; no release branch/tag/pipeline for production |

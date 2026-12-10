@@ -14,6 +14,7 @@ This is the entry point for the living documentation of the enterprise UI framew
 | Configuration engine | [Component configuration](component-configuration.md) |
 | Stable component IDs and supported properties | [Component catalogue](component-catalogue.md) |
 | Typed configuration and performance design | [Typed configuration](typed-configuration.md) |
+| Typed structural screen composition | [Screen composition](screen-composition.md) |
 | Scoped business screen templates | [Screen template contract](screen-templates.md) |
 | UI principles and workflow | [UI workflow](ui-workflow.md) |
 | A101–A105 screen specifications | [Screen catalogue](screens/README.md) |

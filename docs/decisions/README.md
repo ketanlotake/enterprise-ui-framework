@@ -11,4 +11,6 @@
 
 | [ADR-006 — Typed configuration and scoped server snapshots](ADR-006.md) | Adopted for V1 development |
 
+| [ADR-007 — Typed scoped screen composition](ADR-007.md) | Adopted for V1 development; CI and review tracked in PR |
+
 These records capture decisions already reflected in the repository, not final production approval. Use the [ADR template](template.md) for material new decisions.

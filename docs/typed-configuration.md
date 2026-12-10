@@ -7,10 +7,14 @@ Developers author TypeScript under `workspace/tenants/catalogue/src/configuratio
 ```text
 configuration/
   contracts.ts
+  component-ids.ts              # exact presentation ID union
+  composition-contracts.ts      # common screen-specific contracts
+  product-contract.ts           # data-only product registration contract
+  product-registry.ts           # explicit product metadata manifest
   index.ts                       # explicit module manifest
   common/templates.ts
-  products/life/{business-rules,templates,components}.ts
-  products/health/business-rules.ts
+  products/life/{business-rules,templates,components,definition}.ts
+  products/health/{business-rules,definition}.ts
   tenants/alpha/tenant.ts
   tenants/beta/tenant.ts
   tenants/gamma/tenant.ts
@@ -26,16 +30,18 @@ configuration/
     sub-tenants/delta-01/tenant.ts ... delta-32/tenant.ts
 ```
 
-Only create override files when needed; import them into the manifest. Use `as const satisfies TemplateSettings`, `ComponentSettings` or `TenantDefinition`. Screen IDs, template IDs and template section IDs are typed by screen; component setting keys are typed by screen prefix, properties and values, but a complete component-ID registry is not yet implemented. Keep source files pure, data-only, no I/O or mutable state. No real customer data or secrets.
+Only create override files when needed; import them into the manifest. Use `as const satisfies TemplateSettings`, `ComponentSettings` or `TenantDefinition`. Screen IDs, template IDs and template section IDs are typed by screen; component setting keys are restricted to the registered exact IDs, properties and values. Product-owned base operations use the generic structural contract; scoped overrides are typed against registered screen section/renderer IDs. Product IDs, business-rule catalogue and product presentation IDs derive from product registrations. Keep source files pure, data-only, no I/O or mutable state. No real customer data or secrets.
 
 ## Design flow
 
 1. Edit scope-owned TypeScript; typecheck source contracts (including files outside the application import graph).
-2. Run `pnpm compile:config`. Compiler validates catalogue ancestry, known scopes, duplicate layers, product coverage, component patches and template compatibility across all 360 demo screen scopes.
+2. Run `pnpm compile:config`. Compiler validates catalogue ancestry, known scopes, duplicate layers, product coverage, component IDs, structural composition, component patches and template compatibility across all 360 demo screen scopes.
 3. Next.js imports TypeScript directly. `configuration/layers.ts` creates in-memory Maps once per server module instance. The compiler generates only `scope-index.ts` (minimal public identity/ancestry) and `workspace/backend/generated/configuration.properties` (effective Java business validation rules). No application configuration JSON files. Commit these two deterministic artifacts with source changes. CI rejects stale output and configuration JSON.
-4. Next.js authenticates and authorizes tenant/product before calling the server configuration adapter. Policy resolves in O(ancestry depth) layer lookup; component/template resolvers select only applicable indexed layers, then merge. Caches are process-local, immutable, entry-bounded LRU with hit/miss/eviction/build-time counters.
-5. A101–A103 are a single mounted workflow: send effective policy, ancestry, component settings restricted to those three screens and three templates in one serializable snapshot. A104/A105 receive only their own page settings. No extra configuration API round trip. React uses typed registered renderers and the same workflow; the server continues authoritative validation. Minimal scope identity/ancestry metadata is shared for client cache keys and context validation; full policy/override catalogues are not imported by client graph.
+4. Next.js authenticates and authorizes tenant/product before calling the server configuration adapter. Policy resolves in O(ancestry depth) layer lookup; component/template/composition resolvers select only applicable indexed layers, then merge. Caches are process-local, immutable, entry-bounded LRU with hit/miss/eviction/build-time counters.
+5. A101–A103 are a single mounted workflow: send effective policy, ancestry, component settings restricted to those three screens, three templates, and effective A101/A102 composition in one serializable snapshot. A104/A105 receive only their own page settings. No extra configuration API round trip. React uses typed registered renderers and the same workflow; the server continues authoritative validation. Minimal scope identity/ancestry metadata is shared for client cache keys and context validation; full policy/override catalogues are not imported by client graph.
 6. Spring Boot packages the generated UTF-8 properties resource via Maven, loads it once into immutable scoped policy records, and compiles DTO field access paths once at startup. The BFF independently resolves the same authoritative rules from TypeScript. Server validation does not trust browser configuration.
+
+See [screen composition](screen-composition.md) for the structural extension workflow.
 
 ## Inheritance
 
@@ -43,7 +49,7 @@ Common → product → root tenant → root+product → child tenant → child+p
 
 ## Performance and verification
 
-Server policy/component/application snapshot caches each cap at 128 entries; template/page caches each cap at 512. Eviction is LRU, so maximum entries do not grow with all possible combinations. Product variant cache is bounded per registered coverage implementation. Cache and UTF-8 serialized snapshot payload byte metrics (count, cumulative and maximum bytes on cache misses) are accessible via configurationStats() in the server adapter; no public metrics endpoint or production observability stack is exposed. Index storage scales with configured layers; actual byte usage and latency depend on workload and JS engine. The compiler enumerates valid current tenant × product × screen combinations at build time (not per request). Identity metadata includes all known IDs and parents but no other tenant presentation/business overrides.
+Server policy/component/application snapshot caches each cap at 128 entries; template/page caches each cap at 512. Eviction is LRU, so maximum entries do not grow with all possible combinations. Each lazy product host has one bounded variant cache keyed by the effective composition, policy and presentation. Cache and UTF-8 serialized snapshot payload byte metrics (count, cumulative and maximum bytes on cache misses) are accessible via configurationStats() in the server adapter; no public metrics endpoint or production observability stack is exposed. Index storage scales with configured layers; actual byte usage and latency depend on workload and JS engine. The compiler enumerates valid current tenant × product × screen combinations at build time (not per request). Identity metadata includes all known IDs and parents but no other tenant presentation/business overrides.
 
 Core tests compare indexed results with full-layer resolution for every current scope; test route payload isolation, LRU metrics and 10,000 synthetic layers/lookups. Client import graph guard rejects full configuration entry points and server-only modules from client roots. This is static dependency verification, not measured Next bundle size. Core tests report sample serialized workflow/page sizes and synthetic lookup elapsed time; these are not HTTP wire or heap measurements. CI performs typecheck, core, component, build, backend and E2E checks. Actual performance benchmarking of deployed cold starts, memory and browser bundle size remains pending.
 

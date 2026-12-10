@@ -1,3 +1,4 @@
+import { SCREEN_IDS } from '#workspace/screen-ids';
 import { Suspense } from 'react';
 import { resolvePageConfiguration } from '../../../src/configuration';
 import { requireContext } from '../../../src/context';
@@ -12,5 +13,5 @@ async function CustomerCount({ctx}:{ctx:AppContext}){
 export default async function Dashboard({ params }: {params:Promise<{tenant:string;product:string}>}) {
     const {tenant,product}=await params;const ctx=await requireContext(tenant,product);
     const count=can(ctx,'customer:read')?<Suspense fallback={<span role="status">Loading…</span>}><CustomerCount ctx={ctx}/></Suspense>:0;
-    return <DashboardScreen ctx={ctx} count={count} configuration={resolvePageConfiguration(ctx,'A104')}/>;
+    return <DashboardScreen ctx={ctx} count={count} configuration={resolvePageConfiguration(ctx,SCREEN_IDS.dashboard)}/>;
 }
