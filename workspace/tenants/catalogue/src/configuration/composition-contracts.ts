@@ -1,7 +1,5 @@
 import type { ComposedSection, CompositionRegistry } from '#framework/configuration';
 import { productRegistrations, type ProductId } from './product-registry.ts';
-import type { CompositionScreenId } from './product-contract.ts';
-export type { CompositionScreenId } from './product-contract.ts';
 const common={
     'section.contractor':['contractor'],
     'section.insured':['insured'],
@@ -19,8 +17,10 @@ const requiredSections=[...base.map(section=>section.id),'coverage'] as const;
 export const compositionDefinitions={
     A101:{registry:common,base,requiredSections},
     A102:{registry:{...common,coverage:['coverage.summary']},base:[...base,{id:'coverage',renderer:'coverage.summary'}],requiredSections}
-} as const satisfies Record<CompositionScreenId,{registry:CompositionRegistry;base:readonly ComposedSection[];requiredSections:readonly string[]}>;
-type ProductRegistry<S extends CompositionScreenId>=(typeof productRegistrations)[ProductId]['screens'][S]['registry'];
+} as const satisfies Record<string,{registry:CompositionRegistry;base:readonly ComposedSection[];requiredSections:readonly string[]}>;
+export type CompositionScreenId=keyof typeof compositionDefinitions;
+type ProductScreenRegistry<T,S extends string>=T extends Record<S,{registry:infer R}>?R:never;
+type ProductRegistry<S extends CompositionScreenId>=ProductScreenRegistry<(typeof productRegistrations)[ProductId]['screens'],S>;
 type Registry<S extends CompositionScreenId>=(typeof compositionDefinitions)[S]['registry']|ProductRegistry<S>;
 type Keys<R>=R extends unknown ? keyof R : never;
 type SectionId<S extends CompositionScreenId>=Keys<Registry<S>>&string;
@@ -36,6 +36,9 @@ export type CompositionSettings=Readonly<{[S in CompositionScreenId]?:readonly O
 export type ApplicationComposition=Readonly<Record<CompositionScreenId,readonly ComposedSection[]>>;
 export function compositionSectionIds<S extends CompositionScreenId>(screen:S):readonly Exclude<SectionId<S>,'coverage'>[]{
     const ids=new Set(Object.keys(compositionDefinitions[screen].registry));
-    for(const product of Object.values(productRegistrations))for(const id of Object.keys(product.screens[screen].registry))ids.add(id);
+    for(const product of Object.values(productRegistrations)){
+        const screens:Readonly<Record<string,{registry:CompositionRegistry}>>=product.screens;
+        for(const id of Object.keys(screens[screen]?.registry??{}))ids.add(id);
+    }
     return Object.freeze([...ids].filter(id=>id!=='coverage')) as readonly Exclude<SectionId<S>,'coverage'>[];
 }

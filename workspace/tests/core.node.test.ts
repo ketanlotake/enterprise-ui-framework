@@ -166,10 +166,10 @@ test('configured constraints inherit and cannot widen',()=>{
     const config=resolveComponentConfiguration(layers,{tenantId:'delta',productId:'life'},['delta']);
     assert.deepEqual(config[id]?.options,['AUD']);
     assert.equal(config[id]?.required,true);
-    assert.deepEqual(configuredDefaults({currency:''},config),{currency:'AUD'});
-    assert.equal(configuredFieldIssues({currency:'JPY'},config).length,1);
-    assert.equal(configuredFieldIssues({currency:'AUD'},config).length,0);
-    assert.equal(configuredFieldIssues({currency:''},config).length,1);
+    assert.deepEqual(configuredDefaults({currency:''},config,'A101'),{currency:'AUD'});
+    assert.equal(configuredFieldIssues({currency:'JPY'},config,'A101').length,1);
+    assert.equal(configuredFieldIssues({currency:'AUD'},config,'A101').length,0);
+    assert.equal(configuredFieldIssues({currency:''},config,'A101').length,1);
 });
 
 import { resolveTemplateConfiguration, orderTemplateSections } from '../../framework/configuration/src/templates.ts';
@@ -323,4 +323,18 @@ test('registered product metadata owns compatibility, required sections and pres
         }
     }
     assert.throws(()=>assertComponentId('A101.field.unregistered'),/Unknown/);
+});
+
+test('framework field configuration works with arbitrary screen identifiers and never falls back to another screen',()=>{
+    const scope={tenantId:'t',productId:'p'};
+    const configuration=resolveComponentConfiguration([{components:{
+        'Registration.field.code':{defaultValue:'X',required:true,options:['X']},
+        'B205.field.code':{defaultValue:'Y',required:true,options:['Y']}
+    }}],scope,['t']);
+    assert.deepEqual(configuredDefaults({code:''},configuration,'Registration'),{code:'X'});
+    assert.deepEqual(configuredDefaults({code:''},configuration,'B205'),{code:'Y'});
+    assert.deepEqual(configuredDefaults({code:''},configuration,'Other'),{code:''});
+    assert.equal(configuredFieldIssues({code:'X'},configuration,'Registration').length,0);
+    assert.equal(configuredFieldIssues({code:'X'},configuration,'B205').length,1);
+    assert.equal(configuredFieldIssues({code:'X'},configuration,'Other').length,0);
 });

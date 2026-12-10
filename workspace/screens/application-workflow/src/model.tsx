@@ -1,5 +1,6 @@
 "use client";
 import type { ComponentType } from 'react';
+import { SCREEN_IDS } from '../../catalogue';
 import type { ApplicationComposition } from '@workspace/configuration-types';
 import { useFormContext, Controller } from 'react-hook-form';
 import { MenuItem } from '@mui/material';
@@ -7,7 +8,7 @@ import { AppField } from '@company/design-system';
 import { configuredDefaults, configuredFieldIssues, type ComponentConfiguration, type FieldIssue } from '@framework/configuration';
 import { applicationSchema, type ApplicationInput } from '@company/data-access';
 export type CoverageComponent=ComponentType<{options:readonly string[]}>;
-export type RegistrationRenderer=Readonly<{label:string;Component:ComponentType}>;
+export type RegistrationRenderer=Readonly<{label:string;labelConfigId?:string;Component:ComponentType}>;
 export type ReviewRenderer=Readonly<{label:string;registrationSection:string;rows:(data:Readonly<ApplicationInput>)=>readonly (readonly [string,string,string?])[]}>;
 export type ProductValidation=(data:Readonly<ApplicationInput>)=>readonly FieldIssue[];
 export interface ApplicationVariantOptions {
@@ -32,7 +33,7 @@ export function defineApplicationVariant(options: ApplicationVariantOptions) {
     const employerRequired = options.employerRequired;
     const schema = applicationSchema.superRefine((data, issue) => {
         for(const problem of options.validateProduct?.(data)??[])issue.addIssue({code:'custom',...problem});
-        for(const problem of configuredFieldIssues(data,options.configuration??{}))issue.addIssue({code:'custom',...problem});
+        for(const problem of configuredFieldIssues(data,options.configuration??{},SCREEN_IDS.registration))issue.addIssue({code:'custom',...problem});
         if (!coverageOptions.includes(data.coverage))
             issue.addIssue({ code: 'custom', path: ['coverage'], message: 'Select valid coverage' });
         if (employerRequired && !data.employer?.trim())
@@ -44,7 +45,7 @@ export type ApplicationVariant = ReturnType<typeof defineApplicationVariant>;
 export const defaults: Readonly<ApplicationInput> = Object.freeze({ name: '', email: '', address: '',
     insuredPersonName: '', agentCode: '', coverage: '', employer: '', payment: 'monthly' });
 export function applicationDefaults(variant: ApplicationVariant): ApplicationInput {
-    return configuredDefaults({ ...defaults, ...structuredClone(variant.productDefaults ?? {}) },variant.configuration??{});
+    return configuredDefaults({ ...defaults, ...structuredClone(variant.productDefaults ?? {}) },variant.configuration??{},SCREEN_IDS.registration);
 }
 export function PaymentSection() {
     const { control } = useFormContext<ApplicationInput>();

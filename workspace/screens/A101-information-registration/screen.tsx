@@ -4,6 +4,7 @@ import type { AppContext } from '@company/platform-context';
 import { defineScreen, type ScreenProps } from '@company/screen-engine';
 import type { ApplicationVariant } from '../application-workflow/src/model';
 import { SCREEN_IDS } from '../catalogue';
+import { APPLICATION_STEPS } from '../application-workflow/src/workflow';
 import { FormProvider, type UseFormReturn } from 'react-hook-form';
 import type { BaseSyntheticEvent, ReactNode } from 'react';
 import { materializeComposition } from '@framework/configuration';
@@ -20,7 +21,7 @@ export function RegistrationScreen({ input }: ScreenProps<Input,AppContext>) {
         label:panelTitles[panel].title,
         node:<WorkflowSection configId={'section.'+panel} {...panelTitles[panel]} open={panels[panel]} onToggle={()=>openPanel(panel)}>{node}</WorkflowSection>
     });
-    const productRenderers=Object.fromEntries(Object.entries(variant.registrationRenderers).map(([id,{label,Component}])=>[id,()=>({label,node:<Component/>})]));
+    const productRenderers=Object.fromEntries(Object.entries(variant.registrationRenderers).map(([id,{label,labelConfigId,Component}])=>[id,()=>({label,labelConfigId,node:<Component/>})]));
     const sections=materializeComposition(variant.composition.A101.filter(section=>section.id!=='coverage'),{
         ...productRenderers,
         contractor:()=>renderPanel('contractor',<Box sx={{display:'grid',gridTemplateColumns:{xs:'1fr',sm:'minmax(0,1fr) minmax(0,1fr)'},gap:2,'& > :first-of-type':{gridColumn:'1 / -1'}}}><CustomerSection/><AddressSection/></Box>),
@@ -28,10 +29,10 @@ export function RegistrationScreen({ input }: ScreenProps<Input,AppContext>) {
         agent:()=>renderPanel('agent',<AgentInformation/>),
         payment:()=>renderPanel('payment',<PaymentSection/>),
     } satisfies Record<string,()=>{label:string;node:ReactNode}>);
-    return <WorkflowFrame step={1} title="Information Registration" subtitle="Enter the required information to apply for insurance.">
+    return <WorkflowFrame step={1} steps={APPLICATION_STEPS} title="Information Registration" subtitle="Enter the required information to apply for insurance.">
         <FormProvider {...methods}>
             <Box component="form" noValidate onSubmit={review}>
-                <WorkflowColumns revealAll={invalid} initialSection={initialSection} sections={sections} aside={<RegistrationPolicy control={methods.control} variant={variant}/>}/>
+                <WorkflowColumns revealAll={invalid} initialSection={initialSection} sections={sections} aside={{id:'coverage',label:'Coverage',node:<RegistrationPolicy control={methods.control} variant={variant}/>}}/>
                 {invalid && <Alert severity="error" sx={{ mt: 2 }}>Please complete or correct the required fields before continuing.</Alert>}
                 <WorkflowActions>
                     <AppButton configId="action.clear" configurableVisibility variant="outlined" type="button" onClick={() => { methods.reset(applicationDefaults(variant)); setInvalid(false); setPanels(initialPanels(variant)); }}>Clear</AppButton>

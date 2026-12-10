@@ -31,3 +31,6 @@ For a new product, register its metadata in `product-registry.ts` and its lazy h
 The demo does not introduce additional real product fields, business rules, screens or tenant entitlements. The initial pilot covers the existing A101/A102 workflow and two demo products. Performance needs measured production evidence; metadata cache bounds and product lazy loading are preserved.
 
 The retired legacy structural resolver, generic SectionRenderer and client hierarchical slot registry (and their superseded tests) are removed. Generic ScreenRuntime, template registry, security and workflow tests remain.
+
+## Generic boundary audit
+Platform field helpers require an explicit screen ID and accept arbitrary qualified identifiers. Common composition iterates registered screen contracts instead of listing output IDs. Shared templates receive aside IDs/labels, progress steps, tab deferral behavior, and optional section-label aliases from screen/renderer registrations. Demo identities and sample customer names live in dedicated fixtures, not shared runtime branches. The shared insurance workflow and existing transport DTO remain domain-specific by design. `pnpm verify:layout` checks framework imports and known registered business identifiers; it is a guardrail, not a proof of absence of all coupling.

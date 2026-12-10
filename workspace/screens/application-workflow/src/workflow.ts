@@ -21,3 +21,6 @@ export function finishReview<T>(state: ReviewState<T>, receiptId: string): Revie
 export function canSubmit<T>(state: ReviewState<T>, confirmed: boolean, pending: boolean): state is Extract<ReviewState<T>, { step: 'confirmation' }> {
     return state.step === 'confirmation' && confirmed && !pending;
 }
+
+/** Business workflow owns its progress labels; templates accept any number of steps. */
+export const APPLICATION_STEPS=Object.freeze(['Information Registration','Confirmation','Completion'] as const);

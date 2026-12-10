@@ -37,7 +37,7 @@ function Group({ title, configId, children }: { configId:string;title: string; c
 }
 export function LifeProductDesign() {
     const { control, setValue } = useFormContext<ApplicationInput>();
-    const {configuration}=useScreenConfiguration();
+    const {configuration,screenId}=useScreenConfiguration();
     const [course,currency,premiumMethod]=useWatch({control,name:['lifeDesign.course','lifeDesign.currency','lifeDesign.premiumMethod']});
     const regular=course==='regular';
     const foreign=!!currency&&currency!=='JPY';
@@ -49,7 +49,7 @@ export function LifeProductDesign() {
             <DesignField name="guaranteePeriod" label="Interest rate guarantee period" options={guaranteeOptions} required/>
             <Typography variant="caption" color="text.secondary">This is whole life insurance, not a product intended to be surrendered at the end of the guarantee period.</Typography>
             <DesignField name="rider" label="Premium payment rider" options={riderOptions} required/>
-            <AppButton configId="action.resetDesign" configurableVisibility type="button" variant="outlined" onClick={() => setValue('lifeDesign', configuredDefaults({lifeDesign:{...lifeDesignDefaults}},configuration).lifeDesign, {shouldDirty:true,shouldValidate:true})}>Reset product design</AppButton>
+            <AppButton configId="action.resetDesign" configurableVisibility type="button" variant="outlined" onClick={() => setValue('lifeDesign', configuredDefaults({lifeDesign:{...lifeDesignDefaults}},configuration,screenId).lifeDesign, {shouldDirty:true,shouldValidate:true})}>Reset product design</AppButton>
         </Group>},{id:"section.premium",node:<Group configId="section.premium" title="Premium Settings">
             <DesignField name="premiumMethod" label="Premium input method" options={methodOptions} required/>
             <DesignField name="accumulationRate" label="Accumulation interest rate (%)" disabled hint="Insurer quote required; not calculated by this demo."/>

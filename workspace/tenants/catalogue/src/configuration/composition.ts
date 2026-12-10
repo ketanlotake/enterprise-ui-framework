@@ -9,12 +9,14 @@ export function resolveApplicationComposition(scope:{tenantId:string;productId:s
     function resolve(screen:CompositionScreenId){
         const def=compositionDefinitions[screen],extension=product.screens[screen];
         const registry:Record<string,readonly string[]>=Object.create(null);
-        for(const source of [def.registry,extension.registry] as readonly CompositionRegistry[]){
+        for(const source of [def.registry,extension?.registry??{}] as readonly CompositionRegistry[]){
             for(const [id,renderers] of Object.entries(source))registry[id]=[...new Set([...(registry[id]??[]),...renderers])];
         }
         const common=layers.filter(layer=>!layer.tenantId&&!layer.productId).flatMap<CompositionOperation>(layer=>layer.composition[screen]??[]);
         const overrides=layers.filter(layer=>layer.tenantId||layer.productId).flatMap<CompositionOperation>(layer=>layer.composition[screen]??[]);
-        return resolveComposition(registry,def.base,[...common,...extension.operations,...overrides],[...def.requiredSections,...extension.requiredSections]);
+        return resolveComposition(registry,def.base,[...common,...(extension?.operations??[]),...overrides],[...def.requiredSections,...(extension?.requiredSections??[])]);
     }
-    return Object.freeze({A101:resolve('A101'),A102:resolve('A102')});
+    const result={} as Record<CompositionScreenId,ReturnType<typeof resolve>>;
+    for(const screen of Object.keys(compositionDefinitions) as CompositionScreenId[])result[screen]=resolve(screen);
+    return Object.freeze(result);
 }

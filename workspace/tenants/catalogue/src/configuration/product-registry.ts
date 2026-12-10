@@ -6,7 +6,10 @@ export const productRegistrations=Object.freeze({life,health} as const satisfies
 export type ProductId=keyof typeof productRegistrations;
 type RegisteredProduct=(typeof productRegistrations)[ProductId];
 export type ProductComponentId=RegisteredProduct['componentIds'][number];
-export const productPolicies=Object.fromEntries(Object.entries(productRegistrations).map(([id,def])=>[id,def.businessRules])) as Record<ProductId,ProductDefinition['businessRules']>;
+// Enumerating every registered key establishes a complete policy record without a narrowing cast from fromEntries.
+const policies={} as Record<ProductId,ProductDefinition['businessRules']>;
+for(const id of Object.keys(productRegistrations) as ProductId[])policies[id]=productRegistrations[id].businessRules;
+export const productPolicies=Object.freeze(policies);
 export function getProductDefinition(id:string):ProductDefinition{
     if(!Object.hasOwn(productRegistrations,id))throw Error('Unknown registered product: '+id);
     return productRegistrations[id as ProductId];
