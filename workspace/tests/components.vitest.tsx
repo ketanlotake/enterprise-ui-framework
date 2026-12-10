@@ -73,3 +73,13 @@ test('registration keeps drafts on review/edit; review does not submit', async (
         expect(fetchSpy).not.toHaveBeenCalled();
     } finally { fetchSpy.mockRestore(); }
 });
+
+test('sub-tenant renders registered currency radio and inherited agent label',()=>{
+    const Host=lifeHost.ProductHost;
+    const query=new QueryClient({defaultOptions:{queries:{retry:false}}});
+    render(<QueryClientProvider client={query}><Host ctx={{tenantId:'delta-12',productId:'life',userId:'alice',locale:'en',permissions:['application:create']}}/></QueryClientProvider>);
+    expect(screen.getByRole('heading',{name:'Policy Design'})).toBeVisible();
+    expect(screen.getByRole('radio',{name:'Australian dollar (AUD)'})).toBeChecked();
+    fireEvent.click(screen.getByRole('button',{name:'Agent Information'}));
+    expect(screen.getByLabelText(/Advisor code/)).toBeVisible();
+});

@@ -32,4 +32,10 @@ class PortalTest {
         mvc.perform(get("/api/v1/delta-13/life/customers").header("X-Demo-Secret",SECRET).header("X-Demo-User","alice")).andExpect(status().isOk()).andExpect(jsonPath("$[?(@.name == 'New Delta 12')]").isEmpty());
         mvc.perform(get("/api/v1/delta-12/life/customer-count").header("X-Demo-Secret",SECRET).header("X-Demo-User","alice")).andExpect(status().isOk()).andExpect(jsonPath("$.count").isNumber());
     }
+
+    @Test void configuredCurrencyIsValidatedAtBackend() throws Exception {
+        String invalid=BODY.strip().replace("\"10m\"","\"20m\"").replace("\"payment\"","\"employer\":\"Example\",\"payment\"");
+        invalid=invalid.substring(0,invalid.length()-1)+",\"lifeDesign\":{\"referenceDate\":\"2026-12-10\",\"course\":\"optional\",\"currency\":\"CAD\",\"guaranteePeriod\":\"10\",\"rider\":\"none\",\"premiumMethod\":\"direct\",\"singlePremium\":\"1000\"}}";
+        mvc.perform(post("/api/v1/delta-12/life/applications").header("X-Demo-Secret",SECRET).header("X-Demo-User","alice").contentType("application/json").content(invalid)).andExpect(status().isBadRequest());
+    }
 }

@@ -9,7 +9,8 @@ import static com.example.enterprise.Models.*;
 public class ApplicationService {
     private final CustomerRepository repository;
     private final TenantCatalog catalog;
-    public ApplicationService(CustomerRepository repository, TenantCatalog catalog) { this.repository=repository; this.catalog=catalog; }
+    private final ComponentPolicy componentPolicy;
+    public ApplicationService(CustomerRepository repository, TenantCatalog catalog, ComponentPolicy componentPolicy) { this.repository=repository; this.catalog=catalog; this.componentPolicy=componentPolicy; }
     public Receipt create(Context ctx, ApplicationInput input) {
         var policy = catalog.policy(ctx.tenantId(), ctx.productId());
         if (input.lifeDesign()!=null && !"life".equals(ctx.productId()))
@@ -17,6 +18,7 @@ public class ApplicationService {
         if (!policy.coverageOptions().contains(input.coverage()) || !Set.of("monthly","annual").contains(input.payment()) ||
             (policy.employerRequired() && (input.employer()==null || input.employer().isBlank())))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Product or tenant validation failed");
+        componentPolicy.validate(ctx,input);
         String id = UUID.randomUUID().toString();
         // Demonstrates isolation and customer-list refresh; not a persistent insurance workflow.
         repository.add(ctx,new Customer(id,input.name().trim(),input.email()));
