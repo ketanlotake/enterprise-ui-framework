@@ -22,7 +22,8 @@
     "format": "prettier --write .",
     "verify:layout": "node tools/verify-layout.mjs",
     "verify:version": "node tools/verify-version.mjs",
-    "test:pr-policy": "node --test tools/verify-pr-policy.test.mjs"
+    "test:pr-policy": "node --test tools/verify-pr-policy.test.mjs",
+    "verify:docs": "node tools/verify-docs.mjs"
   },
   "dependencies": {
     "next": "^16.0.10",

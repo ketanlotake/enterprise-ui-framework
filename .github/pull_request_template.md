@@ -7,6 +7,11 @@
 - [ ] No unauthorized application/API/config version bump.
 - [ ] No secrets, customer data or unapproved configuration included.
 
+## Documentation
+- [ ] Updated affected specifications, component/API/config references and project status, or explained why documentation is unaffected.
+- [ ] Recorded material changes and architecture decisions with evidence and open items where applicable.
+- [ ] Ran pnpm verify:docs.
+
 ## Verification
 <!-- Record actual commands and results. Mark unrun checks explicitly. -->
 - [ ] Version/layout checks, lint and typecheck

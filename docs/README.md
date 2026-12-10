@@ -1,0 +1,26 @@
+# V1 documentation hub
+
+This is the entry point for the living documentation of the enterprise UI framework. V1 is under development; requirements, examples and contracts are not production-approved unless explicitly marked. Git is the source of change history. Update affected documentation in the same PR as the implementation.
+
+| Area | Reference |
+| --- | --- |
+| Setup and local execution | [Repository README](../README.md) |
+| Current status and open work | [Project status](project-status.md) |
+| Architecture and technical design | [Architecture handbook](architecture.md) |
+| Ownership and directory boundaries | [Workspace/framework separation](workspace-framework.md) |
+| Runtime and request execution | [Runtime walkthrough](runtime-walkthrough.md) |
+| Tenant hierarchy and performance | [Hierarchical tenancy](hierarchical-performance.md) |
+| Configuration engine | [Component configuration](component-configuration.md) |
+| Stable component IDs and supported properties | [Component catalogue](component-catalogue.md) |
+| UI principles and workflow | [UI workflow](ui-workflow.md) |
+| A101–A105 screen specifications | [Screen catalogue](screens/README.md) |
+| Life product fields and rules | [Life design specification](products/life.md) |
+| API contract | [OpenAPI source](../workspace/contracts/openapi.yaml) |
+| Tenant and product configuration | [Tenant catalogue](../workspace/tenants/catalogue/src/tenant-catalog.json), [component configuration data](../workspace/tenants/catalogue/src/component-config.json) |
+| Development, review and release | [Development workflow](development-workflow.md), [repository rules](../AGENTS.md) |
+| Architectural decisions | [ADR register](decisions/README.md) |
+| Development milestones | [Commit history](commit-history.md), [change journal](change-journal.md) |
+| Test evidence | [Verification report](../VERIFICATION.md) |
+| Documentation maintenance | [Documentation policy](documentation-policy.md) |
+
+Current-state pages take precedence over older design notes when they conflict. Historical evidence must retain its original scope. Code, schemas and configuration are authoritative for actual behavior, not illustrative mockups.

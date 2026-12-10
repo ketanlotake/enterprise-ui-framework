@@ -6,6 +6,10 @@ Reference implementation of a multi-tenant Next.js modular monolith backed by Sp
 
 The application and framework are being built from scratch as **V1**. This is an unreleased development baseline, not a finalized public contract. Normal commits do not change the project version. See [multi-team branching, commit and release policy](docs/development-workflow.md) and [development commit history](docs/commit-history.md).
 
+## Documentation
+
+Start with the [V1 documentation hub](docs/README.md) for current architecture, screen specifications, field/component catalogues, decisions, known gaps, development and release workflow. Documentation changes accompany implementation changes; see [maintenance policy](docs/documentation-policy.md).
+
 ## Run locally (Mac / Linux)
 
 Prerequisites: Node 22.16+ (22 LTS recommended), pnpm 10, Java 21, Maven 3.9+, internet access for dependency resolution. From the repository root:

@@ -1,0 +1,10 @@
+# Architecture decision register
+
+| Decision | Status |
+| --- | --- |
+| [ADR-001 — Modular monolith and ownership boundaries](ADR-001.md) | Adopted for V1 development |
+| [ADR-002 — Scoped component configuration](ADR-002.md) | Adopted for V1 development |
+| [ADR-003 — Workflow and request isolation](ADR-003.md) | Adopted for V1 development |
+| [ADR-004 — V1 and multi-team releases](ADR-004.md) | Adopted for V1 development; admin enforcement pending |
+
+These records capture decisions already reflected in the repository, not final production approval. Use the [ADR template](template.md) for material new decisions.

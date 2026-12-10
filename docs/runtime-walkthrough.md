@@ -1,0 +1,16 @@
+# Application runtime — file-wise walkthrough
+
+Current demo flow for /alpha/life/application (other valid scopes resolve their own policy).
+
+1. Next.js route/layout under `workspace/apps/portal/app/[tenant]/[product]` receives tenant and product. Portal context/session code resolves the authenticated demo workspace and required permissions; URL parameters are not authority.
+2. `workspace/apps/portal/src/application-composition.tsx` selects a product host. `src/variants/life.tsx` and `health.tsx` register product components, summary and defaults.
+3. `src/variants/shared.tsx` resolves tenant policy, inherited component slot and presentation configuration. `workspace/tenants/catalogue/src/hierarchy.ts` supplies trusted ancestry; `component-configuration.ts` reads the JSON catalogue. `framework/configuration/src/index.ts` resolves immutable cached configuration.
+4. `workspace/screens/application-workflow/src/model.tsx` binds variant schema to product and tenant rules. `index.tsx` owns each mounted workflow's form, accordion state and mutation state. Configuration cache shares metadata, never customer drafts.
+5. `framework/client/screen-engine/src/ScreenRuntime.tsx` renders the numbered screen with execution context. A101 uses framework templates and design-system controls, with common domain sections and product-specific fields. The configuration provider resolves stable IDs for this screen.
+6. A101 Next validates with React Hook Form and Zod, reveals invalid panels, or deep-clones/freezes a review snapshot using `workflow.ts`. No application API call at this stage.
+7. A102 renders that snapshot. Edit restores the draft and resets confirmation. Submit requires acknowledgement and uses a synchronous in-flight guard. Only the reviewed snapshot is sent.
+8. `workspace/services/data-access/src/index.ts` calls the Next.js application API. Its route calls the BFF request pipeline, permission/origin/JSON validation and stateless service in `workspace/apps/portal/src/services.ts`. Configured field constraints are checked on the server; request context stays request-local.
+9. The server data adapter calls Spring Boot. `ApplicationService.java`, tenant catalogue and `ComponentPolicy.java` check applicable rules. The demo adds a sample customer to the scoped repository and returns a receipt ID.
+10. A103 appears only after a receipt. The scoped customer query is invalidated. Receipt details reuse A102 in non-editable mode. Errors stay in confirmation; the UI asks the user to check whether submission was saved before retrying.
+
+The demo does not implement durable application storage or server-side idempotency, real identity federation or insurer quote processing. See [architecture](architecture.md) and [screen specifications](screens/README.md).

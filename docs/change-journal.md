@@ -1,0 +1,13 @@
+# V1 change journal
+
+Material development changes only. Git is the full history; entries below are descriptive milestones, not releases. Add actual evidence and open issues as work progresses.
+
+| Date | Change | References / evidence |
+| --- | --- | --- |
+| 2026-12-09 | Scoped runtime, request pipeline, tenant hierarchy and performance safeguards | [Architecture](architecture.md), [historical verification](../VERIFICATION.md) |
+| 2026-12-10 | Tablet registration/confirmation/completion; workspace/framework split and A101–A105 IDs | [Screens](screens/README.md), [ownership](workspace-framework.md) |
+| 2026-12-11 | Life design fields, hierarchical component configuration and backend checks | [Life](products/life.md), [configuration](component-configuration.md); provisional insurer rules |
+| 2026-12-11 | Fixed unreleased V1 metadata and multi-team PR/release governance | [Development workflow](development-workflow.md), [commit history](commit-history.md); admin enforcement pending |
+| 2026-12-11 | Living documentation index, current-state specifications, ADRs, structural docs check and PR maintenance rule | [Documentation policy](documentation-policy.md); structural check does not establish production readiness |
+
+For future entries include work-item/PR link, changed behavior, affected documentation, decisions or assumptions, actual verification and remaining work.

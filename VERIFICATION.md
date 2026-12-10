@@ -35,3 +35,7 @@ The repository is a reference starter. Demo sign-in is not authentication suitab
 ## Workspace separation milestone
 
 PASS: 20 dependency-free Node tests (Node 22.16.0), including the three new screen ID, generic hierarchy and configuration cache tests, all 72 tenant/product combinations and the 100-request isolation simulation. All 12 source/test blobs used by the test run matched the staged GitHub tree; local package import mapping matched the repository mapping. All TypeScript alias targets were confirmed to exist. NOT RUN: dependency-aware typecheck, Next.js build, Nx lint, Vitest, browser and Java integration tests; network dependency access is unavailable. No performance or visual benchmark is claimed.
+
+## V1 metadata and governance — 2026-12-11
+
+GitHub Actions run [48588383602](https://github.com/ketanlotake/enterprise-ui-framework/actions/runs/48588383602) reported success for commit d955a45. This evidence applies to that revision, not subsequent governance or documentation changes. Latest governance/documentation CI must be checked separately; no production or load-test claim is made.

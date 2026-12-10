@@ -23,3 +23,5 @@ This is a normalized index of the initial development milestones. Original Git c
 | [a642f58](https://github.com/ketanlotake/enterprise-ui-framework/commit/a642f5851007ed62b87ce76cf12cdf1b8326972d) | fix(workflow): preserve configured review identities and reset behavior |
 | [17bce60](https://github.com/ketanlotake/enterprise-ui-framework/commit/17bce60a10a982ee0cb2916153edae0dfcf7fb57) | fix(config): correct bounds validation and radio blur types |
 | [d955a45](https://github.com/ketanlotake/enterprise-ui-framework/commit/d955a454f19d174d2c20ac8144ef5cd0c3855660) | chore(repo): standardize unreleased v1 development baseline |
+| [90ac5ad](https://github.com/ketanlotake/enterprise-ui-framework/commit/90ac5ad19056c79a8d6ca40fe5f5af6a8fb3fe06) | ci(repo): establish multi-team review and release governance |
+| [79254ee](https://github.com/ketanlotake/enterprise-ui-framework/commit/79254ee60aa3082e074d7c4c9cc95619c306bd08) | fix(ci): validate pull requests against trusted policy and support merge queue |

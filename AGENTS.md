@@ -9,3 +9,6 @@ Release branches release/<major>.<minor> are created only from an approved main 
 
 ## Review and validation
 Use appropriate platform, development, backend and contract reviewers. The current CODEOWNERS owner is an interim fallback; replace with real team handles after team setup. Run version guard, layout checks, lint, typecheck, relevant tests and builds; full CI is required before merge. Do not claim pending or failed CI passed. Preserve framework/workspace ownership and authoritative server validation. Read docs/development-workflow.md for release gates, branch settings and commit conventions.
+
+## Documentation
+Read [the documentation hub](docs/README.md) before work. Update impacted specifications, component IDs, API/configuration references and current status in the same PR. Record material changes and decisions in the change journal and ADR register; include actual verification evidence and unresolved assumptions. New screens require a numbered specification. Explain any no-documentation-impact decision in the PR. Run pnpm verify:docs; structural checks do not prove factual completeness. See docs/documentation-policy.md.

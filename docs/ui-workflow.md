@@ -34,3 +34,7 @@ The implemented form uses all fields in the earlier `ApplicationInput` contract:
 ## Verification
 
 `pnpm test:core` tests immutable snapshots and receipt transitions. `pnpm test` covers shared variant schemas, form isolation, review/edit preservation and no writes before confirmation. `pnpm test:e2e` exercises validation, editing, tablet/phone widths, final submission and read-only completion against the demo backend. Run the full CI and inspect the screens on actual iPad hardware before production use.
+
+## Current Life design extension
+
+The original UI design notes above describe the earlier common-field workflow. The current implementation adds the 13 Life design fields and scoped configuration. See [current Life specification](products/life.md) and [screen catalogue](screens/README.md) for actual behavior, disabled external actions and outstanding business rules.

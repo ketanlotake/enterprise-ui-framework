@@ -1,0 +1,31 @@
+# V1 project status
+
+Status as of 2026-12-11: unreleased development; no approved production release. This page tracks capabilities and open work, not release numbers.
+
+| Area | Current state |
+| --- | --- |
+| Framework/workspace separation | Implemented; platform code does not import workspace |
+| Screen catalogue | A101–A105 implemented demo screens; next planned ID A106 |
+| Tenant/product model | Four root tenants, 32 Delta sub-tenants, Life and Health demo products |
+| Registration and confirmation | Shared workflow, independent draft, immutable review snapshot, submission guard |
+| Life design | 13 input/display fields; demo conditions; insurer rates and calculation actions disabled |
+| Component configuration | Scoped labels, controls, options, defaults, constraints, supported ordering and visibility; unregistered widgets need adapters |
+| Backend | Spring Boot demo validates tenant policy/configured constraints; stores sample customer in memory, not full application |
+| Development governance | Fixed V1 metadata, Conventional Commit PR policy, review template, interim CODEOWNERS |
+| Release | Trunk-based strategy documented; no release branch/tag/pipeline for production |
+
+## Open work and decisions
+
+| Item | Status / dependency |
+| --- | --- |
+| Official insurer rules, rate retrieval and premium calculation | Blocked on business/API specification |
+| Full application persistence, durable idempotency and quote enforcement | Pending implementation; demo is not production-safe |
+| Full UI component adapter coverage | Partial; expand only with explicit supported contracts and tests |
+| Screen design visual regression and tablet verification | Require actual browser evidence for current revision |
+| Real authentication/authorization, production data isolation and audit | Pending external integration |
+| Performance benchmark, telemetry, production sizing | Pending measured results |
+| Actual team handles, GitHub rulesets and required reviews | Repository administrator configuration needed |
+| Two historical merged feature branches | Pending deletion; connector lacks deletion operation |
+| Production release artifacts, registry, environments and approvals | Not configured; requires release-owner decision |
+
+See [verification evidence](../VERIFICATION.md), [development workflow](development-workflow.md) and [decisions](decisions/README.md). Update this list as facts change.
