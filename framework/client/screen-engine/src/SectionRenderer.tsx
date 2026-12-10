@@ -1,6 +1,6 @@
 "use client";
 import type { ComponentType } from 'react';
-import { FormSection } from '@company/screen-templates';
+import { FormSection } from '@framework/screen-templates';
 import type { ScreenConfig } from './config';
 export type SectionRegistry = Readonly<Record<string, ComponentType>>;
 export function SectionRenderer({ config, registry }: {
