@@ -31,3 +31,5 @@ Status as of 2026-12-11: unreleased development; no approved production release.
 | Production release artifacts, registry, environments and approvals | Not configured; requires release-owner decision |
 
 See [verification evidence](../VERIFICATION.md), [development workflow](development-workflow.md) and [decisions](decisions/README.md). Update this list as facts change.
+
+First-render work: production-mode browser benchmark, timing, idle screen preloads, streaming dashboard count and deferred registration tabs; evidence in feature PR CI. See [first-render performance](first-render-performance.md).

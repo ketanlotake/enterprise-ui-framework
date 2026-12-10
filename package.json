@@ -26,7 +26,10 @@
     "verify:docs": "node tools/verify-docs.mjs",
     "compile:config": "node --experimental-strip-types tools/compile-configuration.mjs",
     "verify:config": "node --experimental-strip-types tools/compile-configuration.mjs --check",
-    "verify:config-boundary": "node tools/verify-config-boundary.mjs"
+    "verify:config-boundary": "node tools/verify-config-boundary.mjs",
+    "test:e2e:dev": "E2E_DEV=1 playwright test",
+    "test:perf": "playwright test --config=playwright.performance.config.ts",
+    "analyze:bundle": "node tools/analyze-bundle.mjs"
   },
   "dependencies": {
     "next": "^16.0.10",
