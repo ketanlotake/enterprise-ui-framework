@@ -253,6 +253,9 @@ test('authorized route snapshots contain only requested scope and workflow scree
     assert.equal(Object.getPrototypeOf(page.components),Object.prototype);
     assert.throws(()=>resolveApplicationConfiguration({tenantId:'unknown',productId:'life'}),/Unknown/);
     assert.ok(configurationStats().applications.hits>0);
+    assert.ok(configurationStats().payloads.applications.maxBytes>0);
+    assert.ok(configurationStats().payloads.pages.maxBytes>0);
+    console.log('Delta-12 Life workflow JSON bytes:',Buffer.byteLength(JSON.stringify(application)),'A105 JSON bytes:',Buffer.byteLength(JSON.stringify(page)));
 });
 test('LRU cache enforces capacity, evicts least recently used and reports metrics',()=>{
     const cache=createConfigurationCache<number>(key=>key!=='invalid',2);

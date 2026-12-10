@@ -4,7 +4,7 @@ import {resolve,dirname,relative,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const aliases=JSON.parse(readFileSync(join(root,'tsconfig.base.json'),'utf8')).compilerOptions.paths;
-const walk=dir=>readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(join(dir,e.name)):[join(dir,e.name)]);
+const walk=dir=>readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?(['node_modules','.next','target','generated','.nx','storybook-static'].includes(e.name)?[]:walk(join(dir,e.name))):[join(dir,e.name)]);
 const sources=walk(join(root,'workspace')).filter(p=>/\.(ts|tsx)$/.test(p)&&!p.includes('/tests/')&&!p.includes('/generated/')&&!p.includes('/node_modules/')&&!p.includes('/.next/'));
 const parsed=new Map(),seen=new Set();
 function parse(path){if(!parsed.has(path))parsed.set(path,ts.createSourceFile(path,readFileSync(path,'utf8'),ts.ScriptTarget.Latest,true));return parsed.get(path);}

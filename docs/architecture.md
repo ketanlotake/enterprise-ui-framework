@@ -1541,3 +1541,7 @@ Local verification: 16 dependency-free tests passed, including 72 scope resoluti
 ---
 
 **Guiding principle:** Abstract infrastructure aggressively, abstract business functionality carefully, and keep ordinary React composition available. The framework is successful when it makes the correct implementation the easiest implementation without becoming a second programming language.
+
+## Current typed configuration architecture
+
+[ADR-006](decisions/ADR-006.md) and the [typed configuration design flow](typed-configuration.md) supersede earlier central-JSON and browser resolution descriptions. Developers author TypeScript, compiler emits deterministic generated JSON and an indexed catalogue; authorized routes pass effective snapshots to client screens. Existing business and API behavior is retained.

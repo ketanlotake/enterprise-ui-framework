@@ -7,6 +7,11 @@ import type { TemplateScreenId } from './configuration/contracts.ts';
 import type { ApplicationConfiguration, ConfigurationScope, PageConfiguration } from './snapshot.ts';
 const pages=createConfigurationCache<PageConfiguration>(()=>true,512);
 const applications=createConfigurationCache<ApplicationConfiguration>(()=>true,128);
+const payloadMetrics={pages:{count:0,totalBytes:0,maxBytes:0},applications:{count:0,totalBytes:0,maxBytes:0}};
+function measure<T>(kind:keyof typeof payloadMetrics,value:T):T{
+    const bytes=new TextEncoder().encode(JSON.stringify(value)).byteLength,metric=payloadMetrics[kind];
+    metric.count++;metric.totalBytes+=bytes;metric.maxBytes=Math.max(metric.maxBytes,bytes);return value;
+}
 function validate(scope:ConfigurationScope){if(!isTenant(scope.tenantId)||!isProduct(scope.productId))throw Error('Unknown configuration scope');}
 function scopedComponents(scope:ConfigurationScope,ids:readonly string[]):ComponentConfiguration{
     // Plain objects (not null-prototype records) are safe for Next RSC serialization.
@@ -16,16 +21,16 @@ function scopedComponents(scope:ConfigurationScope,ids:readonly string[]):Compon
 export function resolvePageConfiguration(scope:ConfigurationScope,screenId:TemplateScreenId){
     validate(scope);if(!Object.hasOwn(templateDefinitions,screenId))throw Error('Unknown screen');
     const {tenantId,productId}=scope;
-    return pages(JSON.stringify([CONFIGURATION_VERSION,tenantId,productId,screenId]),()=>Object.freeze({
+    return pages(JSON.stringify([CONFIGURATION_VERSION,tenantId,productId,screenId]),()=>measure('pages',Object.freeze({
         scope:Object.freeze({tenantId,productId}),screenId,components:scopedComponents(scope,[screenId]),template:resolveScreenTemplate(tenantId,productId,screenId)
-    }));
+    })));
 }
 export function resolveApplicationConfiguration(scope:ConfigurationScope){
     validate(scope);const {tenantId,productId}=scope;
     return applications(JSON.stringify([CONFIGURATION_VERSION,tenantId,productId]),()=>{
         const config=Object.freeze({scope:Object.freeze({tenantId,productId}),ancestry:tenantPath(tenantId),policy:resolveTenantPolicy(tenantId,productId),
             components:scopedComponents(scope,['A101','A102','A103']),templates:Object.freeze({A101:resolveScreenTemplate(tenantId,productId,'A101'),A102:resolveScreenTemplate(tenantId,productId,'A102'),A103:resolveScreenTemplate(tenantId,productId,'A103')})});
-        return config;
+        return measure('applications',config);
     });
 }
-export function configurationStats(){return Object.freeze({pages:pages.stats(),applications:applications.stats(),policies:policyCacheStats(),components:componentCacheStats(),templates:templateCacheStats()});}
+export function configurationStats(){return Object.freeze({pages:pages.stats(),applications:applications.stats(),policies:policyCacheStats(),components:componentCacheStats(),templates:templateCacheStats(),payloads:Object.freeze({pages:Object.freeze({...payloadMetrics.pages}),applications:Object.freeze({...payloadMetrics.applications})})});}

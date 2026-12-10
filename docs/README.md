@@ -18,7 +18,7 @@ This is the entry point for the living documentation of the enterprise UI framew
 | A101–A105 screen specifications | [Screen catalogue](screens/README.md) |
 | Life product fields and rules | [Life design specification](products/life.md) |
 | API contract | [OpenAPI source](../workspace/contracts/openapi.yaml) |
-| Tenant and product configuration | [Tenant catalogue](../workspace/tenants/catalogue/src/tenant-catalog.json), [component configuration data](../workspace/tenants/catalogue/src/component-config.json) |
+| Generated tenant and product metadata | [Tenant catalogue](../workspace/tenants/catalogue/src/tenant-catalog.json), [component configuration data](../workspace/tenants/catalogue/src/component-config.json) |
 | Development, review and release | [Development workflow](development-workflow.md), [repository rules](../AGENTS.md) |
 | Architectural decisions | [ADR register](decisions/README.md) |
 | Development milestones | [Commit history](commit-history.md), [change journal](change-journal.md) |

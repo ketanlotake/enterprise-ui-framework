@@ -1,6 +1,6 @@
 # Workspace-owned screen templates — V1
 
-Status: implemented on the feature branch; see PR CI for verification. Configuration examples are provisional UI settings, not final business approval.
+Status: template implementation merged in PR #1; typed configuration delivery follows ADR-006. See PR CI for verification. Configuration examples are provisional UI settings, not final business approval.
 
 ## Ownership
 Platform provides the generic scoped resolver (`framework/configuration/src/templates.ts`), rendering runtime, design system and generic FormSection/LoadingState/ErrorState primitives. Development owns all business templates in `workspace/screen-templates/src`: workflow header/progress/actions and policy card (WorkflowLayout.tsx), columns/tabs (layouts.tsx), dashboard/search/completion (pages.tsx), typed renderer registry (registry.tsx) and provider (context.tsx). The compatibility alias @company/screen-templates now points to workspace; new development can use @workspace/screen-templates. Framework must not import either workspace alias. @framework/screen-templates exports only generic primitives.
