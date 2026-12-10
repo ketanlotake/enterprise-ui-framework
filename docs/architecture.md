@@ -17,6 +17,8 @@
 
 > **Hierarchical tenancy design note:** [Chapter 23](#23-hierarchical-tenancy-and-performance) and the [detailed hierarchy guide](hierarchical-performance.md) describe the current hierarchical implementation. Older chapters retain design history.
 
+> **Current composition note:** [Screen composition](screen-composition.md) supersedes the original resolver, renderer and slot examples in chapters 8–11 and 22. Those examples are retained as design history; the legacy implementation files have been removed.
+
 ## Contents
 
 1. [Executive summary](#1-executive-summary)
@@ -358,7 +360,7 @@ flowchart TB
 
 ### 8.2 Current contracts (actual)
 
-[Screen engine source](../libs/platform/screen-engine/src/config.ts):
+[Historical screen engine design; current resolver](screen-composition.md):
 
 ~~~ts
 export interface SectionConfig {
@@ -559,7 +561,7 @@ export function resolveScreen(
 }
 ~~~
 
-The actual source is [config.ts](../libs/platform/screen-engine/src/config.ts). This algorithm contains no insurance-specific conditions or tenant identifiers. Mandatory IDs are provided by the composition root. Keep backend authorization independent of this resolver.
+The actual source is [current composition resolver](../framework/configuration/src/composition.ts). This algorithm contains no insurance-specific conditions or tenant identifiers. Mandatory IDs are provided by the composition root. Keep backend authorization independent of this resolver.
 
 ### 10.2 Generic renderer (current)
 
@@ -594,7 +596,7 @@ export function SectionRenderer({
 }
 ~~~
 
-See [SectionRenderer.tsx](../libs/platform/screen-engine/src/SectionRenderer.tsx). A product registry is assembled at the application root. At ten products, split the registries by product, use route-level loading and avoid eager imports of every product.
+See [current materialization](../framework/configuration/src/composition.ts). A product registry is assembled at the application root. At ten products, split the registries by product, use route-level loading and avoid eager imports of every product.
 
 ### 10.3 Lifecycle
 
@@ -805,7 +807,7 @@ For production, compose narrower domain and product schemas, preserve field-leve
 | Customer and address | [customer domain](../libs/domains/customer/src/index.tsx) |
 | Product sections | [Life](../libs/products/life/src/index.tsx), [Health](../libs/products/health/src/index.tsx) |
 | Tenant policy | [tenant module](../libs/tenants/src/index.tsx) |
-| Generic engine | [resolver](../libs/platform/screen-engine/src/config.ts), [renderer](../libs/platform/screen-engine/src/SectionRenderer.tsx) |
+| Generic engine | [current composition](screen-composition.md) |
 | API | [client](../libs/data-access/src/index.ts), [server](../libs/data-access/src/server.ts) |
 | Backend | [controller](../backend/src/main/java/com/example/enterprise/PortalController.java), [service](../backend/src/main/java/com/example/enterprise/ApplicationService.java) |
 
@@ -1187,7 +1189,7 @@ At initial generation, five dependency-free Node tests passed, 45 TS/TSX source 
 - [Framework verification](../VERIFICATION.md)
 - [Nx dependency constraints](../eslint.config.mjs)
 - [CI workflow](../.github/workflows/ci.yml)
-- [Screen resolver](../libs/platform/screen-engine/src/config.ts)
+- [Screen composition resolver](../framework/configuration/src/composition.ts)
 - [Application composition](../apps/portal/src/application-composition.tsx)
 - [API contract](../contracts/openapi.yaml)
 
@@ -1488,7 +1490,7 @@ The protected customers and applications endpoints share the executor. Session l
 | Layer | File |
 | --- | --- |
 | Generic immutable screen and injected context | [ScreenRuntime.tsx](../libs/platform/screen-engine/src/ScreenRuntime.tsx) |
-| Typed slot resolver | [slots.ts](../libs/platform/screen-engine/src/slots.ts) |
+| Typed composition resolver | [composition.ts](../framework/configuration/src/composition.ts) |
 | Shared initial screen and controller | [application domain](../libs/domains/application/src/index.tsx) |
 | Shared insured and agent sections | [PartySections.tsx](../libs/domains/customer/src/PartySections.tsx) |
 | Lazy selection | [application-composition.tsx](../apps/portal/src/application-composition.tsx) |

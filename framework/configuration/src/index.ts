@@ -114,3 +114,5 @@ export function configuredDefaults<T extends object>(source:T,config:ComponentCo
 }
 
 export * from './templates.ts';
+
+export * from './composition.ts';

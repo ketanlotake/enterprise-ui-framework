@@ -1,11 +1,13 @@
 "use client";
 import type { ComponentType } from 'react';
+import type { ApplicationComposition } from '@workspace/configuration-types';
 import { useFormContext, Controller } from 'react-hook-form';
 import { MenuItem } from '@mui/material';
 import { AppField } from '@company/design-system';
 import { configuredDefaults, configuredFieldIssues, type ComponentConfiguration } from '@framework/configuration';
 import { applicationSchema, type ApplicationInput } from '@company/data-access';
 export interface ApplicationVariantOptions {
+    readonly composition: ApplicationComposition;
     readonly title: string;
     readonly submitLabel: string;
     readonly coverageTitle: string;

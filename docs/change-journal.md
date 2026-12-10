@@ -19,3 +19,5 @@ For future entries include work-item/PR link, changed behavior, affected documen
 2026-12-11 — PR #2 refined before merge: direct TypeScript indexes, no application configuration JSON, generated Java properties and minimal identity TypeScript; regression verification in PR checks.
 
 - First-render performance: production browser regression budgets and emitted chunk report; request stage timing; authorized count streaming; deferred workflow screens/registration tabs; intent-only workspace prefetch. See [design and benchmark](first-render-performance.md).
+
+- Typed screen composition: A101/A102 structural plans resolved server-side; exact component IDs; product-local renderer registries; legacy resolver, renderer and slot code/tests removed. See [screen composition](screen-composition.md) and [ADR-007](decisions/ADR-007.md). CI results and owner review are tracked in the feature PR.

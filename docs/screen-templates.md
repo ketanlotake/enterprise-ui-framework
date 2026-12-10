@@ -28,7 +28,7 @@ Base defaults → common configuration → product → parent tenant → parent+
 | headerAlign | start / center | All |
 | sidebarVisible | Boolean / true | A101/A102 and side-filter search; false removes separate sidebar, not its contents |
 | sidebarPosition | left / right / top / bottom; right default | Workflow columns/tab ordering, side-filter search; single-column maps left/top to above and right/bottom to below |
-| sectionOrder | Partial unique registered ID list / empty | A101/A102; listed slots first, remainder sorted by component-level order then original order |
+| sectionOrder | Partial unique registered ID list / empty | A101/A102; listed slots first, remainder sorted by component-level order then resolved composition order |
 | actionAlign | start / center / end; end default | A101/A102 workflow actions |
 | stickyActions | Boolean / false | A101/A102 workflow actions |
 | density | comfortable / compact | Workflow sections, completion and dashboard/search spacing |
@@ -57,7 +57,7 @@ export default {
   }
 } as const satisfies TemplateSettings;
 ```
-A101 order keys: section.contractor, section.insured, section.agent, section.payment, section.productFields. A102 uses section.productDesign instead of section.productFields. Product-only sections appear only when applicable; absent slots are not fabricated. Coverage remains a separate named slot. The example includes a Coverage tab rather than hiding mandatory inputs.
+A101 order keys: section.contractor, section.insured, section.agent, section.payment, section.productFields. A102 uses section.productDesign instead of section.productFields. Product-only sections appear only when selected by the [server-resolved composition](screen-composition.md); absent slots are not fabricated. Coverage remains a protected, separate named slot. The example includes a Coverage tab rather than hiding mandatory inputs.
 
 ## Developer workflow
 1. Identify stable screen ID and scope; choose registered template ID and update the scope-owned TypeScript template module; regenerate the required identity/Java metadata. No new tenant-specific screen copy.

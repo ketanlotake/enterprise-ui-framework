@@ -5,6 +5,9 @@ import { AppButton } from '@company/design-system';
 import { WorkflowSection, PolicyCard, SummaryRows, type SectionIcon, type TemplateSection } from '@company/screen-templates';
 import type { ApplicationInput } from '@company/data-access';
 import type { ApplicationVariant } from './model';
+import type { RendererId } from '@workspace/configuration-types';
+import { materializeComposition } from '@framework/configuration';
+import type { ReactNode } from 'react';
 export type Panel = 'contractor' | 'insured' | 'agent' | 'payment';
 export const panelTitles: Record<Panel, { title: string; icon: SectionIcon }> = {
     contractor: { title: 'Contractor Information', icon: 'person' },
@@ -34,12 +37,22 @@ export function ConfirmationPolicy({ variant, data, onEdit, disabled }: { varian
         {onEdit && <AppButton configId="action.editProduct" variant="text" type="button" onClick={onEdit} disabled={disabled} sx={{ minHeight: 44, mt: 1 }}>Edit product information</AppButton>}
     </PolicyCard>;
 }
-export function reviewSectionItems({ data, edit, pending, extra }: { data: Readonly<ApplicationInput>; edit?: (panel: Panel) => void; pending: boolean; extra?:React.ReactNode }):TemplateSection[] {
+export function reviewSectionItems({ variant, data, edit, pending }: { variant:ApplicationVariant; data: Readonly<ApplicationInput>; edit?: (panel: Panel|'product') => void; pending: boolean }):TemplateSection[] {
     const rows: Record<Panel, readonly (readonly [string, string, string?])[]> = {
         contractor: [['Full name', data.name,'name'], ['Email address', data.email,'email'], ['Address', data.address,'address']],
         insured: [['Full name', data.insuredPersonName,'insuredPersonName']],
         agent: [['Agent code', data.agentCode,'agentCode']],
         payment: [['Payment frequency', paymentLabel(data.payment),'payment']],
     };
-    return [...panelIds.map(panel=>({id:'section.'+panel,label:panelTitles[panel].title,node:<WorkflowSection configId={`section.${panel}`} {...panelTitles[panel]} onEdit={edit ? () => edit(panel) : undefined} disabled={pending}><SummaryRows rows={rows[panel]}/></WorkflowSection>})),...(extra?[{id:'section.productDesign',label:'Product Design Details',node:extra}]:[])];
+    const renderPanel=(panel:Panel)=>({label:panelTitles[panel].title,node:<WorkflowSection configId={'section.'+panel} {...panelTitles[panel]} onEdit={edit?()=>edit(panel):undefined} disabled={pending}><SummaryRows rows={rows[panel]}/></WorkflowSection>});
+    return materializeComposition(variant.composition.A102.filter(section=>section.id!=='coverage'),{
+        contractor:()=>renderPanel('contractor'),
+        insured:()=>renderPanel('insured'),
+        agent:()=>renderPanel('agent'),
+        payment:()=>renderPanel('payment'),
+        'life.productDesign':()=>{
+            if(!variant.productSummary)throw Error('Missing product summary renderer');
+            return {label:'Product Design Details',node:<WorkflowSection configId="section.productDesign" title="Product Design Details" icon="shield" onEdit={edit?()=>edit('product'):undefined} disabled={pending}><SummaryRows rows={variant.productSummary(data)}/></WorkflowSection>};
+        }
+    } satisfies Record<Exclude<RendererId<'A102'>,'coverage.summary'>,()=>{label:string;node:ReactNode}>);
 }

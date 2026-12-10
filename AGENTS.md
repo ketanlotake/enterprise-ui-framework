@@ -21,3 +21,6 @@ Author declarative TypeScript in workspace/tenants/catalogue/src/configuration. 
 
 ## First-render performance
 Use production build for browser performance verification. Preserve tenant authorization and parent form state; do not preload all scopes, cache user-specific metadata globally, or claim latency improvements without comparative measurements. See docs/first-render-performance.md. Run pnpm test:perf after pnpm build and backend startup.
+
+## Screen composition
+Use registered section and renderer IDs in scope-owned TypeScript modules; validate through the compiler and keep required inputs, actions and authorization independent of layout. Bind renderer implementations in their owning workspace screen/product modules. Do not revive the removed legacy resolver or slot registry. See docs/screen-composition.md and ADR-007.

@@ -1,6 +1,6 @@
 # Configurable component catalogue
 
-The configuration source is [typed configuration manifest](../workspace/tenants/catalogue/src/configuration/index.ts). The resolver accepts data only. A property is effective only when the corresponding renderer or validation adapter implements it. Raw MUI children do not automatically become configurable.
+The configuration source is [typed configuration manifest](../workspace/tenants/catalogue/src/configuration/index.ts). The typed component ID registry is `configuration/component-ids.ts`; unknown IDs fail compilation rather than silently doing nothing. The resolver accepts data only. A property is effective only when the corresponding renderer or validation adapter implements it. Raw MUI children do not automatically become configurable.
 
 | Component ID or pattern | Current adapter |
 | --- | --- |
@@ -27,7 +27,7 @@ The configuration source is [typed configuration manifest](../workspace/tenants/
 ## Inheritance and rules
 Framework defaults → product → parent tenant → parent+product → child tenant → child+product, recursively. Merge properties; inherited required/option/numeric restrictions cannot be weakened. Options intersect and controls cannot invent product choices. Required actions cannot be hidden. Read-only requires a configured default; actual constraints are also checked by the Next.js service and Spring Boot. Business eligibility and authoritative insurer data remain separate.
 
-Example Delta-12 Life uses radio currency with AUD default and Contract currency label. Delta's Advisor code label is inherited. These examples are not approved insurer rules. Arbitrary component replacement still requires a registered adapter; existing coverage slots provide a scoped replacement mechanism.
+Example Delta-12 Life uses radio currency with AUD default and Contract currency label. Delta's Advisor code label is inherited. These examples are not approved insurer rules. Arbitrary component replacement still requires a registered adapter; the [screen composition resolver](screen-composition.md) selects allowlisted coverage renderers and workflow sections.
 
 When introducing a new ID or property, update the catalogue, implementation and relevant tests together.
 

@@ -1,5 +1,8 @@
 import {readFileSync,writeFileSync,existsSync,readdirSync,mkdirSync} from 'node:fs';
 import {tenantCatalogue,configurationLayers} from '../workspace/tenants/catalogue/src/configuration/index.ts';
+import {assertComponentId} from '../workspace/tenants/catalogue/src/configuration/component-ids.ts';
+import {compositionDefinitions} from '../workspace/tenants/catalogue/src/configuration/composition-contracts.ts';
+import {resolveApplicationComposition} from '../workspace/tenants/catalogue/src/configuration/composition.ts';
 import {templateDefinitions} from '../workspace/tenants/catalogue/src/configuration/contracts.ts';
 import {resolvePolicy} from '../workspace/tenants/catalogue/src/configuration/policy.ts';
 import {componentLayers,templateLayers} from '../workspace/tenants/catalogue/src/configuration/layers.ts';
@@ -12,7 +15,8 @@ for(const layer of configurationLayers){
     const key=configurationKey(tenantId,productId);
     if(seen.has(key))throw Error('Duplicate configuration scope '+key);seen.add(key);
     if(layer.templates)for(const screen of Object.keys(layer.templates))if(!Object.hasOwn(templateDefinitions,screen))throw Error('Unknown template screen '+screen);
-    if(layer.components)for(const id of Object.keys(layer.components))if(!Object.hasOwn(templateDefinitions,id.split('.')[0]))throw Error('Unknown component screen '+id);
+    if(layer.components)for(const id of Object.keys(layer.components))assertComponentId(id);
+    if(layer.composition)for(const screen of Object.keys(layer.composition))if(!Object.hasOwn(compositionDefinitions,screen))throw Error('Unknown composition screen '+screen);
 }
 let count=0;const scopes=[];
 for(const tenantId of hierarchy.ids)for(const productId of products){
@@ -24,6 +28,7 @@ for(const tenantId of hierarchy.ids)for(const productId of products){
     }
     const policy=resolvePolicy(catalogue,tenantId,productId,ancestry);
     const components=resolveComponentConfiguration(componentLayers,scope,ancestry);
+    resolveApplicationComposition(scope,ancestry);
     scopes.push({...scope,policy,components});
     for(const [id,def] of Object.entries(templateDefinitions)){resolveTemplateConfiguration(templateLayers,scope,ancestry,id,def.ids[0],def.ids,def.sections);count++;}
 }

@@ -3,6 +3,7 @@ import { tenantPath, CONFIGURATION_VERSION, isTenant, isProduct } from './scope.
 import { resolveTenantPolicy, policyCacheStats } from './hierarchy.ts';
 import { resolvePresentation, componentCacheStats } from './component-configuration.ts';
 import { resolveScreenTemplate, templateCacheStats, templateDefinitions } from './template-configuration.ts';
+import { resolveApplicationComposition } from './configuration/composition.ts';
 import type { TemplateScreenId } from './configuration/contracts.ts';
 import type { ApplicationConfiguration, ConfigurationScope, PageConfiguration } from './snapshot.ts';
 const pages=createConfigurationCache<PageConfiguration>(()=>true,512);
@@ -29,7 +30,7 @@ export function resolveApplicationConfiguration(scope:ConfigurationScope){
     validate(scope);const {tenantId,productId}=scope;
     return applications(configurationKey(CONFIGURATION_VERSION,tenantId,productId),()=>{
         const config=Object.freeze({scope:Object.freeze({tenantId,productId}),ancestry:tenantPath(tenantId),policy:resolveTenantPolicy(tenantId,productId),
-            components:scopedComponents(scope,['A101','A102','A103']),templates:Object.freeze({A101:resolveScreenTemplate(tenantId,productId,'A101'),A102:resolveScreenTemplate(tenantId,productId,'A102'),A103:resolveScreenTemplate(tenantId,productId,'A103')})});
+            components:scopedComponents(scope,['A101','A102','A103']),composition:resolveApplicationComposition(scope,tenantPath(tenantId)),templates:Object.freeze({A101:resolveScreenTemplate(tenantId,productId,'A101'),A102:resolveScreenTemplate(tenantId,productId,'A102'),A103:resolveScreenTemplate(tenantId,productId,'A103')})});
         return measure('applications',config);
     });
 }

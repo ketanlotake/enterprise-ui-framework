@@ -1,6 +1,6 @@
 # Enterprise UI framework — V1 development
 
-Reference implementation of a multi-tenant Next.js modular monolith backed by Spring Boot. Four root tenants plus 32 sub-tenants × two demo products, five numbered business screen views across the existing three routes, with a shared screen definition, typed component slots, scoped client runtime and HTTP request pipeline. **Local demonstration, not production-ready software.** No real identity provider or persistent database is included.
+Reference implementation of a multi-tenant Next.js modular monolith backed by Spring Boot. Four root tenants plus 32 sub-tenants × two demo products, five numbered business screen views across the existing three routes, with a shared screen definition, typed scoped screen composition, scoped client runtime and HTTP request pipeline. **Local demonstration, not production-ready software.** No real identity provider or persistent database is included.
 
 ## Development baseline
 
@@ -54,8 +54,9 @@ Application submissions require insuredPersonName and agentCode in addition to t
 ## Key source files
 
 - `workspace/apps/portal/app/[tenant]/[product]`: routes, layouts, permission checks, server dashboard.
-- `workspace/apps/portal/src/application-composition.tsx`: application composition root, lazy product hosts and typed variant slots.
-- `framework/client/screen-engine/src/config.ts`: legacy optional structural resolver; `slots.ts` and `ScreenRuntime.tsx` implement the immutable definitions and scoped execution.
+- `workspace/apps/portal/src/application-composition.tsx`: application composition root, lazy product hosts and coverage renderer registrations.
+- `framework/configuration/src/composition.ts`: generic immutable structural resolver and renderer materialization; `framework/client/screen-engine/src/ScreenRuntime.tsx`: scoped execution.
+- `workspace/tenants/catalogue/src/configuration/composition-contracts.ts`: workspace section/renderer IDs; scoped composition modules select product and tenant variations.
 - `workspace/shell`: theme, navigation, tenant context, per-scope TanStack Query and Zustand providers, next-intl menu translations.
 - `framework/design-system`: MUI wrapper components and theme tokens.
 - `framework/screen-templates`: generic form section, loading and error primitives.
@@ -123,7 +124,7 @@ See [workspace/framework separation](docs/workspace-framework.md). A101 registra
 
 ## Configuration authoring
 
-Edit TypeScript modules under workspace/tenants/catalogue/src/configuration, not generated artifacts. Run pnpm compile:config and commit generated files; pnpm verify:config checks parity. See [typed configuration design](docs/typed-configuration.md).
+Edit TypeScript modules under workspace/tenants/catalogue/src/configuration, not generated artifacts. Run pnpm compile:config and commit generated files; pnpm verify:config checks parity. See [typed configuration design](docs/typed-configuration.md) and [screen composition](docs/screen-composition.md).
 
 ## Production rendering performance
 

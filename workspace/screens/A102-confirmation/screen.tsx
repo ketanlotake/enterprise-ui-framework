@@ -4,7 +4,7 @@ import type { AppContext } from '@company/platform-context';
 import { defineScreen, type ScreenProps } from '@company/screen-engine';
 import type { ApplicationVariant } from '../application-workflow/src/model';
 import { SCREEN_IDS } from '../catalogue';
-import { WorkflowFrame, WorkflowColumns, WorkflowActions, WorkflowSection, SummaryRows } from '@company/screen-templates';
+import { WorkflowFrame, WorkflowColumns, WorkflowActions } from '@company/screen-templates';
 import { AppButton, useComponentPresentation } from '@company/design-system';
 import { Alert, Box, Checkbox, FormControlLabel } from '@mui/material';
 import { ConfirmationPolicy, reviewSectionItems, type Panel } from '../application-workflow/src/sections';
@@ -15,7 +15,7 @@ export function ConfirmationScreen({ input }: ScreenProps<Input,AppContext>) {
     const complete = state.step === 'completion';
     const confirmConfig=useComponentPresentation('field.confirmed');
     return <WorkflowFrame step={complete ? 3 : 2} title={complete ? 'Application Details' : 'Confirm Your Information'} subtitle={complete ? 'Submitted information for this session.' : 'Please review the details below before submitting your application.'}>
-        <WorkflowColumns sections={reviewSectionItems({data:state.snapshot,edit:complete?undefined:edit,pending,extra:variant.ProductFields && variant.productSummary && <WorkflowSection configId="section.productDesign" title="Product Design Details" icon="shield" onEdit={complete ? undefined : () => edit('product')} disabled={pending}><SummaryRows rows={variant.productSummary(state.snapshot)}/></WorkflowSection>})} aside={<ConfirmationPolicy variant={variant} data={state.snapshot} onEdit={complete ? undefined : () => edit('coverage')} disabled={pending}/>}/>
+        <WorkflowColumns sections={reviewSectionItems({variant,data:state.snapshot,edit:complete?undefined:edit,pending})} aside={<ConfirmationPolicy variant={variant} data={state.snapshot} onEdit={complete ? undefined : () => edit('coverage')} disabled={pending}/>}/>
         {complete ? <WorkflowActions><AppButton configId="action.backToCompletion" variant="outlined" onClick={() => setShowReceiptDetails(false)}>Back to completion</AppButton></WorkflowActions> : <>
             {mutationError && <Alert severity="error" sx={{ mt: 2 }}>Submission could not be confirmed. Check whether the application was saved before attempting to submit again.</Alert>}
             <WorkflowActions>

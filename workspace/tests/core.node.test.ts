@@ -1,17 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveScreen, type ScreenConfig } from '../../framework/client/screen-engine/src/config.ts';
+import { resolveComposition, materializeComposition } from '../../framework/configuration/src/composition.ts';
 import { scopeKey, can, type AppContext } from '../tenants/catalogue/src/index.ts';
-const base: ScreenConfig = { id: 'application', title: 'Application', submitLabel: 'Submit', sections: [{ id: 'customer', title: 'Customer' }, { id: 'address', title: 'Address' }, { id: 'payment', title: 'Payment' }] };
-test('layers are deterministic and do not mutate base', () => {
-    const result = resolveScreen(base, [{ title: 'Life', operations: [{ kind: 'insertAfter', anchor: 'address', section: { id: 'life', title: 'Coverage' } }] }, { submitLabel: 'Review', operations: [{ kind: 'insertAfter', anchor: 'life', section: { id: 'employer', title: 'Employer' } }] }], ['customer', 'life', 'employer']);
-    assert.deepEqual(result.sections.map(s => s.id), ['customer', 'address', 'life', 'employer', 'payment']);
-    assert.equal(result.submitLabel, 'Review');
-    assert.equal(base.sections.length, 3);
-});
-test('reject duplicate IDs', () => assert.throws(() => resolveScreen(base, [{ operations: [{ kind: 'insertAfter', anchor: 'address', section: { id: 'customer', title: 'Duplicate' } }] }]), /Duplicate/));
-test('reject unknown anchors', () => assert.throws(() => resolveScreen(base, [{ operations: [{ kind: 'remove', id: 'not-real' }] }]), /Unknown/));
-test('reject removal of mandatory section', () => assert.throws(() => resolveScreen(base, [{ operations: [{ kind: 'remove', id: 'customer' }] }], ['customer']), /Required/));
 test('scope keys isolate tenants, products and users', () => {
     const ctx: AppContext = { tenantId: 'alpha', productId: 'life', userId: 'alice', locale: 'en', permissions: ['customer:read'] };
     assert.notDeepEqual(scopeKey(ctx), scopeKey({ ...ctx, tenantId: 'beta' }));
@@ -20,16 +10,8 @@ test('scope keys isolate tenants, products and users', () => {
     assert.equal(can(ctx, 'application:create'), false);
 });
 
-import { defineSlot, resolveSlot } from '../../framework/client/screen-engine/src/slots.ts';
 import { createApiExecutor, requestTrace, RequestError, readJson } from '../../framework/server/request-pipeline/src/index.ts';
-test('immutable slots select combined and product variants, fail closed', () => {
-    const slot = defineSlot('product', [{ productId: 'life', value: 'life' }, { productId: 'life', tenantId: 'beta', value: 'beta life' }]);
-    assert.equal(resolveSlot(slot, { tenantId: 'alpha', productId: 'life' }), 'life');
-    assert.equal(resolveSlot(slot, { tenantId: 'beta', productId: 'life' }), 'beta life');
-    assert.throws(() => resolveSlot(slot, { tenantId: 'beta', productId: 'health' }), /No compatible/);
-    assert.throws(() => defineSlot('duplicate', [{ value: 1 }, { value: 2 }]), /Duplicate/);
-    assert.ok(Object.isFrozen(slot.entries));
-});
+
 const handler = createApiExecutor({
     resolve: async (_request, params) => ({ tenantId: params.tenant as AppContext['tenantId'], productId: 'life', userId: params.tenant, locale: 'en', permissions: params.tenant === 'alpha' ? ['customer:read'] : [] }),
     sameOrigin: () => true
@@ -116,14 +98,7 @@ test('API reports timing and overload without retrying the operation', async () 
     assert.equal(response.status, 429); assert.equal(response.headers.get('Retry-After'), '1'); assert.match(response.headers.get('Server-Timing') ?? '', /^app;dur=/);
 });
 
-import { resolveHierarchicalSlot } from '../../framework/client/screen-engine/src/slots.ts';
-test('hierarchical slots select child then parent product implementations without cross-product fallback', () => {
-    const slot = defineSlot('coverage', [{ productId: 'life', value: 'life' }, { tenantId: 'delta', productId: 'life', value: 'delta life' }, { tenantId: 'delta-12', productId: 'life', value: 'child life' }, { productId: 'health', value: 'health' }]);
-    assert.equal(resolveHierarchicalSlot(slot, { tenantId: 'delta-12', productId: 'life' }, tenantPath('delta-12')), 'child life');
-    assert.equal(resolveHierarchicalSlot(slot, { tenantId: 'delta-13', productId: 'life' }, tenantPath('delta-13')), 'delta life');
-    assert.equal(resolveHierarchicalSlot(slot, { tenantId: 'delta-12', productId: 'health' }, tenantPath('delta-12')), 'health');
-    assert.throws(() => resolveHierarchicalSlot(slot, { tenantId: 'delta-12', productId: 'life' }, ['alpha']));
-});
+
 
 import { beginReview, canSubmit, finishReview, type ReviewState } from '../screens/application-workflow/src/workflow.ts';
 test('review snapshots are independent and only confirmed non-pending drafts can submit', () => {
@@ -288,4 +263,45 @@ test('request stage timing records independent success/failure and total duratio
     assert.throws(()=>one.measureSync('parse',()=>{now+=3;throw Error('invalid');}));
     assert.equal(one.header(),'app;dur=8.0, access;dur=5.0, parse;dur=3.0');
     assert.deepEqual(two.snapshot(),{});
+});
+
+test('structural composition adds, replaces, moves and removes optional sections without changing the base',()=>{
+    const base=[{id:'party',renderer:'common'},{id:'optional',renderer:'optional'}] as const;
+    const registry={party:['common','variant'],optional:['optional'],extra:['extra']} as const;
+    const result=resolveComposition(registry,base,[
+        {kind:'add',id:'extra',renderer:'extra',after:'party'},
+        {kind:'replace',id:'party',renderer:'variant'},
+        {kind:'move',id:'extra',after:null},
+        {kind:'remove',id:'optional'}
+    ],['party']);
+    assert.deepEqual(result,[{id:'extra',renderer:'extra'},{id:'party',renderer:'variant'}]);
+    assert.deepEqual(base,[{id:'party',renderer:'common'},{id:'optional',renderer:'optional'}]);
+    assert.ok(Object.isFrozen(result));assert.ok(Object.isFrozen(result[0]));
+    assert.deepEqual(materializeComposition(result,{extra:()=>({label:'Extra'}),variant:()=>({label:'Variant'})}),[{id:'extra',label:'Extra'},{id:'party',label:'Variant'}]);
+    assert.throws(()=>materializeComposition(result,{extra:()=>({label:'Extra'})}),/renderer/i);
+});
+test('structural composition rejects missing required sections, unknown IDs, incompatible renderers, anchors and duplicates',()=>{
+    const base=[{id:'party',renderer:'common'}] as const;
+    const registry={party:['common'],extra:['extra']} as const;
+    assert.throws(()=>resolveComposition(registry,base,[{kind:'remove',id:'party'}],['party']),/required/i);
+    assert.throws(()=>resolveComposition(registry,base,[{kind:'add',id:'party',renderer:'common',after:null}],[]),/duplicate/i);
+    assert.throws(()=>resolveComposition(registry,base,[{kind:'add',id:'unknown',renderer:'extra',after:null}],[]),/unknown/i);
+    assert.throws(()=>resolveComposition(registry,base,[{kind:'replace',id:'party',renderer:'extra'}],[]),/renderer/i);
+    assert.throws(()=>resolveComposition(registry,base,[{kind:'move',id:'party',after:'unknown'}],[]),/anchor|unknown/i);
+});
+test('authorized compositions are complete, scoped and deterministic across every tenant/product',()=>{
+    for(const tenantId of TENANTS)for(const productId of PRODUCTS){
+        const scope={tenantId,productId};
+        const {composition}=resolveApplicationConfiguration(scope);
+        assert.equal(composition,resolveApplicationConfiguration(scope).composition);
+        assert.ok(Object.isFrozen(composition));assert.ok(Object.isFrozen(composition.A101));
+        for(const screen of ['A101','A102'] as const){
+            const sections=composition[screen];const ids=sections.map(section=>section.id);
+            assert.equal(new Set(ids).size,ids.length);
+            for(const id of ['section.contractor','section.insured','section.agent','section.payment','coverage'])assert.ok(ids.includes(id));
+            assert.equal(ids.includes(screen==='A101'?'section.productFields':'section.productDesign'),productId==='life');
+        }
+        const coverage=composition.A101.find(section=>section.id==='coverage')!.renderer;
+        assert.equal(coverage,productId==='life'?'coverage.life':tenantId==='delta-20'?'coverage.health.delta20':'coverage.health');
+    }
 });
