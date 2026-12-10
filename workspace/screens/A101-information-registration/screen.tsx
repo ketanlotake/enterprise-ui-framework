@@ -23,7 +23,7 @@ export function RegistrationScreen({ input }: ScreenProps<Input,AppContext>) {
                     </WorkflowSection>},{id:'section.insured',node:<WorkflowSection configId="section.insured" {...panelTitles.insured} open={panels.insured} onToggle={() => openPanel('insured')}><InsuredPersonInformation/></WorkflowSection>},{id:'section.agent',node:<WorkflowSection configId="section.agent" {...panelTitles.agent} open={panels.agent} onToggle={() => openPanel('agent')}><AgentInformation/></WorkflowSection>},{id:'section.payment',node:<WorkflowSection configId="section.payment" {...panelTitles.payment} open={panels.payment} onToggle={() => openPanel('payment')}><PaymentSection/></WorkflowSection>},...(variant.ProductFields?[{id:'section.productFields',node:<variant.ProductFields/>}]:[])]}/>} aside={<RegistrationPolicy control={methods.control} variant={variant}/>}/>
                 {invalid && <Alert severity="error" sx={{ mt: 2 }}>Please complete or correct the required fields before continuing.</Alert>}
                 <WorkflowActions>
-                    <AppButton configId="action.clear" configurableVisibility variant="outlined" type="button" onClick={() => { methods.reset(applicationDefaults(variant)); setInvalid(false); setPanels(initialPanels()); }}>Clear</AppButton>
+                    <AppButton configId="action.clear" configurableVisibility variant="outlined" type="button" onClick={() => { methods.reset(applicationDefaults(variant)); setInvalid(false); setPanels(initialPanels(variant)); }}>Clear</AppButton>
                     <AppButton configId="action.next" type="submit">Next: Confirmation →</AppButton>
                 </WorkflowActions>
             </Box>

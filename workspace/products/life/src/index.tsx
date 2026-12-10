@@ -24,7 +24,7 @@ const riderOptions = [['none','No rider — selected currency'],['yen','JPY prem
 const methodOptions = [['direct','Enter premium directly'],['desired','Calculate from desired periodic payment']] as const;
 const receiptOptions = [['JPY','Japanese yen'],['foreign','Foreign currency']] as const;
 type DesignKey = keyof LifeDesign;
-type Choice = readonly (readonly [string, string, string?])[];
+type Choice = readonly (readonly [string, string])[];
 function DesignField({ name, label, options, required, disabled, type = 'text', hint }: { name: DesignKey; label: string; options?: Choice; required?: boolean; disabled?: boolean; type?: string; hint?: string }) {
     const { control } = useFormContext<ApplicationInput>();
     return <Controller name={`lifeDesign.${name}`} control={control} defaultValue="" render={({ field, fieldState }) =>
@@ -71,19 +71,19 @@ export function LifeProductDesign() {
             <Box><Typography variant="caption" color="text.secondary">Premium calculation is unavailable until the insurer calculation service is connected.</Typography></Box>
         </Group>}]}/></Stack>;
 }
-export function lifeDesignSummary(data: Readonly<ApplicationInput>): readonly (readonly [string, string])[] {
+export function lifeDesignSummary(data: Readonly<ApplicationInput>): readonly (readonly [string, string, string?])[] {
     const d = data.lifeDesign;
     if (!d) return [];
     const label = (choices: Choice, value: string) => choices.find(([key]) => key === value)?.[1] ?? value;
     return [
-        ['Calculation reference date', d.referenceDate], ['Course', label(courseOptions,d.course)], ['Currency',label(currencyOptions,d.currency),'lifeDesign.currency'],
-        ['Guarantee period',label(guaranteeOptions,d.guaranteePeriod)], ['Premium rider',label(riderOptions,d.rider)],
-        ['Premium input method',label(methodOptions,d.premiumMethod)],
-        ['Accumulation interest rate', d.accumulationRate ? d.accumulationRate + '%' : 'Not provided'],
-        ...(d.premiumMethod === 'direct' ? [['Single-payment premium', (d.singlePremium ?? '') + ' ' + d.currency] as const] : []),
-        ...(d.currency !== 'JPY' ? [['Foreign exchange rate', (d.exchangeRate ?? '') + ' JPY'] as const] : []),
-        ...(d.currency === 'AUD' && d.crossRate ? [['Cross rate', '1 USD = ' + d.crossRate + ' AUD'] as const] : []),
-        ...(d.course === 'regular' ? [['Receipt currency',label(receiptOptions,d.receiptCurrency ?? '')], ['Receipt installments',d.installments ?? '']] as const : []),
-        ...(d.premiumMethod === 'desired' ? [['Desired amount per payment', d.desiredPayment ?? ''] as const] : [])
+        ['Calculation reference date', d.referenceDate,'lifeDesign.referenceDate'], ['Course', label(courseOptions,d.course),'lifeDesign.course'], ['Currency',label(currencyOptions,d.currency),'lifeDesign.currency'],
+        ['Guarantee period',label(guaranteeOptions,d.guaranteePeriod),'lifeDesign.guaranteePeriod'], ['Premium rider',label(riderOptions,d.rider),'lifeDesign.rider'],
+        ['Premium input method',label(methodOptions,d.premiumMethod),'lifeDesign.premiumMethod'],
+        ['Accumulation interest rate', d.accumulationRate ? d.accumulationRate + '%' : 'Not provided','lifeDesign.accumulationRate'],
+        ...(d.premiumMethod === 'direct' ? [['Single-payment premium', (d.singlePremium ?? '') + ' ' + d.currency,'lifeDesign.singlePremium'] as const] : []),
+        ...(d.currency !== 'JPY' ? [['Foreign exchange rate', (d.exchangeRate ?? '') + ' JPY','lifeDesign.exchangeRate'] as const] : []),
+        ...(d.currency === 'AUD' && d.crossRate ? [['Cross rate', '1 USD = ' + d.crossRate + ' AUD','lifeDesign.crossRate'] as const] : []),
+        ...(d.course === 'regular' ? [['Receipt currency',label(receiptOptions,d.receiptCurrency ?? ''),'lifeDesign.receiptCurrency'], ['Receipt installments',d.installments ?? '','lifeDesign.installments']] as const : []),
+        ...(d.premiumMethod === 'desired' ? [['Desired amount per payment', d.desiredPayment ?? '','lifeDesign.desiredPayment'] as const] : [])
     ];
 }

@@ -13,7 +13,11 @@ export const panelTitles: Record<Panel, { title: string; icon: SectionIcon }> = 
     payment: { title: 'Payment Information', icon: 'payment' },
 };
 const panelIds = Object.keys(panelTitles) as Panel[];
-export const initialPanels = (): Record<Panel, boolean> => ({ contractor: true, insured: false, agent: false, payment: false });
+export const initialPanels = (variant?:ApplicationVariant): Record<Panel, boolean> => {
+    const base:Record<Panel,boolean>={contractor:true,insured:false,agent:false,payment:false};
+    for(const key of panelIds){const expanded=variant?.configuration?.['A101.section.'+key]?.expanded;if(expanded!==undefined)base[key]=expanded;}
+    return base;
+};
 const paymentLabel = (value: ApplicationInput['payment']) => value === 'annual' ? 'Annual' : 'Monthly';
 
 /** Only this card subscribes to the coverage field; typing in other sections does not update it. */
@@ -30,12 +34,12 @@ export function ConfirmationPolicy({ variant, data, onEdit, disabled }: { varian
         {onEdit && <AppButton configId="action.editProduct" variant="text" type="button" onClick={onEdit} disabled={disabled} sx={{ minHeight: 44, mt: 1 }}>Edit product information</AppButton>}
     </PolicyCard>;
 }
-export function ReviewSections({ data, edit, pending }: { data: Readonly<ApplicationInput>; edit?: (panel: Panel) => void; pending: boolean }) {
+export function ReviewSections({ data, edit, pending, extra }: { data: Readonly<ApplicationInput>; edit?: (panel: Panel) => void; pending: boolean; extra?:React.ReactNode }) {
     const rows: Record<Panel, readonly (readonly [string, string, string?])[]> = {
         contractor: [['Full name', data.name,'name'], ['Email address', data.email,'email'], ['Address', data.address,'address']],
         insured: [['Full name', data.insuredPersonName,'insuredPersonName']],
         agent: [['Agent code', data.agentCode,'agentCode']],
         payment: [['Payment frequency', paymentLabel(data.payment),'payment']],
     };
-    return <ConfiguredOrder items={panelIds.map(panel=>({id:'section.'+panel,node:<WorkflowSection configId={`section.${panel}`} {...panelTitles[panel]} onEdit={edit ? () => edit(panel) : undefined} disabled={pending}><SummaryRows rows={rows[panel]}/></WorkflowSection>}))}/>;
+    return <ConfiguredOrder items={[...panelIds.map(panel=>({id:'section.'+panel,node:<WorkflowSection configId={`section.${panel}`} {...panelTitles[panel]} onEdit={edit ? () => edit(panel) : undefined} disabled={pending}><SummaryRows rows={rows[panel]}/></WorkflowSection>})),...(extra?[{id:'section.productDesign',node:extra}]:[])]}/>;
 }

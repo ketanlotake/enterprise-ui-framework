@@ -1,3 +1,4 @@
+"use client";
 import { PageTemplate, FormSection } from '@company/screen-templates';
 import { SCREEN_IDS } from '../catalogue';
 import { ComponentConfigurationProvider } from '@framework/design-system';
