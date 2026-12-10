@@ -17,6 +17,7 @@ Prerequisites: Node 22.16+ (22 LTS recommended), pnpm 10, Java 21, Maven 3.9+, i
 ```bash
 corepack enable                 # or npm install -g pnpm@10
 pnpm install                    # creates pnpm-lock.yaml; commit it after review
+pnpm compile:config             # regenerate from typed configuration source
 cp workspace/apps/portal/.env.example workspace/apps/portal/.env.local
 ```
 
@@ -119,3 +120,7 @@ Open `/alpha/life/application` for the blue-accented reference layout or `/delta
 ## Workspace and framework separation
 
 See [workspace/framework separation](docs/workspace-framework.md). A101 registration, A102 confirmation, A103 completion, A104 dashboard and A105 customer search. Existing route URLs are unchanged. The next screen ID is A106. Earlier design notes describe historical paths, not released versions.
+
+## Configuration authoring
+
+Edit TypeScript modules under workspace/tenants/catalogue/src/configuration, not generated JSON. Run pnpm compile:config and commit generated files; pnpm verify:config checks parity. See [typed configuration design](docs/typed-configuration.md).

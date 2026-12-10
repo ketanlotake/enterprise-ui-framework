@@ -9,4 +9,6 @@
 
 | [ADR-005 — Developer-owned scoped screen templates](ADR-005.md) | Adopted for V1 development |
 
+| [ADR-006 — Typed configuration and scoped server snapshots](ADR-006.md) | Adopted for V1 development |
+
 These records capture decisions already reflected in the repository, not final production approval. Use the [ADR template](template.md) for material new decisions.

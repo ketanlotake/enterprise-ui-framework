@@ -10,6 +10,7 @@ Status as of 2026-12-11: unreleased development; no approved production release.
 | Registration and confirmation | Shared workflow, independent draft, immutable review snapshot, submission guard |
 | Life design | 13 input/display fields; demo conditions; insurer rates and calculation actions disabled |
 | Scoped screen templates | Workspace registry for A101–A105; inherited layout and properties; CI/owner review tracked in PR |
+| Typed configuration | Modular source, generated JSON/index, bounded server caches and route snapshots; CI evidence in PR |
 | Component configuration | Scoped labels, controls, options, defaults, constraints, supported ordering and visibility; unregistered widgets need adapters |
 | Backend | Spring Boot demo validates tenant policy/configured constraints; stores sample customer in memory, not full application |
 | Development governance | Fixed V1 metadata, Conventional Commit PR policy, review template, interim CODEOWNERS |

@@ -15,3 +15,6 @@ Read [the documentation hub](docs/README.md) before work. Update impacted specif
 
 ## Screen templates
 Business screen base templates belong to workspace/screen-templates, not framework. Platform provides generic primitives and scope resolution only. Template configuration is tenant/sub-tenant/product-aware. Preserve all mandatory input and action slots; layout changes never change permissions or validation. See docs/screen-templates.md and ADR-005. Register and test new template IDs, and update documentation in the same PR.
+
+## Typed configuration
+Author declarative TypeScript in workspace/tenants/catalogue/src/configuration. Register new modules in the explicit manifest and run pnpm compile:config; commit generated metadata for Next and Java. Never manually edit generated JSON. Verify config parity, typecheck, client boundary and scoped tests in the same PR. Keep full business configuration on server; send effective route metadata only. See docs/typed-configuration.md and ADR-006.

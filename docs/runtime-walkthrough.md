@@ -16,3 +16,7 @@ Current demo flow for /alpha/life/application (other valid scopes resolve their 
 The demo does not implement durable application storage or server-side idempotency, real identity federation or insurer quote processing. See [architecture](architecture.md) and [screen specifications](screens/README.md).
 
 See [screen template resolution](screen-templates.md) for inheritance and renderer ownership.
+
+## Current configuration delivery
+
+After requirePermission/requireContext succeeds, the server route invokes the configuration adapter. Application composition receives the A101–A103 snapshot; dashboard/search receive only the respective screen snapshot. Client hosts resolve component slots from supplied ancestry and policy; they do not load full business catalogues. See [typed configuration flow](typed-configuration.md).

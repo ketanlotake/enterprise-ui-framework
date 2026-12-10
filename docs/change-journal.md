@@ -12,4 +12,6 @@ Material development changes only. Git is the full history; entries below are de
 
 | 2026-12-11 | Developer-owned business templates, scoped template inheritance and typed registry; all five screens wired; required slots preserved | [Template contract](screen-templates.md), [ADR-005](decisions/ADR-005.md); CI and review evidence in PR |
 
+| 2026-12-11 | Typed configuration source, deterministic compiler, indexed lookup, bounded LRU and route-scoped server snapshots | [Typed configuration](typed-configuration.md), [ADR-006](decisions/ADR-006.md); CI evidence in PR |
+
 For future entries include work-item/PR link, changed behavior, affected documentation, decisions or assumptions, actual verification and remaining work.
