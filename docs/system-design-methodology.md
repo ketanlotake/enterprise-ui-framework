@@ -106,7 +106,7 @@ Candidate technologies include current Next.js/React/TypeScript, Spring Boot/Jav
 
 Use the charter's proposed metrics until stakeholders approve replacements; demo CI is not proof of production capacity, security or recoverability.
 
-## 6. Phase 0 deliverables and exit criteria
+## 6. Foundational design deliverables (Phase 0 through Phase 3)
 
 Track each item as not started / in progress / blocked / reviewed / approved, with evidence and owner. Completion of this document is not completion of the initial phase.
 
@@ -124,7 +124,7 @@ Track each item as not started / in progress / blocked / reviewed / approved, wi
 | Developer workflow baseline and architecture simplification plan | Open; measure representative tasks |
 | Prototype and trade-off evidence, risks and implementation priorities | Open |
 
-Exit Phase 0 when responsible business, architecture, engineering, security and operations owners review the foundational outputs, explicit assumptions and accepted risks; persistence direction, system boundaries and measurable acceptance criteria have defensible evidence. Open decisions must be recorded, with owner and closure criteria; unresolved critical data integrity/security issues block affected production implementation/release. A focused prototype or reversible safety improvement can proceed during discovery, but avoid expanding framework abstractions speculatively.
+Phase 0 establishes goals and decision methodology. Phase 1 covers business domain and logical data architecture, Phase 2 persistence and database design, and Phase 3 system and application architecture. Review the corresponding foundational outputs, assumptions and risks with responsible owners at each milestone. Before committing to production architecture, persistence direction, boundaries and measurable acceptance criteria need defensible evidence. Open decisions must be recorded, with owner and closure criteria; unresolved critical data integrity/security issues block affected production implementation/release. A focused prototype or reversible safety improvement can proceed during discovery, but avoid expanding framework abstractions speculatively.
 
 ## 7. Immediate project sequence
 
@@ -136,4 +136,4 @@ Exit Phase 0 when responsible business, architecture, engineering, security and 
 6. Audit the existing frontend and backend against the charter; simplify unnecessary abstractions based on actual change scenarios.
 7. Pilot representative screens/products; implement production foundations and validate deployment, traffic, security and recovery. Do not delay urgent safety work solely for this sequence.
 
-The charter's implementation plan follows this initial design phase, with safe parallel work where dependencies allow. Record decisions in the [ADR register](decisions/README.md), progress in [project status](project-status.md) and material changes in the [change journal](change-journal.md). No runtime change or production certification is implied.
+The charter's Phase 0–7 roadmap implements this methodology, with safe parallel work where dependencies allow. Record decisions in the [ADR register](decisions/README.md), progress in [project status](project-status.md) and material changes in the [change journal](change-journal.md). No runtime change or production certification is implied.

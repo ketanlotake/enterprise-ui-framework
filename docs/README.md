@@ -23,6 +23,7 @@ This is the entry point for the living documentation of the enterprise UI framew
 | Life product fields and rules | [Life design specification](products/life.md) |
 | API contract | [OpenAPI source](../workspace/contracts/openapi.yaml) |
 | Typed configuration sources and backend export | [Source manifest](../workspace/tenants/catalogue/src/configuration/index.ts), [generated Java properties](../workspace/backend/generated/configuration.properties) |
+| Routine developer changes | [Change guide and baseline](developer-change-guide.md) |
 | Development, review and release | [Development workflow](development-workflow.md), [repository rules](../AGENTS.md) |
 | Architectural decisions | [ADR register](decisions/README.md) |
 | Development milestones | [Commit history](commit-history.md), [change journal](change-journal.md) |

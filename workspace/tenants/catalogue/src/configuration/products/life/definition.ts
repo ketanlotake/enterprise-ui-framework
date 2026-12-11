@@ -1,8 +1,12 @@
 import type { ProductDefinition } from '../../product-contract.ts';
-import businessRules from './business-rules.ts';
 const fields=['referenceDate','course','currency','guaranteePeriod','rider','premiumMethod','accumulationRate','singlePremium','exchangeRate','crossRate','receiptCurrency','installments','desiredPayment'] as const;
 export default {
-    businessRules,
+    businessRules: {
+        "coverageOptions": [
+            "10m",
+            "20m"
+        ]
+    },
     componentIds:[
         'A101.section.productFields','A101.section.productDesign','A101.section.premium','A101.section.payout',
         'A102.section.productDesign','A102.section.productDesign.edit',

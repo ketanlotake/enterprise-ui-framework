@@ -338,3 +338,20 @@ test('framework field configuration works with arbitrary screen identifiers and 
     assert.equal(configuredFieldIssues({code:'X'},configuration,'B205').length,1);
     assert.equal(configuredFieldIssues({code:'X'},configuration,'Other').length,0);
 });
+
+import { tenantCatalogue, configurationLayers } from '../tenants/catalogue/src/configuration/index.ts';
+test('tenant-owned settings automatically supply the scoped presentation layers',()=>{
+    const child=tenantCatalogue.tenants['delta-12'];
+    const root=tenantCatalogue.tenants.delta;
+    const scope=configurationLayers.find(layer=>layer.tenantId==='delta-12'&&layer.productId==='life');
+    assert.deepEqual(scope,{tenantId:'delta-12',productId:'life',...child.products.life.presentation});
+    assert.deepEqual(configurationLayers.find(layer=>layer.tenantId==='delta'&&!layer.productId),{tenantId:'delta',...root.presentation});
+    assert.equal(configurationLayers.length,7);
+    const life=resolveApplicationConfiguration({tenantId:'delta-12',productId:'life'});
+    assert.equal(life.components['A101.field.agentCode']?.label,'Advisor code');
+    assert.equal(life.components['A101.field.lifeDesign.currency']?.defaultValue,'AUD');
+    assert.equal(life.templates.A101.templateId,'registration-tabbed');
+    assert.equal(life.templates.A103.templateId,'completion-wide');
+    assert.equal(resolveScreenTemplate('delta-12','health','A101').templateId,'registration-single-column');
+    assert.equal(resolveApplicationConfiguration({tenantId:'delta-20',productId:'health'}).composition.A101.find(x=>x.id==='coverage')?.renderer,'coverage.health.delta20');
+});

@@ -46,21 +46,28 @@ No config can remove a required field or action. Sidebar contains coverage/emplo
 | Delta-12 Health | Single-column | Single-column | Wide | Compact | Side filter |
 | Delta-12 Life | Tabs; sticky actions | Tabs | Wide | Compact | Side filter |
 
-Example Delta-12 Life entry:
+Example Delta-12 Life settings (excerpt within the existing tenant definition):
 ```typescript
-export default {
-  A101: {
-    templateId: 'registration-tabbed',
-    sidebarVisible: false,
-    sectionOrder: ['section.contractor', 'section.insured', 'section.productFields', 'section.payment', 'section.agent'],
-    stickyActions: true
+products: {
+  life: {
+    presentation: {
+      templates: {
+        A101: {
+          templateId: 'registration-tabbed',
+          sidebarVisible: false,
+          sectionOrder: ['section.contractor', 'section.insured', 'section.productFields', 'section.payment', 'section.agent'],
+          stickyActions: true
+        }
+      }
+    }
   }
-} as const satisfies TemplateSettings;
+}
 ```
+Keep the existing policy and other presentation settings in that object.
 A101 order keys: section.contractor, section.insured, section.agent, section.payment, section.productFields. A102 uses section.productDesign instead of section.productFields. Product-only sections appear only when selected by the [server-resolved composition](screen-composition.md); absent slots are not fabricated. Coverage remains a protected, separate named slot. The example includes a Coverage tab rather than hiding mandatory inputs.
 
 ## Developer workflow
-1. Identify stable screen ID and scope; choose registered template ID and update the scope-owned TypeScript template module; regenerate the required identity/Java metadata. No new tenant-specific screen copy.
+1. Identify stable screen ID and scope; choose registered template ID and update presentation.templates in the owning tenant.ts or product settings.ts; regenerate the required identity/Java metadata. No new tenant-specific screen copy.
 2. For a new renderer, implement typed frame/layout/action/page/body slots in workspace, register ID in registry.tsx and template-configuration.ts, and verify compatible screen kinds. Add tests proving every required slot renders once, preserves state and can be accessed after errors.
 3. Update screen and template specs, ADR if needed, change journal and test evidence. Use feature/templates/<task> or the appropriate scope, PR, required CI and owner review. Do not change version.
 4. For new screens, add template definition, catalogue entry, authorized route, and numbered spec.

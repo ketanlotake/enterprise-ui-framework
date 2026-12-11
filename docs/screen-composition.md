@@ -8,7 +8,7 @@ Request flow: authenticate and authorize → resolve policy, presentation, templ
 
 ## Layers and operations
 
-Common/base → product → parent tenant → parent+product → child tenant → child+product, repeating root-to-leaf. Operations execute in declared order: add, remove, replace, move. A section ID is stable; renderer IDs must be explicitly compatible with that section and product. Unknown IDs, duplicate sections, invalid anchors, incompatible renderer IDs and missing mandatory sections fail closed. Templates can independently choose layout and partial section ordering; coverage remains a separate protected aside/tab. Component properties remain in `components.ts`; changing structure is not a substitute for business validation.
+Common/base → product → parent tenant → parent+product → child tenant → child+product, repeating root-to-leaf. Operations execute in declared order: add, remove, replace, move. A section ID is stable; renderer IDs must be explicitly compatible with that section and product. Unknown IDs, duplicate sections, invalid anchors, incompatible renderer IDs and missing mandatory sections fail closed. Templates can independently choose layout and partial section ordering; coverage remains a separate protected aside/tab. Component properties live in the owning tenant.ts presentation or product settings.ts; changing structure is not a substitute for business validation.
 
 | Scope | A101 | A102 |
 | --- | --- | --- |
@@ -23,7 +23,7 @@ Employer inputs and validation remain derived from the authoritative policy, not
 
 1. For a new component, implement reusable React code in the owning domain/product module.
 2. For a common section, extend `composition-contracts.ts` and `component-ids.ts`. For a product section, extend the product's `definition.ts`, declare its required sections and compatible renderer IDs, and register the corresponding React renderer in its lazy product host. Register confirmation edit targets using stable registration section IDs.
-3. Put default structural operations in the product definition. Put tenant/product/sub-tenant exceptions in scope-owned `composition.ts` modules and register them in the configuration manifest. Use `CompositionSettings` for scope overrides.
+3. Put default structural operations in the product definition. Put tenant/product/sub-tenant exceptions in the existing tenant.ts under presentation.composition or products.<product>.presentation.composition. The manifest derives the layer; no separate registration. Use the typed TenantDefinition contract.
 4. Run `pnpm compile:config`, `pnpm verify:config`, `pnpm verify:config-boundary`, `pnpm typecheck`, `pnpm test:core` and the UI/CI tests. Update screen specifications for any new behavior.
 
 For a new product, register its metadata in `product-registry.ts` and its lazy host in `application-composition.tsx`; the product ID union, policy catalogue and presentation ID union derive from the registration. Add new transport/backend contracts and product-specific validation only as required. No changes to the generic resolver or shared registration/confirmation rendering should be needed for compatible extensions.
