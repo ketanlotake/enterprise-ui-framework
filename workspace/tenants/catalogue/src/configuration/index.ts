@@ -1,58 +1,91 @@
-import type { TenantCatalogue, ConfigurationLayer } from './contracts.ts';
-import { productPolicies } from './product-registry.ts';
-import tenant0 from './tenants/alpha/tenant.ts';
-import tenant1 from './tenants/beta/tenant.ts';
-import tenant2 from './tenants/gamma/tenant.ts';
-import tenant3 from './tenants/delta/tenant.ts';
-import tenant4 from './tenants/delta/sub-tenants/delta-01/tenant.ts';
-import tenant5 from './tenants/delta/sub-tenants/delta-02/tenant.ts';
-import tenant6 from './tenants/delta/sub-tenants/delta-03/tenant.ts';
-import tenant7 from './tenants/delta/sub-tenants/delta-04/tenant.ts';
-import tenant8 from './tenants/delta/sub-tenants/delta-05/tenant.ts';
-import tenant9 from './tenants/delta/sub-tenants/delta-06/tenant.ts';
-import tenant10 from './tenants/delta/sub-tenants/delta-07/tenant.ts';
-import tenant11 from './tenants/delta/sub-tenants/delta-08/tenant.ts';
-import tenant12 from './tenants/delta/sub-tenants/delta-09/tenant.ts';
-import tenant13 from './tenants/delta/sub-tenants/delta-10/tenant.ts';
-import tenant14 from './tenants/delta/sub-tenants/delta-11/tenant.ts';
-import tenant15 from './tenants/delta/sub-tenants/delta-12/tenant.ts';
-import tenant16 from './tenants/delta/sub-tenants/delta-13/tenant.ts';
-import tenant17 from './tenants/delta/sub-tenants/delta-14/tenant.ts';
-import tenant18 from './tenants/delta/sub-tenants/delta-15/tenant.ts';
-import tenant19 from './tenants/delta/sub-tenants/delta-16/tenant.ts';
-import tenant20 from './tenants/delta/sub-tenants/delta-17/tenant.ts';
-import tenant21 from './tenants/delta/sub-tenants/delta-18/tenant.ts';
-import tenant22 from './tenants/delta/sub-tenants/delta-19/tenant.ts';
-import tenant23 from './tenants/delta/sub-tenants/delta-20/tenant.ts';
-import tenant24 from './tenants/delta/sub-tenants/delta-21/tenant.ts';
-import tenant25 from './tenants/delta/sub-tenants/delta-22/tenant.ts';
-import tenant26 from './tenants/delta/sub-tenants/delta-23/tenant.ts';
-import tenant27 from './tenants/delta/sub-tenants/delta-24/tenant.ts';
-import tenant28 from './tenants/delta/sub-tenants/delta-25/tenant.ts';
-import tenant29 from './tenants/delta/sub-tenants/delta-26/tenant.ts';
-import tenant30 from './tenants/delta/sub-tenants/delta-27/tenant.ts';
-import tenant31 from './tenants/delta/sub-tenants/delta-28/tenant.ts';
-import tenant32 from './tenants/delta/sub-tenants/delta-29/tenant.ts';
-import tenant33 from './tenants/delta/sub-tenants/delta-30/tenant.ts';
-import tenant34 from './tenants/delta/sub-tenants/delta-31/tenant.ts';
-import tenant35 from './tenants/delta/sub-tenants/delta-32/tenant.ts';
-import layer0_templates from './common/templates.ts';
-const scope0={templates:layer0_templates} as const satisfies ConfigurationLayer;
-import layer1_templates from './products/life/templates.ts';
-import layer1_components from './products/life/components.ts';
-import delta20HealthComposition from './tenants/delta/sub-tenants/delta-20/products/health/composition.ts';
-const scope1={productId:"life",templates:layer1_templates,components:layer1_components} as const satisfies ConfigurationLayer;
-import layer2_templates from './tenants/delta/templates.ts';
-import layer2_components from './tenants/delta/components.ts';
-const scope2={tenantId:"delta",templates:layer2_templates,components:layer2_components} as const satisfies ConfigurationLayer;
-import layer3_templates from './tenants/delta/products/life/templates.ts';
-import layer3_components from './tenants/delta/products/life/components.ts';
-const scope3={tenantId:"delta",productId:"life",templates:layer3_templates,components:layer3_components} as const satisfies ConfigurationLayer;
-import layer4_templates from './tenants/delta/sub-tenants/delta-12/templates.ts';
-const scope4={tenantId:"delta-12",templates:layer4_templates} as const satisfies ConfigurationLayer;
-import layer5_templates from './tenants/delta/sub-tenants/delta-12/products/life/templates.ts';
-import layer5_components from './tenants/delta/sub-tenants/delta-12/products/life/components.ts';
-const scope5={tenantId:"delta-12",productId:"life",templates:layer5_templates,components:layer5_components} as const satisfies ConfigurationLayer;
-export const tenantCatalogue={version:'v1',products:productPolicies,tenants:{"alpha":tenant0,"beta":tenant1,"gamma":tenant2,"delta":tenant3,"delta-01":tenant4,"delta-02":tenant5,"delta-03":tenant6,"delta-04":tenant7,"delta-05":tenant8,"delta-06":tenant9,"delta-07":tenant10,"delta-08":tenant11,"delta-09":tenant12,"delta-10":tenant13,"delta-11":tenant14,"delta-12":tenant15,"delta-13":tenant16,"delta-14":tenant17,"delta-15":tenant18,"delta-16":tenant19,"delta-17":tenant20,"delta-18":tenant21,"delta-19":tenant22,"delta-20":tenant23,"delta-21":tenant24,"delta-22":tenant25,"delta-23":tenant26,"delta-24":tenant27,"delta-25":tenant28,"delta-26":tenant29,"delta-27":tenant30,"delta-28":tenant31,"delta-29":tenant32,"delta-30":tenant33,"delta-31":tenant34,"delta-32":tenant35}} as const satisfies TenantCatalogue;
-const delta20HealthScope={tenantId:'delta-20',productId:'health',composition:delta20HealthComposition} as const satisfies ConfigurationLayer;
-export const configurationLayers=[scope0,scope1,scope2,scope3,scope4,scope5,delta20HealthScope] as const satisfies readonly ConfigurationLayer[];
+import type { TenantCatalogue, ConfigurationLayer, ProductId, TenantDefinition } from './contracts.ts';
+import { productPolicies, productRegistrations } from './product-registry.ts';
+import alpha from './tenants/alpha/tenant.ts';
+import beta from './tenants/beta/tenant.ts';
+import gamma from './tenants/gamma/tenant.ts';
+import delta from './tenants/delta/tenant.ts';
+import delta01 from './tenants/delta/sub-tenants/delta-01/tenant.ts';
+import delta02 from './tenants/delta/sub-tenants/delta-02/tenant.ts';
+import delta03 from './tenants/delta/sub-tenants/delta-03/tenant.ts';
+import delta04 from './tenants/delta/sub-tenants/delta-04/tenant.ts';
+import delta05 from './tenants/delta/sub-tenants/delta-05/tenant.ts';
+import delta06 from './tenants/delta/sub-tenants/delta-06/tenant.ts';
+import delta07 from './tenants/delta/sub-tenants/delta-07/tenant.ts';
+import delta08 from './tenants/delta/sub-tenants/delta-08/tenant.ts';
+import delta09 from './tenants/delta/sub-tenants/delta-09/tenant.ts';
+import delta10 from './tenants/delta/sub-tenants/delta-10/tenant.ts';
+import delta11 from './tenants/delta/sub-tenants/delta-11/tenant.ts';
+import delta12 from './tenants/delta/sub-tenants/delta-12/tenant.ts';
+import delta13 from './tenants/delta/sub-tenants/delta-13/tenant.ts';
+import delta14 from './tenants/delta/sub-tenants/delta-14/tenant.ts';
+import delta15 from './tenants/delta/sub-tenants/delta-15/tenant.ts';
+import delta16 from './tenants/delta/sub-tenants/delta-16/tenant.ts';
+import delta17 from './tenants/delta/sub-tenants/delta-17/tenant.ts';
+import delta18 from './tenants/delta/sub-tenants/delta-18/tenant.ts';
+import delta19 from './tenants/delta/sub-tenants/delta-19/tenant.ts';
+import delta20 from './tenants/delta/sub-tenants/delta-20/tenant.ts';
+import delta21 from './tenants/delta/sub-tenants/delta-21/tenant.ts';
+import delta22 from './tenants/delta/sub-tenants/delta-22/tenant.ts';
+import delta23 from './tenants/delta/sub-tenants/delta-23/tenant.ts';
+import delta24 from './tenants/delta/sub-tenants/delta-24/tenant.ts';
+import delta25 from './tenants/delta/sub-tenants/delta-25/tenant.ts';
+import delta26 from './tenants/delta/sub-tenants/delta-26/tenant.ts';
+import delta27 from './tenants/delta/sub-tenants/delta-27/tenant.ts';
+import delta28 from './tenants/delta/sub-tenants/delta-28/tenant.ts';
+import delta29 from './tenants/delta/sub-tenants/delta-29/tenant.ts';
+import delta30 from './tenants/delta/sub-tenants/delta-30/tenant.ts';
+import delta31 from './tenants/delta/sub-tenants/delta-31/tenant.ts';
+import delta32 from './tenants/delta/sub-tenants/delta-32/tenant.ts';
+import commonTemplates from './common/templates.ts';
+
+export const tenantCatalogue={version:'v1',products:productPolicies,tenants:{
+        "alpha":alpha,
+        "beta":beta,
+        "gamma":gamma,
+        "delta":delta,
+        "delta-01":delta01,
+        "delta-02":delta02,
+        "delta-03":delta03,
+        "delta-04":delta04,
+        "delta-05":delta05,
+        "delta-06":delta06,
+        "delta-07":delta07,
+        "delta-08":delta08,
+        "delta-09":delta09,
+        "delta-10":delta10,
+        "delta-11":delta11,
+        "delta-12":delta12,
+        "delta-13":delta13,
+        "delta-14":delta14,
+        "delta-15":delta15,
+        "delta-16":delta16,
+        "delta-17":delta17,
+        "delta-18":delta18,
+        "delta-19":delta19,
+        "delta-20":delta20,
+        "delta-21":delta21,
+        "delta-22":delta22,
+        "delta-23":delta23,
+        "delta-24":delta24,
+        "delta-25":delta25,
+        "delta-26":delta26,
+        "delta-27":delta27,
+        "delta-28":delta28,
+        "delta-29":delta29,
+        "delta-30":delta30,
+        "delta-31":delta31,
+        "delta-32":delta32
+    }} as const satisfies TenantCatalogue;
+
+/** Scope layers come from their owning product and tenant definitions. No override registration per file. */
+const layers:ConfigurationLayer[]=[{templates:commonTemplates}];
+for(const [productId,definition] of Object.entries(productRegistrations)){
+    if('presentation' in definition)layers.push({productId:productId as ProductId,...definition.presentation});
+}
+for(const [tenantId,tenant] of Object.entries<TenantDefinition>(tenantCatalogue.tenants)){
+    if(tenant.presentation)layers.push({tenantId,...tenant.presentation});
+    for(const [productId,settings] of Object.entries(tenant.products??{})){
+        if(settings?.presentation)layers.push({tenantId,productId:productId as ProductId,...settings.presentation});
+    }
+}
+export const configurationLayers:readonly ConfigurationLayer[]=Object.freeze(layers);

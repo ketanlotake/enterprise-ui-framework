@@ -15,4 +15,6 @@
 
 | [ADR-008 — Lightweight platform and five-year architecture charter](ADR-008.md) | Proposed for V1 owner review |
 
+| [ADR-009 — Localize scope configuration](ADR-009.md) | Proposed in refactoring PR; verification pending |
+
 These records capture implemented decisions and explicitly marked proposals, not final production approval. Use the [ADR template](template.md) for material new decisions.

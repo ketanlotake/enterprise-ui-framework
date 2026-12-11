@@ -1,7 +1,11 @@
 import type { ProductDefinition } from '../../product-contract.ts';
-import businessRules from './business-rules.ts';
 export default {
-    businessRules, componentIds:[],
+    businessRules: {
+        "coverageOptions": [
+            "standard",
+            "premium"
+        ]
+    }, componentIds:[],
     screens:{
         A101:{
             registry:{coverage:['coverage.health','coverage.health.delta20']},
