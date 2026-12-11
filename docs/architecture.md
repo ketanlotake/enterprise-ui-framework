@@ -11,6 +11,8 @@
 | Reference implementation | Two tenants, two products, three screen types |
 | Audience | Architects, platform engineers, product developers, backend engineers, QA and technical leads |
 
+> **Architecture direction:** [Five-year architecture charter](architecture-charter.md) sets the code-first lightweight direction, change fan-out and production acceptance goals for future work. Older recommendations remain design history; the charter does not change current runtime behavior.
+
 > **Read this first:** This document consolidates the architecture, framework abstraction, sample implementation and development standards. "Current" describes the reference starter. "Target" describes the recommended production design. Proposed APIs and infrastructure are not claims of existing implementation. The starter is not production-ready.
 
 > **Screen runtime design note:** [Chapter 22](#22-screen-runtime--revised-design-and-implementation) is the current implementation reference and supersedes earlier implementation descriptions. The earlier chapters retain the original design history.

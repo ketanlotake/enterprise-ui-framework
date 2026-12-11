@@ -13,4 +13,6 @@
 
 | [ADR-007 — Typed scoped screen composition](ADR-007.md) | Adopted for V1 development; CI and review tracked in PR |
 
-These records capture decisions already reflected in the repository, not final production approval. Use the [ADR template](template.md) for material new decisions.
+| [ADR-008 — Lightweight platform and five-year architecture charter](ADR-008.md) | Proposed for V1 owner review |
+
+These records capture implemented decisions and explicitly marked proposals, not final production approval. Use the [ADR template](template.md) for material new decisions.

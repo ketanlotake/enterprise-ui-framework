@@ -1,6 +1,15 @@
 ## Change summary
 <!-- What changed, why, work item, affected screen/product/tenant -->
 
+## Architecture goals and change locality
+<!-- See docs/architecture-charter.md. For doc-only changes mark source counts not applicable. -->
+- Change type / expected file-touch target:
+- Actual manually authored production files (new / modified / deleted; existing edits; platform edits):
+- Test / documentation / generated files (separate counts):
+- Simplest alternative / reason for any abstraction or target exception:
+- Error/recovery, security, accessibility and performance impact (evidence or N/A with reason):
+- Dead-code removal, compatibility and rollback impact:
+
 ## Ownership and compatibility
 - [ ] Correct owner(s) requested; cross-team contracts reviewed by both sides when applicable.
 - [ ] Tenant isolation and mandatory validation preserved.

@@ -17,10 +17,16 @@ Status as of 2026-12-11: unreleased development; no approved production release.
 | Development governance | Fixed V1 metadata, Conventional Commit PR policy, review template, interim CODEOWNERS |
 | Release | Trunk-based strategy documented; no release branch/tag/pipeline for production |
 
+## Architecture goals and open work
+
+See [architecture charter](architecture-charter.md) for the proposed five-year goals, lightweight direction, changeability and production gates. This documentation-only baseline is not evidence that the targets are met. The next engineering work is a measured baseline and targeted simplification, not a framework rewrite.
+
 ## Open work and decisions
 
 | Item | Status / dependency |
 | --- | --- |
+| Architecture changeability/onboarding baseline and simplification pilot | Pending: measure representative add/edit/delete tasks and review current registries/public APIs against charter |
+| Workload forecasts and service objectives | Pending stakeholder approval; proposed thresholds in charter, no production capacity claim |
 | Official insurer rules, rate retrieval and premium calculation | Blocked on business/API specification |
 | Full application persistence, durable idempotency and quote enforcement | Pending implementation; demo is not production-safe |
 | Full UI component adapter coverage | Partial; expand only with explicit supported contracts and tests |
