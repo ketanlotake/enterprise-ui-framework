@@ -41,19 +41,5 @@ export default {
             }
         }
     },
-    screens:{
-        A101:{
-            registry:{'section.productFields':['life.productFields'],coverage:['coverage.life']},
-            requiredSections:['section.productFields'],
-            operations:[
-                {kind:'add',id:'section.productFields',renderer:'life.productFields',after:'section.payment'},
-                {kind:'add',id:'coverage',renderer:'coverage.life',after:'section.productFields'}
-            ]
-        },
-        A102:{
-            registry:{'section.productDesign':['life.productDesign']},
-            requiredSections:['section.productDesign'],
-            operations:[{kind:'add',id:'section.productDesign',renderer:'life.productDesign',after:'section.payment'}]
-        }
-    }
+    design:true
 } as const satisfies ProductDefinition;

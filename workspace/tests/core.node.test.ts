@@ -307,18 +307,19 @@ test('authorized compositions are complete, scoped and deterministic across ever
 });
 
 import { getProductDefinition, productRegistrations } from '../tenants/catalogue/src/configuration/product-registry.ts';
-import { compositionDefinitions } from '../tenants/catalogue/src/configuration/composition-contracts.ts';
+import { standardProductComposition } from '../tenants/catalogue/src/configuration/composition-contracts.ts';
 import { assertComponentId } from '../tenants/catalogue/src/configuration/component-ids.ts';
 test('registered product metadata owns compatibility, required sections and presentation IDs',()=>{
     assert.deepEqual(Object.keys(productRegistrations),PRODUCTS);
     assert.throws(()=>getProductDefinition('not-registered'),/Unknown/);
     for(const productId of PRODUCTS){
         const def=getProductDefinition(productId);
-        for(const id of def.componentIds)assertComponentId(id);
+        for(const id of def.componentIds??[])assertComponentId(id);
         for(const screen of ['A101','A102'] as const){
             const plan=resolveApplicationConfiguration({tenantId:'alpha',productId}).composition[screen];
-            for(const id of def.screens[screen].requiredSections)assert.ok(plan.some(section=>section.id===id));
-            const registry={...compositionDefinitions[screen].registry,...def.screens[screen].registry};
+            const standard=standardProductComposition(productId,def,screen);
+            for(const id of standard.requiredSections)assert.ok(plan.some(section=>section.id===id));
+            const registry=standard.registry;
             for(const section of plan)assert.ok((registry as Record<string,readonly string[]>)[section.id]?.includes(section.renderer));
         }
     }
@@ -382,4 +383,33 @@ test('every registered tenant and product supplies exactly its declared presenta
         }
     }
     assert.deepEqual(configurationLayers.map(({tenantId,productId})=>({tenantId,productId})),expected);
+});
+
+test('a minimal compatible product inherits all common sections without a screen registry',()=>{
+    const minimal={businessRules:{coverageOptions:['domestic','international']}};
+    const registration=standardProductComposition('travel',minimal,'A101');
+    const confirmation=standardProductComposition('travel',minimal,'A102');
+    assert.deepEqual(resolveComposition(registration.registry,registration.base,[],registration.requiredSections).map(x=>x.id),
+        ['section.contractor','section.insured','section.agent','section.payment','coverage']);
+    assert.equal(registration.base.at(-1)?.renderer,'coverage.travel');
+    assert.equal(confirmation.base.at(-1)?.renderer,'coverage.summary');
+    const design=standardProductComposition('travel',{...minimal,design:true},'A101');
+    assert.ok(design.requiredSections.includes('section.productFields'));
+    assert.throws(()=>resolveComposition(design.registry,design.base,[{kind:'remove',id:'section.productFields'}],design.requiredSections),/Required/);
+});
+import { buildProductTenantRestrictions, productAllowsTenant } from '../tenants/catalogue/src/eligibility.ts';
+import { eligibleProducts, supportsScope } from '../tenants/catalogue/src/scope.ts';
+test('restricted product availability is exact, validated and defaults to existing scopes',()=>{
+    const basic={businessRules:{coverageOptions:['standard']}};
+    const restrictions=buildProductTenantRestrictions(['alpha','beta','beta-child'],{common:basic,travel:{...basic,allowedTenants:['beta']},disabled:{...basic,allowedTenants:[]}});
+    assert.equal(productAllowsTenant(restrictions,'beta','travel'),true);
+    assert.equal(productAllowsTenant(restrictions,'alpha','travel'),false);
+    assert.equal(productAllowsTenant(restrictions,'beta-child','travel'),false);
+    assert.equal(productAllowsTenant(restrictions,'alpha','common'),true);
+    assert.equal(productAllowsTenant(restrictions,'beta','disabled'),false);
+    assert.throws(()=>buildProductTenantRestrictions(['beta'],{travel:{...basic,allowedTenants:['unknown']}}),/Invalid allowed tenants/);
+    assert.throws(()=>buildProductTenantRestrictions(['beta'],{travel:{...basic,allowedTenants:['beta','beta']}}),/Invalid allowed tenants/);
+    for(const tenant of TENANTS)assert.deepEqual(eligibleProducts(tenant),PRODUCTS);
+    assert.equal(supportsScope('unknown','life'),false);
+    assert.equal(supportsScope('beta','unknown'),false);
 });

@@ -20,8 +20,8 @@ for (const tenantId of TENANTS) for (const productId of PRODUCTS) {
         const {lifeDesign:unusedDesign,...withoutDesign}=body;
         expect(Boolean(unusedDesign)).toBe(productId==='life');
         expect(variant.schema.safeParse(withoutDesign).success).toBe(productId!=='life');
-        for(const section of config.composition.A101.filter(s=>s.id!=='coverage'&&!['contractor','insured','agent','payment'].includes(s.renderer)))expect(variant.registrationRenderers[section.renderer]).toBeDefined();
-        for(const section of config.composition.A102.filter(s=>s.id!=='coverage'&&!['contractor','insured','agent','payment'].includes(s.renderer)))expect(variant.reviewRenderers[section.renderer]).toBeDefined();
+        expect(Boolean(variant.design?.input)).toBe(config.composition.A101.some(s=>s.id==='section.productFields'));
+        expect(Boolean(variant.design?.review)).toBe(config.composition.A102.some(s=>s.id==='section.productDesign'));
         expect(variant.schema.safeParse({ ...body, coverage: 'invalid' }).success).toBe(false);
         expect(variant.schema.safeParse({ ...body, employer: '' }).success).toBe(!policy.employerRequired);
     });
@@ -145,4 +145,28 @@ test('reference Life design uses scoped radio choices and contextual monetary co
     expect(screen.getByLabelText(/Single-payment premium/)).toBeDisabled();
     expect(screen.getByLabelText(/Desired amount per payment/)).toBeEnabled();
     expect(screen.getByRole('button',{name:'Calculate premium',exact:true})).toBeDisabled();
+});
+
+import { createProductHost } from '../apps/portal/src/variants/shared';
+import { reviewSectionItems } from '../screens/application-workflow/src/sections';
+import { defaults } from '../screens/application-workflow/src/model';
+test('a common panel can receive paired input and review extensions without replacing its fields',()=>{
+    const host=createProductHost({
+        id:'health',title:'Example',coverageTitle:'Coverage',coverageLabel:value=>value,
+        panelExtensions:{contractor:{Fields:()=> <span>Additional contractor detail</span>,reviewRows:data=>[['Extra detail',data.name]]}}
+    });
+    const ctx={tenantId:'alpha',productId:'health',userId:'alice',locale:'en',permissions:['application:create']} as const;
+    const configuration=resolveApplicationConfiguration(ctx);
+    const variant=host.resolveVariant(ctx,configuration);
+    const Host=host.ProductHost;
+    const query=new QueryClient({defaultOptions:{queries:{retry:false}}});
+    const result=render(<QueryClientProvider client={query}><Host ctx={{...ctx,permissions:[...ctx.permissions]}} configuration={configuration}/></QueryClientProvider>);
+    expect(screen.getByLabelText(/Full name/)).toBeInTheDocument();
+    expect(screen.getByText('Additional contractor detail')).toBeInTheDocument();
+    expect(screen.getByRole('combobox',{name:/Coverage/})).toBeInTheDocument();
+    result.unmount();
+    const contractor=reviewSectionItems({variant,data:{...defaults,name:'Example customer'},pending:false}).find(section=>section.id==='section.contractor')!;
+    render(<>{contractor.node}</>);
+    expect(screen.getByText('Extra detail')).toBeInTheDocument();
+    expect(screen.getAllByText('Example customer')).toHaveLength(2);
 });

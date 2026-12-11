@@ -1,5 +1,5 @@
 "use client";
-import { defineApplicationVariant, ApplicationWorkflow, type ApplicationVariant, type CoverageComponent, type RegistrationRenderer, type ReviewRenderer, type ProductValidation } from '@company/application';
+import { defineApplicationVariant, StandardCoverage, ApplicationWorkflow, type ApplicationVariant, type CoverageComponent, type ProductDesign, type PanelExtensions, type ProductValidation } from '@company/application';
 import { EmploymentSection } from '@company/tenants';
 import { scopeKey, type AppContext, type ProductId, type TenantId } from '@workspace/scope';
 import { SCREEN_IDS } from '#workspace/screen-ids';
@@ -11,26 +11,31 @@ export interface ProductUiDefinition {
     readonly title:string;
     readonly coverageTitle:string;
     readonly coverageLabel:ApplicationVariant['coverageLabel'];
-    readonly coverageRenderers:Readonly<Record<string,CoverageComponent>>;
-    readonly registrationRenderers?:Readonly<Record<string,RegistrationRenderer>>;
-    readonly reviewRenderers?:Readonly<Record<string,ReviewRenderer>>;
+    readonly Coverage?:CoverageComponent;
+    readonly coverageVariants?:Readonly<Record<string,CoverageComponent>>;
+    readonly design?:ProductDesign;
+    readonly panelExtensions?:PanelExtensions;
     readonly defaults?:ApplicationVariant['productDefaults'];
     readonly validate?:ProductValidation;
 }
 export function createProductHost(definition:ProductUiDefinition) {
+    const DefaultCoverage:CoverageComponent=({options})=><StandardCoverage options={options} label={definition.coverageLabel}/>;
     const variants=createConfigurationCache<ApplicationVariant>(()=>true,128);
-    const registrationRenderers=Object.freeze({...definition.registrationRenderers});
-    const reviewRenderers=Object.freeze({...definition.reviewRenderers});
+    const coverageVariants=Object.freeze({...definition.coverageVariants});
+    const panelExtensions=Object.freeze({...definition.panelExtensions});
     function resolveVariant(scope:{tenantId:TenantId;productId:ProductId},snapshot:ApplicationConfiguration){
         if(scope.productId!==definition.id||snapshot.scope.tenantId!==scope.tenantId||snapshot.scope.productId!==scope.productId)throw Error('Product host scope mismatch');
         const policy=snapshot.policy,title=policy.title??definition.title,configuration=snapshot.components;
         const renderer=snapshot.composition[SCREEN_IDS.registration].find(section=>section.id==='coverage')?.renderer;
-        const Coverage=renderer&&Object.hasOwn(definition.coverageRenderers,renderer)?definition.coverageRenderers[renderer]:undefined;
+        const Coverage=renderer==='coverage.'+definition.id?(definition.Coverage??DefaultCoverage):renderer&&Object.hasOwn(coverageVariants,renderer)?coverageVariants[renderer]:undefined;
         if(!Coverage)throw Error('Unregistered coverage renderer: '+renderer);
+        const hasInput=snapshot.composition[SCREEN_IDS.registration].some(section=>section.id==='section.productFields');
+        const hasReview=snapshot.composition[SCREEN_IDS.confirmation].some(section=>section.id==='section.productDesign');
+        if(hasInput!==Boolean(definition.design)||hasReview!==Boolean(definition.design))throw Error('Product design input/review mismatch');
         const key=JSON.stringify([snapshot.composition,configuration,policy.coverageOptions,policy.employerRequired,policy.submitLabel,title]);
         return variants(key,()=>defineApplicationVariant({
             composition:snapshot.composition,Coverage,coverageTitle:definition.coverageTitle,coverageLabel:definition.coverageLabel,title,
-            coverageOptions:policy.coverageOptions,employerRequired:policy.employerRequired,registrationRenderers,reviewRenderers,
+            coverageOptions:policy.coverageOptions,employerRequired:policy.employerRequired,design:definition.design,panelExtensions,
             productDefaults:definition.defaults,validateProduct:definition.validate,configuration,
             submitLabel:policy.submitLabel,Extra:policy.employerRequired?EmploymentSection:undefined
         }));

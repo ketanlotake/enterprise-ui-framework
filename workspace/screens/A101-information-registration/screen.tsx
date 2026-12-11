@@ -17,11 +17,15 @@ import { RegistrationPolicy, panelTitles, initialPanels, type Panel } from '../a
 type Input = { methods: UseFormReturn<ApplicationInput>; variant: ApplicationVariant; panels: Record<Panel,boolean>; invalid: boolean; initialSection?:string; review: (event?: BaseSyntheticEvent) => Promise<void>; openPanel: (panel:Panel)=>void; setInvalid:(value:boolean)=>void; setPanels:(value:Record<Panel,boolean>)=>void };
 export function RegistrationScreen({ input }: ScreenProps<Input,AppContext>) {
     const { methods, variant, panels, invalid, initialSection, review, openPanel, setInvalid, setPanels } = input;
-    const renderPanel=(panel:Panel,node:ReactNode)=>({
+    const renderPanel=(panel:Panel,node:ReactNode)=>{
+        const Fields=variant.panelExtensions?.[panel]?.Fields;
+        return {
         label:panelTitles[panel].title,
-        node:<WorkflowSection configId={'section.'+panel} {...panelTitles[panel]} open={panels[panel]} onToggle={()=>openPanel(panel)}>{node}</WorkflowSection>
-    });
-    const productRenderers=Object.fromEntries(Object.entries(variant.registrationRenderers).map(([id,{label,labelConfigId,Component}])=>[id,()=>({label,labelConfigId,node:<Component/>})]));
+        node:<WorkflowSection configId={'section.'+panel} {...panelTitles[panel]} open={panels[panel]} onToggle={()=>openPanel(panel)}>{node}{Fields&&<Fields/>}</WorkflowSection>
+        };
+    };
+    const design=variant.design?.input;
+    const productRenderers=design?{[variant.composition[SCREEN_IDS.registration].find(section=>section.id==='section.productFields')!.renderer]:()=>({label:design.label,labelConfigId:design.labelConfigId,node:<design.Component/>})}:{};
     const sections=materializeComposition(variant.composition[SCREEN_IDS.registration].filter(section=>section.id!=='coverage'),{
         ...productRenderers,
         contractor:()=>renderPanel('contractor',<Box sx={{display:'grid',gridTemplateColumns:{xs:'1fr',sm:'minmax(0,1fr) minmax(0,1fr)'},gap:2,'& > :first-of-type':{gridColumn:'1 / -1'}}}><CustomerSection/><AddressSection/></Box>),

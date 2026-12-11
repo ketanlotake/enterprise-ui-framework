@@ -1,5 +1,5 @@
 import { createConfigurationCache, configurationKey, type ComponentConfiguration } from '#framework/configuration';
-import { tenantPath, CONFIGURATION_VERSION, isTenant, isProduct } from './scope.ts';
+import { tenantPath, CONFIGURATION_VERSION, supportsScope } from './scope.ts';
 import { resolveTenantPolicy, policyCacheStats } from './hierarchy.ts';
 import { resolvePresentation, componentCacheStats } from './component-configuration.ts';
 import { resolveScreenTemplate, templateCacheStats, templateDefinitions } from './template-configuration.ts';
@@ -14,7 +14,7 @@ function measure<T>(kind:keyof typeof payloadMetrics,value:T):T{
     const bytes=new TextEncoder().encode(JSON.stringify(value)).byteLength,metric=payloadMetrics[kind];
     metric.count++;metric.totalBytes+=bytes;metric.maxBytes=Math.max(metric.maxBytes,bytes);return value;
 }
-function validate(scope:ConfigurationScope){if(!isTenant(scope.tenantId)||!isProduct(scope.productId))throw Error('Unknown configuration scope');}
+function validate(scope:ConfigurationScope){if(!supportsScope(scope.tenantId,scope.productId))throw Error('Unknown configuration scope');}
 function scopedComponents(scope:ConfigurationScope,ids:readonly string[]):ComponentConfiguration{
     // Plain objects (not null-prototype records) are safe for Next RSC serialization.
     const components=resolvePresentation(scope.tenantId,scope.productId);

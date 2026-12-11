@@ -1,6 +1,8 @@
 import {readFileSync,writeFileSync,existsSync,readdirSync,mkdirSync} from 'node:fs';
 import {SCREEN_IDS} from '../workspace/tenants/catalogue/src/screen-ids.ts';
 const fieldPrefix=SCREEN_IDS.registration+'.field.';
+import {productRegistrations} from '../workspace/tenants/catalogue/src/configuration/product-registry.ts';
+import {buildProductTenantRestrictions,productAllowsTenant} from '../workspace/tenants/catalogue/src/eligibility.ts';
 import {tenantCatalogue,configurationLayers} from '../workspace/tenants/catalogue/src/configuration/index.ts';
 import {assertComponentId} from '../workspace/tenants/catalogue/src/configuration/component-ids.ts';
 import {compositionDefinitions} from '../workspace/tenants/catalogue/src/configuration/composition-contracts.ts';
@@ -10,6 +12,7 @@ import {resolvePolicy} from '../workspace/tenants/catalogue/src/configuration/po
 import {componentLayers,templateLayers} from '../workspace/tenants/catalogue/src/configuration/layers.ts';
 import {createHierarchy,resolveComponentConfiguration,resolveTemplateConfiguration,configurationKey} from '../framework/configuration/src/index.ts';
 const catalogue=tenantCatalogue,hierarchy=createHierarchy(catalogue.tenants),products=Object.keys(catalogue.products);
+const productTenants=buildProductTenantRestrictions(hierarchy.ids,productRegistrations);
 const seen=new Set();
 for(const layer of configurationLayers){
     const {tenantId,productId}=layer;
@@ -31,6 +34,7 @@ for(const tenantId of hierarchy.ids)for(const productId of products){
     const policy=resolvePolicy(catalogue,tenantId,productId,ancestry);
     const components=resolveComponentConfiguration(componentLayers,scope,ancestry);
     resolveApplicationComposition(scope,ancestry);
+    if(!productAllowsTenant(productTenants,tenantId,productId))continue;
     scopes.push({...scope,policy,components});
     for(const [id,def] of Object.entries(templateDefinitions)){resolveTemplateConfiguration(templateLayers,scope,ancestry,id,def.ids[0],def.ids,def.sections);count++;}
 }
@@ -61,7 +65,7 @@ function backendProperties(scopes){
     return lines.join('\n')+'\n';
 }
 
-const identity={version:catalogue.version,products,tenants:Object.fromEntries(Object.entries(catalogue.tenants).map(([id,t])=>[id,t.parentId?{parentId:t.parentId}:{}]))};
+const identity={version:catalogue.version,products,...(Object.keys(productTenants).length?{productTenants}:{}),tenants:Object.fromEntries(Object.entries(catalogue.tenants).map(([id,t])=>[id,t.parentId?{parentId:t.parentId}:{}]))};
 const outputs={
     'workspace/tenants/catalogue/src/scope-index.ts':'/** Generated minimal identity metadata. Do not edit. Run pnpm compile:config. */\nexport default '+JSON.stringify(identity,null,2)+' as const;\n',
     'workspace/backend/generated/configuration.properties':backendProperties(scopes)

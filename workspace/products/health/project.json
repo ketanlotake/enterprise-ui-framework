@@ -3,7 +3,7 @@
   "sourceRoot": "workspace/products/health/src",
   "projectType": "library",
   "tags": [
-    "scope:health",
+    "scope:product",
     "type:product",
     "owner:development"
   ],

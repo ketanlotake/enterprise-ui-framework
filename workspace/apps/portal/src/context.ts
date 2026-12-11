@@ -2,12 +2,12 @@ import 'server-only';
 import { cache } from 'react';
 import { measureServerStage } from '@framework/request-pipeline';
 import { notFound, redirect } from 'next/navigation';
-import { isTenant, isProduct, can, type Permission } from '@company/platform-context';
+import { isTenant, isProduct, supportsScope, can, type Permission } from '@company/platform-context';
 import { ApiError } from '@company/data-access';
 import { getContext } from '@company/data-access/server';
 import { getUser } from './session';
 export const requireContext = cache(async (tenant: string, product: string) => {
-    if (!isTenant(tenant) || !isProduct(product))
+    if (!isTenant(tenant) || !isProduct(product) || !supportsScope(tenant,product))
         notFound();
     const userId = await measureServerStage('session',getUser);
     if (!userId)

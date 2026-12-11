@@ -3,7 +3,7 @@
   "sourceRoot": "workspace/products/life/src",
   "projectType": "library",
   "tags": [
-    "scope:life",
+    "scope:product",
     "type:product",
     "owner:development"
   ],
