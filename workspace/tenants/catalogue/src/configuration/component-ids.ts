@@ -17,7 +17,7 @@ export const componentIds=Object.freeze([
     ...ids('A102','action',['back','submit','editProduct','backToCompletion']),
     'A102.field.confirmed','A103.message.success','A103.action.details','A104.section.workspace',
     'A105.field.filter','A105.column.name','A105.column.email',
-    ...Object.values(productRegistrations).flatMap<ProductComponentId>(product=>product.componentIds)
+    ...Object.values(productRegistrations).flatMap<ProductComponentId>(product=>'componentIds' in product?product.componentIds:[])
 ] as const);
 export type ComponentId=(typeof componentIds)[number];
 const registry:ReadonlySet<string>=new Set(componentIds);

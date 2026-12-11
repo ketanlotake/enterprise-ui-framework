@@ -18,7 +18,7 @@ import { LoadingState } from '@framework/screen-templates';
 const confirmation=lazyScreen(SCREEN_IDS.confirmation,()=>import('../../A102-confirmation/screen').then(m=>m.confirmationDefinition));
 const completion=lazyScreen(SCREEN_IDS.completion,()=>import('../../A103-completion/screen').then(m=>m.completionDefinition));
 const confirmationDefinition=confirmation.definition,completionDefinition=completion.definition;
-export { defineApplicationVariant, type ApplicationVariant, type CoverageComponent, type RegistrationRenderer, type ReviewRenderer, type ProductValidation } from './model';
+export { defineApplicationVariant, StandardCoverage, type ApplicationVariant, type CoverageComponent, type ProductDesign, type PanelExtensions, type PanelExtension, type ProductValidation } from './model';
 // Stateless browser-side service, shared by all mounted screens.
 const applicationService = Object.freeze({ save: createApplication });
 function useInitialController(ctx: AppContext, variant: ApplicationVariant) {

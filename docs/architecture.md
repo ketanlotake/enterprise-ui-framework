@@ -1549,3 +1549,7 @@ Local verification: 16 dependency-free tests passed, including 72 scope resoluti
 ## Current typed configuration architecture
 
 [ADR-006](decisions/ADR-006.md) and the [typed configuration design flow](typed-configuration.md) supersede earlier central-JSON and browser resolution descriptions. Developers author TypeScript, server imports typed configuration directly and builds in-memory indexes; compiler validates and emits only minimal identity TypeScript and Java properties; authorized routes pass effective snapshots to client screens. Existing business and API behavior is retained.
+
+
+## Component-driven workflow refinement
+See [ADR-010](decisions/ADR-010.md) and [screen composition](screen-composition.md). The shared application workflow derives its common plan from product metadata, accepts paired product design input/review and common-panel extensions, and uses a common coverage field unless replaced. Product eligibility is an exact optional allowlist compiled to authoritative backend scope support. Existing generic safety mechanisms and scope inheritance remain; no change to persistence, wire data shape or approved product rules.

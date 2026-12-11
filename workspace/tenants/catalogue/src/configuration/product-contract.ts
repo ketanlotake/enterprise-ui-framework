@@ -1,16 +1,16 @@
-import type { CompositionOperation, CompositionRegistry, ComponentPresentation, TemplatePatch } from '#framework/configuration';
-export interface ProductScreenDefinition {
-    readonly registry:CompositionRegistry;
-    readonly requiredSections:readonly string[];
-    readonly operations:readonly CompositionOperation[];
-}
+import type { ComponentPresentation, TemplatePatch } from '#framework/configuration';
+/** Data-only product metadata. Standard A101–A103 workflow is inherited. */
 export interface ProductDefinition {
     readonly businessRules:{readonly coverageOptions:readonly string[]};
-    readonly componentIds:readonly string[];
-    /** Product-wide defaults are owned by the same definition as its policy. Scope IDs are verified by the catalogue compiler. */
+    /** Exact tenant IDs; omission retains availability to all registered tenants. */
+    readonly allowedTenants?:readonly string[];
+    /** Opt in only when the product has dedicated design input and review. */
+    readonly design?:true;
+    /** Additional coverage implementations for genuine scoped replacements. */
+    readonly coverageVariants?:readonly string[];
+    readonly componentIds?:readonly string[];
     readonly presentation?: Readonly<{
         templates?: Readonly<Record<string,TemplatePatch>>;
         components?: Readonly<Record<string,ComponentPresentation>>;
     }>;
-    readonly screens:Readonly<Record<string,ProductScreenDefinition>>;
 }

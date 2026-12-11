@@ -1,6 +1,6 @@
 import 'server-only';
 import { getUser, sameOrigin } from './session';
-import { isTenant, isProduct } from '@company/platform-context';
+import { isTenant, isProduct, supportsScope } from '@company/platform-context';
 import { ApiError } from '@company/data-access';
 import { getContext } from '@company/data-access/server';
 import { createApiExecutor, RequestError, type AccessAdapter } from '@framework/request-pipeline';
@@ -8,7 +8,7 @@ import { createApiExecutor, RequestError, type AccessAdapter } from '@framework/
 // The existing demo session and backend access endpoint are deliberately local-only.
 const demoAccess: AccessAdapter<import('@company/platform-context').AppContext> = Object.freeze({
     async resolve(_request: Request, { tenant, product }: import('@framework/request-pipeline').RouteParams, requestId: string) {
-        if (!isTenant(tenant) || !isProduct(product)) throw new RequestError(404);
+        if (!isTenant(tenant) || !isProduct(product) || !supportsScope(tenant,product)) throw new RequestError(404);
         const userId = await getUser();
         if (!userId) throw new RequestError(401);
         const ctx = await getContext({ tenantId: tenant, productId: product, userId, requestId });

@@ -9,7 +9,12 @@ import { configuredDefaults, configuredFieldIssues, type ComponentConfiguration,
 import { applicationSchema, type ApplicationInput } from '@company/data-access';
 export type CoverageComponent=ComponentType<{options:readonly string[]}>;
 export type RegistrationRenderer=Readonly<{label:string;labelConfigId?:string;Component:ComponentType}>;
-export type ReviewRenderer=Readonly<{label:string;registrationSection:string;rows:(data:Readonly<ApplicationInput>)=>readonly (readonly [string,string,string?])[]}>;
+export type ReviewRows=(data:Readonly<ApplicationInput>)=>readonly (readonly [string,string,string?])[];
+export type ProductDesign=Readonly<{input:RegistrationRenderer;review:Readonly<{label:string;rows:ReviewRows}>}>;
+export type ApplicationPanel='contractor'|'insured'|'agent'|'payment';
+/** Add only the genuinely different fields to a common panel, with a matching review projection. */
+export type PanelExtension=Readonly<{Fields:ComponentType;reviewRows:ReviewRows}>;
+export type PanelExtensions=Readonly<Partial<Record<ApplicationPanel,PanelExtension>>>;
 export type ProductValidation=(data:Readonly<ApplicationInput>)=>readonly FieldIssue[];
 export interface ApplicationVariantOptions {
     readonly composition: ApplicationComposition;
@@ -22,8 +27,8 @@ export interface ApplicationVariantOptions {
     readonly coverageLabel: (value: string) => string;
     readonly employerRequired: boolean;
     readonly productDefaults?: Partial<ApplicationInput>;
-    readonly registrationRenderers:Readonly<Record<string,RegistrationRenderer>>;
-    readonly reviewRenderers:Readonly<Record<string,ReviewRenderer>>;
+    readonly design?:ProductDesign;
+    readonly panelExtensions?:PanelExtensions;
     readonly validateProduct?:ProductValidation;
     readonly configuration?: ComponentConfiguration;
 }
@@ -51,4 +56,10 @@ export function PaymentSection() {
     const { control } = useFormContext<ApplicationInput>();
     return <Controller name="payment" control={control} render={({ field }) =>
         <AppField select label="Payment frequency" {...field}><MenuItem value="monthly">Monthly</MenuItem><MenuItem value="annual">Annual</MenuItem></AppField>}/>;
+}
+
+/** Default coverage for products with only different options and labels. */
+export function StandardCoverage({options,label}: {options:readonly string[];label:(value:string)=>string}) {
+    const {control}=useFormContext<ApplicationInput>();
+    return <Controller name="coverage" control={control} render={({field,fieldState})=><AppField required select label="Coverage" {...field} error={!!fieldState.error} helperText={fieldState.error?.message}>{options.map(value=><MenuItem key={value} value={value}>{label(value)}</MenuItem>)}</AppField>}/>;
 }

@@ -1,38 +1,63 @@
-# Typed scoped screen composition — V1
+# Component-driven application workflow — V1
 
 ## Ownership and runtime
 
-The platform owns a pure structural resolver and materialization utility in `framework/configuration/src/composition.ts`. The workspace owns common A101/A102 section contracts. Each product registers its own allowed renderer IDs, required sections, initial operations, presentation IDs, policy defaults and optional product-wide presentation in `configuration/products/<product>/definition.ts`. The server-only `product-registry.ts` is the explicit metadata manifest. The common resolver consumes the chosen product definition without product-name checks. Each lazy client host registers coverage, input and summary renderers, defaults and validation hooks; the common screens consume these maps rather than product renderer names. No executable code or React component is stored in configuration.
+The standard insurance application is one shared A101 registration, A102 confirmation and A103 completion workflow. Developers use React components and typed props first. A compatible product inherits contractor, insured, agent, payment, coverage and all workflow actions. It declares policy defaults in its own `configuration/products/<product>/definition.ts`; no per-screen registry, required-section list, empty A102 configuration or default structural operations.
 
-Request flow: authenticate and authorize → resolve policy, presentation, template and composition from indexed applicable layers → cache the immutable authorized workflow snapshot → load only the selected product host → materialize registered sections → render through the existing screen templates. Other screens retain their current template-based rendering. No configuration HTTP request is added.
+`design:true` opts into a mandatory paired product design input and review section. The standard section plan derives its stable IDs and renderer names from the registered product ID; product UI supplies the executable components. `componentIds` is optional and is needed only for extra configurable controls. Presentation settings remain scoped, declarative and typed; the compiler validates exact IDs and allowed values.
 
-## Layers and operations
+The lazy product host uses `createProductHost` with title, coverage title/labels, optional Coverage component, optional paired design input and review projection, optional paired common-panel extensions, defaults and validation. If Coverage is omitted, the standard coverage select is reused. Common components are not copied. A103 needs no product-specific configuration.
 
-Common/base → product → parent tenant → parent+product → child tenant → child+product, repeating root-to-leaf. Operations execute in declared order: add, remove, replace, move. A section ID is stable; renderer IDs must be explicitly compatible with that section and product. Unknown IDs, duplicate sections, invalid anchors, incompatible renderer IDs and missing mandatory sections fail closed. Templates can independently choose layout and partial section ordering; coverage remains a separate protected aside/tab. Component properties live in the owning tenant.ts presentation or product definition.ts presentation; changing structure is not a substitute for business validation.
+Request flow: authenticate and authorize supported tenant/product → resolve policy/presentation/templates and the standard section plan plus exceptional scope overrides → cache immutable authorized snapshot → lazy-load selected product host → render shared sections with selected React extensions. No additional configuration HTTP request. The current plan/materializer remains for deterministic ordering, existing exceptional replacement and required-section checks, not as the normal developer authoring model.
+
+## Customization order
+
+1. Reuse existing common component.
+2. Change typed presentation properties (label, default, choices, supported constraints, template).
+3. Add only differing fields inside an existing common panel with `panelExtensions`: supply `Fields` and `reviewRows` together. The common panel and edit target remain; the extension receives the existing React Hook Form context, and review rows read the validated snapshot. Do not use extensions to bypass required fields.
+4. Supply `design` input and review for a distinct product design; declare `design:true` in the product definition. Host checks that both required slots agree with the declaration.
+5. Use a genuinely different coverage component or exceptional scoped replacement only when necessary. New structural differences beyond supported slots require a design review, not another arbitrary screen DSL.
+
+Example minimal product metadata (illustrative; Travel is not registered by this change):
+```typescript
+import type { ProductDefinition } from '../../product-contract.ts';
+
+export default {
+    businessRules:{coverageOptions:['domestic','international']},
+    allowedTenants:['beta']
+} as const satisfies ProductDefinition;
+```
+
+Example product host with no custom UI:
+```tsx
+"use client";
+import { createProductHost } from './shared';
+
+export default createProductHost({
+    id:'travel',
+    title:'Travel insurance application',
+    coverageTitle:'Travel insurance coverage',
+    coverageLabel:value=>({domestic:'Domestic',international:'International'} as Record<string,string>)[value]??value
+}).ProductHost;
+```
+Register metadata in product-registry.ts, lazy host in application-composition.tsx, update the explicit API product enum and affected tests; regenerate configuration. Optional tenant title/layout overrides go in tenant.ts. Only create a separate product Nx library and alias when actual custom React implementation requires it. New business fields also require approved data/transport contracts, authoritative backend validation, defaults and confirmation rendering.
+
+## Existing variations and guarantees
 
 | Scope | A101 | A102 |
 | --- | --- | --- |
-| Common | Contractor, insured, agent, payment, coverage | Corresponding summaries |
-| Life | Adds Life product fields; selects Life coverage | Adds Life product design summary |
-| Health | Selects Health coverage | Common summary |
-| Delta-20 Health | Replaces coverage renderer with Delta-20 variant | Common summary |
+| Common | Contractor, insured, agent, payment, coverage | Corresponding summary |
+| Life | Paired product design input; Life coverage | Product design summary |
+| Health | Common panels; Health coverage | Common summary |
+| Delta-20 Health | Existing scoped replacement of coverage renderer | Common summary |
+| Delta-12 Life | Existing tabbed template, reordered sections, AUD defaults | Tabbed review with product design |
 
-Employer inputs and validation remain derived from the authoritative policy, not arbitrary presentation visibility. The acknowledgement and submit actions remain protected. The existing shared transport DTO/schema remains compatible; the product-specific required-design check lives in the product validation hook. Spring Boot injects registered ProductPayloadRule beans to enforce payload applicability without a product-name check in ApplicationService. Existing legacy transport optionality is intentionally preserved.
+The existing structural resolver still validates exceptional scoped operations under tenant.ts presentation.composition (or products.<product>.presentation.composition). Coverage and common sections cannot be removed; design input/review are required when opted in. Coverage variants are explicitly declared only for actual alternate implementations. No scope may replace a renderer with one not compatible with the selected product. No new arbitrary custom sections or operations are needed for ordinary extensions. Templates independently choose layout and order. Backend policy, required employer input, acknowledgement, review snapshot and submit guard are unchanged.
 
-## Developer workflow
+## Eligibility
 
-1. For a new component, implement reusable React code in the owning domain/product module.
-2. For a common section, extend `composition-contracts.ts` and `component-ids.ts`. For a product section, extend the product's `definition.ts`, declare its required sections and compatible renderer IDs, and register the corresponding React renderer in its lazy product host. Register confirmation edit targets using stable registration section IDs.
-3. Put default structural operations in the product definition. Put tenant/product/sub-tenant exceptions in the existing tenant.ts under presentation.composition or products.<product>.presentation.composition. The manifest derives the layer; no separate registration. Use the typed TenantDefinition contract.
-4. Run `pnpm compile:config`, `pnpm verify:config`, `pnpm verify:config-boundary`, `pnpm typecheck`, `pnpm test:core` and the UI/CI tests. Update screen specifications for any new behavior.
+Product metadata may declare optional allowedTenants (exact tenant IDs, no implicit child entitlement). Omission preserves availability across registered tenants; [] disables all. The compiler rejects unknown or duplicate tenant IDs and exports only eligible policy scopes to Spring Boot. Minimal generated TypeScript includes restrictions when present. Workspace selector filters eligibleProducts; context/BFF and server configuration resolvers reject unsupported scopes. Backend independently checks generated scope support and user permissions. Eligibility is not a substitute for user authorization. All existing Life/Health scopes remain eligible.
 
-For a new product, register its metadata in `product-registry.ts` and its lazy host in `application-composition.tsx`; the product ID union, policy catalogue and presentation ID union derive from the registration. Add new transport/backend contracts and product-specific validation only as required. No changes to the generic resolver or shared registration/confirmation rendering should be needed for compatible extensions.
+## Verification and limits
 
-The demo does not introduce additional real product fields, business rules, screens or tenant entitlements. The initial pilot covers the existing A101/A102 workflow and two demo products. Performance needs measured production evidence; metadata cache bounds and product lazy loading are preserved.
-
-The retired legacy structural resolver, generic SectionRenderer and client hierarchical slot registry (and their superseded tests) are removed. Generic ScreenRuntime, template registry, security and workflow tests remain.
-
-## Generic boundary audit
-Platform field helpers require an explicit screen ID and accept arbitrary qualified identifiers. Common composition iterates registered screen contracts instead of listing output IDs. Shared templates receive aside IDs/labels, progress steps, tab deferral behavior, and optional section-label aliases from screen/renderer registrations. Demo identities and sample customer names live in dedicated fixtures, not shared runtime branches. The shared insurance workflow and existing transport DTO remain domain-specific by design. `pnpm verify:layout` checks framework imports and known registered business identifiers; it is a guardrail, not a proof of absence of all coupling.
-
-Screen identities and workflow membership are registered in `workspace/tenants/catalogue/src/screen-ids.ts`; snapshots and services consume that declaration through the shared entry point. Product-specific transport schema logic resides under `workspace/services/data-access/src/contracts/`; the API shape is unchanged. The shared HTTP adapter no longer declares product fields. Known product/tenant literal checks also cover selected shared runtime modules, with registrations, product definitions, API contracts and fixtures excluded by ownership.
+Core regressions cover standard-plan derivation from minimal metadata, required design slots, scope precedence, alternate coverage, eligibility helper and existing 72-scope/360-screen combinations. Component regressions cover partial input and review extension with common fields retained, existing draft/review isolation and Life/Health layouts. Run pnpm compile:config, pnpm verify:config, pnpm verify:config-boundary, pnpm typecheck, pnpm test:core and full CI. No production latency claim. No real new product or insurer rules introduced; Travel is an illustrative configuration only. Existing generic structural resolver is retained for compatibility; reassess after evidence from additional products. See [ADR-010](decisions/ADR-010.md).
