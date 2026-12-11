@@ -6,6 +6,8 @@ This is the entry point for the living documentation of the enterprise UI framew
 | --- | --- |
 | Setup and local execution | [Repository README](../README.md) |
 | Current status and open work | [Project status](project-status.md) |
+| **Phase 0 — System design methodology** | [Business and data-first decision sequence](system-design-methodology.md) |
+| **Architecture goals and five-year charter** | [Start here: architecture charter](architecture-charter.md) |
 | Architecture and technical design | [Architecture handbook](architecture.md) |
 | Ownership and directory boundaries | [Workspace/framework separation](workspace-framework.md) |
 | Runtime and request execution | [Runtime walkthrough](runtime-walkthrough.md) |
@@ -27,4 +29,4 @@ This is the entry point for the living documentation of the enterprise UI framew
 | Test evidence | [Verification report](../VERIFICATION.md) |
 | Documentation maintenance | [Documentation policy](documentation-policy.md) |
 
-Current-state pages take precedence over older design notes when they conflict. Historical evidence must retain its original scope. Code, schemas and configuration are authoritative for actual behavior, not illustrative mockups.
+The architecture charter sets the proposed engineering direction and acceptance criteria; current-state pages and code establish actual implementation. Current-state pages take precedence over older design notes when they conflict. Historical evidence must retain its original scope. Code, schemas and configuration are authoritative for actual behavior, not illustrative mockups.

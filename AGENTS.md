@@ -1,5 +1,10 @@
 # Repository development rules
 
+## Architecture goals and simplicity
+Follow [Phase 0 system design methodology](docs/system-design-methodology.md) for initial architecture and material new capabilities. Establish business facts, authoritative ownership, lifecycle, integrity and persistence semantics before selecting database technology or designing detailed application layers. Review workload, security, failure modes and changeability before committing to design; record assumptions and evidence. Do not treat the demo as an approved production data model.
+
+Read [the five-year architecture charter](docs/architecture-charter.md) before proposing or implementing changes. Prefer the smallest safe code-first solution using existing React/Next.js/TypeScript APIs. Routine add/modify/delete should touch only necessary business files, not platform code; measure authored production file fan-out separately from tests/docs/generated artifacts. Do not introduce generic abstractions without demonstrated repeated use or mandatory safety rationale. Keep runtime, security, authorization, error handling, accessibility and production performance intact. Follow the charter's changeability, onboarding and production acceptance criteria; provisional SLOs require owner approval and measurements. Any simplification needs regression evidence. No production release implied by green demo CI.
+
 ## Version and release
 This repository is in unreleased V1 development. Keep npm and OpenAPI at 1.0.0-dev, Maven at 1.0.0-SNAPSHOT and catalogue schema label at v1. Normal commits do not bump versions. No version-labelled architecture generations, release branches, tags or publishing until explicitly authorized by the owner. After approval use coordinated SemVer releases and immutable commit/artifact identities; see docs/development-workflow.md.
 
