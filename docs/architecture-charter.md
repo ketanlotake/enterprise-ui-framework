@@ -119,6 +119,8 @@ For every PR, describe what changes and why, expected versus actual change fan-o
 
 ## 10. Implementation plan (not implemented by this charter)
 
+**Phase 0 — initial system design:** follow [system design methodology](system-design-methodology.md): business objectives and logical data ownership/lifecycle first, then persistence semantics, workload, quality goals, boundaries, technology and validation. Do not select storage technology or expand the framework ahead of evidence. The foundational goals and exit criteria in that document supplement this charter. Existing demo remains a reference; reversible prototypes and safety work may proceed during discovery.
+
 1. **Baseline audit:** inventory current public APIs, registries, caches, required configuration files, dependency paths and unused exports; trace representative add/edit/delete scenarios. Measure fan-out, developer effort and production-mode baseline. Retain safety checks and isolate actual complexity hotspots. No broad rewrite.
 2. **Developer simplicity:** prototype changes using existing React and TypeScript; consolidate duplicate registration/configuration steps, simplify overlapping abstractions, improve scaffold, cookbook and diagnostics. Compare before/after representative changes. Remove only proven redundant paths with regression coverage.
 3. **Real business pilot:** deliver five to ten representative screens and a third product using the existing platform and simplified public APIs. Include simple, form, review, list/search, tenant-specific and cross-product cases; test add/change/delete and onboarding with different skill levels. Expand only proven reusable mechanisms.

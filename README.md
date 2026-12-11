@@ -8,7 +8,7 @@ The application and framework are being built from scratch as **V1**. This is an
 
 ## Documentation
 
-Read the [five-year architecture charter](docs/architecture-charter.md) for engineering goals and proposed acceptance targets before designing features. Start with the [V1 documentation hub](docs/README.md) for current architecture, screen specifications, field/component catalogues, decisions, known gaps, development and release workflow. Documentation changes accompany implementation changes; see [maintenance policy](docs/documentation-policy.md).
+Start architecture work with the [Phase 0 system design methodology](docs/system-design-methodology.md). Read the [five-year architecture charter](docs/architecture-charter.md) for engineering goals and proposed acceptance targets before designing features. Start with the [V1 documentation hub](docs/README.md) for current architecture, screen specifications, field/component catalogues, decisions, known gaps, development and release workflow. Documentation changes accompany implementation changes; see [maintenance policy](docs/documentation-policy.md).
 
 ## Run locally (Mac / Linux)
 

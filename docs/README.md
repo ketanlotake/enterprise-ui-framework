@@ -6,6 +6,7 @@ This is the entry point for the living documentation of the enterprise UI framew
 | --- | --- |
 | Setup and local execution | [Repository README](../README.md) |
 | Current status and open work | [Project status](project-status.md) |
+| **Phase 0 — System design methodology** | [Business and data-first decision sequence](system-design-methodology.md) |
 | **Architecture goals and five-year charter** | [Start here: architecture charter](architecture-charter.md) |
 | Architecture and technical design | [Architecture handbook](architecture.md) |
 | Ownership and directory boundaries | [Workspace/framework separation](workspace-framework.md) |
