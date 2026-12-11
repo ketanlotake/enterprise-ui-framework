@@ -346,7 +346,6 @@ test('tenant-owned settings automatically supply the scoped presentation layers'
     const scope=configurationLayers.find(layer=>layer.tenantId==='delta-12'&&layer.productId==='life');
     assert.deepEqual(scope,{tenantId:'delta-12',productId:'life',...child.products.life.presentation});
     assert.deepEqual(configurationLayers.find(layer=>layer.tenantId==='delta'&&!layer.productId),{tenantId:'delta',...root.presentation});
-    assert.equal(configurationLayers.length,7);
     const life=resolveApplicationConfiguration({tenantId:'delta-12',productId:'life'});
     assert.equal(life.components['A101.field.agentCode']?.label,'Advisor code');
     assert.equal(life.components['A101.field.lifeDesign.currency']?.defaultValue,'AUD');
@@ -354,4 +353,33 @@ test('tenant-owned settings automatically supply the scoped presentation layers'
     assert.equal(life.templates.A103.templateId,'completion-wide');
     assert.equal(resolveScreenTemplate('delta-12','health','A101').templateId,'registration-single-column');
     assert.equal(resolveApplicationConfiguration({tenantId:'delta-20',productId:'health'}).composition.A101.find(x=>x.id==='coverage')?.renderer,'coverage.health.delta20');
+});
+
+test('every registered tenant and product supplies exactly its declared presentation layers',()=>{
+    const expected:{tenantId:string|undefined;productId:string|undefined}[]=[{tenantId:undefined,productId:undefined}];
+    for(const productId of PRODUCTS){
+        const definition=getProductDefinition(productId);
+        const layer=configurationLayers.find(x=>x.tenantId===undefined&&x.productId===productId);
+        if(definition.presentation){
+            expected.push({tenantId:undefined,productId});
+            assert.deepEqual(layer,{productId,...definition.presentation});
+        }else assert.equal(layer,undefined);
+    }
+    for(const tenantId of TENANTS){
+        const definition:import('../tenants/catalogue/src/configuration/contracts.ts').TenantDefinition=tenantCatalogue.tenants[tenantId];
+        const tenantLayer=configurationLayers.find(x=>x.tenantId===tenantId&&x.productId===undefined);
+        if(definition.presentation){
+            expected.push({tenantId,productId:undefined});
+            assert.deepEqual(tenantLayer,{tenantId,...definition.presentation});
+        }else assert.equal(tenantLayer,undefined);
+        for(const productId of PRODUCTS){
+            const presentation=definition.products?.[productId]?.presentation;
+            const layer=configurationLayers.find(x=>x.tenantId===tenantId&&x.productId===productId);
+            if(presentation){
+                expected.push({tenantId,productId});
+                assert.deepEqual(layer,{tenantId,productId,...presentation});
+            }else assert.equal(layer,undefined);
+        }
+    }
+    assert.deepEqual(configurationLayers.map(({tenantId,productId})=>({tenantId,productId})),expected);
 });

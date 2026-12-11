@@ -1,5 +1,5 @@
 import type { TenantCatalogue, ConfigurationLayer, ProductId, TenantDefinition } from './contracts.ts';
-import { productPolicies } from './product-registry.ts';
+import { productPolicies, productRegistrations } from './product-registry.ts';
 import alpha from './tenants/alpha/tenant.ts';
 import beta from './tenants/beta/tenant.ts';
 import gamma from './tenants/gamma/tenant.ts';
@@ -37,7 +37,6 @@ import delta30 from './tenants/delta/sub-tenants/delta-30/tenant.ts';
 import delta31 from './tenants/delta/sub-tenants/delta-31/tenant.ts';
 import delta32 from './tenants/delta/sub-tenants/delta-32/tenant.ts';
 import commonTemplates from './common/templates.ts';
-import lifeSettings from './products/life/settings.ts';
 
 export const tenantCatalogue={version:'v1',products:productPolicies,tenants:{
         "alpha":alpha,
@@ -78,11 +77,11 @@ export const tenantCatalogue={version:'v1',products:productPolicies,tenants:{
         "delta-32":delta32
     }} as const satisfies TenantCatalogue;
 
-/** Scope layers are derived from their owning tenant definitions. No override registration per file. */
-const layers:ConfigurationLayer[]=[
-    {templates:commonTemplates},
-    {productId:'life',...lifeSettings}
-];
+/** Scope layers come from their owning product and tenant definitions. No override registration per file. */
+const layers:ConfigurationLayer[]=[{templates:commonTemplates}];
+for(const [productId,definition] of Object.entries(productRegistrations)){
+    if('presentation' in definition)layers.push({productId:productId as ProductId,...definition.presentation});
+}
 for(const [tenantId,tenant] of Object.entries<TenantDefinition>(tenantCatalogue.tenants)){
     if(tenant.presentation)layers.push({tenantId,...tenant.presentation});
     for(const [productId,settings] of Object.entries(tenant.products??{})){

@@ -10,7 +10,7 @@ Status as of 2026-12-11: unreleased development; no approved production release.
 | Registration and confirmation | Shared workflow, independent draft, immutable review snapshot, submission guard |
 | Life design | 13 input/display fields; demo conditions; insurer rates and calculation actions disabled |
 | Scoped screen templates | Workspace registry for A101–A105; inherited layout and properties; CI/owner review tracked in PR |
-| Typed configuration | Tenant-owned presentation, product-owned defaults, direct TypeScript indexes and generated Java properties, bounded server caches and route snapshots; CI evidence in PR |
+| Typed configuration | One definition per tenant and product, automatically derived presentation layers, direct TypeScript indexes and generated Java properties, bounded server caches and route snapshots; CI evidence in PR |
 | Structural screen composition | A101/A102 immutable scoped plans; registered product metadata, lazy renderer maps and validation hooks; CI/owner review in PR |
 | Component configuration | Exact registered IDs, scoped labels, controls, options, defaults, constraints, supported ordering and visibility; unregistered widgets need adapters |
 | Backend | Spring Boot demo validates tenant policy/configured constraints; stores sample customer in memory, not full application |
@@ -19,7 +19,7 @@ Status as of 2026-12-11: unreleased development; no approved production release.
 
 ## Architecture goals and open work
 
-See [architecture charter](architecture-charter.md) for the proposed five-year goals, lightweight direction, changeability and production gates. The charter is not evidence that the targets are met. A targeted source-layout simplification consolidates existing tenant overrides; full domain/production redesign remains pending. The initial phase is [system design methodology](system-design-methodology.md): establish business/domain and logical data architecture, integrity/lifecycle, workload, storage evaluation and validated boundaries before targeted implementation and framework simplification. No broad rewrite.
+See [architecture charter](architecture-charter.md) for the proposed five-year goals, lightweight direction, changeability and production gates. The charter is not evidence that the targets are met. A targeted source-layout simplification consolidates existing tenant and product overrides; full domain/production redesign remains pending. The initial phase is [system design methodology](system-design-methodology.md): establish business/domain and logical data architecture, integrity/lifecycle, workload, storage evaluation and validated boundaries before targeted implementation and framework simplification. No broad rewrite.
 
 ## Open work and decisions
 

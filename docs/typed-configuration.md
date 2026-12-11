@@ -13,9 +13,7 @@ configuration/
   product-registry.ts
   index.ts                      # register each identity once; derive tenant layers
   common/templates.ts
-  products/life/
-    definition.ts               # policy defaults, IDs, required sections
-    settings.ts                 # product-wide presentation
+  products/life/definition.ts    # policy, IDs, composition, presentation
   products/health/definition.ts
   tenants/alpha/tenant.ts
   tenants/beta/tenant.ts
@@ -26,7 +24,7 @@ configuration/
     sub-tenants/delta-01/tenant.ts ... delta-32/tenant.ts
 ```
 
-For a tenant or tenant-product change, edit the existing tenant.ts: put screen templates, components and composition under presentation (or products.<product>.presentation). The manifest derives these layers automatically; no additional registration is necessary. Register a new tenant identity in index.ts only once. Product defaults live in definition.ts; product-wide presentation uses a single optional settings.ts registered in the manifest. Use `as const satisfies TenantDefinition` or `ScopeSettings` for scoped source. Screen IDs, template IDs and template section IDs are typed by screen; component setting keys are restricted to the registered exact IDs, properties and values. Product-owned base operations use the generic structural contract; scoped overrides are typed against registered screen section/renderer IDs. Product IDs, business-rule catalogue and product presentation IDs derive from product registrations. Keep source files pure, data-only, no I/O or mutable state. No real customer data or secrets.
+For a tenant or tenant-product change, edit the existing tenant.ts: put screen templates, components and composition under presentation (or products.<product>.presentation). The manifest derives these layers automatically; no additional registration is necessary. Register a new tenant identity in index.ts only once. All 36 current tenant definitions already follow this contract; inherit defaults rather than copying them into empty or redundant sections. Product defaults and optional product-wide presentation both live in definition.ts; the existing product-registry entry automatically supplies its layer. Use `as const satisfies TenantDefinition` for tenants and `as const satisfies ProductDefinition` for products. Tenant configuration is typed against registered exact screen, template, section and component IDs. Product declarations use generic data-only presentation property types to avoid self-referential type inference through the product ID registry; catalogue compilation validates their exact registered IDs and allowed values across every scope. Product-owned base operations use the generic structural contract; scoped overrides are typed against registered screen section/renderer IDs. Product IDs, business-rule catalogue and product presentation IDs derive from product registrations. Keep source files pure, data-only, no I/O or mutable state. No real customer data or secrets.
 
 ## Design flow
 
