@@ -48,7 +48,7 @@ function ScreenEntry<Input,C extends WorkspaceContext,Data>({definition, workspa
         definition, input,
         context: Object.freeze({screenId: definition.id, instanceId, workspace})
     }));
-    const immediate = entry.definition.START === noInitialization;
+    const immediate = Object.is(entry.definition.START, noInitialization);
     // The explicit no-op declares void data and never needs a client loading round trip.
     const [state,setState] = useState<StartState<Data>>(() => immediate
         ? {status:'ready', data: noInitialization() as Data}
