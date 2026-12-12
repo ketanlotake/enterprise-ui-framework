@@ -50,7 +50,7 @@ export function applicationTransition<T extends object>(current:ApplicationNavig
             return state.step==='registration'?{review:beginReview(event.data),showReceiptDetails:false}:current;
         case 'EDIT':
         case 'BACK':
-            return state.step==='confirmation'?startApplication<T>():current;
+            return state.step==='confirmation'?{review:{step:'registration'},showReceiptDetails:false}:current;
         case 'SUBMISSION_COMPLETED':
             // Ignore events from a different or obsolete review instance.
             return state.step==='confirmation'&&event.snapshot===state.snapshot&&event.receiptId.trim()

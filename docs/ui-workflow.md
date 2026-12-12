@@ -22,7 +22,7 @@ flowchart TD
 ```
 
 - Shared UI templates: `libs/shared/screen-templates/src/WorkflowLayout.tsx` (frame, stepper, responsive columns, section, policy card, summary rows, actions). The shell shows the minimal header only on the application route; other routes retain existing navigation.
-- `libs/domains/application/src/index.tsx` is the workflow controller/composition. The same scoped RHF instance survives edit/review transitions; collapsed registration inputs remain mounted and errors open all panels. Confirmation displays a frozen validated snapshot. No draft is saved to localStorage. Only the explicit final action posts to the existing BFF. A synchronous in-flight guard prevents repeated taps within the mounted workflow; automatic mutation retry is disabled. An ambiguous network failure is not proof of non-creation; durable backend idempotency is still required before production.
+- `libs/domains/application/src/index.tsx` is the workflow controller/composition. The same scoped RHF instance survives edit/review transitions; collapsed registration inputs remain mounted and errors open all panels. Confirmation displays a frozen validated snapshot. No draft is saved to localStorage. Only the explicit final action posts to the existing BFF. A synchronous in-flight guard prevents repeated taps within the mounted confirmation screen; automatic mutation retry is disabled. An ambiguous network failure is not proof of non-creation; durable backend idempotency is still required before production.
 - `workflow.ts` defines pure immutable review/receipt transitions. A receipt is mandatory for completion. Completion details refer to the in-memory submitted snapshot, not a persistent retrieval API.
 - `coverageLabel` is supplied by the selected product host, shared with its coverage selector, so review values cannot drift from product-specific display labels. Existing inheritance/slot resolution, mandatory employer validation, tenant isolation, authorization and server-side validation are unchanged. The effective tenant/product configuration is not duplicated.
 - Only the product preview subscribes to coverage changes; common fields use localized RHF error subscriptions. Step transitions mount the active view; confirmation does not construct another editable form. Performance is designed, not benchmarked.
@@ -46,3 +46,7 @@ Business templates, including workflow progress, policy card, section placement 
 ## Screen action execution
 
 See [screen action lifecycle](screen-actions.md) for the screen-local action contract. Registration and submission share generic execution status while retaining the existing immutable review and receipt transitions. Lazy view loading still uses Suspense; ordinary component queries remain TanStack Query. No new workflow engine is required for this increment.
+
+## Mandatory START and navigation outcomes
+
+Every numbered screen now declares START. A101 and A104 use the explicit no-op for prepared input; A102/A103 check prerequisites; A105 uses the scoped read query. A101 validates locally; A102 owns the submission mutation and emits its receipt outcome; workflow.ts selects the destination and guards stale results. See [current contract](screen-actions.md), which supersedes earlier action ownership notes. Ordinary component API calls do not require screen or workflow registration.

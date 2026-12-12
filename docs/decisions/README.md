@@ -18,6 +18,6 @@
 | [ADR-009 — Localize scope configuration](ADR-009.md) | Adopted in merged PR #7 |
 | [ADR-010 — Component-driven shared workflow and product eligibility](ADR-010.md) | Proposed in refactoring PR; verification pending |
 
-| [ADR-011 — Screen-local action lifecycle](ADR-011.md) | Implemented in feature branch; CI and owner review pending |
+| [ADR-011 — Mandatory screen START and workflow-owned navigation](ADR-011.md) | Implemented in feature branch; CI and owner review pending |
 
 These records capture implemented decisions and explicitly marked proposals, not final production approval. Use the [ADR template](template.md) for material new decisions.

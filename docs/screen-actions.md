@@ -1,74 +1,110 @@
-# Screen-local actions and loading
+# Mandatory screen START, local operations and workflow navigation
 
-Status: V1 feature implementation; CI and owner review required. No new business API or persisted workflow state is introduced.
+Status: V1 feature implementation; CI and owner review required. No new insurer API or persistent workflow state is introduced.
 
-## Purpose
+## Responsibility contract
 
-Keep ordinary React screens self-contained. A business action may be synchronous, asynchronous, a service call or a validated navigation operation. The screen owns its action functions and local UI; the existing workflow owns shared form data, validated snapshots and receipt transitions. The platform owns a small reusable action lifecycle. No central list of all screen actions, new workflow engine, custom DSL or application JSON is needed.
+| Owner | Responsibility |
+| --- | --- |
+| Workflow | START of business journey, initial screen, typed navigation outcomes, conditional transitions, shared draft and protected completion |
+| Screen definition | Stable ID, React component and mandatory START |
+| Screen START | Prepare prerequisites, validate input, load necessary data; never an irreversible write |
+| Screen/component hooks | Form validation, component operations, ordinary API queries and mutations |
+| Services | Typed API transport and business service integration |
+| Platform runtime | Entry lifecycle, loading, retry, cooperative cancellation, optional coordinated action helper |
+| Backend | Authoritative permissions, validation and transactions |
 
-## Public API
+No API action registry in defineScreen, no destination IDs in screen action handlers, no new workflow DSL, dependencies or application JSON. Templates and tenant/product overrides stay in the existing typed hierarchy and cannot bypass mandatory business checks.
 
-`useScreenActions({ ACTION: { execute, loading } })` from `@company/screen-engine`. The action ID is inferred from the local map. Each execute function receives an AbortSignal and returns void or Promise<void>. Default loading is button. Call run(id) from the user event; it returns true on successful handler completion, false on duplicate, failure or stale completion. A domain validation failure handled within the function is not an infrastructure error. Unknown IDs and empty section targets are developer errors.
+## Mandatory START
 
 ```tsx
-const actions = useScreenActions({
-    CALCULATE_PREMIUM: {
-        execute: async (signal) => {
-            // Example only: requires an approved insurer API and service.
-            const quote = await premiumService.calculate(input, signal);
-            if (!signal.aborted) setQuote(quote);
-        },
-        loading: { type: 'section', target: 'section.premium' }
-    }
-});
+import { defineScreen, noInitialization, type ScreenProps } from '@company/screen-engine';
 
-// Render at the actual target; no DOM scanning or central registry.
-<ActionRegion busy={actions.isLoading('section', 'section.premium')}
-              label="Calculating premium…">
-    {/* Existing fields and result */}
-</ActionRegion>
-<AppButton disabled={actions.busy}
-           onClick={() => void actions.run('CALCULATE_PREMIUM')}>
-    Calculate premium
-</AppButton>
+function Example({input}:ScreenProps<string>) {
+    return <p>{input}</p>;
+}
+export const definition=defineScreen({
+    id:'example',
+    Component:Example,
+    START:noInitialization
+});
 ```
 
-The example is conceptual: premiumService is not present and insurer calculation is not connected. Do not invent financial values. Actual A105 refresh demonstrates section loading with an existing read endpoint.
+All five numbered screens and the screen generator use this contract. The function is required both by TypeScript and runtime registration. Explicit noInitialization is a pure void operation with a synchronous ready path; it avoids a hydration-dependent loading flash where all prerequisites are already supplied.
 
-| Loading | Rendering convention |
+For required initial data use a typed START function:
+
+```tsx
+type Data = { label:string };
+function Example({startData}:ScreenProps<string, WorkspaceContext, Data>) {
+    return <p>{startData.label}</p>;
+}
+const definition=defineScreen({
+    id:'example',
+    Component:Example,
+    START:async ({input,workspace,signal})=>{
+        // Use a real scoped read service, with cooperative cancellation.
+        return loadRequiredData(input,workspace,signal);
+    }
+});
+```
+
+The second snippet is illustrative; WorkspaceContext and loadRequiredData are supplied by the caller. START may return synchronous or asynchronous typed data; startData is passed only after success. Non-no-op handlers run after commit, not during render. No-op renders immediately; even other synchronous handlers run through the committed entry lifecycle and may briefly show loading.
+
+START runs once per mounted entry (including return to a previous screen), not on normal prop changes. Retry repeats the original entry inputs. Scope changes remount the entry using screen/user/tenant/product/locale/permission identity. Callers must unmount or key a new entry when repeating the same screen for a different business purpose. Strict Mode may replay setup; handlers must be safe to repeat and read-only. AbortSignal is cancelled on exit; late results cannot update the old runtime. Shared query-cache reads follow TanStack Query's own lifetime and must not be cancelled indiscriminately if another consumer needs them. No automatic form reset or repeated writes on START.
+
+Lazy preload caches module definitions, never START data or user context. The actual START is executed on entry, not on preloading. Initial Next.js route and dashboard streaming still use existing Suspense boundaries.
+
+## Implemented screen lifecycle
+
+| Screen | START |
 | --- | --- |
-| none | No progress indicator; concurrent action guard still applies |
-| button (default) | Disable conflicting buttons and show an executing label or spinner |
-| section | Render ActionRegion at the named target; leave unrelated controls usable when safe |
-| screen | Render ActionRegion at screen level and disable all conflicting screen controls |
+| A101 | Explicit noInitialization; form defaults and existing draft supplied by parent workflow |
+| A102 | Check the supplied review snapshot |
+| A103 | Check receipt ID |
+| A104 | Explicit noInitialization; authorized count stays streamed from server |
+| A105 | Fetch required customers through shared scoped TanStack query options; fresh cache reused |
 
-ActionRegion displays an accessible status and aria-busy, preserving existing content; it does not automatically disable descendants, trap focus or block shell navigation. The screen developer explicitly binds disabled controls using busy and domain guards. Do not rely on loading UI for authorization or business integrity.
+Loading -> ready/error. On error the generic runtime renders a safe message and explicit Retry; on success the screen renders with original live input and typed startData. No irreversible operation belongs in START.
 
-## Lifecycle
+## Navigation belongs to workflow
 
-Ready -> executing -> ready/error. A synchronous ref lock prevents rapid double taps before React rerenders. State and lock are per mounted hook instance. An error releases the lock and exposes only the action identifier; provide safe business-specific UI messages, not raw exceptions. Unmount aborts the signal and ignores stale controller completions. Handlers must pass the signal to cancellable work or check it before applying late results; this cannot roll back a server write. The current mutation/refresh adapters retain their existing query lifetimes and cancellation behavior. Do not auto-retry writes. Backend idempotency remains open.
+The application uses existing workflow.ts as a small typed transition function, not a new framework engine. startApplication initializes the journey; ApplicationWorkflow supplies shared form state and chooses the screen. Screens dispatch outcomes, not destination IDs.
 
-Initial route and lazy screen loading remain Next.js/Suspense responsibilities; component queries remain TanStack Query. No artificial delay or duplicate loading engine. A101/102 retain the existing shared workflow and its protected transitions.
+```ts
+dispatch({type:'REGISTRATION_COMPLETED', data});
+dispatch({type:'BACK'});
+dispatch({type:'SUBMISSION_COMPLETED', receiptId:receipt.id, snapshot});
+```
 
-## Implemented examples
+A101 validates locally before emitting its event. The workflow freezes the snapshot. A102 owns acknowledgement and API mutation; the workflow accepts completion only for the current reviewed snapshot with a nonempty receipt. Edit/back restores the draft; receipt details cannot re-enter submission. Guards and conditional routing belong in the owning workflow's transition function. Existing application has no extra medical or approval screen; no hypothetical route is registered. Reusable nested subflows and a generic workflow registry remain deferred until a real second journey needs them.
 
-| Screen | Action | Execution | Loading |
-| --- | --- | --- | --- |
-| A101 | NEXT | RHF validation and immutable review snapshot | button label |
-| A101 | CLEAR | Reset scoped defaults | none |
-| A102 | SUBMIT | Existing BFF/Spring Boot write; receipt required | screen |
-| A105 | REFRESH | Existing scoped customers query refetch | section: results |
+## Ordinary component API calls
 
-The A102 existing submit function handles domain/API failures itself; mutation error is shown separately from unexpected action exceptions. The existing synchronous submission guard remains defense in depth. All authentication, backend validation, scope resolution, lazy imports and configuration generation are unchanged.
+Use TanStack Query directly for independent operations, without registration in defineScreen or the workflow. A105 START and CustomersScreen share customerListOptions; the component uses query.refetch and ActionRegion for background refresh. Product-specific premium/rate operations remain disabled pending approved service contracts. For a future premium component, use a scoped mutation, input validation, stale-result protection and disabled conflicting controls; do not invent financial values.
 
-## Developer checklist
+```tsx
+const premium=useMutation({mutationFn:premiumService.calculate,retry:false});
+// Illustrative only, real service required.
+<ActionRegion busy={premium.isPending} label="Calculating premium…">
+    {/* Existing fields and validated result */}
+</ActionRegion>
+```
 
-1. Define only business-relevant actions in the screen or its owning component; ordinary local React handlers may remain direct.
-2. Supply a typed handler using existing services; select a loading presentation only if the default is unsuitable.
-3. Bind the button and actual region, disable conflicting actions, and provide an understandable error message.
-4. Test success, failure, duplicate execution, stale completion and business-specific navigation/validation.
-5. Do not register actions for trivial UI interactions or move business logic to the generic engine.
+## Optional coordinated actions
+
+useScreenActions({ACTION:{execute,loading}}) remains an optional helper for coordinated screen actions. It provides typed keys, synchronous duplicate lock, safe error state, AbortSignal and stale completion protection. execute returns void or Promise<void>. run(id) returns true for completed handler, false for failure/duplicate/stale completion. isExecuting() checks the synchronous lock inside event handlers. Ordinary React event handlers and TanStack Query operations need no wrapper.
+
+| Mode | Rendering convention |
+| --- | --- |
+| none | No indicator; lock still applies |
+| button | Default; disabled button with processing label or spinner |
+| section | ActionRegion at a named target |
+| screen | ActionRegion at screen level and explicit disabling of conflicting controls |
+
+ActionRegion exposes a status and aria-busy; it is not an automatic modal overlay or authorization mechanism. Caller binds disabled controls. A101 uses the helper for NEXT/CLEAR; A102 uses it to coordinate a single confirmed write and receipt outcome; A105 uses direct query state. Unmount aborts the controller signal but does not roll back a server write. Backend idempotency remains open; no automatic write retry.
 
 ## Verification
 
-Unit/component tests in framework/client/screen-engine/src/screen-actions.test.tsx cover duplicate locking, region matching, failure/retry, instance isolation, abort and accessible status. Existing workflow regression tests must pass. Run pnpm verify:layout, pnpm verify:docs, pnpm verify:config, pnpm lint, pnpm typecheck, pnpm test and pnpm build; CI evidence is tracked in the PR. No local full build or browser verification is claimed.
+Tests cover missing START, no-op fast path, async gating, retry, stable re-render, scope cancellation, lazy preload vs actual entry, action locking, regional status, workflow outcome guards and obsolete receipts. Existing integration and browser regression tests remain required. Run pnpm verify:layout, pnpm verify:docs, pnpm verify:config, pnpm lint, pnpm typecheck, pnpm test:core, pnpm test and pnpm build. CI evidence is linked in PR #9; previous green checks apply only to the earlier action-helper revision. No local full build, device or browser verification is claimed for this revision.
