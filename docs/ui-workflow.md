@@ -42,3 +42,7 @@ The original UI design notes above describe the earlier common-field workflow. T
 ## Workspace template ownership
 
 Business templates, including workflow progress, policy card, section placement and actions, now live in workspace/screen-templates. The default layout is unchanged in intent; Delta variants demonstrate single-column and tabbed presentation. See [scoped screen templates](screen-templates.md) for actual layouts, configuration and safeguards. This is an implementation example, not new visual or insurer approval.
+
+## Screen action execution
+
+See [screen action lifecycle](screen-actions.md) for the screen-local action contract. Registration and submission share generic execution status while retaining the existing immutable review and receipt transitions. Lazy view loading still uses Suspense; ordinary component queries remain TanStack Query. No new workflow engine is required for this increment.

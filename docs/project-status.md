@@ -8,6 +8,7 @@ Status as of 2026-12-11: unreleased development; no approved production release.
 | Screen catalogue | A101–A105 implemented demo screens; next planned ID A106 |
 | Tenant/product model | Four root tenants, 32 Delta sub-tenants, Life and Health demo products |
 | Registration and confirmation | Shared workflow, independent draft, immutable review snapshot, submission guard |
+| Screen action lifecycle | Screen-local typed actions, pending/error state, button/screen/section presentation, duplicate guard; feature branch verification pending |
 | Life design | 13 input/display fields; demo conditions; insurer rates and calculation actions disabled |
 | Scoped screen templates | Workspace registry for A101–A105; inherited layout and properties; CI/owner review tracked in PR |
 | Typed configuration | One definition per tenant and product, automatically derived presentation layers, direct TypeScript indexes and generated Java properties, bounded server caches and route snapshots; CI evidence in PR |
