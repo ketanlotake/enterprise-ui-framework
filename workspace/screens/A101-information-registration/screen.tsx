@@ -1,7 +1,7 @@
 "use client";
 import type { ApplicationInput } from '@company/data-access';
 import type { AppContext } from '@company/platform-context';
-import { defineScreen, type ScreenProps } from '@company/screen-engine';
+import { defineScreen, useScreenActions, type ScreenProps } from '@company/screen-engine';
 import type { ApplicationVariant } from '../application-workflow/src/model';
 import { SCREEN_IDS } from '../catalogue';
 import { APPLICATION_STEPS } from '../application-workflow/src/workflow';
@@ -17,6 +17,10 @@ import { RegistrationPolicy, panelTitles, initialPanels, type Panel } from '../a
 type Input = { methods: UseFormReturn<ApplicationInput>; variant: ApplicationVariant; panels: Record<Panel,boolean>; invalid: boolean; initialSection?:string; review: (event?: BaseSyntheticEvent) => Promise<void>; openPanel: (panel:Panel)=>void; setInvalid:(value:boolean)=>void; setPanels:(value:Record<Panel,boolean>)=>void };
 export function RegistrationScreen({ input }: ScreenProps<Input,AppContext>) {
     const { methods, variant, panels, invalid, initialSection, review, openPanel, setInvalid, setPanels } = input;
+    const actions = useScreenActions({
+        NEXT: { execute: () => review(), loading: 'button' },
+        CLEAR: { execute: () => { methods.reset(applicationDefaults(variant)); setInvalid(false); setPanels(initialPanels(variant)); }, loading: 'none' }
+    });
     const renderPanel=(panel:Panel,node:ReactNode)=>{
         const Fields=variant.panelExtensions?.[panel]?.Fields;
         return {
@@ -35,12 +39,13 @@ export function RegistrationScreen({ input }: ScreenProps<Input,AppContext>) {
     } satisfies Record<string,()=>{label:string;node:ReactNode}>);
     return <WorkflowFrame step={1} steps={APPLICATION_STEPS} title="Information Registration" subtitle="Enter the required information to apply for insurance.">
         <FormProvider {...methods}>
-            <Box component="form" noValidate onSubmit={review}>
+            <Box component="form" noValidate onSubmit={event => { event.preventDefault(); void actions.run('NEXT'); }}>
                 <WorkflowColumns revealAll={invalid} initialSection={initialSection} sections={sections} aside={{id:'coverage',label:'Coverage',node:<RegistrationPolicy control={methods.control} variant={variant}/>}}/>
                 {invalid && <Alert severity="error" sx={{ mt: 2 }}>Please complete or correct the required fields before continuing.</Alert>}
+                {actions.state.status === 'error' && <Alert severity="error" sx={{ mt: 2 }}>Could not complete the action. Please try again.</Alert>}
                 <WorkflowActions>
-                    <AppButton configId="action.clear" configurableVisibility variant="outlined" type="button" onClick={() => { methods.reset(applicationDefaults(variant)); setInvalid(false); setPanels(initialPanels(variant)); }}>Clear</AppButton>
-                    <AppButton configId="action.next" type="submit">Next: Confirmation →</AppButton>
+                    <AppButton configId="action.clear" configurableVisibility variant="outlined" type="button" disabled={actions.busy} onClick={() => void actions.run('CLEAR')}>Clear</AppButton>
+                    <AppButton configId="action.next" type="submit" disabled={actions.busy}>{actions.isLoading('button') ? 'Validating…' : 'Next: Confirmation →'}</AppButton>
                 </WorkflowActions>
             </Box>
         </FormProvider>
