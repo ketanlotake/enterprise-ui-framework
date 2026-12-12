@@ -21,6 +21,8 @@
 
 > **Current composition note:** [Screen composition](screen-composition.md) supersedes the original resolver, renderer and slot examples in chapters 8–11 and 22. Those examples are retained as design history; the legacy implementation files have been removed.
 
+> **Current lifecycle note:** [Mandatory screen START and workflow-owned navigation](screen-actions.md) supersedes earlier screen runtime/action examples. The current business workflow selects destinations from typed outcomes; components own ordinary API operations. No global action registry or general workflow DSL is introduced.
+
 ## Contents
 
 1. [Executive summary](#1-executive-summary)
