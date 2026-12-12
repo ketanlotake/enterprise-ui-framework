@@ -23,7 +23,7 @@ export interface ScreenDefinition<Input, C extends WorkspaceContext = WorkspaceC
     readonly START: (context: ScreenStartContext<Input,C>) => Data | Promise<Data>;
 }
 /** Explicit, synchronous no-op lifecycle for screens with prepared input. */
-export function noInitialization(): void {}
+export function noInitialization(): void { return undefined; }
 export function defineScreen<Input,C extends WorkspaceContext = WorkspaceContext,Data = void>(definition: ScreenDefinition<Input,C,Data>): ScreenDefinition<Input,C,Data> {
     if (!definition.id.trim()) throw new Error('Screen ID required');
     if (typeof definition.START !== 'function') throw new Error('Screen START required: ' + definition.id);
