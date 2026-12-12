@@ -22,4 +22,4 @@ export function CompletionScreen({ input }: ScreenProps<Input,AppContext>) {
         </CompletionBody>
     </WorkflowFrame>;
 }
-export const completionDefinition = defineScreen({id:SCREEN_IDS.completion,Component:CompletionScreen});
+export const completionDefinition = defineScreen({id:SCREEN_IDS.completion,Component:CompletionScreen,START:({input})=>{if (!input.state.receiptId.trim()) throw Error('Receipt required');}});

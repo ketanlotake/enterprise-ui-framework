@@ -1,7 +1,7 @@
 "use client";
 import type { ApplicationInput } from '@company/data-access';
 import type { AppContext } from '@company/platform-context';
-import { defineScreen, useScreenActions, type ScreenProps } from '@company/screen-engine';
+import { defineScreen, noInitialization, useScreenActions, type ScreenProps } from '@company/screen-engine';
 import type { ApplicationVariant } from '../application-workflow/src/model';
 import { SCREEN_IDS } from '../catalogue';
 import { APPLICATION_STEPS } from '../application-workflow/src/workflow';
@@ -51,4 +51,4 @@ export function RegistrationScreen({ input }: ScreenProps<Input,AppContext>) {
         </FormProvider>
     </WorkflowFrame>;
 }
-export const registrationDefinition = defineScreen({id:SCREEN_IDS.registration,Component:RegistrationScreen});
+export const registrationDefinition = defineScreen({id:SCREEN_IDS.registration,Component:RegistrationScreen,START:noInitialization});

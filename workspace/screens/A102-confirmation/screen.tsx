@@ -30,4 +30,4 @@ export function ConfirmationScreen({ input }: ScreenProps<Input,AppContext>) {
         </>}
     </WorkflowFrame></ActionRegion>;
 }
-export const confirmationDefinition = defineScreen({id:SCREEN_IDS.confirmation,Component:ConfirmationScreen});
+export const confirmationDefinition = defineScreen({id:SCREEN_IDS.confirmation,Component:ConfirmationScreen,START:({input})=>{if (!input.state.snapshot) throw Error('Review snapshot required');}});

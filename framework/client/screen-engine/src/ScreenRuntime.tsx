@@ -1,30 +1,79 @@
 "use client";
-import { useId, useMemo, type ComponentType } from 'react';
+import { useEffect, useId, useState, type ComponentType } from 'react';
+import { Alert, Box, Button, CircularProgress, Stack } from '@mui/material';
 import type { WorkspaceContext } from '@framework/contracts';
+
 export interface ScreenExecutionContext<C extends WorkspaceContext = WorkspaceContext> {
     readonly screenId: string;
     readonly instanceId: string;
     readonly workspace: C;
 }
-export interface ScreenProps<Input, C extends WorkspaceContext = WorkspaceContext> {
+export interface ScreenStartContext<Input, C extends WorkspaceContext = WorkspaceContext> extends ScreenExecutionContext<C> {
+    readonly input: Input;
+    readonly signal: AbortSignal;
+}
+export interface ScreenProps<Input, C extends WorkspaceContext = WorkspaceContext, Data = void> {
     readonly context: ScreenExecutionContext<C>;
     readonly input: Input;
+    readonly startData: Data;
 }
-export interface ScreenDefinition<Input, C extends WorkspaceContext = WorkspaceContext> {
+export interface ScreenDefinition<Input, C extends WorkspaceContext = WorkspaceContext, Data = void> {
     readonly id: string;
-    readonly Component: ComponentType<ScreenProps<Input,C>>;
+    readonly Component: ComponentType<ScreenProps<Input,C,Data>>;
+    readonly START: (context: ScreenStartContext<Input,C>) => Data | Promise<Data>;
 }
-export function defineScreen<Input,C extends WorkspaceContext = WorkspaceContext>(definition: ScreenDefinition<Input,C>): ScreenDefinition<Input,C> {
+/** Explicit, synchronous no-op lifecycle for screens with prepared input. */
+export function noInitialization(): void {}
+export function defineScreen<Input,C extends WorkspaceContext = WorkspaceContext,Data = void>(definition: ScreenDefinition<Input,C,Data>): ScreenDefinition<Input,C,Data> {
     if (!definition.id.trim()) throw new Error('Screen ID required');
+    if (typeof definition.START !== 'function') throw new Error('Screen START required: ' + definition.id);
     return Object.freeze({ ...definition });
 }
-export function ScreenRuntime<Input,C extends WorkspaceContext>({ definition, workspace, input }: {
-    definition: ScreenDefinition<Input,C>; workspace: C; input: Input;
-}) {
+type StartState<Data> =
+    | { status: 'loading' }
+    | { status: 'ready'; data: Data }
+    | { status: 'error' };
+type RuntimeProps<Input,C extends WorkspaceContext,Data> = {
+    definition: ScreenDefinition<Input,C,Data>; workspace: C; input: Input;
+};
+export function ScreenRuntime<Input,C extends WorkspaceContext,Data>(props: RuntimeProps<Input,C,Data>) {
+    const { definition, workspace } = props;
+    // An entry is scoped to identity, not to changing form props or object identity.
+    const key = JSON.stringify([definition.id, workspace.tenantId, workspace.productId, workspace.userId, workspace.locale, workspace.permissions]);
+    return <ScreenEntry key={key} {...props}/>;
+}
+function ScreenEntry<Input,C extends WorkspaceContext,Data>({definition, workspace, input}: RuntimeProps<Input,C,Data>) {
     const instanceId = useId();
-    const context = useMemo<ScreenExecutionContext<C>>(() => Object.freeze({
-        screenId: definition.id, instanceId, workspace
-    }), [definition.id, instanceId, workspace]);
-    const Component = definition.Component;
-    return <div data-screen-id={definition.id}><Component context={context} input={input}/></div>;
+    const [entry] = useState(() => ({
+        definition, input,
+        context: Object.freeze({screenId: definition.id, instanceId, workspace})
+    }));
+    const immediate = entry.definition.START === noInitialization;
+    // The explicit no-op declares void data and never needs a client loading round trip.
+    const [state,setState] = useState<StartState<Data>>(() => immediate
+        ? {status:'ready', data: noInitialization() as Data}
+        : {status:'loading'});
+    const [attempt,setAttempt] = useState(0);
+    useEffect(() => {
+        if (immediate) return;
+        const controller = new AbortController();
+        const signal = controller.signal;
+        // Defer work until committed; a Strict Mode cleanup can cancel before invocation.
+        void Promise.resolve().then(async () => {
+            if (signal.aborted) return;
+            try {
+                const data = await entry.definition.START({...entry.context, input:entry.input, signal});
+                if (!signal.aborted) setState({status:'ready',data});
+            } catch {
+                if (!signal.aborted) setState({status:'error'});
+            }
+        });
+        return () => controller.abort();
+    }, [entry, immediate, attempt]);
+    const Component = entry.definition.Component;
+    return <div data-screen-id={entry.definition.id} data-screen-status={state.status}>
+        {state.status === 'loading' ? <Box role="status" aria-label="Loading screen" sx={{p:4,textAlign:'center'}}><CircularProgress aria-hidden="true"/><Box>Preparing screen…</Box></Box>
+            : state.status === 'error' ? <Stack spacing={2} sx={{p:2}}><Alert severity="error">Unable to initialize screen. Please try again.</Alert><Box><Button variant="outlined" onClick={()=>{setState({status:'loading'});setAttempt(n=>n+1);}}>Retry</Button></Box></Stack>
+            : <Component context={entry.context} input={input} startData={state.data}/>}
+    </div>;
 }
