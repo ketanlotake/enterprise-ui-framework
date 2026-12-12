@@ -29,3 +29,7 @@ Request pipeline (per-request scope, authorization, bounded body/error handling)
 ## Next measurement
 
 Validate a real compatible new product (the illustrative minimal product is covered by core tests, not a complete deployed product). Trace a simple new screen, remove an independent screen, add an inherited tenant, add a product using an existing workflow, and modify a real API field. Record authored source/test/docs/generated counts separately, elapsed implementation and review effort, regressions, and any platform edits. Use results to decide further simplifications. Do not assume the target counts or five-year performance goals have been met.
+
+## Screen entry and API changes
+
+Every new screen declares START (use noInitialization for prepared input); the generator includes it. For initial prerequisites add a typed read-only START and reuse existing scoped queries. Ordinary component APIs use local hooks/services; do not register them in defineScreen or workflows. For new business navigation, emit a typed outcome and change the owning workflow transition function. See [developer lifecycle guide](screen-actions.md).

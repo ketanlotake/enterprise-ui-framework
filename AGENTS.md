@@ -32,3 +32,6 @@ Prefer shared React components, typed presentation properties, paired common-pan
 
 ## Generic boundaries
 Framework and generic shared utilities must not embed product, tenant, screen or business-field IDs. Supply identity and behavior via typed registration or explicit caller inputs. Workspace screen/business workflow definitions, product registrations, API schemas and isolated demo/test fixtures may name their own business concepts. `pnpm verify:layout` guards platform import direction and known business literals in framework and selected shared runtime modules; review new shared logic for semantic coupling too.
+
+## Screen entry and navigation
+Every numbered screen declares START through defineScreen and renders through ScreenRuntime; use noInitialization explicitly for prepared inputs. START is read-only, replay-safe, and respects scope/cancellation. Keep ordinary component API operations in hooks/services; useScreenActions is optional for coordination, not an action registry. Business workflows alone choose screen destinations from typed outcomes. Preserve validated snapshots, receipt guards, lazy preload and authoritative backend checks. See docs/screen-actions.md and ADR-011.

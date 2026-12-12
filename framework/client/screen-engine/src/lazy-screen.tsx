@@ -1,19 +1,25 @@
 "use client";
 import { lazy, type ComponentType } from 'react';
-import { defineScreen, type ScreenDefinition } from './ScreenRuntime';
+import { defineScreen, type ScreenDefinition, type ScreenProps } from './ScreenRuntime';
 import type { WorkspaceContext } from '@framework/contracts';
-/** Stable lazy definition and shared module promise. No user data is stored here. */
-export function lazyScreen<Input,C extends WorkspaceContext>(id:string,load:()=>Promise<ScreenDefinition<Input,C>>){
-    let pending:Promise<{default:ComponentType<import('./ScreenRuntime').ScreenProps<Input,C>>}>|undefined;
+/** Cache only immutable module definitions, never START data or execution context. */
+export function lazyScreen<Input,C extends WorkspaceContext,Data = void>(id:string,load:()=>Promise<ScreenDefinition<Input,C,Data>>){
+    let pending:Promise<ScreenDefinition<Input,C,Data>>|undefined;
     function preload(){
         if(!pending)pending=load().then(definition=>{
             if(definition.id!==id)throw Error('Lazy screen ID mismatch: '+id);
-            return {default:definition.Component};
+            return definition;
         }).catch(error=>{pending=undefined;throw error;});
         return pending;
     }
-    const Component=lazy(preload);
-    return Object.freeze({definition:defineScreen<Input,C>({id,Component}),preload});
+    const Component=lazy(async ():Promise<{default:ComponentType<ScreenProps<Input,C,Data>>}>=>({default:(await preload()).Component}));
+    return Object.freeze({definition:defineScreen<Input,C,Data>({
+        id,Component,START:async context=>{
+            const definition=await preload();
+            if(context.signal.aborted)throw Error('Screen entry cancelled');
+            return definition.START(context);
+        }
+    }),preload});
 }
 /** Start one likely next module after rendering; cancel on unmount. */
 export function preloadWhenIdle(preload:()=>Promise<unknown>,timeout=1500){

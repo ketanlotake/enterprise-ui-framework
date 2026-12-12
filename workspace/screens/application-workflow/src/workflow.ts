@@ -24,3 +24,40 @@ export function canSubmit<T>(state: ReviewState<T>, confirmed: boolean, pending:
 
 /** Business workflow owns its progress labels; templates accept any number of steps. */
 export const APPLICATION_STEPS=Object.freeze(['Information Registration','Confirmation','Completion'] as const);
+
+/** Typed screen outcomes. Screens do not select destination IDs. */
+export type ApplicationEvent<T> =
+    | {type:'REGISTRATION_COMPLETED'; data:T}
+    | {type:'EDIT'; sectionId?:string}
+    | {type:'BACK'}
+    | {type:'SUBMISSION_COMPLETED'; receiptId:string; snapshot:Readonly<T>}
+    | {type:'VIEW_RECEIPT_DETAILS'}
+    | {type:'BACK_TO_COMPLETION'};
+
+export type ApplicationNavigation<T> = Readonly<{
+    review:ReviewState<T>;
+    showReceiptDetails:boolean;
+}>;
+
+/** The workflow owns START, screen selection and every journey transition. */
+export function startApplication<T>():ApplicationNavigation<T> {
+    return {review:{step:'registration'},showReceiptDetails:false};
+}
+export function applicationTransition<T extends object>(current:ApplicationNavigation<T>,event:ApplicationEvent<T>):ApplicationNavigation<T> {
+    const state=current.review;
+    switch(event.type) {
+        case 'REGISTRATION_COMPLETED':
+            return state.step==='registration'?{review:beginReview(event.data),showReceiptDetails:false}:current;
+        case 'EDIT':
+        case 'BACK':
+            return state.step==='confirmation'?{review:{step:'registration'},showReceiptDetails:false}:current;
+        case 'SUBMISSION_COMPLETED':
+            // Ignore events from a different or obsolete review instance.
+            return state.step==='confirmation'&&event.snapshot===state.snapshot&&event.receiptId.trim()
+                ?{review:finishReview(state,event.receiptId),showReceiptDetails:false}:current;
+        case 'VIEW_RECEIPT_DETAILS':
+            return state.step==='completion'&&!current.showReceiptDetails?{...current,showReceiptDetails:true}:current;
+        case 'BACK_TO_COMPLETION':
+            return state.step==='completion'&&current.showReceiptDetails?{...current,showReceiptDetails:false}:current;
+    }
+}
