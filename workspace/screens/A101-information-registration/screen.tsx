@@ -4,9 +4,9 @@ import type { AppContext } from '@company/platform-context';
 import { defineScreen, noInitialization, useScreenActions, type ScreenProps } from '@company/screen-engine';
 import type { ApplicationVariant } from '../application-workflow/src/model';
 import { SCREEN_IDS } from '../catalogue';
-import { APPLICATION_STEPS } from '../application-workflow/src/workflow';
+import { APPLICATION_STEPS, type ApplicationEvent } from '../application-workflow/src/workflow';
 import { FormProvider, type UseFormReturn } from 'react-hook-form';
-import type { BaseSyntheticEvent, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { materializeComposition } from '@framework/configuration';
 import { WorkflowFrame, WorkflowColumns, WorkflowSection, WorkflowActions } from '@company/screen-templates';
 import { AppButton } from '@company/design-system';
@@ -14,9 +14,16 @@ import { Alert, Box } from '@mui/material';
 import { CustomerSection, AddressSection, InsuredPersonInformation, AgentInformation } from '@company/customer';
 import { PaymentSection, applicationDefaults } from '../application-workflow/src/model';
 import { RegistrationPolicy, panelTitles, initialPanels, type Panel } from '../application-workflow/src/sections';
-type Input = { methods: UseFormReturn<ApplicationInput>; variant: ApplicationVariant; panels: Record<Panel,boolean>; invalid: boolean; initialSection?:string; review: (event?: BaseSyntheticEvent) => Promise<void>; openPanel: (panel:Panel)=>void; setInvalid:(value:boolean)=>void; setPanels:(value:Record<Panel,boolean>)=>void };
+type Input = { methods: UseFormReturn<ApplicationInput>; variant: ApplicationVariant; panels: Record<Panel,boolean>; invalid: boolean; initialSection?:string; dispatch: (event:ApplicationEvent<ApplicationInput>)=>void; openPanel: (panel:Panel)=>void; setInvalid:(value:boolean)=>void; setPanels:(value:Record<Panel,boolean>)=>void };
 export function RegistrationScreen({ input }: ScreenProps<Input,AppContext>) {
-    const { methods, variant, panels, invalid, initialSection, review, openPanel, setInvalid, setPanels } = input;
+    const { methods, variant, panels, invalid, initialSection, dispatch, openPanel, setInvalid, setPanels } = input;
+    const review = methods.handleSubmit(data => {
+        setInvalid(false);
+        dispatch({type:'REGISTRATION_COMPLETED',data});
+    }, () => {
+        setPanels({contractor:true,insured:true,agent:true,payment:true});
+        setInvalid(true);
+    });
     const actions = useScreenActions({
         NEXT: { execute: () => review(), loading: 'button' },
         CLEAR: { execute: () => { methods.reset(applicationDefaults(variant)); setInvalid(false); setPanels(initialPanels(variant)); }, loading: 'none' }

@@ -49,7 +49,7 @@ export function useScreenActions<K extends string>(actions: Readonly<Record<K, S
             ? mode === 'section' && state.loading.target === target
             : state.loading === mode;
     }
-    return { state, run, busy: state.status === 'executing', isLoading };
+    return { state, run, busy: state.status === 'executing', isLoading, isExecuting: () => active.current !== null };
 }
 
 /** Visible status and busy region; caller owns disabling conflicting controls. */

@@ -413,3 +413,22 @@ test('restricted product availability is exact, validated and defaults to existi
     assert.equal(supportsScope('unknown','life'),false);
     assert.equal(supportsScope('beta','unknown'),false);
 });
+
+import { startApplication, applicationTransition } from '../screens/application-workflow/src/workflow.ts';
+test('workflow owns typed navigation, ignores stale receipt and protects completed review',()=>{
+    const initial=startApplication<{name:string}>();
+    assert.equal(applicationTransition(initial,{type:'VIEW_RECEIPT_DETAILS'}),initial);
+    const review=applicationTransition(initial,{type:'REGISTRATION_COMPLETED',data:{name:'Example'}});
+    assert.equal(review.review.step,'confirmation');
+    if(review.review.step!=='confirmation')throw Error('Expected review');
+    const stale=applicationTransition(review,{type:'SUBMISSION_COMPLETED',receiptId:'receipt',snapshot:{name:'Example'}});
+    assert.equal(stale,review);
+    assert.equal(applicationTransition(review,{type:'SUBMISSION_COMPLETED',receiptId:'',snapshot:review.review.snapshot}),review);
+    const complete=applicationTransition(review,{type:'SUBMISSION_COMPLETED',receiptId:'receipt',snapshot:review.review.snapshot});
+    assert.equal(complete.review.step,'completion');
+    assert.equal(applicationTransition(complete,{type:'BACK'}),complete);
+    const details=applicationTransition(complete,{type:'VIEW_RECEIPT_DETAILS'});
+    assert.equal(details.showReceiptDetails,true);
+    assert.equal(applicationTransition(details,{type:'BACK_TO_COMPLETION'}).showReceiptDetails,false);
+    assert.equal(applicationTransition(review,{type:'EDIT',sectionId:'section.example'}).review.step,'registration');
+});
