@@ -6,9 +6,9 @@
 | --- | --- |
 | `workspace/tenants/catalogue/src/configuration/tenants/**/tenant.ts` | Identity/parent, branding, business policy and tenant-product policy |
 | `workspace/tenants/catalogue/src/configuration/products/<product>/definition.ts` | Coverage, design capability, optional eligible tenants and alternate coverage variants |
-| `workspace/screens/metadata/<screen>/identity.ts` | Stable screen ID, key, name and folder |
-| `workspace/screens/metadata/<screen>/metadata.server.ts` | Supported templates, local component IDs, required slots and sparse presentation/structural overrides |
-| `workspace/screens/metadata/identities.ts`, `catalogue.server.ts` | Small explicit screen references |
+| `workspace/screens/<screen>/identity.ts` | Stable screen ID, key, name and folder |
+| `workspace/screens/<screen>/configuration.server.ts` | Supported templates, local component IDs, required slots and sparse presentation/structural overrides |
+| `workspace/screens/registry/identities.ts`, `catalogue.server.ts` | Small explicit screen references |
 
 The source of truth is modular TypeScript, not application JSON. Tenant/product definitions must not duplicate screen-specific settings. Generic contracts and resolver logic live in framework; workspace supplies actual business IDs and values. See [screen metadata](screen-owned-configuration.md) for authoring examples.
 
@@ -27,12 +27,13 @@ flowchart LR
 
 | Source | Result |
 | --- | --- |
-| `scope.ts`, `hierarchy.ts` | Eligible exact scope, ancestry and effective business policy |
+| `scope.ts`, `manager.ts`, `configuration/policy.ts` | Eligible exact scope, ancestry, cached effective policy and pure policy resolution |
 | `configuration/layers.ts` | Screen-local indexes, qualified component IDs; built lazily per screen |
-| `component-configuration.ts` | Resolved component map for one requested screen |
+| `configuration/screen-resolver.ts` | Combined per-screen presentation and template resolution; independent bounded caches |
 | `configuration/composition.ts` | A101/A102 ordered required section plans |
-| `template-configuration.ts` | Selected registered template and merged properties |
 | `manager.ts`, `snapshot.ts` | Immutable application or page snapshot |
+
+On a snapshot cache miss, manager creates a validated screen resolver, reuses its ancestry, resolves policy, then resolves components and templates together for each application screen before resolving composition. The public resolver functions remain available; the serialized snapshot is unchanged.
 
 All files in the table are under `workspace/tenants/catalogue/src`. After authorization, application routes receive scope, ancestry, policy, component map for A101–A103, A101/A102 composition and three templates. Standalone routes receive just their own components and template. The client receives serializable metadata, not the full server catalogue or React functions. No additional configuration HTTP call. The selected host binds the actual React components and schema. See [A101 worked outputs](a101-execution-walkthrough.md).
 

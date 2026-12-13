@@ -6,25 +6,27 @@ Status: current V1 authoring contract. Historical introduction: PR #10; cleanup 
 
 ```text
 workspace/screens/
-  A101-information-registration/screen.tsx
-  A102-confirmation/screen.tsx
-  ...
-  application-workflow/src/
-  metadata/
-    A101-information-registration/
-      identity.ts
-      metadata.server.ts
-    A102-confirmation/
-      identity.ts
-      metadata.server.ts
-    ...
+  A101-information-registration/
+    identity.ts
+    configuration.server.ts
+    view/
+      project.json
+      screen.tsx
+      composition.tsx
+      actions.ts
+  A102-confirmation/
+    identity.ts
+    configuration.server.ts
+    view/
+      ...
+  registry/
     application-common.ts
     contracts.ts
     identities.ts
     catalogue.server.ts
 ```
 
-The data-only metadata is in a single nested Nx foundation project under screens. This avoids a dependency cycle between executable screens and the existing server configuration catalogue. It does not require an Nx project per screen. Client-safe identity files declare each screen ID once. The single client-safe identity assembly (`metadata/identities.ts`) derives IDs from these descriptors; consumers import it directly. The small server assembly groups actual application and standalone screen references; there is no generated global registry or runtime folder scanning.
+Data-only metadata belongs to the screens-root Nx foundation project. Each numbered screen's view is a nested feature project, so the server catalogue can import screen descriptors without importing executable React code or creating a dependency cycle. Client-safe identity files declare each ID once. The single identity assembly (`registry/identities.ts`) derives IDs; the small server assembly groups actual application and standalone descriptors. Shared descriptor contracts stay in the foundation project. See [ADR-014](decisions/ADR-014.md).
 
 Each descriptor owns the default/supported templates, configurable local IDs, required composition slots, optional product-specific IDs and sparse scoped patches. The first template in its supported list is the default. Shared party and product field names can be reused. No separate central list of thousands of component IDs or screen-specific conditional contract is authored. Generic contracts describe the shape of metadata, not enumerated business screens.
 

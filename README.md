@@ -54,15 +54,15 @@ Application submissions require insuredPersonName and agentCode in addition to t
 ## Key source files
 
 - `workspace/apps/portal/app/[tenant]/[product]`: routes, layouts, permission checks, server dashboard.
-- `workspace/apps/portal/src/application-composition.tsx`: application composition root, lazy product hosts and coverage renderer registrations.
+- `workspace/apps/portal/src/composition/application-composition.tsx`: application composition root, lazy product hosts and coverage renderer registrations.
 - `framework/configuration/src/composition.ts`: generic immutable structural resolver and renderer materialization; `framework/client/screen-engine/src/ScreenRuntime.tsx`: scoped execution.
-- `workspace/tenants/catalogue/src/configuration/composition-contracts.ts`: derives plans from screen-owned metadata and product capabilities. See `workspace/screens/metadata` for actual local IDs and sparse overrides.
+- `workspace/tenants/catalogue/src/configuration/composition.ts`: derives plans from screen-owned metadata and product capabilities. See the numbered `workspace/screens/<screen>/configuration.server.ts` files for actual local IDs and sparse overrides; `screens/registry` only assembles descriptors.
 - `workspace/shell`: theme, navigation, tenant context, per-scope TanStack Query provider and local React navigation state, next-intl menu translations.
 - `framework/design-system`: MUI wrapper components and theme tokens.
 - `framework/screen-templates`: generic form section, loading and error primitives.
 - `workspace/screen-templates`: development-owned registration, confirmation, completion, dashboard and search templates; scoped renderer registry. See [template contract](docs/screen-templates.md).
 - `workspace/domains/customer`: shared form sections and table/query example.
-- `workspace/screens/application-workflow`: form orchestration, shared payment, validation and navigation; A102 owns submission.
+- `workspace/workflows/application`: form orchestration, shared payment, validation and navigation; A102 owns submission.
 - `workspace/products/life`, `workspace/products/health`: product-specific coverage and overrides.
 - `workspace/tenants`: brand and business policy, eligibility, scoped configuration resolution and extension component.
 - `workspace/services/data-access`: runtime Zod contract validation and typed client/server adapters.
@@ -132,8 +132,10 @@ See [workspace/framework separation](docs/workspace-framework.md). A101 registra
 
 ## Configuration authoring
 
-Edit screen-specific presentation in workspace/screens/metadata/<screen>/metadata.server.ts and tenant/product policy in workspace/tenants/catalogue/src/configuration. Do not edit generated artifacts. Run pnpm compile:config and commit generated files; pnpm verify:config checks parity. See [typed configuration design](docs/typed-configuration.md), [screen composition](docs/screen-composition.md) and [A101 execution with inputs/outputs](docs/a101-execution-walkthrough.md).
+Edit screen-specific presentation in workspace/screens/<screen>/configuration.server.ts and tenant/product policy in workspace/tenants/catalogue/src/configuration. Do not edit generated artifacts. Run pnpm compile:config and commit generated files; pnpm verify:config checks parity. See [typed configuration design](docs/typed-configuration.md), [screen composition](docs/screen-composition.md) and [A101 execution with inputs/outputs](docs/a101-execution-walkthrough.md).
 
 ## Production rendering performance
 
 Run pnpm build then pnpm start for manual production verification. Stop the portal before pnpm test:perf; the benchmark starts its own production server. Run pnpm analyze:bundle after build. pnpm test:e2e uses production mode by default; pnpm test:e2e:dev is available for debugging. See [first-render performance](docs/first-render-performance.md).
+
+See [responsibility-based folder hierarchy](docs/responsibility-hierarchy.md) for the current screen, workflow, portal and resolver structure and [ADR-014](docs/decisions/ADR-014.md) for the decision.
