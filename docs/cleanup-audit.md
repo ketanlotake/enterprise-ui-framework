@@ -39,3 +39,5 @@ Keep all existing regression intent. Replace full-index comparison with independ
 5. Standard developer quality gates: consistent formatting, staged lint/unused-export checks with reviewed allowlist, coverage by critical behavior, accessibility and visual regression, fixture ownership, test data builders; expand only as justified.
 6. Operational readiness: structured redacted logs, trace propagation, metrics, health/readiness, timeout/cancellation and SLO verification. Explicitly handle errors and uncertain mutations; no blanket write retries.
 7. Delivery and UI growth: i18n beyond menu strings, reusable accessible field/loading/error conventions, screen scaffolding with minimal references, scenario-based performance budgets, review ownership. Introduce additional workflow abstractions only for demonstrated multiple journeys.
+
+The cleanup roadmap's Phase 2 engineering standards are tracked in [future scope](future-scope.md), with priorities and acceptance criteria. They remain deferred; no standards implementation is part of this cleanup.

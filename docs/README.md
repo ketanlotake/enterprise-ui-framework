@@ -27,6 +27,7 @@ This is the entry point for the living documentation of the enterprise UI framew
 | API contract | [OpenAPI source](../workspace/contracts/openapi.yaml) |
 | Typed configuration sources and backend export | [Source manifest](../workspace/tenants/catalogue/src/configuration/index.ts), [generated Java properties](../workspace/backend/generated/configuration.properties) |
 | Cleanup and remaining standards | [Repository cleanup audit](cleanup-audit.md) |
+| Future scope — engineering standards | [Deferred Phase 2 backlog](future-scope.md) |
 | Routine developer changes | [Change guide and baseline](developer-change-guide.md) |
 | Development, review and release | [Development workflow](development-workflow.md), [repository rules](../AGENTS.md) |
 | Architectural decisions | [ADR register](decisions/README.md) |
