@@ -2,6 +2,13 @@
 
 Every task must leave the repository documentation consistent with its implementation. Keep one V1 baseline; Git commits identify revisions. Do not invent release versions, approved rules, screenshots or test results.
 
+## Structure and writing rules
+
+- Maintain one current reference per topic; link to it instead of duplicating long explanations. Separate design proposals, future scope, historical decisions and verification from current behavior.
+- Technical guides must identify purpose, exact file paths, functions, concrete inputs/outputs and error behavior. Label schematic examples and screenshots accurately.
+- Use consistent screen specifications for business fields/actions, developer guides for edit recipes and architecture references for boundaries.
+- Replace obsolete instructions in place; do not append contradictory 'current' sections. Preserve decisions and evidence in Git history and ADRs.
+
 ## Definition of done
 - Update the affected screen, component, product, tenant, API or architecture reference in the same PR. If documentation is genuinely unaffected, explain why in the PR.
 - Record meaningful design decisions in an ADR: context, options, decision, rationale, consequences, status and superseding decision if applicable.
