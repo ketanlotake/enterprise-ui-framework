@@ -124,6 +124,7 @@ fixtures without waiting for production business requirements. Keep existing bac
   Further extension adds nested local history, a registered dynamic composition/template fixture,
   acknowledgement validation and observed-401 session handling. Tests and full CI pending.
   Browser back, programmatic navigation, safe reauthentication with retained drafts, production
-  nested/structural integrations and document transfer remain open.
+  nested/structural integrations and real document services remain open. Reusable document transfer
+  with injected services, progress, cancellation and explicit reconciliation has fixture coverage.
 - Actual persisted branching remains dependent on a matching committed destination contract.
 - Fixture coverage is not production integration. Do not mark the above as complete until verified.

@@ -195,7 +195,9 @@ export function DynamicCompositionExample() {
             {
                 screens: {
                     Example: {
-                        templateId: extended ? 'registration-single-column' : 'registration-two-column',
+                        templateId: extended
+                            ? 'registration-single-column'
+                            : 'registration-two-column',
                     },
                 },
             },
@@ -217,7 +219,9 @@ export function DynamicCompositionExample() {
         label: 'Information',
         node: (
             <FormSection
-                title={section.renderer === 'extended' ? 'Extended information' : 'Standard information'}
+                title={
+                    section.renderer === 'extended' ? 'Extended information' : 'Standard information'
+                }
             >
                 <label>
                     Shared value

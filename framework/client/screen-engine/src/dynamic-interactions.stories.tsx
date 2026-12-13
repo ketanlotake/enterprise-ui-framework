@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { Alert, Button, Stack } from '@mui/material';
 import { z } from 'zod';
@@ -10,6 +10,11 @@ import {
     type ConditionalPresentationSpec,
 } from '@framework/configuration';
 import { ConfirmationDialog } from '@framework/design-system';
+import {
+    DocumentTransfer,
+    type DocumentReference,
+    type DocumentService,
+} from './document-transfer';
 import { ActionRegion, resultAction, useScreenActions } from './screen-actions';
 import { applyFieldDefault, applyFieldErrors, applyFormResponse } from './form-response';
 import {
@@ -368,21 +373,16 @@ export function NestedWorkflowExample() {
                         Parent value
                         <input
                             value={draft.parent}
-                            onChange={(event) =>
-                                setDraft({ ...draft, parent: event.target.value })
-                            }
+                            onChange={(event) => setDraft({ ...draft, parent: event.target.value })}
                         />
                     </label>
                     <p>Child result: {draft.child || 'None'}</p>
                     <Button
-                        onClick={() =>
-                            setStack((old) =>
-                                enterChildWorkflow(old, draft, 'child-entry', {
-                                    ...draft,
-                                    child: '',
-                                }),
-                            )
-                        }
+                        onClick={() => {
+                            const child = { ...draft, child: '' };
+                            setStack((old) => enterChildWorkflow(old, draft, 'child-entry', child));
+                            setDraft(child);
+                        }}
                     >
                         Open child
                     </Button>
@@ -393,9 +393,7 @@ export function NestedWorkflowExample() {
                         Child value
                         <input
                             value={draft.child}
-                            onChange={(event) =>
-                                setDraft({ ...draft, child: event.target.value })
-                            }
+                            onChange={(event) => setDraft({ ...draft, child: event.target.value })}
                         />
                     </label>
                     <Button
@@ -414,9 +412,7 @@ export function NestedWorkflowExample() {
             ) : (
                 <>
                     <p>Review: {draft.child}</p>
-                    <Button
-                        onClick={() => setStack((old) => updateActiveWorkflow(old, backScreen))}
-                    >
+                    <Button onClick={() => setStack((old) => updateActiveWorkflow(old, backScreen))}>
                         Back to child entry
                     </Button>
                     <Button onClick={() => setStack((old) => leaveChildWorkflow(old, draft))}>
@@ -439,3 +435,40 @@ export function NestedWorkflowExample() {
     );
 }
 export const NestedWorkflow: Story = { render: () => <NestedWorkflowExample /> };
+
+/** Synthetic mounted fixture; never used as an application persistence adapter. */
+export function DocumentTransferExample() {
+    const [documents, setDocuments] = useState<DocumentReference[]>([]);
+    const fixture = useRef(new Map<string, File>());
+    const service: DocumentService = {
+        async upload(file, signal, report) {
+            report(25);
+            await mockLookup('normal');
+            signal.throwIfAborted();
+            const id = crypto.randomUUID();
+            fixture.current.set(id, file);
+            report(100);
+            return { id, name: file.name };
+        },
+        async download(id, signal) {
+            signal.throwIfAborted();
+            const file = fixture.current.get(id);
+            if (!file) throw Error('Document not found');
+            return file;
+        },
+        async reconcileUpload(_, signal) {
+            signal.throwIfAborted();
+            return true;
+        },
+    };
+    return (
+        <DocumentTransfer
+            service={service}
+            documents={documents}
+            onUploaded={(reference) => setDocuments((old) => [...old, reference])}
+            accept={['text/plain', 'application/pdf']}
+            maxBytes={1024 * 1024}
+        />
+    );
+}
+export const Documents: Story = { render: () => <DocumentTransferExample /> };
