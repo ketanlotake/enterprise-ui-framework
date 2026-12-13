@@ -10,7 +10,7 @@
 | Understand the architecture and why modules exist | [Architecture](architecture.md), [ownership and boundaries](workspace-framework.md) |
 | Trace a screen from URL to browser | [Runtime overview](runtime-walkthrough.md), [A101 inputs and outputs](a101-execution-walkthrough.md) |
 | Modify or add a screen, tenant or product | [Developer change guide](developer-change-guide.md) |
-| Understand business requirements or prepare a screen specification | [Screen catalogue](screens/README.md), [Life product specification](products/life.md), [specification template](screens/template.md) |
+| Understand business requirements or prepare a screen specification | [Screen catalogue](screens/README.md), [Life](products/life.md) / [Health](products/health.md) specifications, [specification template](screens/template.md) |
 | Check what is implemented versus planned | [Project status](project-status.md), [future scope](future-scope.md) |
 
 ## 1. Architecture and design decisions
@@ -57,7 +57,7 @@
 | [A104](screens/A104.md) | Dashboard |
 | [A105](screens/A105.md) | Customer search |
 
-[Screen catalogue and specification template](screens/README.md) · [Life fields and rules](products/life.md)
+[Screen catalogue and specification template](screens/README.md) · [Life fields and rules](products/life.md) · [Health coverage and scope](products/health.md)
 
 ## 5. Quality, operations and delivery
 
