@@ -37,7 +37,7 @@ workspace/apps/portal/src/          workspace/apps/portal/src/
   configuration.ts                     configuration.ts
   application-composition.tsx          application-composition.tsx
   variants/                           products/
-    shared.tsx                           product-host.tsx
+    shared.tsx                           product-ui-provider.tsx
     life.tsx, health.tsx                 life.tsx, health.tsx
   bff.ts, services.ts                 api/
                                        bff.ts, services.ts

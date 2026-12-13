@@ -106,25 +106,25 @@ Final snapshot (condensed):
 
 This is serializable data; no React functions and no separate configuration HTTP request. Standalone resolver calls return fresh results. See [typed configuration](typed-configuration.md).
 
-## 3. Product host
+## 3. Product UI provider
 
 ```mermaid
 sequenceDiagram
     participant P as Page
     participant A as ApplicationComposition
     participant L as Life module
-    participant H as ProductHost
+    participant H as ProductUiProvider
     participant M as model.tsx
     P->>A: ctx + configuration
     A->>L: Load selected life host
-    L->>H: createProductHost(definition)
-    A->>H: Render selected ProductHost
+    L->>H: createProductUiProvider(definition)
+    A->>H: Render selected ProductUiProvider
     H->>H: resolveVariant(ctx, configuration)
     H->>M: defineApplicationVariant(options)
     M-->>H: variant with schema
 ```
 
-Sources: [application composition](../workspace/apps/portal/src/composition/application-composition.tsx), [Life registration](../workspace/apps/portal/src/composition/products/life.tsx), [product host](../workspace/apps/portal/src/composition/products/product-host.tsx), [model](../workspace/workflows/application/model.tsx).
+Sources: [application composition](../workspace/apps/portal/src/composition/application-composition.tsx), [Life registration](../workspace/apps/portal/src/composition/products/life.tsx), [product UI provider](../workspace/apps/portal/src/composition/products/product-ui-provider.tsx), [model](../workspace/workflows/application/model.tsx).
 
 The selected host resolves coverage.life to LifeCoverage and supplies the paired LifeProductDesign/lifeDesignSummary, product defaults and validation. Variants are constructed for the current journey. Output: executable variant (component functions, configuration, coverage options and Zod schema). Health is not eagerly rendered.
 
@@ -132,7 +132,7 @@ The selected host resolves coverage.life to LifeCoverage and supplies the paired
 
 ```mermaid
 sequenceDiagram
-    participant H as ProductHost
+    participant H as ProductUiProvider
     participant W as ApplicationWorkflow
     participant M as model
     participant N as workflow
@@ -237,7 +237,7 @@ Example valid event data (abbreviated): name John Tanaka, coverage 10m, payment 
 | 2 | manager.ts resolveApplicationConfiguration | Fresh snapshot |
 | 3 | screen-resolver.ts createScreenResolver, resolve | Scoped components/template |
 | 4 | configuration/composition.ts resolveApplicationComposition | Section plan |
-| 5 | product-host.tsx resolveVariant | Executable variant |
+| 5 | product-ui-provider.tsx resolveVariant | Executable variant |
 | 6 | ApplicationWorkflow.tsx | Form and navigation |
 | 7 | ScreenRuntime.tsx ScreenEntry | START output and ready state |
 | 8 | A101/client/screen.tsx RegistrationScreen | Screen input |

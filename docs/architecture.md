@@ -56,7 +56,7 @@ Version ranges are the V1 development baseline, not a security or support guaran
 ```mermaid
 flowchart TD
     R[Authorized Next route] --> C[Server configuration snapshot]
-    C --> H[Lazy product host]
+    C --> H[Lazy product UI provider]
     H --> V[Executable variant + validation schema]
     V --> W[Workflow: form and navigation state]
     W --> S[ScreenRuntime: mandatory START]
@@ -122,7 +122,7 @@ Validation exists at UI, BFF and Java boundaries; frontend UI rules are not auth
 ## 8. Performance and resilience
 
 - Route-specific static snapshots and screen-local indexed merges; no runtime configuration caching.
-- Lazy product hosts and deferred A102/A103 definitions; idle preloading does not execute START.
+- Lazy product UI providers and deferred A102/A103 definitions; idle preloading does not execute START.
 - Screen-owned customer data lifetime, streamed dashboard count, no bulk speculative scope prefetch.
 - Per-process upstream admission, timeout, safe error handling, request correlation.
 - Measure a production build, not development compilation; no production capacity or latency claim.
