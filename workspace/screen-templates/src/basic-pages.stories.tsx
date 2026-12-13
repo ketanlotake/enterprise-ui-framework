@@ -51,3 +51,26 @@ export const WorkQueue:Story={render:()=> <Preview props={{
     bulkActions:<Button variant="outlined" disabled>Assign selected</Button>,
     results:<table style={{width:'100%',textAlign:'left'}}><caption>Example records</caption><thead><tr><th scope="col">Reference</th><th scope="col">Status</th></tr></thead><tbody><tr><td>EX-001</td><td>Pending</td></tr><tr><td>EX-002</td><td>Pending</td></tr></tbody></table>
 }}/>};
+
+export const Comparison:Story={render:()=> <Preview props={{
+    kind:'comparison',title:'Compare options',
+    columns:[{id:'a',label:'Option A'},{id:'b',label:'Option B'}],
+    rows:[{id:'price',label:'Example cost',cells:{a:'100 units',b:'150 units'}},{id:'feature',label:'Feature',cells:{a:'Standard',b:'Extended'}}]
+}}/>};
+
+export const History:Story={render:()=> <Preview props={{
+    kind:'history',title:'Record history',
+    entries:[{id:'1',title:'Reviewed',time:'Example date 2',description:'Sample review event'},{id:'2',title:'Created',time:'Example date 1',description:'Sample creation event'}]
+}}/>};
+
+export const Report:Story={render:()=> <Preview props={{
+    kind:'report',title:'Example report',filters:<label>Period <select defaultValue="month"><option value="month">Month</option></select></label>,
+    metrics:[{id:'one',node:<><Typography variant="subtitle2">Example count</Typography><Typography variant="h5">12</Typography></>},{id:'two',node:<><Typography variant="subtitle2">Example total</Typography><Typography variant="h5">30</Typography></>}],
+    content:<Stack spacing={1}><Typography variant="h6">Example report content</Typography><p>Provide an approved chart or result table here.</p><Typography variant="caption">Synthetic values only.</Typography></Stack>
+}}/>};
+
+export const Administration:Story={render:()=> <Preview props={{
+    kind:'administration',title:'Settings',
+    navigation:<Stack spacing={1}><Typography variant="h6">Categories</Typography><p>General</p><p>Preferences</p></Stack>,
+    settings:<Stack spacing={2}><Typography variant="h6">Preferences</Typography><label>Display name <input defaultValue="Example"/></label><Button disabled>Save</Button></Stack>
+}}/>};
