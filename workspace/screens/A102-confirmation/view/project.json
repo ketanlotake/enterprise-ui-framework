@@ -2,5 +2,13 @@
   "name": "screen-a102",
   "sourceRoot": "workspace/screens/A102-confirmation/view",
   "projectType": "library",
-  "tags": ["scope:domain", "type:feature", "owner:development"]
+  "tags": ["scope:domain", "type:feature", "owner:development"],
+  "targets": {
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "eslint workspace/screens/A102-confirmation/view"
+      }
+    }
+  }
 }

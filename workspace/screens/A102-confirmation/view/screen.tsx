@@ -23,7 +23,10 @@ export type ConfirmationInput = {
     dispatch: (event: ApplicationEvent<ApplicationInput>) => void;
 };
 type StartData = { payment: ApplicationInput['payment'] };
-export function ConfirmationScreen({ context, input }: ScreenProps<ConfirmationInput, AppContext, StartData>) {
+export function ConfirmationScreen({
+    context,
+    input,
+}: ScreenProps<ConfirmationInput, AppContext, StartData>) {
     const { variant, state, dispatch } = input;
     const [confirmed, setConfirmed] = useState(false);
     const { actions, pending, complete, edit, mutationError } = useConfirmationActions(

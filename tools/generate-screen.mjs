@@ -37,6 +37,12 @@ await writeFormatted(
         sourceRoot: 'workspace/screens/' + id + '-' + name + '/view',
         projectType: 'library',
         tags: ['scope:domain', 'type:feature', 'owner:development'],
+        targets: {
+            lint: {
+                executor: 'nx:run-commands',
+                options: { command: 'eslint workspace/screens/' + id + '-' + name + '/view' },
+            },
+        },
     }),
 );
 const title = name

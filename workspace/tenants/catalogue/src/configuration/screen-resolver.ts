@@ -32,11 +32,16 @@ export function createScreenResolver(scope: { tenantId: TenantId; productId: Pro
     function presentation(screenId: TemplateScreenId) {
         return components(
             configurationKey(CONFIGURATION_VERSION, tenantId, productId, screenId),
-            () => resolveComponentConfiguration(
-                selectScopedLayers(configurationForScreen(screenId).components, scope, ancestry),
-                scope,
-                ancestry,
-            ),
+            () =>
+                resolveComponentConfiguration(
+                    selectScopedLayers(
+                        configurationForScreen(screenId).components,
+                        scope,
+                        ancestry,
+                    ),
+                    scope,
+                    ancestry,
+                ),
         );
     }
 
@@ -45,15 +50,20 @@ export function createScreenResolver(scope: { tenantId: TenantId; productId: Pro
         const def = templateDefinitions[screenId];
         return templates(
             configurationKey(CONFIGURATION_VERSION, tenantId, productId, screenId),
-            () => resolveTemplateConfiguration(
-                selectScopedLayers(configurationForScreen(screenId).templates, scope, ancestry),
-                scope,
-                ancestry,
-                screenId,
-                def.ids[0],
-                def.ids,
-                def.sections,
-            ),
+            () =>
+                resolveTemplateConfiguration(
+                    selectScopedLayers(
+                        configurationForScreen(screenId).templates,
+                        scope,
+                        ancestry,
+                    ),
+                    scope,
+                    ancestry,
+                    screenId,
+                    def.ids[0],
+                    def.ids,
+                    def.sections,
+                ),
         );
     }
 
@@ -77,5 +87,6 @@ export function resolveScreenTemplate(
     productId: ProductId,
     screenId: TemplateScreenId,
 ) {
+    if (!supportsScope(tenantId, productId)) throw Error('Unknown template scope');
     return createScreenResolver({ tenantId, productId }).template(screenId);
 }

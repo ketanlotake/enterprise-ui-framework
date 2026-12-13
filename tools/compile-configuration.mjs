@@ -1,10 +1,7 @@
 import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync } from 'node:fs';
 import { SCREEN_IDS } from '../workspace/screens/registry/identities.ts';
 const fieldPrefix = SCREEN_IDS.registration + '.field.';
-import {
-    screenMetadata,
-    screenIdentities,
-} from '../workspace/screens/registry/catalogue.server.ts';
+import { screenMetadata, screenIdentities } from '../workspace/screens/registry/catalogue.server.ts';
 // Discovery validates author-owned descriptors; it does not generate registries.
 const screenRoot = new URL('../workspace/screens/', import.meta.url);
 const folders = readdirSync(screenRoot, { withFileTypes: true })
@@ -51,8 +48,10 @@ import {
 } from '../workspace/tenants/catalogue/src/eligibility.ts';
 import { tenantCatalogue } from '../workspace/tenants/catalogue/src/configuration/index.ts';
 import { assertComponentId } from '../workspace/tenants/catalogue/src/configuration/component-ids.ts';
-import { compositionDefinitions } from '../workspace/tenants/catalogue/src/configuration/composition.ts';
-import { resolveApplicationComposition } from '../workspace/tenants/catalogue/src/configuration/composition.ts';
+import {
+    compositionDefinitions,
+    resolveApplicationComposition,
+} from '../workspace/tenants/catalogue/src/configuration/composition.ts';
 import { templateDefinitions } from '../workspace/tenants/catalogue/src/configuration/contracts.ts';
 import { resolvePolicy } from '../workspace/tenants/catalogue/src/configuration/policy.ts';
 import { configurationForScreen } from '../workspace/tenants/catalogue/src/configuration/layers.ts';

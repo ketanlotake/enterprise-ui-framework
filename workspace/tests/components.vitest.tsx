@@ -2,8 +2,8 @@ import { test, expect, vi } from 'vitest';
 import { render, screen, within, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AppButton } from '@company/design-system';
-import { lifeHost } from '../apps/portal/src/variants/life';
-import { healthHost } from '../apps/portal/src/variants/health';
+import { lifeHost } from '../apps/portal/src/composition/products/life';
+import { healthHost } from '../apps/portal/src/composition/products/health';
 import {
     TENANTS,
     PRODUCTS,
@@ -317,7 +317,7 @@ test('reference Life design uses scoped radio choices and contextual monetary co
     expect(screen.getByRole('button', { name: 'Calculate premium', exact: true })).toBeDisabled();
 });
 
-import { createProductHost } from '../apps/portal/src/variants/shared';
+import { createProductHost } from '../apps/portal/src/composition/products/product-host';
 import { reviewSectionItems } from '../screens/A102-confirmation/view/composition';
 import { defaults } from '../workflows/application/model';
 test('a common panel can receive paired input and review extensions without replacing its fields', () => {

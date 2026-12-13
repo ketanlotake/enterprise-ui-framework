@@ -7,7 +7,7 @@
     "lint": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "eslint workspace/workflows"
+        "command": "eslint workspace/workflows/application/*.ts workspace/workflows/application/*.tsx"
       }
     }
   }

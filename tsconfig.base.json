@@ -24,9 +24,11 @@
       "@company/customer": ["workspace/domains/customer/src/index.tsx"],
       "@company/application": ["workspace/workflows/application/runtime/ApplicationWorkflow.tsx"],
       "@workspace/application-model": ["workspace/workflows/application/model.tsx"],
-      "@workspace/application-sections": ["workspace/workflows/application/sections.tsx"],
+      "@workspace/application-sections": ["workspace/workflows/application/sections.ts"],
       "@workspace/application-workflow": ["workspace/workflows/application/workflow.ts"],
-      "@workspace/screen-registration": ["workspace/screens/A101-information-registration/view/screen.tsx"],
+      "@workspace/screen-registration": [
+        "workspace/screens/A101-information-registration/view/screen.tsx"
+      ],
       "@workspace/screen-confirmation": ["workspace/screens/A102-confirmation/view/screen.tsx"],
       "@workspace/screen-completion": ["workspace/screens/A103-completion/view/screen.tsx"],
       "@company/life": ["workspace/products/life/src/index.tsx"],

@@ -370,6 +370,7 @@ import {
     orderTemplateSections,
 } from '../../framework/configuration/src/templates.ts';
 import {
+    createScreenResolver,
     resolveScreenTemplate,
     templateDefinitions,
     type TemplateScreenId,
@@ -1125,4 +1126,19 @@ test('main brand defaults and tenant overrides inherit without leaking across sc
     assert.equal(child.buttonMinHeight, mainBrand.buttonMinHeight);
     assert.notEqual(child.primary, parent.primary);
     assert.equal(mainBrand.primary, alpha.primary);
+});
+
+test('combined screen resolution preserves independent scoped results and cache identity', () => {
+    const scope = { tenantId: 'delta-12', productId: 'life' } as const;
+    const resolver = createScreenResolver(scope);
+    assert.deepEqual(resolver.ancestry, ['delta', 'delta-12']);
+    const screen = resolver.resolve('A101');
+    assert.equal(screen.components, resolvePresentation('delta-12', 'life', 'A101'));
+    assert.equal(screen.template, resolveScreenTemplate('delta-12', 'life', 'A101'));
+    assert.equal(screen.template.templateId, 'registration-tabbed');
+    const snapshot = resolveApplicationConfiguration(scope);
+    assert.equal(snapshot.templates.A101, screen.template);
+    assert.ok(Object.isFrozen(screen.components));
+    assert.ok(Object.keys(screen.components).every((key) => key.startsWith('A101.')));
+    assert.throws(() => createScreenResolver({ ...scope, tenantId: 'unknown' }), /Unknown/);
 });

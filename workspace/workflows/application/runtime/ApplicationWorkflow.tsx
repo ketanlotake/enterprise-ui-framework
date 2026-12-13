@@ -8,7 +8,11 @@ import type { ApplicationConfiguration } from '@workspace/configuration-types';
 import { ScreenTemplateProvider } from '@workspace/screen-templates';
 import { ComponentConfigurationProvider } from '@framework/design-system';
 import { ScreenRuntime, lazyScreen, preloadWhenIdle } from '@company/screen-engine';
-import { startApplication, applicationTransition, type ApplicationEvent } from '@workspace/application-workflow';
+import {
+    startApplication,
+    applicationTransition,
+    type ApplicationEvent,
+} from '@workspace/application-workflow';
 import { initialPanels, type Panel } from '@workspace/application-sections';
 import { applicationDefaults, type ApplicationVariant } from '@workspace/application-model';
 import { registrationDefinition } from '@workspace/screen-registration';
