@@ -1,13 +1,13 @@
 {
   "name": "framework-http-client",
   "projectType": "library",
-  "sourceRoot": "framework/server/http-client/src",
+  "sourceRoot": "framework/http-client/src",
   "tags": ["scope:platform", "type:data", "owner:platform"],
   "targets": {
     "lint": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "eslint framework/server/http-client/src"
+        "command": "eslint framework/http-client/src"
       }
     }
   }

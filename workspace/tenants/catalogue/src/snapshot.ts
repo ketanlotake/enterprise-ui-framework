@@ -7,8 +7,6 @@ import type { ProductId, TenantId } from './scope.ts';
 import type { EffectivePolicy } from './configuration/policy.ts';
 import type { TemplateScreenId } from './configuration/contracts.ts';
 import type { ApplicationScreenId } from '#workspace/screen-identities';
-import type { ApplicationComposition } from './configuration/composition.ts';
-export type { ApplicationComposition } from './configuration/composition.ts';
 export type ConfigurationScope = Readonly<{ tenantId: TenantId; productId: ProductId }>;
 export type PageConfiguration = Readonly<{
     scope: ConfigurationScope;
@@ -16,15 +14,6 @@ export type PageConfiguration = Readonly<{
     components: ComponentConfiguration;
     template: ResolvedTemplate;
 }>;
-export type ApplicationConfiguration = Readonly<{
-    scope: ConfigurationScope;
-    ancestry: readonly string[];
-    policy: EffectivePolicy;
-    composition: ApplicationComposition;
-    components: ComponentConfiguration;
-    templates: Readonly<Record<ApplicationScreenId, ResolvedTemplate>>;
-}>;
-
 /** Serializable configuration for exactly one application screen. */
 export type ActiveScreenConfiguration = Readonly<{
     screenId: ApplicationScreenId;

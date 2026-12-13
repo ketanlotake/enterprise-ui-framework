@@ -10,7 +10,6 @@ export {
     resolveTenantPolicy,
     type EffectivePolicy,
     resolvePageConfiguration,
-    resolveApplicationConfiguration,
     resolveApplicationEntry,
     resolveApplicationScreen,
 } from './manager.ts';

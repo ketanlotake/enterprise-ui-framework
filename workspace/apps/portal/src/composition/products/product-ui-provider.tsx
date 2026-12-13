@@ -15,9 +15,7 @@ import type { WorkflowTransition } from '@company/data-access';
 import type { ProductPresentation } from '@workspace/application-model';
 import type { ComponentConfiguration } from '@framework/configuration';
 import { useCallback, type ReactNode } from 'react';
-import { scopeKey, type AppContext, type ProductId, type TenantId } from '@workspace/scope';
-import { SCREEN_IDS } from '#workspace/screen-identities';
-import type { ApplicationConfiguration } from '@workspace/configuration-types';
+import { scopeKey, type AppContext, type ProductId } from '@workspace/scope';
 /** Product-local executable registration; only the selected lazy host imports its implementations. */
 export interface ProductUiDefinition {
     readonly id: ProductId;
@@ -41,7 +39,6 @@ export function createProductUiProvider(definition: ProductUiDefinition) {
         policy: ProductPresentation,
         configuration: ComponentConfiguration,
         renderer?: string,
-        composition: ApplicationVariant['composition'] = {},
     ) {
         const title = policy.title ?? definition.title;
         const Coverage =
@@ -52,7 +49,6 @@ export function createProductUiProvider(definition: ProductUiDefinition) {
                   : undefined;
         if (!Coverage) throw Error('Unregistered coverage renderer: ' + renderer);
         return defineApplicationVariant({
-            composition,
             Coverage,
             coverageTitle: definition.coverageTitle,
             coverageLabel: definition.coverageLabel,
@@ -68,34 +64,6 @@ export function createProductUiProvider(definition: ProductUiDefinition) {
             Extra: policy.employerRequired ? EmploymentSection : undefined,
         });
     }
-    /** Whole-catalogue parity helper for tests; never called by the browser journey. */
-    function resolveVariant(
-        scope: { tenantId: TenantId; productId: ProductId },
-        snapshot: ApplicationConfiguration,
-    ) {
-        if (
-            scope.productId !== definition.id ||
-            snapshot.scope.tenantId !== scope.tenantId ||
-            snapshot.scope.productId !== scope.productId
-        )
-            throw Error('Product UI provider scope mismatch');
-        const registration = snapshot.composition[SCREEN_IDS.registration];
-        const confirmation = snapshot.composition[SCREEN_IDS.confirmation];
-        if (
-            registration.some((section) => section.id === 'section.productFields') !==
-                Boolean(definition.design) ||
-            confirmation.some((section) => section.id === 'section.productDesign') !==
-                Boolean(definition.design)
-        )
-            throw Error('Product design input/review mismatch');
-        return bindVariant(
-            snapshot.policy,
-            snapshot.components,
-            registration.find((section) => section.id === 'coverage')?.renderer,
-            snapshot.composition,
-        );
-    }
-
     function ProductUiProvider({
         ctx,
         presentation,
@@ -124,5 +92,5 @@ export function createProductUiProvider(definition: ProductUiDefinition) {
             </ProductBindingProvider>
         );
     }
-    return Object.freeze({ ProductUiProvider, resolveVariant });
+    return Object.freeze({ ProductUiProvider, bindVariant });
 }

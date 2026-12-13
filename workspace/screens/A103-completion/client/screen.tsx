@@ -6,7 +6,11 @@ import {
     useScreenActions,
     type ScreenProps,
 } from '@company/screen-engine';
-import { useWorkflowScreen, type CompletionInput } from '@workspace/application-model';
+import {
+    useWorkflowSession,
+    useApplicationVariant,
+    type CompletionInput,
+} from '@workspace/application-model';
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import { WorkflowFrame, PolicyCard, CompletionBody } from '@company/screen-templates';
 import { AppButton, useComponentPresentation } from '@company/design-system';
@@ -95,13 +99,16 @@ export const completionDefinition = defineScreen({
 });
 
 export function CompletionEntry() {
-    const current = useWorkflowScreen();
-    if (current.screenId !== SCREEN_IDS.completion) throw Error('Completion entry mismatch');
+    const session = useWorkflowSession(SCREEN_IDS.completion);
+    const variant = useApplicationVariant();
+    const state = session.navigation.review;
+    if (state.step !== 'completion' || session.navigation.showReceiptDetails)
+        throw Error('Completion state mismatch');
     return (
         <ScreenRuntime
             definition={completionDefinition}
-            workspace={current.workspace}
-            input={current.input}
+            workspace={session.workspace}
+            input={{ variant, state, dispatch: session.dispatch }}
         />
     );
 }

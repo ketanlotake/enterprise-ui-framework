@@ -18,9 +18,6 @@ for (const id of Object.keys(applicationMetadata) as (keyof Metadata)[]) {
     if (composition !== undefined) definitions[id as CompositionScreenId] = composition;
 }
 export const compositionDefinitions = Object.freeze(definitions);
-export type ApplicationComposition = Readonly<
-    Record<CompositionScreenId, readonly ComposedSection[]>
->;
 /** Product capabilities fill only slots declared by the owning screen. */
 export function standardProductComposition(
     productId: string,
@@ -67,15 +64,4 @@ export function resolveScreenComposition(
         ancestry,
     ).flatMap<CompositionOperation>((layer) => layer.operations);
     return resolveComposition(def.registry, def.base, overrides, def.requiredSections);
-}
-
-/** Whole-catalogue verification helper; not used during journey execution. */
-export function resolveApplicationComposition(
-    scope: { tenantId: string; productId: string },
-    ancestry: readonly string[],
-): ApplicationComposition {
-    const result = {} as Record<CompositionScreenId, readonly ComposedSection[]>;
-    for (const screen of Object.keys(compositionDefinitions) as CompositionScreenId[])
-        result[screen] = resolveScreenComposition(scope, ancestry, screen);
-    return Object.freeze(result);
 }

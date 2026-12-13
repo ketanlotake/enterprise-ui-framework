@@ -7,7 +7,6 @@ import {
     type ScreenProps,
     type ScreenDefinition,
 } from './ScreenRuntime';
-import { lazyScreen } from './lazy-screen';
 import type { WorkspaceContext } from '@framework/contracts';
 
 const workspace: WorkspaceContext = {
@@ -107,20 +106,10 @@ describe('mandatory screen START', () => {
         await act(async () => second.resolve('fresh'));
         expect(screen.getByText('two: fresh')).toBeVisible();
     });
-    it('preloads only modules, invoking the real lazy START on entry', async () => {
-        const START = vi.fn(async () => 'loaded');
-        const definition = defineScreen({ id: 'example', Component: Content, START });
-        const lazy = lazyScreen('example', async () => definition);
-        await lazy.preload();
-        expect(START).not.toHaveBeenCalled();
-        render(<ScreenRuntime definition={lazy.definition} workspace={workspace} input="first" />);
-        expect(await screen.findByText('first: loaded')).toBeVisible();
-        expect(START).toHaveBeenCalledTimes(1);
-    });
 });
 
 import { AppButton, ComponentConfigurationProvider } from '@framework/design-system';
-it('lazy START presentation uses previous input and entry result without rerunning START', async () => {
+it('START presentation uses previous input and entry result without rerunning START', async () => {
     const START = vi.fn(async () => ({ available: true }));
     const definition = defineScreen({
         id: 'example',
@@ -138,11 +127,10 @@ it('lazy START presentation uses previous input and entry result without rerunni
             ],
         },
     });
-    const loaded = lazyScreen('example', async () => definition);
     const configuration = { 'example.action.continue': { label: 'Default' } };
     const renderEntry = (show: boolean) => (
         <ComponentConfigurationProvider screenId="example" configuration={configuration}>
-            <ScreenRuntime definition={loaded.definition} workspace={workspace} input={{ show }} />
+            <ScreenRuntime definition={definition} workspace={workspace} input={{ show }} />
         </ComponentConfigurationProvider>
     );
     const { rerender } = render(renderEntry(true));

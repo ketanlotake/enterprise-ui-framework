@@ -7,9 +7,9 @@ import {
     workflowAcknowledgementSchema,
     type ApplicationInput,
     type WorkflowTransition,
-} from './index';
+} from './contracts';
 import { rootTenant, type TenantId, type ProductId } from '@company/platform-context';
-import { createUpstreamClient } from '@framework/http-client';
+import { createUpstreamClient } from '@framework/server-http';
 type Scope = { tenantId: TenantId; productId: ProductId; userId: string; requestId?: string };
 function positiveInt(name: string, fallback: number) {
     const value = Number(process.env[name] ?? fallback);

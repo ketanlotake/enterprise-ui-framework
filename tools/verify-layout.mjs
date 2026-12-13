@@ -61,7 +61,6 @@ const sharedPaths = [
     'workspace/workflows/application/model.tsx',
     'workspace/workflows/application/sections.ts',
     'workspace/workflows/application/client/ApplicationWorkflow.tsx',
-    'workspace/workflows/application/client/workflow-actions.ts',
     'workspace/screen-templates/src/registry.tsx',
     'workspace/screen-templates/src/layouts.tsx',
     'workspace/screen-templates/src/WorkflowLayout.tsx',

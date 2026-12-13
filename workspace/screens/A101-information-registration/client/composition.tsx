@@ -1,7 +1,8 @@
 'use client';
 import { useFormContext, useWatch, type Control } from 'react-hook-form';
 import { ConditionalPresentation } from '@company/design-system';
-import { tenantPath } from '@workspace/scope';
+import { createContext, useContext, type ReactNode } from 'react';
+import { tenantPath, type AppContext } from '@workspace/scope';
 import { registrationPresentation } from './presentation';
 import { Box, Stack } from '@mui/material';
 import { WorkflowSection, PolicyCard } from '@company/screen-templates';
@@ -13,16 +14,26 @@ import {
 } from '@company/customer';
 import {
     PaymentSection,
-    useWorkflowScreen,
+    type RegistrationInput,
     type ApplicationVariant,
 } from '@workspace/application-model';
 import { panelTitles, type Panel } from '@workspace/application-sections';
 import type { ApplicationInput } from '@company/data-access';
 
+const RegistrationContext = createContext<{
+    input: RegistrationInput;
+    workspace: AppContext;
+} | null>(null);
+export const RegistrationProvider = RegistrationContext.Provider;
+function useRegistration() {
+    const value = useContext(RegistrationContext);
+    if (!value) throw Error('Registration provider required');
+    return value;
+}
+
 /** Client island: server chooses the panel and its position, client owns interaction. */
 export function RegistrationPanel({ panel }: { panel: Panel }) {
-    const current = useWorkflowScreen();
-    if (current.screenId !== 'A101') throw Error('Registration panel mismatch');
+    const current = useRegistration();
     const { variant, panels, openPanel } = current.input;
     const Fields = variant.panelExtensions?.[panel]?.Fields;
     const content = {
@@ -57,8 +68,7 @@ export function RegistrationPanel({ panel }: { panel: Panel }) {
 }
 
 export function RegistrationDesign() {
-    const current = useWorkflowScreen();
-    if (current.screenId !== 'A101') throw Error('Registration design mismatch');
+    const current = useRegistration();
     const design = current.input.variant.design?.input;
     if (!design) throw Error('Product design required');
     return (
@@ -72,8 +82,8 @@ function RegistrationDesignPresentation({
     scope,
     children,
 }: {
-    scope: import('@workspace/scope').AppContext;
-    children: import('react').ReactNode;
+    scope: AppContext;
+    children: ReactNode;
 }) {
     const { control } = useFormContext<ApplicationInput>();
     const currency = useWatch({ control, name: 'lifeDesign.currency' });
