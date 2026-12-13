@@ -19,6 +19,7 @@
 | --- | --- |
 | [Architecture](architecture.md) | Current modules, dependency direction, execution, trust and resource boundaries |
 | [Responsibility hierarchy](responsibility-hierarchy.md) | AS-IS/TO-BE, ownership and implementation paths |
+| [Coding standards](coding-standards.md) | Stateless execution, no-cache policy and implementation rules |
 | [Architecture charter](architecture-charter.md) | Proposed five-year goals and acceptance targets |
 | [System design methodology](system-design-methodology.md) | Business/data-first design phases and deliverables |
 | [Decision register](decisions/README.md) | Historical ADRs, status and supersession |
@@ -39,7 +40,7 @@
 
 | Document | Scope |
 | --- | --- |
-| [Typed configuration](typed-configuration.md) | Source, resolver, snapshot, compiler and caches |
+| [Typed configuration](typed-configuration.md) | Source, resolver, snapshot, compiler and immutable indexes |
 | [Screen-owned metadata](screen-owned-configuration.md) | Where to author sparse presentation overrides |
 | [Screen composition](screen-composition.md) | Common panels, product capabilities and actual React renderers |
 | [Component configuration](component-configuration.md) | Property behavior and restrictions |

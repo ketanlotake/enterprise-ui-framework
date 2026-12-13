@@ -6,22 +6,22 @@ Four synthetic root tenants (`alpha`, `beta`, `gamma`, `delta`), with 32 childre
 
 ## Configuration
 
-`workspace/tenants/catalogue/src/configuration/index.ts` is the shared deployment-versioned source. TypeScript resolves product defaults and root-to-leaf tenant settings; the compiler exports the same effective coverage/employer and field rules into `workspace/backend/generated/configuration.properties`. Java loads immutable authoritative policies at startup. Allowed options replace earlier options, must be nonempty and within the base product's capabilities; inherited mandatory employer validation cannot be weakened. Themes merge tokens. Titles and labels use most-specific explicit values. D12 Life restricts coverage to 20m, inherits mandatory employer from Delta Life, changes title/theme. D20 Health restricts coverage to premium and requires employer. The UI receives the same option list and schema, while backend checks remain authoritative. The typed structural resolver applies common, product, and each ancestor tenant/tenant+product layer root-to-leaf. Delta 20 Health selects a registered coverage renderer that reuses the shared product field. Functional variants are cached by effective composition and resolved settings. This example does not execute arbitrary configuration code or implement dynamic runtime configuration distribution.
+`workspace/tenants/catalogue/src/configuration/index.ts` is the shared deployment-versioned source. TypeScript resolves product defaults and root-to-leaf tenant settings; the compiler exports the same effective coverage/employer and field rules into `workspace/backend/generated/configuration.properties`. Java loads immutable authoritative policies at startup. Allowed options replace earlier options, must be nonempty and within the base product's capabilities; inherited mandatory employer validation cannot be weakened. Themes merge tokens. Titles and labels use most-specific explicit values. D12 Life restricts coverage to 20m, inherits mandatory employer from Delta Life, changes title/theme. D20 Health restricts coverage to premium and requires employer. The UI receives the same option list and schema, while backend checks remain authoritative. The typed structural resolver applies common, product, and each ancestor tenant/tenant+product layer root-to-leaf. Delta 20 Health selects a registered coverage renderer that reuses the shared product field. Functional variants are constructed for the current journey. This example does not execute arbitrary configuration code or implement dynamic runtime configuration distribution.
 
 ```mermaid
 flowchart TD
     R[Authorized workspace route] --> C[Catalogue: root to effective tenant]
     C --> P[Product policy inheritance]
-    P --> V[Immutable effective policy cache]
+    P --> V[Fresh effective policy]
     V --> H[Lazy product host]
-    H --> D[Shared screen + reused functional variant]
-    D --> F[Independent form and query state]
+    H --> D[Shared screen + journey-local functional variant]
+    D --> F[Independent form and screen state]
     F --> A[Shared request pipeline]
     A --> G[Process-local upstream admission]
     G --> B[Spring Boot: exact tenant access and same policy]
 ```
 
-Effective policy cache is bounded at 128 entries per runtime (72 valid demo scopes); product-host schema/variant cache deduplicates equivalent functional configurations across branches (branding is separate). Browser workspace key includes effective tenant, product, user, permissions, locale, path and deployment configuration version. Configuration cache contains no user/customer data. No distributed cache is needed for this static demo. For production dynamic config, publish an atomic validated version, invalidate descendants and coordinate rollout across replicas; do not change policy while accepting stale client writes without a compatibility strategy.
+Every resolution uses immutable source indexes and returns fresh scoped results. Browser workspace identity includes tenant, product, user, permissions, locale, ancestry and configuration version. No runtime business cache or distributed cache is used. Future dynamic configuration requires an atomic validated version and compatible rollout.
 
 ## Performance changes
 
@@ -42,7 +42,7 @@ The upstream gate includes context lookups and business calls, including direct 
 
 ## Benchmark plan (not executed)
 
-Start the demo following README. Run `k6 run workspace/tests/performance/read-load.js` locally. Default 20 reads/s for 30s; vary `RPS`, `DURATION`, `VUS`, `MAX_VUS`, `P95_MS`. `HOT_SCOPE=delta-12/life` targets one branch; to test fairness, run a separate mixed-scope test at the same time. Each API request includes a backend access-context lookup and a customer read. The k6 script tests the real BFF route, not a direct mock. It only performs reads after demo login. Use only on a system you control. Example thresholds (P95 500ms, errors/overload <1%, no dropped iterations) are illustrative, not production SLOs. Run the same workload with `ENABLE_VIRTUAL_THREADS=true` set in backend environment and then false; compare successful RPS, P50/P95/P99, rejection/error rate, CPU, RSS, event-loop delay, JVM threads and GC. Record cold and warm cache, ramp to saturation, test mixed tenants and hot-tenant interference. For realistic DB tests, replace demo storage with a representative database and instrument connection acquisition/hold time, locks and query latency. Measure UI bundle size and INP separately. Do not conclude performance is superior without results.
+Start the demo following README. Run `k6 run workspace/tests/performance/read-load.js` locally. Default 20 reads/s for 30s; vary `RPS`, `DURATION`, `VUS`, `MAX_VUS`, `P95_MS`. `HOT_SCOPE=delta-12/life` targets one branch; to test fairness, run a separate mixed-scope test at the same time. Each API request includes a backend access-context lookup and a customer read. The k6 script tests the real BFF route, not a direct mock. It only performs reads after demo login. Use only on a system you control. Example thresholds (P95 500ms, errors/overload <1%, no dropped iterations) are illustrative, not production SLOs. Run the same workload with `ENABLE_VIRTUAL_THREADS=true` set in backend environment and then false; compare successful RPS, P50/P95/P99, rejection/error rate, CPU, RSS, event-loop delay, JVM threads and GC. Record cold and repeated browser loads, ramp to saturation, test mixed tenants and hot-tenant interference. For realistic DB tests, replace demo storage with a representative database and instrument connection acquisition/hold time, locks and query latency. Measure UI bundle size and INP separately. Do not conclude performance is superior without results.
 
 ## Remaining
 
@@ -50,7 +50,7 @@ Real identity provider and access policies, persistent application/draft storage
 
 ## Typed configuration optimization
 
-The resolver indexes screen-local scope layers, selects only relevant ancestry patches and uses entry-bounded LRU caches. Route-specific server snapshots replace client-side full business catalogue imports. See [typed configuration](typed-configuration.md) for actual capacity, metrics and synthetic tests. Build-time validation still enumerates the known scope matrix. No production performance or memory benchmark is claimed.
+The resolver indexes screen-local scope layers, selects only relevant ancestry patches without retaining resolved results. Route-specific server snapshots replace client-side full business catalogue imports. See [typed configuration](typed-configuration.md) for resolution and synthetic tests. Build-time validation still enumerates the known scope matrix. No production performance or memory benchmark is claimed.
 
 ## First-render performance
 

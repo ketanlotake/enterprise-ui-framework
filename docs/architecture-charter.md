@@ -42,11 +42,11 @@ Backend independently enforces permissions and rules. Presentation is not author
 
 ### A small public surface
 
-A developer should learn ordinary React/TypeScript, standard page/form patterns, a small set of supported platform exports, and the business module they are changing. They should not need to understand internal cache keys, composition indexes, request timing internals or unrelated tenant code. Provide one working feature example, a short change cookbook, and readable errors with file/scope hints. Generators are conveniences, not mandatory opaque code generation.
+A developer should learn ordinary React/TypeScript, standard page/form patterns, a small set of supported platform exports, and the business module they are changing. They should not need to understand composition indexes, request timing internals or unrelated tenant code. Provide one working feature example, a short change cookbook, and readable errors with file/scope hints. Generators are conveniences, not mandatory opaque code generation.
 
 Use normal JSX for structure and behavior. Typed, deployment-versioned TypeScript overrides are appropriate for real inherited differences such as labels, options, visibility of optional UI, defaults, supported constraints and template/renderer selection. Do not turn every field, event, calculation or layout into a configuration property. Existing typed structural operations are permitted only for demonstrated multi-scope reuse; prefer straightforward component composition for local changes. No runtime application configuration JSON, custom DSL, rule interpreter, or reflection-based discovery of business code. Keep security-sensitive validation outside optional presentation.
 
-Consolidate overlapping registries and caches only when evidence shows reduced change fan-out or complexity; preserve required type safety, lazy loading and server/client boundaries. A new product-specific behavior should be owned by that product. An ordinary business change is not a reason to extend the platform.
+Consolidate overlapping registries and remove application-managed business caches per ADR-015; preserve required type safety, lazy loading and server/client boundaries. A new product-specific behavior should be owned by that product. An ordinary business change is not a reason to extend the platform.
 
 ## 4. Changeability objectives and measurement
 
@@ -93,9 +93,9 @@ The following are **provisional design and release acceptance targets**. Product
 | Accessibility and devices | Target WCAG 2.2 AA for relevant flows; keyboard, screen reader, zoom, focus, iPad portrait/landscape and narrow viewport testing. Define supported browser/device matrix. |
 | Recovery | Propose RTO <= 60 min and RPO <= 15 min for persistent business data, subject to business/legal approval; prove restore and rollback drills. Acknowledged successful financial/application writes require durable consistency and no duplicate side effects; disaster-recovery RPO is not permission to lose acknowledged transactions. |
 
-Traffic sizing must be evidence-led. Before release, define current, year-one and year-five workload forecasts (average/peak/burst RPS, users, per-tenant skew, data sizes, seasonal spikes, response sizes and third-party latency). Run ramp, steady peak, burst, noisy-neighbor, saturation and multi-hour soak tests; capture success/error rates, p50/p95/p99, event-loop lag, CPU, heap/RSS/GC, JVM threads, DB pool/locks, queue depths, cache hit/eviction and dependency timeouts. Test failure/recovery and rolling deployment while under load. Record instance resources, replica counts, database, workload and exact commit. Set safe limits from results; do not invent a throughput claim or hardcode a five-year RPS forecast.
+Traffic sizing must be evidence-led. Before release, define current, year-one and year-five workload forecasts (average/peak/burst RPS, users, per-tenant skew, data sizes, seasonal spikes, response sizes and third-party latency). Run ramp, steady peak, burst, noisy-neighbor, saturation and multi-hour soak tests; capture success/error rates, p50/p95/p99, event-loop lag, CPU, heap/RSS/GC, JVM threads, DB pool/locks, queue depths, dependency timeouts. Test failure/recovery and rolling deployment while under load. Record instance resources, replica counts, database, workload and exact commit. Set safe limits from results; do not invent a throughput claim or hardcode a five-year RPS forecast.
 
-Use stateless horizontally scalable portal and backend instances where possible. Bound concurrency, request bodies, pagination, timeouts and caches; shed excess load predictably, with fair per-tenant controls and deployment-wide limits where required. Avoid indiscriminate eager loading, speculative prefetch and per-user global state. Cache only measured expensive data with explicit lifetime, scope and invalidation. Scale bottlenecks after profiling; no distributed system just to anticipate growth.
+Use stateless horizontally scalable portal and backend instances where possible. Bound concurrency, request bodies, pagination and timeouts; shed excess load predictably, with fair per-tenant controls and deployment-wide limits where required. Avoid indiscriminate eager loading, speculative prefetch and per-user global state. Do not retain runtime resolved configuration, variants or business responses in application caches; improve indexed resolution and measure cost. Scale bottlenecks after profiling; no distributed system just to anticipate growth.
 
 ## 7. Error handling, security and operational baseline
 
@@ -113,7 +113,7 @@ Production telemetry: correlated traces, metrics and sanitized logs; dashboard f
 - Monthly: review dependency/security advisories, supported Node/Java/Next/React and Spring versions, patch cadence, service/error budgets and load forecasts. Plan upgrades before support ends; critical vulnerabilities follow risk-based urgent remediation.
 - At least annually and before a major release: review capacity/cost forecasts, disaster recovery and load/soak evidence, accessibility, data retention/permissions, upgrade/migration rehearsals, ownership and support readiness.
 - Keep public extension contracts small, documented and backward compatible where published. Use explicit deprecation and migration periods, contract tests, feature flags with expiry/owner, and immutable release artifacts. No tenant/product/team forks of the codebase.
-- If availability or error budgets are exhausted, prioritize reliability work over nonessential features. Revisit topology or caching only with evidence; independent deployments require genuine isolation/release/scale needs.
+- If availability or error budgets are exhausted, prioritize reliability work over nonessential features. Revisit topology only with evidence; independent deployments require genuine isolation/release/scale needs.
 
 ## 9. Architecture review and definition of done
 
@@ -128,7 +128,7 @@ For every PR, describe what changes and why, expected versus actual change fan-o
 1. **Phase 1 — Business domain and logical data architecture:** identify capabilities, use cases, entities, ownership, lifecycle, sensitivity, historical needs and access patterns. Review with business owners.
 2. **Phase 2 — Persistence and database design:** establish transactions, integrity, concurrency, idempotency, recovery, workload and data growth; evaluate storage choices, schema and migrations.
 3. **Phase 3 — System and application architecture:** confirm module ownership, API contracts, security, non-functional requirements and execution paths against the data model.
-4. **Phase 4 — Framework assessment and simplification:** inventory public APIs, registries, caches, dependencies and unused exports; measure add/edit/delete scenarios and remove demonstrated redundancy. Reversible behavior-preserving simplifications may proceed earlier.
+4. **Phase 4 — Framework assessment and simplification:** inventory public APIs, registries, dependencies and unused exports; measure add/edit/delete scenarios and remove demonstrated redundancy. Reversible behavior-preserving simplifications may proceed earlier.
 5. **Phase 5 — Business implementation:** deliver representative real use cases and products against approved contracts; validate developer independence and scope behavior.
 6. **Phase 6 — Production engineering:** complete security, durable operations, telemetry, accessibility, capacity, deployment and recovery foundations. Address safety and operational requirements throughout earlier phases.
 7. **Phase 7 — Production acceptance:** test projected traffic, failures, restore and release readiness; require approved service objectives, recorded evidence and owner approvals.

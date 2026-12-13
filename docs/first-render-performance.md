@@ -6,7 +6,7 @@ Development mode compiles routes on demand; measure production output instead. R
 
 ## Runtime design
 
-- Authentication and exact scope authorization remain request-bound; React cache deduplicates context lookups only within a server render. No cross-user cache, skipped permission checks, or speculative customer reads.
+- Authentication and exact scope authorization remain request-bound; Layout and page resolve authorization independently without React cache; measure the additional access calls. No skipped permission checks or speculative customer reads.
 - Dashboard shell and scope metadata render after authorization; the independent customer count is streamed inside Suspense with a loading fallback, still separately authorized by the backend.
 - Next.js product hosts retain separate Life/Health chunks. A101 remains eager inside the chosen product; A102/A103 are separate lazy screen definitions with one shared import promise per module. Preload A102 after initial registration render and A103 after confirmation render during idle time (bounded timer fallback). Only code is preloaded, not API data. Suspense preserves the parent form/review state while a chunk loads.
 - Workspace chooser links disable automatic bulk prefetch and request route prefetch only on pointer hover or keyboard focus, throttled per link for 30 seconds. No blanket prefetch of the tenant/product matrix.
