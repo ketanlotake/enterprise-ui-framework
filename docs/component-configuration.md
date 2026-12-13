@@ -2,7 +2,7 @@
 
 ## Source and resolution
 
-Author screen-specific component properties in `workspace/screens/metadata/<screen>/metadata.server.ts`, under sparse `overrides[].components`. Tenant definitions own business policy/branding; product definitions own capabilities and coverage. Do not place presentation patches in those files.
+Author screen-specific component properties in `workspace/screens/<screen>/configuration.server.ts`, under sparse `overrides[].components`. Tenant definitions own business policy/branding; product definitions own capabilities and coverage. Do not place presentation patches in those files.
 
 Example A101 local patch (from the Delta-12 Life scope):
 

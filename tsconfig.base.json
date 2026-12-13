@@ -22,7 +22,15 @@
       "@company/screen-templates": ["workspace/screen-templates/src/index.tsx"],
       "@company/data-access": ["workspace/services/data-access/src/index.ts"],
       "@company/customer": ["workspace/domains/customer/src/index.tsx"],
-      "@company/application": ["workspace/screens/application-workflow/src/index.tsx"],
+      "@company/application": ["workspace/workflows/application/runtime/ApplicationWorkflow.tsx"],
+      "@workspace/application-model": ["workspace/workflows/application/model.tsx"],
+      "@workspace/application-sections": ["workspace/workflows/application/sections.ts"],
+      "@workspace/application-workflow": ["workspace/workflows/application/workflow.ts"],
+      "@workspace/screen-registration": [
+        "workspace/screens/A101-information-registration/view/screen.tsx"
+      ],
+      "@workspace/screen-confirmation": ["workspace/screens/A102-confirmation/view/screen.tsx"],
+      "@workspace/screen-completion": ["workspace/screens/A103-completion/view/screen.tsx"],
       "@company/life": ["workspace/products/life/src/index.tsx"],
       "@company/health": ["workspace/products/health/src/index.tsx"],
       "@company/tenants": ["workspace/tenants/extensions/src/index.tsx"],
@@ -33,8 +41,8 @@
       "@framework/request-pipeline": ["framework/server/request-pipeline/src/index.ts"],
       "@framework/http-client": ["framework/server/http-client/src/index.ts"],
       "@framework/runtime": ["framework/client/runtime/src/index.ts"],
-      "@workspace/dashboard": ["workspace/screens/A104-dashboard/screen.tsx"],
-      "@workspace/customer-search": ["workspace/screens/A105-customer-search/screen.tsx"],
+      "@workspace/dashboard": ["workspace/screens/A104-dashboard/view/screen.tsx"],
+      "@workspace/customer-search": ["workspace/screens/A105-customer-search/view/screen.tsx"],
       "#framework/configuration": ["framework/configuration/src/index.ts"],
       "@framework/screen-engine": ["framework/client/screen-engine/src/index.ts"],
       "@framework/design-system": ["framework/design-system/src/index.tsx"],
@@ -45,8 +53,8 @@
       "#framework/workflow-transition": [
         "framework/client/screen-engine/src/workflow-transition.ts"
       ],
-      "#workspace/screen-identities": ["workspace/screens/metadata/identities.ts"],
-      "#workspace/screen-metadata": ["workspace/screens/metadata/catalogue.server.ts"],
+      "#workspace/screen-identities": ["workspace/screens/registry/identities.ts"],
+      "#workspace/screen-metadata": ["workspace/screens/registry/catalogue.server.ts"],
       "@workspace/main-brand": ["workspace/tenants/catalogue/src/configuration/main-brand.ts"]
     }
   }

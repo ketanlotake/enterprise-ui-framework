@@ -1,0 +1,14 @@
+{
+  "name": "screen-a101",
+  "sourceRoot": "workspace/screens/A101-information-registration/view",
+  "projectType": "library",
+  "tags": ["scope:domain", "type:feature", "owner:development"],
+  "targets": {
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "eslint workspace/screens/A101-information-registration/view"
+      }
+    }
+  }
+}

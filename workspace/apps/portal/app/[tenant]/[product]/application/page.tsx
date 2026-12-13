@@ -1,6 +1,6 @@
-import { requirePermission } from '../../../../src/context';
-import { resolveApplicationConfiguration } from '../../../../src/configuration';
-import { ApplicationComposition } from '../../../../src/application-composition';
+import { requirePermission } from '../../../../src/access/context';
+import { resolveApplicationConfiguration } from '../../../../src/composition/configuration';
+import { ApplicationComposition } from '../../../../src/composition/application-composition';
 export default async function Page({
     params,
 }: {

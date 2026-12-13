@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { scopeKey } from '@company/platform-context';
-import { requireContext } from '../../../src/context';
+import { requireContext } from '../../../src/access/context';
 import { PlatformProviders } from '@company/platform-shell';
 import { getBrand } from '@company/tenants/brands';
 export default async function Layout({

@@ -63,3 +63,6 @@ For future entries include work-item/PR link, changed behavior, affected documen
 - 2026-12-13 — Repository formatting standard: shared Prettier/EditorConfig, Java Spotless (AOSP), source-format commands and CI formatting check. Generated configuration and clients remain excluded; no business contract or release version changes intended. See [source formatting](../README.md#source-code-formatting). Verification and actual formatting diff are tracked in the formatting PR.
 
 - 2026-12-13 — Main-brand header/footer and centralized inherited visual tokens; tenant and subtenant theme applied through the shared MUI provider. See [branding](branding.md). CI and visual verification tracked in the feature PR.
+
+
+2026-12-13 — Responsibility-based workspace refactoring (ADR-014): co-located numbered screen descriptors and views; extracted A101/A102 composition/actions; moved journey state and runtime into workflows; grouped portal access/composition/API modules; consolidated configuration resolvers without changing snapshot shape or bounded cache capacities. Updated generators, guards, aliases and regression tests. Full CI and comparative production performance remain verification gates; no local browser measurements claimed. See [decision](decisions/ADR-014.md) and [folder map](responsibility-hierarchy.md).

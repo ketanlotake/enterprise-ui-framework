@@ -1,5 +1,5 @@
-import { defineApi } from '../../../../../src/bff';
-import { customerService } from '../../../../../src/services';
+import { defineApi } from '../../../../../src/api/bff';
+import { customerService } from '../../../../../src/api/services';
 export const runtime = 'nodejs';
 export const GET = defineApi({
     permission: 'customer:read',

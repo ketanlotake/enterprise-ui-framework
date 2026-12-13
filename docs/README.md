@@ -18,6 +18,7 @@
 | Document | Scope |
 | --- | --- |
 | [Architecture](architecture.md) | Current modules, dependency direction, execution, trust and resource boundaries |
+| [Responsibility hierarchy](responsibility-hierarchy.md) | AS-IS/TO-BE, ownership and implementation paths |
 | [Architecture charter](architecture-charter.md) | Proposed five-year goals and acceptance targets |
 | [System design methodology](system-design-methodology.md) | Business/data-first design phases and deliverables |
 | [Decision register](decisions/README.md) | Historical ADRs, status and supersession |

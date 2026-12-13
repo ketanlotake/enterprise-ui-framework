@@ -1,14 +1,17 @@
 // Server configuration entry point; browser code uses @workspace/scope and serializable snapshots.
 export * from './scope.ts';
-export { resolveTenantPolicy, policyCacheStats, type EffectivePolicy } from './hierarchy.ts';
-export { resolvePresentation, componentCacheStats } from './component-configuration.ts';
 export {
+    resolvePresentation,
+    componentCacheStats,
     resolveScreenTemplate,
     templateDefinitions,
     templateCacheStats,
     type TemplateScreenId,
-} from './template-configuration.ts';
+} from './configuration/screen-resolver.ts';
 export {
+    resolveTenantPolicy,
+    policyCacheStats,
+    type EffectivePolicy,
     resolvePageConfiguration,
     resolveApplicationConfiguration,
     configurationStats,

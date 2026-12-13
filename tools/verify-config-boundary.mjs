@@ -54,9 +54,7 @@ function visit(path, chain = []) {
     const rel = relative(root, path);
     if (
         rel.endsWith('.server.ts') ||
-        /workspace\/tenants\/catalogue\/src\/(?:configuration\/|index\.ts$|hierarchy\.ts$|manager\.ts$|component-configuration\.ts$|template-configuration\.ts$)/.test(
-            rel,
-        )
+        /workspace\/tenants\/catalogue\/src\/(?:configuration\/|index\.ts$|manager\.ts$)/.test(rel)
     )
         throw Error(
             'Server configuration in browser dependency graph: ' + [...chain, rel].join(' -> '),
