@@ -1,5 +1,19 @@
-node_modules
-.next
-.nx
-workspace/backend/target
-workspace/services/data-access/generated
+# Dependencies, build outputs and test reports
+**/node_modules/
+**/.next/
+**/.nx/
+**/target/
+**/coverage/
+**/dist/
+**/storybook-static/
+**/playwright-report/
+**/playwright-performance-report/
+**/test-results/
+**/*.tsbuildinfo
+
+# Generated metadata and clients: preserve generator-owned output exactly.
+workspace/tenants/catalogue/src/scope-index.ts
+workspace/backend/generated/
+workspace/services/data-access/generated/
+**/next-env.d.ts
+pnpm-lock.yaml
