@@ -1,6 +1,6 @@
 import { Button } from '@mui/material';
-import { demoTenantIds } from '../../src/demo-access';
-import { getUser } from '../../src/session';
+import { demoTenantIds } from '../../src/access/demo-access';
+import { getUser } from '../../src/access/session';
 import { redirect } from 'next/navigation';
 import { IntentLink } from '../../src/intent-link';
 import { TENANTS, eligibleProducts, rootTenant } from '@company/platform-context';

@@ -1,7 +1,7 @@
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import { Suspense } from 'react';
-import { resolvePageConfiguration } from '../../../src/configuration';
-import { requireContext } from '../../../src/context';
+import { resolvePageConfiguration } from '../../../src/composition/configuration';
+import { requireContext } from '../../../src/access/context';
 import { getCustomerCountServer } from '@company/data-access/server';
 import { DashboardScreen } from '@workspace/dashboard';
 import { can, type AppContext } from '@workspace/scope';

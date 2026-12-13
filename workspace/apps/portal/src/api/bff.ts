@@ -1,5 +1,5 @@
 import 'server-only';
-import { getUser, sameOrigin } from './session';
+import { getUser, sameOrigin } from '../access/session';
 import { isTenant, isProduct, supportsScope } from '@company/platform-context';
 import { ApiError } from '@company/data-access';
 import { getContext } from '@company/data-access/server';

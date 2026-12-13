@@ -7,7 +7,7 @@ import {
     LifeProductDesign,
     lifeApplicationIssues,
 } from '@company/life';
-import { createProductHost } from './shared';
+import { createProductHost } from './product-host';
 export const lifeHost = createProductHost({
     id: 'life',
     title: 'Life insurance application',

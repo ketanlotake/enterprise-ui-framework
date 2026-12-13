@@ -1,6 +1,6 @@
 'use client';
 import { HealthCoverage, healthCoverageLabel } from '@company/health';
-import { createProductHost } from './shared';
+import { createProductHost } from './product-host';
 // Example of a branch+product-specific component; shares the base field contract.
 function Delta20HealthCoverage({ options }: { options: readonly string[] }) {
     return (
