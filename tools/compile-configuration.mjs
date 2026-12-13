@@ -18,8 +18,8 @@ for (const folder of folders) {
     for (const file of [
         'identity.ts',
         'configuration.server.ts',
-        'view/screen.tsx',
-        'view/project.json',
+        'client/screen.tsx',
+        'client/project.json',
     ])
         if (!existsSync(new URL(folder + '/' + file, screenRoot)))
             throw Error('Missing screen-owned file: ' + folder + '/' + file);

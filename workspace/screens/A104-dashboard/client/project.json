@@ -1,13 +1,13 @@
 {
-  "name": "screen-a103",
-  "sourceRoot": "workspace/screens/A103-completion/view",
+  "name": "screen-a104",
+  "sourceRoot": "workspace/screens/A104-dashboard/client",
   "projectType": "library",
   "tags": ["scope:domain", "type:feature", "owner:development"],
   "targets": {
     "lint": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "eslint workspace/screens/A103-completion/view"
+        "command": "eslint workspace/screens/A104-dashboard/client"
       }
     }
   }
