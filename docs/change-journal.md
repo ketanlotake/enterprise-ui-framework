@@ -113,3 +113,7 @@ Owner narrowed PR #29 to frontend and Next BFF work. Removed all proposed Java/b
 ### UI cleanup — ADR-021
 
 Consolidate Life/Health coverage fields, review rendering, visibility, indexed scope resolution, A102 action state, layout forwarding, branding and workspace query client ownership. Keep the existing service and API contracts, reusable framework primitives and RSC serialization boundary. Isolate dashboard count errors and update active execution walkthroughs. Verification pending in cleanup PR.
+
+### Dynamic UI interactions — ADR-022
+
+Extend existing action, conditional presentation and screen-entry contracts, plus scoped UI-only transition/history utilities and typed response mapping. Integrate A105 refresh and A101 Life requiredness/dirty warning; add isolated mocked interaction story and regression coverage. Existing committed workflow destinations, backend/API contracts and disabled financial operations unchanged. Full CI pending.

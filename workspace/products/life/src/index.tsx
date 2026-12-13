@@ -212,7 +212,7 @@ export function LifeProductDesign({ workspace }: { workspace: AppContext }) {
         <ConditionalPresentation
             scope={workspace}
             ancestry={tenantPath(workspace.tenantId)}
-            facts={{ form: { currency }, backend: {} }}
+            facts={{ form: { currency, course, premiumMethod }, backend: {} }}
             spec={lifeDesignPresentation}
         >
             <Stack spacing={1.5}>
@@ -318,7 +318,6 @@ export function LifeProductDesign({ workspace }: { workspace: AppContext }) {
                                             label="Single-payment premium"
                                             unit={currency || undefined}
                                             inputMode="decimal"
-                                            required={direct}
                                             disabled={!direct}
                                             hint={
                                                 currency === 'USD'
@@ -346,7 +345,6 @@ export function LifeProductDesign({ workspace }: { workspace: AppContext }) {
                                                 label="Foreign exchange rate"
                                                 unit={foreign ? `JPY / ${currency}` : undefined}
                                                 inputMode="decimal"
-                                                required={foreign}
                                                 disabled={!foreign}
                                                 hint={
                                                     foreign
@@ -393,7 +391,6 @@ export function LifeProductDesign({ workspace }: { workspace: AppContext }) {
                                             name="receiptCurrency"
                                             label="Periodic payment receipt currency"
                                             options={receiptOptions}
-                                            required={regular}
                                             disabled={!regular}
                                         />
                                     </Row>
@@ -403,7 +400,6 @@ export function LifeProductDesign({ workspace }: { workspace: AppContext }) {
                                             label="Number of receipt installments"
                                             inputMode="numeric"
                                             unit="payments"
-                                            required={regular}
                                             disabled={!regular}
                                         />
                                     </Row>
@@ -432,7 +428,6 @@ export function LifeProductDesign({ workspace }: { workspace: AppContext }) {
                                                           : undefined
                                                 }
                                                 inputMode="decimal"
-                                                required={desired}
                                                 disabled={!desired}
                                             />
                                         </FieldAction>

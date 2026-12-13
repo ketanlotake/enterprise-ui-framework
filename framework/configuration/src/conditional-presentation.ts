@@ -23,7 +23,8 @@ export type ConditionalRule<Facts, Id extends string = string> = Readonly<{
     tenantId?: string;
     productId?: string;
     when: (facts: Readonly<Facts>) => boolean;
-    components: Readonly<Partial<Record<Id, DynamicPresentationPatch>>>;
+    components: Readonly<Partial<Record<Id, DynamicPresentationPatch>>> |
+        ((facts: Readonly<Facts>) => Readonly<Partial<Record<Id, DynamicPresentationPatch>>>);
 }>;
 export type ConditionalPresentationSpec<Facts, Id extends string = string> = Readonly<{
     ids: readonly Id[];
@@ -71,7 +72,8 @@ export function resolveConditionalPresentation<Facts, Id extends string>(
     const result: Record<string, ComponentPresentation> = { ...base };
     for (const { rule } of applicable) {
         if (!rule.when(facts)) continue;
-        for (const [id, value] of Object.entries(rule.components) as [
+        const patches = typeof rule.components === 'function' ? rule.components(facts) : rule.components;
+        for (const [id, value] of Object.entries(patches) as [
             string,
             DynamicPresentationPatch | undefined,
         ][]) {

@@ -52,7 +52,7 @@ const definition=defineScreen({
 
 The second snippet is illustrative; WorkspaceContext and loadRequiredData are supplied by the caller. START may return synchronous or asynchronous typed data; startData is passed only after success. Non-no-op handlers run after commit, not during render. No-op renders immediately; even other synchronous handlers run through the committed entry lifecycle and may briefly show loading.
 
-START runs once per mounted entry (including return to a previous screen), not on normal prop changes. Retry repeats the original entry inputs. Scope changes remount the entry using screen/user/tenant/product/locale/permission identity. Callers must unmount or key a new entry when repeating the same screen for a different business purpose. Strict Mode may replay setup; handlers must be safe to repeat and read-only. AbortSignal is cancelled on exit; late results cannot update the old runtime. Shared query-cache reads follow TanStack Query's own lifetime and must not be cancelled indiscriminately if another consumer needs them. No automatic form reset or repeated writes on START.
+START runs once per mounted entry (including return to a previous screen), not on normal prop changes. Use entryKey for an explicit new business entry with the same screen ID. Retry repeats the original entry inputs. Scope changes remount the entry using screen/user/tenant/product/locale/permission identity. Callers must unmount or key a new entry when repeating the same screen for a different business purpose. Strict Mode may replay setup; handlers must be safe to repeat and read-only. AbortSignal is cancelled on exit; late results cannot update the old runtime. Shared query-cache reads follow TanStack Query's own lifetime and must not be cancelled indiscriminately if another consumer needs them. No automatic form reset or repeated writes on START.
 
 Lazy preload caches module definitions, never START data or user context. The actual START is executed on entry, not on preloading. Initial Next.js route and dashboard streaming still use existing Suspense boundaries.
 
@@ -94,7 +94,7 @@ const premium=useMutation({mutationFn:premiumService.calculate,retry:false});
 
 ## Optional coordinated actions
 
-useScreenActions({ACTION:{execute,loading}}) remains an optional helper for coordinated screen actions. It provides typed keys, synchronous duplicate lock, safe error state, AbortSignal and stale completion protection. execute returns void or Promise<void>. run(id) returns true for completed handler, false for failure/duplicate/stale completion. isExecuting() checks the synchronous lock inside event handlers. Ordinary React event handlers and TanStack Query operations need no wrapper.
+useScreenActions({ACTION:{execute,loading}}) remains an optional helper for coordinated screen actions. It provides typed keys, synchronous duplicate lock, safe error state, AbortSignal and stale completion protection. execute may return a typed result or a promise. run(id) retains its boolean result; runResult(id) returns success with the inferred value, or busy, obsolete, or error. resultAction applies a validated result only if the signal is live and its optional isCurrent check passes. Opt in to latest-read only for a read; the same read can supersede itself and cancelRead invalidates it. Writes keep the synchronous exclusive lock. See [dynamic UI interactions](dynamic-ui-interactions.md). isExecuting() checks the synchronous lock inside event handlers. Ordinary React event handlers and TanStack Query operations need no wrapper.
 
 | Mode | Rendering convention |
 | --- | --- |
@@ -103,7 +103,7 @@ useScreenActions({ACTION:{execute,loading}}) remains an optional helper for coor
 | section | ActionRegion at a named target |
 | screen | ActionRegion at screen level and explicit disabling of conflicting controls |
 
-ActionRegion exposes a status and aria-busy; it is not an automatic modal overlay or authorization mechanism. Caller binds disabled controls. A101 uses the helper for NEXT/CLEAR; A102 uses it to coordinate a single confirmed write and receipt outcome; A105 uses direct query state. Unmount aborts the controller signal but does not roll back a server write. Backend idempotency remains open; no automatic write retry.
+ActionRegion exposes a status and aria-busy; it is not an automatic modal overlay or authorization mechanism. Caller binds disabled controls. A101 uses the helper for NEXT/CLEAR; A102 uses it to coordinate a single confirmed write and receipt outcome; A105 uses resultAction with the existing customer read service and local state. Unmount aborts the controller signal but does not roll back a server write. Backend idempotency remains open; no automatic write retry.
 
 ## Verification
 
