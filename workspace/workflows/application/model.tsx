@@ -1,9 +1,8 @@
 'use client';
 import { createContext, useContext, type ComponentType } from 'react';
-import { SCREEN_IDS } from '#workspace/screen-identities';
+import { SCREEN_IDS, type ApplicationScreenId } from '#workspace/screen-identities';
 import type { AppContext } from '@workspace/scope';
 import type { ApplicationEntryConfiguration } from '@workspace/configuration-types';
-import type { ApplicationScreenId } from '#workspace/screen-identities';
 import { useFormContext, Controller, type UseFormReturn } from 'react-hook-form';
 import { MenuItem } from '@mui/material';
 import { AppField } from '@company/design-system';
@@ -41,17 +40,6 @@ export type CompletionInput = {
     state: Extract<ReviewState<ApplicationInput>, { step: 'completion' }>;
     dispatch: (event: ApplicationEvent<ApplicationInput>) => Promise<void>;
 };
-export type WorkflowScreenInput =
-    | { screenId: 'A101'; workspace: AppContext; input: RegistrationInput }
-    | { screenId: 'A102'; workspace: AppContext; input: ConfirmationInput }
-    | { screenId: 'A103'; workspace: AppContext; input: CompletionInput };
-const WorkflowScreenContext = createContext<WorkflowScreenInput | null>(null);
-export const WorkflowScreenProvider = WorkflowScreenContext.Provider;
-export function useWorkflowScreen() {
-    const input = useContext(WorkflowScreenContext);
-    if (!input) throw Error('Workflow screen provider required');
-    return input;
-}
 export type ProductPresentation = Pick<
     ApplicationEntryConfiguration['policy'],
     'title' | 'coverageOptions' | 'employerRequired' | 'submitLabel'

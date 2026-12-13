@@ -11,7 +11,7 @@ export const contextSchema = z.object({
 export const customerSchema = z.object({ id: z.string(), name: z.string(), email: z.string() });
 export const customersSchema = z.array(customerSchema);
 export type Customer = z.infer<typeof customerSchema>;
-import { applicationSchema, type ApplicationInput } from './application';
+import { applicationSchema } from './application';
 export * from './application';
 export const receiptSchema = z.object({
     id: z.string().refine((id) => id.trim().length > 0, 'Receipt ID required'),
@@ -37,4 +37,3 @@ export const workflowAcknowledgementSchema = z
 export const workflowViewAcknowledgementSchema = workflowAcknowledgementSchema
     .omit({ payment: true })
     .strict();
-

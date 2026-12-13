@@ -3,7 +3,6 @@ import { resolveApplicationConfiguration } from './configuration-fixture.ts';
 import assert from 'node:assert/strict';
 import {
     resolveComposition,
-    materializeComposition,
 } from '../../framework/configuration/src/composition.ts';
 import {
     scopeKey,
@@ -611,20 +610,6 @@ test('structural composition adds, replaces, moves and removes optional sections
     ]);
     assert.ok(Object.isFrozen(result));
     assert.ok(Object.isFrozen(result[0]));
-    assert.deepEqual(
-        materializeComposition(result, {
-            extra: () => ({ label: 'Extra' }),
-            variant: () => ({ label: 'Variant' }),
-        }),
-        [
-            { id: 'extra', label: 'Extra' },
-            { id: 'party', label: 'Variant' },
-        ],
-    );
-    assert.throws(
-        () => materializeComposition(result, { extra: () => ({ label: 'Extra' }) }),
-        /renderer/i,
-    );
 });
 test('structural composition rejects missing required sections, unknown IDs, incompatible renderers, anchors and duplicates', () => {
     const base = [{ id: 'party', renderer: 'common' }] as const;

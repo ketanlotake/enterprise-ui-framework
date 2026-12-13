@@ -333,17 +333,6 @@ test('every scoped template has a workspace renderer and only intentionally reus
     );
 });
 
-import { lazyScreen } from '@framework/screen-engine';
-import { registrationDefinition } from '../screens/A101-information-registration/client/screen';
-test('lazy screen preload shares one module promise and validates screen ID', async () => {
-    const load = vi.fn(async () => registrationDefinition);
-    const lazy = lazyScreen('A101', load);
-    expect(lazy.preload()).toBe(lazy.preload());
-    await lazy.preload();
-    expect(load).toHaveBeenCalledTimes(1);
-    await expect(lazyScreen('wrong', load).preload()).rejects.toThrow('Lazy screen ID mismatch');
-});
-
 test('reference Life design uses scoped radio choices and contextual monetary controls', () => {
     const Host = lifeUi.ProductUiProvider;
     const query = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -524,4 +513,12 @@ test('server-composed view consumes the composition plan before crossing the cli
                 .map(({ id }) => id),
         ),
     );
+});
+
+test('screen-owned composers reject incompatible slots and missing committed facts', () => {
+    const scope = { tenantId: 'alpha', productId: 'life' } as const;
+    const registration = resolveApplicationScreen(scope, 'A101');
+    expect(() => composeApplicationScreen({ ...registration, composition: [{ id: 'section.unknown', renderer: 'unknown' }, ...registration.composition] })).toThrow(/Unregistered/);
+    expect(() => composeApplicationScreen(resolveApplicationScreen(scope, 'A102'))).toThrow(/payment/);
+    expect(() => composeApplicationScreen(resolveApplicationScreen(scope, 'A103'))).toThrow(/receipt/);
 });

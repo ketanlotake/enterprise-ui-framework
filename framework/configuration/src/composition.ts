@@ -65,15 +65,3 @@ export function resolveComposition(
             throw Error('Required composition section missing: ' + id);
     return Object.freeze(sections.map((s) => Object.freeze(s)));
 }
-
-/** Render only resolved IDs; renderer functions remain local to a loaded screen module. */
-export function materializeComposition<T extends object>(
-    plan: readonly ComposedSection[],
-    renderers: Readonly<Record<string, () => T>>,
-): Array<T & { id: string }> {
-    return plan.map(({ id, renderer }) => {
-        if (!Object.hasOwn(renderers, renderer))
-            throw Error('Unregistered screen renderer: ' + renderer);
-        return { ...renderers[renderer]!(), id };
-    });
-}

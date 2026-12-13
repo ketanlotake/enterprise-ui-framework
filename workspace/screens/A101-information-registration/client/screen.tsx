@@ -9,7 +9,6 @@ import {
 import {
     useWorkflowSession,
     useApplicationVariant,
-    WorkflowScreenProvider,
     applicationDefaults,
     type RegistrationInput,
     type ServerSections,
@@ -25,7 +24,7 @@ import { WorkflowFrame, WorkflowColumns, WorkflowActions } from '@company/screen
 import { AppButton } from '@company/design-system';
 import { Alert, Box } from '@mui/material';
 import { useRegistrationActions } from './actions';
-import { RegistrationPolicy } from './composition';
+import { RegistrationPolicy, RegistrationProvider } from './composition';
 
 export type { RegistrationInput } from '@workspace/application-model';
 export function RegistrationScreen({
@@ -126,13 +125,13 @@ export function RegistrationEntry({ sections }: { sections: ServerSections }) {
         setInvalid, setPanels,
     };
     return (
-        <WorkflowScreenProvider value={{ screenId: SCREEN_IDS.registration, workspace: session.workspace, input }}>
+        <RegistrationProvider value={{ workspace: session.workspace, input }}>
             <ScreenRuntime
                 definition={registrationDefinition}
                 workspace={session.workspace}
                 input={{ ...input, sections }}
             />
-        </WorkflowScreenProvider>
+        </RegistrationProvider>
     );
 }
 
