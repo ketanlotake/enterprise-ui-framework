@@ -1,5 +1,8 @@
 # Repository development rules
 
+## Architecture governance
+Before material designs, after implementation and before requesting merge, use the read-only architecture-governance agent or its canonical [review guide](docs/architecture-governance.md). Record exact-revision automated evidence and remaining semantic review gaps. Do not bypass existing CI or owner review; the agent never approves or modifies its own work.
+
 ## Architecture goals and simplicity
 Follow [Phase 0 system design methodology](docs/system-design-methodology.md) for initial architecture and material new capabilities. Establish business facts, authoritative ownership, lifecycle, integrity and persistence semantics before selecting database technology or designing detailed application layers. Review workload, security, failure modes and changeability before committing to design; record assumptions and evidence. Do not treat the demo as an approved production data model.
 

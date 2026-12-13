@@ -1,0 +1,49 @@
+name: Architecture governance
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '0 0 * * 1'
+permissions:
+  contents: read
+jobs:
+  architecture-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm test:architecture-review
+      - name: Collect architecture evidence
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || '' }}
+        run: |
+          set -o pipefail
+          if [ -n "$BASE_SHA" ]; then
+            pnpm --silent review:architecture --base "$BASE_SHA" | tee architecture-review.md
+          else
+            pnpm --silent review:architecture | tee architecture-review.md
+          fi
+      - name: Publish review summary
+        if: always()
+        shell: bash
+        run: |
+          if [ -f architecture-review.md ]; then
+            cat architecture-review.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: architecture-review
+          path: architecture-review.md
+          if-no-files-found: ignore
