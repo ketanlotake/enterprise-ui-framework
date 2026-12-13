@@ -41,3 +41,6 @@ Use typed screen outcomes and pure ordered guards in the owning workflow. Condit
 
 ## Cleanup baseline
 Use the single `#workspace/screen-identities` assembly rather than identity forwarding modules. Do not restore full-scope configuration aggregation: component resolution requires a screen ID; compiler validation must cover all authored overrides and preserve existing backend export parity. Keep local interaction state in React unless a demonstrated shared-state requirement warrants a store. Preserve active tests, security boundaries and intentionally documented reusable contracts. See docs/cleanup-audit.md.
+
+## Branding
+The main company brand is workspace-owned in `workspace/tenants/catalogue/src/configuration/main-brand.ts`. Header/footer always use the main brand; scoped screens consume the effective tenant theme from the shared design provider. Author only sparse tenant/subtenant overrides, use semantic MUI theme tokens in new components, and do not hard-code tenant or company colors in screen implementations. Preserve semantic state colors and accessibility. See [branding](docs/branding.md).

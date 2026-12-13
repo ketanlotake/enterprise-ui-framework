@@ -1,3 +1,4 @@
+import { Button } from '@mui/material';
 import { demoTenantIds } from '../../src/demo-access';
 import { getUser } from '../../src/session';
 import { redirect } from 'next/navigation';
@@ -8,7 +9,7 @@ export default async function Select() {
     if (!user) redirect('/login');
     const allowed = demoTenantIds(user, TENANTS);
     return (
-        <main style={{ maxWidth: 760, margin: '60px auto', padding: 24, fontFamily: 'Arial' }}>
+        <main style={{ maxWidth: 760, margin: '60px auto', padding: 24 }}>
             <h1>Select workspace</h1>
             <p>Signed in as {user}</p>
             {allowed.map((t) => (
@@ -24,7 +25,9 @@ export default async function Select() {
                 </section>
             ))}
             <form action="/api/session/logout" method="post">
-                <button>Sign out</button>
+                <Button type="submit" variant="outlined">
+                    Sign out
+                </Button>
             </form>
         </main>
     );

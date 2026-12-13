@@ -2,12 +2,20 @@
 import { useState, useEffect, type ReactNode } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider, useTranslations } from 'next-intl';
-import { AppBar, Box, Button, Container, Stack, Toolbar, Typography } from '@mui/material';
+import { Box, Button, Container, Stack, Toolbar, Typography } from '@mui/material';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { DesignProvider, type Brand } from '@company/design-system';
 import { can, type AppContext } from '@workspace/scope';
 import { createWorkspaceQueryClient } from '@framework/runtime';
+const workspaceSurface = {
+    flex: 1,
+    bgcolor: 'background.default',
+    color: 'text.primary',
+    fontFamily: 'fontFamily',
+    '& a:not(.MuiButtonBase-root)': { color: 'primary.main' },
+};
+
 function Navigation({
     ctx,
     brand,
@@ -24,12 +32,12 @@ function Navigation({
     const pathname = usePathname();
     if (pathname === `${base}/application`)
         return (
-            <Box sx={{ minHeight: '100vh', bgcolor: '#f6f7fa', color: 'text.primary' }}>
+            <Box sx={workspaceSurface}>
                 <Box
-                    component="header"
                     sx={{
-                        bgcolor: '#fff',
-                        borderBottom: '1px solid #e5e9f0',
+                        bgcolor: 'background.paper',
+                        borderBottom: 1,
+                        borderColor: 'divider',
                         px: { xs: 2, sm: 4 },
                         py: 1.5,
                         display: 'flex',
@@ -41,39 +49,9 @@ function Navigation({
                     <Link
                         href={base}
                         aria-label="Insurance workspace home"
-                        style={{
-                            color: 'inherit',
-                            textDecoration: 'none',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 10,
-                        }}
+                        style={{ textDecoration: 'none' }}
                     >
-                        <Box
-                            component="span"
-                            aria-hidden="true"
-                            sx={{
-                                bgcolor: '#111827',
-                                color: '#fff',
-                                width: 32,
-                                height: 32,
-                                borderRadius: '50%',
-                                display: 'grid',
-                                placeItems: 'center',
-                            }}
-                        >
-                            ✓
-                        </Box>
-                        <Typography
-                            component="span"
-                            sx={{
-                                fontWeight: 750,
-                                fontSize: { xs: 18, sm: 21 },
-                                letterSpacing: '-.04em',
-                            }}
-                        >
-                            Insurance.
-                        </Typography>
+                        {t('dashboard')}
                     </Link>
                     <Stack direction="row" alignItems="center" spacing={1.5} sx={{ minWidth: 0 }}>
                         <Typography
@@ -90,7 +68,7 @@ function Navigation({
                                 width: 36,
                                 height: 36,
                                 borderRadius: '50%',
-                                bgcolor: '#e8ebf2',
+                                bgcolor: 'action.selected',
                                 flexShrink: 0,
                                 display: 'grid',
                                 placeItems: 'center',
@@ -112,11 +90,11 @@ function Navigation({
             </Box>
         );
     return (
-        <>
-            <AppBar position="static">
+        <Box sx={workspaceSurface}>
+            <Box sx={{ bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider' }}>
                 <Toolbar sx={{ gap: 2, flexWrap: 'wrap' }}>
                     <Button
-                        color="inherit"
+                        color="primary"
                         onClick={toggle}
                         aria-expanded={navOpen}
                         aria-controls="main-nav"
@@ -127,16 +105,16 @@ function Navigation({
                         {brand.name} · {ctx.productId}
                     </Typography>
                     <Typography variant="body2">{ctx.userId}</Typography>
-                    <Button color="inherit" href="/select">
+                    <Button color="primary" href="/select">
                         {t('switch')}
                     </Button>
                     <form action="/api/session/logout" method="post">
-                        <Button color="inherit" type="submit">
+                        <Button color="primary" type="submit">
                             {t('logout')}
                         </Button>
                     </form>
                 </Toolbar>
-            </AppBar>
+            </Box>
             <Container maxWidth="lg" sx={{ py: 3 }}>
                 {navOpen && (
                     <Stack
@@ -158,7 +136,7 @@ function Navigation({
                 )}
                 <Box component="main">{children}</Box>
             </Container>
-        </>
+        </Box>
     );
 }
 const messages = {
@@ -202,7 +180,7 @@ export function PlatformProviders({
     return (
         <QueryClientProvider client={query}>
             <NextIntlClientProvider locale={ctx.locale} messages={messages[ctx.locale]}>
-                <DesignProvider brand={brand}>
+                <DesignProvider brand={brand} baseline={false}>
                     <Navigation ctx={ctx} brand={brand}>
                         {children}
                     </Navigation>
@@ -211,3 +189,5 @@ export function PlatformProviders({
         </QueryClientProvider>
     );
 }
+
+export { BrandShell } from './branding';
