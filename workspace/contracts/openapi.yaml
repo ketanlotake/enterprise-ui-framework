@@ -66,6 +66,7 @@ paths:
       - $ref: '#/components/parameters/Product'
     post:
       operationId: createApplication
+      deprecated: true
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: '#/components/schemas/ApplicationInput' } } }
@@ -97,6 +98,22 @@ paths:
         '400': { description: Validation failed }
         '403': { description: Forbidden }
         '409': { description: Workflow state or version conflict }
+  /api/v1/{tenant}/{product}/workflow-transitions/{workflowId}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Product'
+      - { name: workflowId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: resumeApplication
+      description: Read a committed checkpoint owned by the authorized tenant, product and user.
+      responses:
+        '200':
+          description: Committed checkpoint
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WorkflowResume' }
+        '403': { description: Forbidden }
+        '404': { description: Checkpoint unavailable }
 components:
   securitySchemes:
     DemoSecret: { type: apiKey, in: header, name: X-Demo-Secret }
@@ -184,3 +201,13 @@ components:
         screenId: { type: string, enum: [A101, A102, A103] }
         receiptId: { type: string, nullable: true }
         payment: { type: string, enum: [monthly, annual] }
+    WorkflowResume:
+      type: object
+      required: [workflowId, version, screenId, step, receiptId, data]
+      properties:
+        workflowId: { type: string, format: uuid }
+        version: { type: integer, minimum: 1 }
+        screenId: { type: string, enum: [A101, A102, A103] }
+        step: { type: string, enum: [registration, confirmation, completion, details] }
+        receiptId: { type: string, nullable: true }
+        data: { $ref: '#/components/schemas/ApplicationInput' }

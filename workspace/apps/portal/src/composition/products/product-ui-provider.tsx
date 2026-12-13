@@ -11,7 +11,7 @@ import {
     type ProductValidation,
 } from '@company/application';
 import { EmploymentSection } from '@company/tenants';
-import type { WorkflowTransition } from '@company/data-access';
+import type { WorkflowTransition, WorkflowResume } from '@company/data-access';
 import type { ProductPresentation } from '@workspace/application-model';
 import type { ComponentConfiguration } from '@framework/configuration';
 import { useCallback, type ReactNode } from 'react';
@@ -69,11 +69,13 @@ export function createProductUiProvider(definition: ProductUiDefinition) {
         presentation,
         initialView,
         transitionAction,
+        resume,
     }: {
         ctx: AppContext;
         presentation: ProductPresentation;
         initialView: ReactNode;
         transitionAction: (input: WorkflowTransition) => Promise<unknown>;
+        resume?: WorkflowResume;
     }) {
         const bind = useCallback(
             (configuration: ComponentConfiguration, renderer?: string) =>
@@ -84,9 +86,10 @@ export function createProductUiProvider(definition: ProductUiDefinition) {
         return (
             <ProductBindingProvider value={bind}>
                 <ApplicationWorkflow
-                    key={JSON.stringify(scopeKey(ctx))}
+                    key={JSON.stringify([scopeKey(ctx), resume?.workflowId])}
                     workspace={ctx}
                     initialView={initialView}
+                    resume={resume}
                     transitionAction={transitionAction}
                 />
             </ProductBindingProvider>

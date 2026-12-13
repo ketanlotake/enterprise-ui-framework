@@ -1,7 +1,8 @@
 'use server';
 import { headers } from 'next/headers';
-import { workflowTransitionSchema } from '@company/data-access';
+import { ApiError, workflowTransitionSchema } from '@company/data-access';
 import { can, resolveApplicationScreen } from '@company/platform-context';
+import { RequestError } from '@framework/request-pipeline';
 import { resolveAuthorizedContext } from '../access/context';
 import { workflowService } from '../api/services';
 import { composeApplicationScreen } from './compose-application-screen';
@@ -12,7 +13,7 @@ export async function advanceApplication(tenant: string, product: string, input:
     if (process.env.APP_ORIGIN && requestHeaders.get('origin') !== process.env.APP_ORIGIN)
         throw Error('Invalid request origin');
     const parsed = workflowTransitionSchema.safeParse(input);
-    if (!parsed.success) throw Error('Invalid workflow request');
+    if (!parsed.success) return { rejected: true } as const;
     const requestId = crypto.randomUUID();
     const authorized = await resolveAuthorizedContext(tenant, product, requestId);
     if (!can(authorized, 'application:create')) throw Error('Permission denied');
@@ -21,10 +22,16 @@ export async function advanceApplication(tenant: string, product: string, input:
         permissions: Object.freeze([...authorized.permissions]),
         requestId,
     });
-    const { payment, ...acknowledgement } = await workflowService.executionDomain(
-        context,
-        parsed.data,
-    );
+    let committed;
+    try {
+        committed = await workflowService.executionDomain(context, parsed.data);
+    } catch (error) {
+        // A validation rejection is definitive for a new request, not an earlier uncertain write.
+        if ((error instanceof RequestError || error instanceof ApiError) && error.status === 400)
+            return { rejected: true } as const;
+        throw error;
+    }
+    const { payment, ...acknowledgement } = committed;
     const screen = resolveApplicationScreen(context, acknowledgement.screenId);
     return {
         ...acknowledgement,

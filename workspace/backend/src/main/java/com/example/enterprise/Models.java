@@ -1,5 +1,6 @@
 package com.example.enterprise;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.validation.constraints.*;
 import java.util.List;
 
@@ -15,6 +16,7 @@ public final class Models {
 
     public record Customer(String id, String name, String email) {}
 
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     public record ApplicationInput(
             @NotBlank @Size(max = 100) String name,
             @NotBlank @Email @Size(max = 254) String email,
@@ -26,6 +28,7 @@ public final class Models {
             @NotBlank String payment,
             @jakarta.validation.Valid LifeDesign lifeDesign) {}
 
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     public record LifeDesign(
             @NotBlank String referenceDate,
             @NotBlank String course,

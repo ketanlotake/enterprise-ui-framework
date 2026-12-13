@@ -34,6 +34,8 @@ public class WorkflowService {
     public record Acknowledgement(
             UUID workflowId, long version, String screenId, String receiptId, String payment) {}
 
+    public record Resume(UUID workflowId, long version, String screenId, String step, String receiptId, ApplicationInput data) {}
+
     private record Checkpoint(
             long version, String step, String payload, String lastAction, String receiptId) {}
 
@@ -86,6 +88,21 @@ public class WorkflowService {
             case "completion" -> "A103";
             default -> throw new IllegalStateException("Unknown workflow step");
         };
+    }
+
+    /** Read only the checkpoint owned by this authorized user and scope. */
+    @Transactional(readOnly = true)
+    public Resume resume(Context ctx, UUID workflowId) {
+        var rows = jdbc.query(
+                """
+                select version_no, step, payload, receipt_id from application_workflow
+                where tenant_id=? and product_id=? and user_id=? and workflow_id=?
+                """,
+                (rs, n) -> new Resume(workflowId, rs.getLong(1), screen(rs.getString(2)),
+                        rs.getString(2), rs.getString(4), decode(rs.getString(3))),
+                ctx.tenantId(), ctx.productId(), ctx.userId(), workflowId.toString());
+        if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        return rows.getFirst();
     }
 
     @Transactional
