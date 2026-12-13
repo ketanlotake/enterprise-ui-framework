@@ -24,23 +24,23 @@ const key = name.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase());
 const dir = join(root, id + '-' + name);
 if (existsSync(dir)) process.exit(1);
 mkdirSync(dir);
-const viewDir = join(dir, 'view');
-mkdirSync(viewDir);
+const clientDir = join(dir, 'client');
+mkdirSync(clientDir);
 await writeFormatted(
-    join(viewDir, 'screen.tsx'),
+    join(clientDir, 'screen.tsx'),
     `"use client";\nimport { defineScreen, noInitialization, type ScreenProps } from '@company/screen-engine';\nimport { PageTemplate } from '@workspace/screen-templates';\nimport { SCREEN_IDS } from '#workspace/screen-identities';\nfunction Screen({}: ScreenProps<undefined>) { return <PageTemplate title="${name}"><p>Implement business screen here.</p></PageTemplate>; }\nexport const definition=defineScreen({id:SCREEN_IDS.${key},Component:Screen,START:noInitialization});\n`,
 );
 await writeFormatted(
-    join(viewDir, 'project.json'),
+    join(clientDir, 'project.json'),
     JSON.stringify({
         name: 'screen-' + id.toLowerCase(),
-        sourceRoot: 'workspace/screens/' + id + '-' + name + '/view',
+        sourceRoot: 'workspace/screens/' + id + '-' + name + '/client',
         projectType: 'library',
         tags: ['scope:domain', 'type:feature', 'owner:development'],
         targets: {
             lint: {
                 executor: 'nx:run-commands',
-                options: { command: 'eslint workspace/screens/' + id + '-' + name + '/view' },
+                options: { command: 'eslint workspace/screens/' + id + '-' + name + '/client' },
             },
         },
     }),

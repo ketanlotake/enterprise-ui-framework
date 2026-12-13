@@ -1,13 +1,13 @@
 {
   "name": "application",
-  "sourceRoot": "workspace/workflows/application/runtime",
+  "sourceRoot": "workspace/workflows/application/client",
   "projectType": "library",
   "tags": ["scope:domain", "type:feature", "owner:development"],
   "targets": {
     "lint": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "eslint workspace/workflows/application/runtime"
+        "command": "eslint workspace/workflows/application/client"
       }
     }
   }
