@@ -4,6 +4,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AppButton } from '@company/design-system';
 import { lifeHost } from '../apps/portal/src/composition/products/life';
 import { healthHost } from '../apps/portal/src/composition/products/health';
+import { composeApplicationScreen } from '../apps/portal/src/composition/compose-application-screen';
+import type { ApplicationEntryConfiguration } from '@workspace/configuration-types';
+import type { WorkflowTransition } from '@company/data-access';
 import {
     TENANTS,
     PRODUCTS,
@@ -12,6 +15,15 @@ import {
     resolveApplicationEntry,
     resolveApplicationScreen,
 } from '@company/platform-context';
+function composedProps(configuration: ApplicationEntryConfiguration) {
+    return {
+        configuration,
+        initialView: { screen: configuration.screen, view: composeApplicationScreen(configuration.screen) },
+        transitionAction: async (_input: WorkflowTransition): Promise<unknown> => {
+            throw Error('Unexpected transition');
+        },
+    };
+}
 test('accessible design-system button', () => {
     render(<AppButton>Continue</AppButton>);
     expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
@@ -80,10 +92,10 @@ test('two mounted screens do not share mutable form state', () => {
     render(
         <QueryClientProvider client={query}>
             <div data-testid="a">
-                <Host ctx={workspace} configuration={resolveApplicationEntry(workspace)} />
+                <Host ctx={workspace} {...composedProps(resolveApplicationEntry(workspace))} />
             </div>
             <div data-testid="b">
-                <Host ctx={workspace} configuration={resolveApplicationEntry(workspace)} />
+                <Host ctx={workspace} {...composedProps(resolveApplicationEntry(workspace))} />
             </div>
         </QueryClientProvider>,
     );
@@ -132,28 +144,27 @@ test('review/edit waits for persistence and retains draft without final submissi
         locale: 'en',
         permissions: ['application:create'],
     } as const;
-    const fetchSpy = vi
-        .spyOn(globalThis, 'fetch')
-        .mockResolvedValueOnce(new Response(null, { status: 503 }))
-        .mockImplementation(async (_url, init) => {
-            const request = JSON.parse(String(init?.body));
+    const transitionAction = vi.fn<(input: WorkflowTransition) => Promise<unknown>>()
+        .mockRejectedValueOnce(Error('Persistence failed'))
+        .mockImplementation(async (request) => {
             const screenId = request.action === 'BACK' ? 'A101' : 'A102';
-            return new Response(
-                JSON.stringify({
-                    workflowId: request.workflowId,
-                    version: request.version + 1,
-                    screenId,
-                    screen: resolveApplicationScreen(ctx, screenId),
-                }),
-                { status: 200 },
-            );
+            const destination = resolveApplicationScreen(ctx, screenId);
+            return {
+                workflowId: request.workflowId,
+                version: request.version + 1,
+                screenId,
+                payment: 'monthly',
+                screen: destination,
+                view: composeApplicationScreen(destination, 'monthly'),
+            };
         });
     try {
         render(
             <QueryClientProvider client={query}>
                 <Host
                     ctx={{ ...ctx, permissions: [...ctx.permissions] }}
-                    configuration={resolveApplicationEntry(ctx)}
+                    {...composedProps(resolveApplicationEntry(ctx))}
+                    transitionAction={transitionAction}
                 />
             </QueryClientProvider>,
         );
@@ -197,12 +208,12 @@ test('review/edit waits for persistence and retains draft without final submissi
         expect(heading.closest('[data-screen-id]')).toHaveAttribute('data-screen-id', 'A102');
         expect(screen.getByText('1000000 JPY')).toBeVisible();
         expect(screen.getByRole('button', { name: 'Submit application' })).toBeDisabled();
-        expect(fetchSpy).toHaveBeenCalledTimes(2);
+        expect(transitionAction).toHaveBeenCalledTimes(2);
         fireEvent.click(screen.getByRole('button', { name: 'Edit Contractor Information' }));
         await waitFor(() => expect(screen.getByLabelText(/Full name/)).toHaveValue('Customer A'));
-        expect(fetchSpy).toHaveBeenCalledTimes(3);
+        expect(transitionAction).toHaveBeenCalledTimes(3);
     } finally {
-        fetchSpy.mockRestore();
+        query.clear();
     }
 });
 
@@ -219,10 +230,10 @@ test('sub-tenant renders registered currency radio and inherited agent label', (
                     locale: 'en',
                     permissions: ['application:create'],
                 }}
-                configuration={resolveApplicationEntry({
+                {...composedProps(resolveApplicationEntry({
                     tenantId: 'delta-12',
                     productId: 'life',
-                })}
+                }))}
             />
         </QueryClientProvider>,
     );
@@ -248,10 +259,10 @@ test('tabbed template preserves inputs and reveals mandatory coverage on invalid
                     locale: 'en',
                     permissions: ['application:create'],
                 }}
-                configuration={resolveApplicationEntry({
+                {...composedProps(resolveApplicationEntry({
                     tenantId: 'delta-12',
                     productId: 'life',
-                })}
+                }))}
             />
         </QueryClientProvider>,
     );
@@ -306,7 +317,7 @@ test('reference Life design uses scoped radio choices and contextual monetary co
         <QueryClientProvider client={query}>
             <Host
                 ctx={{ ...ctx, permissions: [...ctx.permissions] }}
-                configuration={resolveApplicationEntry(ctx)}
+                {...composedProps(resolveApplicationEntry(ctx))}
             />
         </QueryClientProvider>,
     );
@@ -370,7 +381,7 @@ test('a common panel can receive paired input and review extensions without repl
         <QueryClientProvider client={query}>
             <Host
                 ctx={{ ...ctx, permissions: [...ctx.permissions] }}
-                configuration={resolveApplicationEntry(ctx)}
+                {...composedProps(resolveApplicationEntry(ctx))}
             />
         </QueryClientProvider>,
     );

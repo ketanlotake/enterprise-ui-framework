@@ -41,6 +41,7 @@ test('workflow response requires the matching destination configuration', () => 
         version: 1,
         screenId: 'A102',
         receiptId: null,
+        payment: 'monthly',
     };
     const scope = { tenantId: 'beta', productId: 'life' } as const;
     const screen = resolveApplicationScreen(scope, 'A102');
