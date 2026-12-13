@@ -7,7 +7,7 @@ export type PageProps={title:string;actions?:ReactNode;children:ReactNode};
 function PageBody({title,actions,children,compact=false}:PageProps & {compact?:boolean}){
     const config=useComponentPresentation('screen'), template=useScreenTemplate();
     return <Stack data-screen-template={template.templateId} spacing={compact||template.density==='compact'?1.5:3} sx={{maxWidth:template.maxWidth,mx:'auto',minWidth:0}}>
-        <Stack direction="row" justifyContent={template.headerAlign==='center'?'center':'space-between'} alignItems="center"><Typography variant="h4" component="h1">{config?.label??title}</Typography>{actions}</Stack>{children}
+        <Stack direction="row" flexWrap="wrap" gap={1} justifyContent={template.headerAlign==='center'?'center':'space-between'} alignItems="center"><Typography variant="h4" component="h1">{config?.label??title}</Typography>{actions}</Stack>{children}
     </Stack>;
 }
 export function StandardPage(props:PageProps){return <PageBody {...props}/>;}
