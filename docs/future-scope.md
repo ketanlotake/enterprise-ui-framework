@@ -1,6 +1,10 @@
 # Master engineering and architecture backlog
 
-Baseline: PR #27 hybrid consolidation and PR #28 architecture governance merged after CI. The following backlog tracks engineering acceptance and production prerequisites; branch implementation does not imply completion.
+Baseline: PR #22 merged on main; PR #23 execution refactoring passed all checks at task commit 6250ad2 and was open when this backlog was recorded. This is the canonical actionable backlog, not an implementation or production-release commitment. Priorities and owner roles below are proposed; assign named owners and approve each task before starting.
+
+## Current delivery priority — UI-first
+
+Owner direction (2026-12-14 JST): prioritize frontend architecture, UI behavior, customization, performance, maintainability, accessibility and resilience to backend failures. Backend implementation/redesign and localization are deferred until explicitly requested; retain their historical tasks for later phases, not as immediate recommendations. Keep already implemented features and existing non-localization PRs. Do not bypass existing security, validation or committed-navigation guards. Refer to the [UI-first governance guide](architecture-governance.md) for the active audit scope.
 
 ## How to maintain this backlog
 
@@ -14,7 +18,7 @@ Baseline: PR #27 hybrid consolidation and PR #28 architecture governance merged 
 
 | ID | Task | Priority | Suggested owner | Acceptance criteria |
 | --- | --- | --- | --- | --- |
-| [x] ARCH-01 | Integrate hybrid consolidation and governance | P0 | Platform / workspace | PR #27 and #28 merged after full CI; comparative performance remains ARCH-03/17B. |
+| [x] ARCH-01 | Integrate hybrid architecture and governance | P0 | Platform / workspace | PR #27, #28 and #33 merged; comparative UI performance remains open. |
 | [ ] ARCH-02 | Verify page-owned provider UX | P0 | Workspace / QA | Dashboard, Customers and Application navigation tested; menu reset, tenant branding, loading/error behavior, keyboard focus and A101–A103 draft retention accepted. Depends on ARCH-01. |
 | [ ] ARCH-03 | Baseline execution and authorization performance | P1 | Platform | Compare PR #22 and PR #23 on equivalent environments: access-call counts, stage timings, browser readiness, TTFB, p95/p99, CPU and memory. No latency claims without measurements. |
 | [ ] ARCH-04 | Profile configuration and static index initialization | P1 | Platform | Measure module cold start, applicable-layer merging, allocations and scale with representative screen/product counts; optimize only demonstrated bottlenecks. |
@@ -62,7 +66,7 @@ Do not choose an identity provider, database or retention policy before the rele
 
 | ID | Task | Priority | Suggested owner | Acceptance criteria |
 | --- | --- | --- | --- | --- |
-| [ ] OPS-09 | Resume persisted workflow after browser refresh | P1 | Workspace / backend | Keep only opaque workflow ID in URL; authorize and retrieve committed data/version/current screen on entry; resolve only that screen and run START; handle missing, expired and unauthorized workflows; verify refresh, browser reopen and lost-response recovery without browser business-data storage. Demo recovery implemented in ADR-019 task branch; verification pending. Production retention/expiry and restore acceptance remain open. |
+| [ ] OPS-09 | Resume persisted workflow after browser refresh | P1 | Workspace / backend | Keep only opaque workflow ID in URL; authorize and retrieve committed data/version/current screen on entry; resolve only that screen and run START; handle missing, expired and unauthorized workflows; verify refresh, browser reopen and lost-response recovery without browser business-data storage. Deferred explicitly from PR #24. |
 | [ ] OPS-01 | Structured observability | P1 | Platform / DevOps | Correlated sanitized logs, metrics and distributed traces; no customer payloads or credentials in telemetry. |
 | [ ] OPS-02 | Health, readiness and failure recovery | P1 | Backend / DevOps | Dependency health and readiness, recovery/failure drills, timeouts and degraded paths; circuit breakers only if justified. |
 | [ ] OPS-03 | Load, memory and fault-isolation verification | P0 | Platform / DevOps | Representative tenant and product workload, concurrent requests, memory stabilization, p95/p99 latency, overload and noisy-neighbor tests; evaluate deployment-wide admission if needed. Depends on ARCH-03 and production topology. |
@@ -97,14 +101,9 @@ The earlier cleanup roadmap's Phase 2 referred to engineering standards, not the
 ### Hybrid architecture follow-up (ADR-017)
 - [ ] ARCH-17A: Inventory external consumers and obtain explicit approval before retiring the legacy JSON write routes and in-memory direct submission; update OpenAPI and backend tests together.
 - [ ] ARCH-17B: Compare like-for-like production-build measurements against the pre-consolidation baseline; evaluate further layout/provider projection and server START placement only with evidence.
-- OPS-09 demo checkpoint recovery implemented on ADR-019 branch; verify E2E, authorization, retention and production acceptance. Dynamic backend branching remains a separate business workflow requirement.
+- Refresh recovery remains OPS-09; dynamic backend branching remains a separate business workflow requirement.
 
-### Governance audit follow-up (GOV-01–16)
+### PR #29 UI-only audit remediation
 
-- GOV-04/05/06/09: PR #27 merged; screen-owned composers, local form ownership, exhaustive product registry and test-only aggregate resolution.
-- GOV-01/02/07/11: ADR-019 task branch implements demo product validation, exact-operation retry and checkpoint recovery, Life-owned reactive presentation and transition smoke benchmarks; full CI pending.
-- GOV-03: legacy direct write marked deprecated; consumer inventory and retirement remain ARCH-17A. GOV-08: fixed demo destination integrity retained; no arbitrary branching without approved product/state transition rules.
-- GOV-10: measure actual search volume and latency, define pagination/filtering and safe query limits; separate additive API change if justified.
-- GOV-12: ENG-01 reviewed lockfile/frozen install; no fake or unreviewed lockfile.
-- GOV-13/14/16: reconcile current architecture/performance/backlog text; historical ADR context retained.
-- GOV-15: OPS-07 translation inventory and business-approved Japanese terminology, and OPS-05 accessibility/device acceptance. No claim of complete localization or WCAG certification.
+- Retain GOV-02 mounted exact-operation retry through the existing API, GOV-07 Life-owned presentation, and GOV-11 transition benchmark. Verification pending on the revised PR #29.
+- Backend validation, persisted refresh recovery (OPS-09), backend API retirement, and backend branching remain deferred per UI-first owner direction. No backend or OpenAPI change in PR #29. Localization remains deferred; PR #31 server-side customer search was reverted in PR #35.

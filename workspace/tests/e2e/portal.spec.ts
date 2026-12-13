@@ -47,14 +47,8 @@ test('tablet registration, review, edit and actual submission', async ({ page })
     await expect(page.getByText('Playwright Customer', { exact: true })).toBeVisible();
     await expect(page.getByText('Premium', { exact: true })).toBeVisible();
     expect(writes).toBe(1);
-    await expect(page).toHaveURL(/workflow=/);
-    await page.reload();
-    await expect(page.getByRole('heading', { name: 'Confirm Your Information' })).toBeVisible();
-    await expect(page.getByText('Playwright Customer', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Send for review' })).toBeDisabled();
     await page.getByRole('button', { name: 'Edit Contractor Information' }).click();
-    await expect(page.getByLabel(/Full name/)).toHaveValue('Playwright Customer');
-    await page.reload();
     await expect(page.getByLabel(/Full name/)).toHaveValue('Playwright Customer');
     await page.getByLabel(/Address/).fill('Tokyo, Japan');
     await page.getByRole('button', { name: 'Next: Confirmation' }).click();
@@ -76,11 +70,7 @@ test('tablet registration, review, edit and actual submission', async ({ page })
     await expect(page.getByRole('heading', { name: 'Application confirmed.' })).toBeVisible();
     await expect(page.getByText(/Application saved:/)).toBeVisible();
     expect(writes).toBe(4);
-    await page.reload();
-    await expect(page.getByRole('heading', { name: 'Application confirmed.' })).toBeVisible();
     await page.getByRole('button', { name: /View application details/ }).click();
-    await expect(page.getByRole('heading', { name: 'Application Details' })).toBeVisible();
-    await page.reload();
     await expect(page.getByRole('heading', { name: 'Application Details' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Edit Contractor Information' })).toHaveCount(0);
     await page.goto('/beta/health/customers');

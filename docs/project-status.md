@@ -14,7 +14,7 @@
 | Conditional flow | Guarded submission results, annual payment reminder, shared reactive form/backend facts, A101 currency visibility and A105 combined search rules |
 | Configuration | Screen-local sparse presentation, tenant/product policy, active-screen resolution and immutable indexes; two generated outputs |
 | UI | Workspace templates, shared fields, product UI providers, optional paired product extensions, 13 Life design fields; ten reusable enterprise layouts (22 template IDs overall), controlled enterprise UI primitives and Storybook previews ([catalogue](basic-screen-templates.md)) |
-| Backend | Local Spring Boot policy/access checks, demo product validation, H2 workflow draft/position/receipt and authorized resume; legacy direct submission deprecated, remains in-memory |
+| Backend | Local Spring Boot policy/access checks and H2 workflow draft/position/receipt; legacy direct submission remains in-memory |
 | Governance | V1 development metadata, PR convention, CI and interim CODEOWNERS |
 
 Implementation does not imply business approval. Historical test evidence: [verification](../VERIFICATION.md) and PRs #10–#12; check the exact commit's CI rather than interpreting old pending notes as current verification.
@@ -41,4 +41,4 @@ Historical changes: [cleanup audit](cleanup-audit.md), [change journal](change-j
 
 Hybrid consolidation: [ADR-017](decisions/ADR-017.md); CI status in its implementation PR. No comparative performance claim.
 
-ADR-019 implements audit remediation for demo validation, uncertain retry and recovery; pending verification in its implementation PR. Production readiness, approved insurer rules, expiry and cross-deployment recovery remain open.
+PR #29 is scoped to mounted UI retry, product-owned conditional presentation and transition performance regression tests (ADR-019). Backend implementation and refresh recovery remain unchanged and deferred; revised CI pending.

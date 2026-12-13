@@ -12,7 +12,6 @@ import {
     workflowViewAcknowledgementSchema,
     type ApplicationInput,
     type WorkflowTransition,
-    type WorkflowResume,
 } from '@company/data-access';
 import type { AppContext } from '@workspace/scope';
 import type { ApplicationScreenId } from '#workspace/screen-identities';
@@ -21,8 +20,6 @@ import { ScreenTemplateProvider } from '@workspace/screen-templates';
 import { ComponentConfigurationProvider } from '@framework/design-system';
 import {
     startApplication,
-    beginReview,
-    finishReview,
     applicationTransition,
     type ApplicationEvent,
     type ApplicationNavigation,
@@ -63,62 +60,24 @@ type Journey = {
     initialSection?: string;
 };
 
-/** Only the opaque ID goes into the URL. No customer data in browser storage. */
-function rememberWorkflowId(workspace: AppContext, id?: string) {
-    const url = new URL(window.location.href);
-    if (
-        url.pathname !==
-        '/' + encodeURIComponent(workspace.tenantId) + '/' + workspace.productId + '/application'
-    )
-        return;
-    if (id) url.searchParams.set('workflow', id);
-    else url.searchParams.delete('workflow');
-    window.history.replaceState(null, '', url);
-}
-
-function initialJourney(view: ReactNode, resume?: WorkflowResume): Journey {
-    if (!resume)
-        return {
-            navigation: startApplication<ApplicationInput>(),
-            screenId: SCREEN_IDS.registration,
-            view,
-        };
-    if (resume.step === 'registration')
-        return {
-            navigation: startApplication<ApplicationInput>(),
-            screenId: resume.screenId,
-            view,
-            draft: resume.data,
-        };
-    const review = beginReview(resume.data);
-    return {
-        navigation: {
-            review: resume.receiptId ? finishReview(review, resume.receiptId) : review,
-            showReceiptDetails: resume.step === 'details',
-        },
-        screenId: resume.screenId,
-        view,
-    };
-}
-
 export function ApplicationWorkflow({
     workspace,
     initialView,
     transitionAction,
-    resume,
 }: {
     workspace: AppContext;
     initialView: ReactNode;
     transitionAction: (input: WorkflowTransition) => Promise<unknown>;
-    resume?: WorkflowResume;
 }) {
-    const [journey, setJourney] = useState<Journey>(() => initialJourney(initialView, resume));
+    const [journey, setJourney] = useState<Journey>(() => ({
+        navigation: startApplication<ApplicationInput>(),
+        screenId: SCREEN_IDS.registration,
+        view: initialView,
+    }));
     const { navigation, screenId, view, draft, initialSection } = journey;
     const state = navigation.review;
     const [registrationPanels, rememberPanels] = useState<Record<Panel, boolean>>();
-    const checkpoint = useRef<{ id: string; version: number } | undefined>(
-        resume ? { id: resume.workflowId, version: resume.version } : undefined,
-    );
+    const checkpoint = useRef<{ id: string; version: number } | undefined>(undefined);
     const pending = useRef<WorkflowTransition | undefined>(undefined);
     const retryOperation = useRef<(() => Promise<unknown>) | undefined>(undefined);
     const [uncertain, setUncertain] = useState(false);
@@ -139,7 +98,6 @@ export function ApplicationWorkflow({
             if (pending.current && JSON.stringify(request) !== JSON.stringify(pending.current))
                 throw Error('Resolve the pending workflow operation before changing it');
             const exact = (pending.current ??= structuredClone(request));
-            if (current.version === 0) rememberWorkflowId(workspace, current.id);
             const response = await transitionAction(exact);
             if (
                 response &&
@@ -150,7 +108,6 @@ export function ApplicationWorkflow({
                 if (!replay) {
                     pending.current = undefined;
                     retryOperation.current = undefined;
-                    if (current.version === 0) rememberWorkflowId(workspace);
                 }
                 throw Error('Workflow validation rejected');
             }
@@ -275,8 +232,8 @@ export function ApplicationWorkflow({
                         </Button>
                     }
                 >
-                    The previous operation may have been saved. Retry the original operation or
-                    reload this workflow to recover its last committed position.
+                    The previous operation may have been saved. Retry the original operation without
+                    changing it. Leaving or reloading this page loses the mounted recovery state.
                 </Alert>
             )}
             <Box inert={uncertain}>

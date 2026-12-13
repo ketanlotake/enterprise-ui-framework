@@ -29,12 +29,10 @@ public class ApplicationService {
 
     public void validate(Context ctx, ApplicationInput input) {
         var policy = catalog.policy(ctx.tenantId(), ctx.productId());
-        for (var rule : payloadRules) {
-            if (rule.productId().equals(ctx.productId())) rule.validate(input);
-            else if (rule.isPresent(input))
+        for (var rule : payloadRules)
+            if (rule.isPresent(input) && !rule.productId().equals(ctx.productId()))
                 throw new ResponseStatusException(
                         HttpStatus.BAD_REQUEST, rule.payloadName() + " is not applicable");
-        }
         if (!policy.coverageOptions().contains(input.coverage())
                 || !Set.of("monthly", "annual").contains(input.payment())
                 || (policy.employerRequired()

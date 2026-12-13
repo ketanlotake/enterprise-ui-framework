@@ -3,7 +3,6 @@ package com.example.enterprise;
 import static com.example.enterprise.Models.*;
 
 import jakarta.validation.Valid;
-import java.util.UUID;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -15,17 +14,6 @@ public class WorkflowController {
     public WorkflowController(AccessService access, WorkflowService workflows) {
         this.access = access;
         this.workflows = workflows;
-    }
-
-    @GetMapping("/{workflowId}")
-    public WorkflowService.Resume resume(
-            @PathVariable String tenant,
-            @PathVariable String product,
-            @PathVariable UUID workflowId,
-            @RequestHeader(value = "X-Demo-Secret", required = false) String secret,
-            @RequestHeader(value = "X-Demo-User", required = false) String user) {
-        return workflows.resume(
-                access.authorize(secret, user, tenant, product, "application:create"), workflowId);
     }
 
     @PostMapping

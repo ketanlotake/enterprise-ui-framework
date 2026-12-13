@@ -13,7 +13,9 @@
 ## Architecture governance
 - Review mode / reviewed base and head:
 - Architecture audit run and result:
-- Semantic findings, customization alternative and unresolved evidence (or N/A with rationale):
+- UI-first semantic findings, customization alternative and unresolved evidence (or N/A with rationale):
+- API dependency resilience: loading scope, slow/error/invalid response, retained input, recovery and affected UI (or N/A with rationale):
+- Deferred backend/localization dependencies (not actionable findings in current phase):
 - Applicable ADR(s), owner review and required follow-up:
 
 ## Ownership and compatibility
