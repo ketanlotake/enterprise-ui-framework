@@ -4,35 +4,87 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AppButton } from '@company/design-system';
 import { lifeHost } from '../apps/portal/src/variants/life';
 import { healthHost } from '../apps/portal/src/variants/health';
-import { TENANTS, PRODUCTS, resolveTenantPolicy, resolveApplicationConfiguration } from '@company/platform-context';
-test('accessible design-system button', () => { render(<AppButton>Continue</AppButton>); expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled(); });
-for (const tenantId of TENANTS) for (const productId of PRODUCTS) {
-    test(`${tenantId}/${productId} component and schema resolve together`, () => {
-        const host = productId === 'life' ? lifeHost : healthHost;
-        const ctx = { tenantId, productId };
-        const config=resolveApplicationConfiguration(ctx);
-        const variant = host.resolveVariant(ctx,config);
-        const policy = resolveTenantPolicy(tenantId, productId);
-        expect(variant).toBe(host.resolveVariant(ctx,config));
-        expect(Boolean(variant.Extra)).toBe(policy.employerRequired);
-        const body = { name: 'Example', email: 'a@example.test', address: 'Tokyo', insuredPersonName: 'Insured', agentCode: 'AG01', coverage: policy.coverageOptions[0]!, payment: 'monthly', employer: 'Example', ...(productId === 'life' ? { lifeDesign: { referenceDate: '2026-12-10', course: 'optional', currency: 'JPY', guaranteePeriod: '10', rider: 'none', premiumMethod: 'direct', singlePremium: '1000000' } } : {}) };
-        expect(variant.schema.safeParse(body).success).toBe(true);
-        const {lifeDesign:unusedDesign,...withoutDesign}=body;
-        expect(Boolean(unusedDesign)).toBe(productId==='life');
-        expect(variant.schema.safeParse(withoutDesign).success).toBe(productId!=='life');
-        expect(Boolean(variant.design?.input)).toBe(config.composition.A101.some(s=>s.id==='section.productFields'));
-        expect(Boolean(variant.design?.review)).toBe(config.composition.A102.some(s=>s.id==='section.productDesign'));
-        expect(variant.schema.safeParse({ ...body, coverage: 'invalid' }).success).toBe(false);
-        expect(variant.schema.safeParse({ ...body, employer: '' }).success).toBe(!policy.employerRequired);
-    });
-}
+import {
+    TENANTS,
+    PRODUCTS,
+    resolveTenantPolicy,
+    resolveApplicationConfiguration,
+} from '@company/platform-context';
+test('accessible design-system button', () => {
+    render(<AppButton>Continue</AppButton>);
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
+});
+for (const tenantId of TENANTS)
+    for (const productId of PRODUCTS) {
+        test(`${tenantId}/${productId} component and schema resolve together`, () => {
+            const host = productId === 'life' ? lifeHost : healthHost;
+            const ctx = { tenantId, productId };
+            const config = resolveApplicationConfiguration(ctx);
+            const variant = host.resolveVariant(ctx, config);
+            const policy = resolveTenantPolicy(tenantId, productId);
+            expect(variant).toBe(host.resolveVariant(ctx, config));
+            expect(Boolean(variant.Extra)).toBe(policy.employerRequired);
+            const body = {
+                name: 'Example',
+                email: 'a@example.test',
+                address: 'Tokyo',
+                insuredPersonName: 'Insured',
+                agentCode: 'AG01',
+                coverage: policy.coverageOptions[0]!,
+                payment: 'monthly',
+                employer: 'Example',
+                ...(productId === 'life'
+                    ? {
+                          lifeDesign: {
+                              referenceDate: '2026-12-10',
+                              course: 'optional',
+                              currency: 'JPY',
+                              guaranteePeriod: '10',
+                              rider: 'none',
+                              premiumMethod: 'direct',
+                              singlePremium: '1000000',
+                          },
+                      }
+                    : {}),
+            };
+            expect(variant.schema.safeParse(body).success).toBe(true);
+            const { lifeDesign: unusedDesign, ...withoutDesign } = body;
+            expect(Boolean(unusedDesign)).toBe(productId === 'life');
+            expect(variant.schema.safeParse(withoutDesign).success).toBe(productId !== 'life');
+            expect(Boolean(variant.design?.input)).toBe(
+                config.composition.A101.some((s) => s.id === 'section.productFields'),
+            );
+            expect(Boolean(variant.design?.review)).toBe(
+                config.composition.A102.some((s) => s.id === 'section.productDesign'),
+            );
+            expect(variant.schema.safeParse({ ...body, coverage: 'invalid' }).success).toBe(false);
+            expect(variant.schema.safeParse({ ...body, employer: '' }).success).toBe(
+                !policy.employerRequired,
+            );
+        });
+    }
 
 test('two mounted screens do not share mutable form state', () => {
     const Host = lifeHost.ProductHost;
-    const ctx = { tenantId: 'alpha', productId: 'life', userId: 'alice', locale: 'en', permissions: ['application:create'] } as const;
+    const ctx = {
+        tenantId: 'alpha',
+        productId: 'life',
+        userId: 'alice',
+        locale: 'en',
+        permissions: ['application:create'],
+    } as const;
     const workspace = { ...ctx, permissions: [...ctx.permissions] };
     const query = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(<QueryClientProvider client={query}><div data-testid="a"><Host ctx={workspace} configuration={resolveApplicationConfiguration(workspace)}/></div><div data-testid="b"><Host ctx={workspace} configuration={resolveApplicationConfiguration(workspace)}/></div></QueryClientProvider>);
+    render(
+        <QueryClientProvider client={query}>
+            <div data-testid="a">
+                <Host ctx={workspace} configuration={resolveApplicationConfiguration(workspace)} />
+            </div>
+            <div data-testid="b">
+                <Host ctx={workspace} configuration={resolveApplicationConfiguration(workspace)} />
+            </div>
+        </QueryClientProvider>,
+    );
     const a = within(screen.getByTestId('a')).getByLabelText(/Full name/);
     const b = within(screen.getByTestId('b')).getByLabelText(/Full name/);
     fireEvent.change(a, { target: { value: 'Independent name' } });
@@ -41,164 +93,335 @@ test('two mounted screens do not share mutable form state', () => {
 });
 
 test('equivalent branch variants share a schema; specific component override remains distinct', () => {
-    expect(lifeHost.resolveVariant({tenantId: 'delta-01', productId: 'life'},resolveApplicationConfiguration({tenantId: 'delta-01', productId: 'life'}))).toBe(lifeHost.resolveVariant({tenantId: 'delta-02', productId: 'life'},resolveApplicationConfiguration({tenantId: 'delta-02', productId: 'life'})));
-    expect(healthHost.resolveVariant({tenantId: 'delta-20', productId: 'health'},resolveApplicationConfiguration({tenantId: 'delta-20', productId: 'health'})).Coverage).not.toBe(healthHost.resolveVariant({tenantId: 'delta-21', productId: 'health'},resolveApplicationConfiguration({tenantId: 'delta-21', productId: 'health'})).Coverage);
+    expect(
+        lifeHost.resolveVariant(
+            { tenantId: 'delta-01', productId: 'life' },
+            resolveApplicationConfiguration({ tenantId: 'delta-01', productId: 'life' }),
+        ),
+    ).toBe(
+        lifeHost.resolveVariant(
+            { tenantId: 'delta-02', productId: 'life' },
+            resolveApplicationConfiguration({ tenantId: 'delta-02', productId: 'life' }),
+        ),
+    );
+    expect(
+        healthHost.resolveVariant(
+            { tenantId: 'delta-20', productId: 'health' },
+            resolveApplicationConfiguration({ tenantId: 'delta-20', productId: 'health' }),
+        ).Coverage,
+    ).not.toBe(
+        healthHost.resolveVariant(
+            { tenantId: 'delta-21', productId: 'health' },
+            resolveApplicationConfiguration({ tenantId: 'delta-21', productId: 'health' }),
+        ).Coverage,
+    );
 });
 
 test('registration keeps drafts on review/edit; review does not submit', async () => {
     const Host = lifeHost.ProductHost;
-    const query = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-    const ctx = { tenantId: 'alpha', productId: 'life', userId: 'alice', locale: 'en', permissions: ['application:create'] } as const;
+    const query = new QueryClient({
+        defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+    const ctx = {
+        tenantId: 'alpha',
+        productId: 'life',
+        userId: 'alice',
+        locale: 'en',
+        permissions: ['application:create'],
+    } as const;
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     try {
-        render(<QueryClientProvider client={query}><Host ctx={{ ...ctx, permissions: [...ctx.permissions] }} configuration={resolveApplicationConfiguration(ctx)}/></QueryClientProvider>);
-        expect(screen.getByRole('heading', { name: 'Information Registration' }).closest('[data-screen-id]')).toHaveAttribute('data-screen-id','A101');
+        render(
+            <QueryClientProvider client={query}>
+                <Host
+                    ctx={{ ...ctx, permissions: [...ctx.permissions] }}
+                    configuration={resolveApplicationConfiguration(ctx)}
+                />
+            </QueryClientProvider>,
+        );
+        expect(
+            screen
+                .getByRole('heading', { name: 'Information Registration' })
+                .closest('[data-screen-id]'),
+        ).toHaveAttribute('data-screen-id', 'A101');
         fireEvent.change(screen.getByLabelText(/Full name/), { target: { value: 'Customer A' } });
         fireEvent.change(screen.getByLabelText(/Email/), { target: { value: 'a@example.test' } });
         fireEvent.change(screen.getByLabelText(/Address/), { target: { value: 'Tokyo' } });
         fireEvent.click(screen.getByRole('button', { name: 'Insured Person Information' }));
-        fireEvent.change(screen.getByLabelText(/Insured person name/), { target: { value: 'Insured A' } });
+        fireEvent.change(screen.getByLabelText(/Insured person name/), {
+            target: { value: 'Insured A' },
+        });
         fireEvent.click(screen.getByRole('button', { name: 'Agent Information' }));
         fireEvent.change(screen.getByLabelText(/Agent code/), { target: { value: 'AG01' } });
         fireEvent.mouseDown(screen.getByRole('combobox', { name: /Coverage/ }));
         fireEvent.click(await screen.findByRole('option', { name: '¥20 million' }));
-        fireEvent.change(screen.getByLabelText(/Premium effective date/), { target: { value: '2026-12-10' } });
-        for (const option of ['Optional receipt course','Japanese yen (JPY)','10 years — rate reset','No rider — selected currency','Enter premium directly']) {
-            fireEvent.click(screen.getByRole('radio',{name:option,exact:true}));
+        fireEvent.change(screen.getByLabelText(/Premium effective date/), {
+            target: { value: '2026-12-10' },
+        });
+        for (const option of [
+            'Optional receipt course',
+            'Japanese yen (JPY)',
+            '10 years — rate reset',
+            'No rider — selected currency',
+            'Enter premium directly',
+        ]) {
+            fireEvent.click(screen.getByRole('radio', { name: option, exact: true }));
         }
-        fireEvent.change(screen.getByLabelText(/Single-payment premium/), { target: { value: '1000000' } });
+        fireEvent.change(screen.getByLabelText(/Single-payment premium/), {
+            target: { value: '1000000' },
+        });
         fireEvent.click(screen.getByRole('button', { name: /Next: Confirmation/ }));
         const heading = await screen.findByRole('heading', { name: 'Confirm Your Information' });
-        expect(heading.closest('[data-screen-id]')).toHaveAttribute('data-screen-id','A102');
+        expect(heading.closest('[data-screen-id]')).toHaveAttribute('data-screen-id', 'A102');
         expect(screen.getByText('1000000 JPY')).toBeVisible();
         expect(screen.getByRole('button', { name: 'Submit application' })).toBeDisabled();
         expect(fetchSpy).not.toHaveBeenCalled();
         fireEvent.click(screen.getByRole('button', { name: 'Edit Contractor Information' }));
         await waitFor(() => expect(screen.getByLabelText(/Full name/)).toHaveValue('Customer A'));
         expect(fetchSpy).not.toHaveBeenCalled();
-    } finally { fetchSpy.mockRestore(); }
+    } finally {
+        fetchSpy.mockRestore();
+    }
 });
 
-test('sub-tenant renders registered currency radio and inherited agent label',()=>{
-    const Host=lifeHost.ProductHost;
-    const query=new QueryClient({defaultOptions:{queries:{retry:false}}});
-    render(<QueryClientProvider client={query}><Host ctx={{tenantId:'delta-12',productId:'life',userId:'alice',locale:'en',permissions:['application:create']}} configuration={resolveApplicationConfiguration({tenantId:'delta-12',productId:'life'})}/></QueryClientProvider>);
-    expect(screen.getByRole('tab',{name:'Contractor Information'})).toBeVisible();
+test('sub-tenant renders registered currency radio and inherited agent label', () => {
+    const Host = lifeHost.ProductHost;
+    const query = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+        <QueryClientProvider client={query}>
+            <Host
+                ctx={{
+                    tenantId: 'delta-12',
+                    productId: 'life',
+                    userId: 'alice',
+                    locale: 'en',
+                    permissions: ['application:create'],
+                }}
+                configuration={resolveApplicationConfiguration({
+                    tenantId: 'delta-12',
+                    productId: 'life',
+                })}
+            />
+        </QueryClientProvider>,
+    );
+    expect(screen.getByRole('tab', { name: 'Contractor Information' })).toBeVisible();
     expect(screen.queryByLabelText(/Premium effective date/)).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('tab',{name:'Policy Design'}));
-    expect(screen.getByRole('heading',{name:'Policy Design'})).toBeVisible();
-    expect(screen.getByRole('radio',{name:'Australian dollar (AUD)'})).toBeChecked();
-    fireEvent.click(screen.getByRole('tab',{name:'Agent Information'}));
+    fireEvent.click(screen.getByRole('tab', { name: 'Policy Design' }));
+    expect(screen.getByRole('heading', { name: 'Policy Design' })).toBeVisible();
+    expect(screen.getByRole('radio', { name: 'Australian dollar (AUD)' })).toBeChecked();
+    fireEvent.click(screen.getByRole('tab', { name: 'Agent Information' }));
     expect(screen.getByLabelText(/Advisor code/)).toBeVisible();
 });
 
-test('tabbed template preserves inputs and reveals mandatory coverage on invalid review',async()=>{
-    const Host=lifeHost.ProductHost;
-    const query=new QueryClient({defaultOptions:{queries:{retry:false}}});
-    render(<QueryClientProvider client={query}><Host ctx={{tenantId:'delta-12',productId:'life',userId:'alice',locale:'en',permissions:['application:create']}} configuration={resolveApplicationConfiguration({tenantId:'delta-12',productId:'life'})}/></QueryClientProvider>);
-    expect(screen.getByRole('heading',{name:'Information Registration'}).closest('[data-screen-template]')).toHaveAttribute('data-screen-template','registration-tabbed');
-    fireEvent.change(screen.getByLabelText(/Full name/),{target:{value:'Retained draft'}});
-    fireEvent.click(screen.getByRole('tab',{name:'Coverage'}));
-    expect(screen.getByRole('combobox',{name:/Coverage/})).toBeVisible();
-    fireEvent.click(screen.getByRole('tab',{name:'Contractor Information'}));
+test('tabbed template preserves inputs and reveals mandatory coverage on invalid review', async () => {
+    const Host = lifeHost.ProductHost;
+    const query = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+        <QueryClientProvider client={query}>
+            <Host
+                ctx={{
+                    tenantId: 'delta-12',
+                    productId: 'life',
+                    userId: 'alice',
+                    locale: 'en',
+                    permissions: ['application:create'],
+                }}
+                configuration={resolveApplicationConfiguration({
+                    tenantId: 'delta-12',
+                    productId: 'life',
+                })}
+            />
+        </QueryClientProvider>,
+    );
+    expect(
+        screen
+            .getByRole('heading', { name: 'Information Registration' })
+            .closest('[data-screen-template]'),
+    ).toHaveAttribute('data-screen-template', 'registration-tabbed');
+    fireEvent.change(screen.getByLabelText(/Full name/), { target: { value: 'Retained draft' } });
+    fireEvent.click(screen.getByRole('tab', { name: 'Coverage' }));
+    expect(screen.getByRole('combobox', { name: /Coverage/ })).toBeVisible();
+    fireEvent.click(screen.getByRole('tab', { name: 'Contractor Information' }));
     expect(screen.getByLabelText(/Full name/)).toHaveValue('Retained draft');
-    fireEvent.click(screen.getByRole('button',{name:/Next: Confirmation/}));
-    await waitFor(()=>expect(screen.getByText(/Please complete or correct/)).toBeVisible());
-    expect(screen.getByRole('combobox',{name:/Coverage/})).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: /Next: Confirmation/ }));
+    await waitFor(() => expect(screen.getByText(/Please complete or correct/)).toBeVisible());
+    expect(screen.getByRole('combobox', { name: /Coverage/ })).toBeVisible();
     expect(screen.getByLabelText(/Full name/)).toHaveValue('Retained draft');
 });
 
 import { basicTemplateIds, registeredTemplateIds } from '@workspace/screen-templates';
 import { templateDefinitions } from '@company/platform-context';
-test('every scoped template has a workspace renderer and only intentionally reusable patterns may be unbound',()=>{
-    const declared=new Set<string>(Object.values(templateDefinitions).flatMap(x=>[...x.ids]));
-    const reusable=new Set<string>(Object.values(basicTemplateIds));
-    expect([...registeredTemplateIds].sort()).toEqual([...new Set([...declared,...reusable])].sort());
+test('every scoped template has a workspace renderer and only intentionally reusable patterns may be unbound', () => {
+    const declared = new Set<string>(Object.values(templateDefinitions).flatMap((x) => [...x.ids]));
+    const reusable = new Set<string>(Object.values(basicTemplateIds));
+    expect([...registeredTemplateIds].sort()).toEqual(
+        [...new Set([...declared, ...reusable])].sort(),
+    );
 });
 
 import { lazyScreen } from '@framework/screen-engine';
 import { registrationDefinition } from '../screens/A101-information-registration/screen';
-test('lazy screen preload shares one module promise and validates screen ID',async()=>{
-    const load=vi.fn(async()=>registrationDefinition);const lazy=lazyScreen('A101',load);
-    expect(lazy.preload()).toBe(lazy.preload());await lazy.preload();expect(load).toHaveBeenCalledTimes(1);
-    await expect(lazyScreen('wrong',load).preload()).rejects.toThrow('Lazy screen ID mismatch');
+test('lazy screen preload shares one module promise and validates screen ID', async () => {
+    const load = vi.fn(async () => registrationDefinition);
+    const lazy = lazyScreen('A101', load);
+    expect(lazy.preload()).toBe(lazy.preload());
+    await lazy.preload();
+    expect(load).toHaveBeenCalledTimes(1);
+    await expect(lazyScreen('wrong', load).preload()).rejects.toThrow('Lazy screen ID mismatch');
 });
 
-test('reference Life design uses scoped radio choices and contextual monetary controls',()=>{
-    const Host=lifeHost.ProductHost;
-    const query=new QueryClient({defaultOptions:{queries:{retry:false}}});
-    const ctx={tenantId:'alpha',productId:'life',userId:'alice',locale:'en',permissions:['application:create']} as const;
-    render(<QueryClientProvider client={query}><Host ctx={{...ctx,permissions:[...ctx.permissions]}} configuration={resolveApplicationConfiguration(ctx)}/></QueryClientProvider>);
+test('reference Life design uses scoped radio choices and contextual monetary controls', () => {
+    const Host = lifeHost.ProductHost;
+    const query = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const ctx = {
+        tenantId: 'alpha',
+        productId: 'life',
+        userId: 'alice',
+        locale: 'en',
+        permissions: ['application:create'],
+    } as const;
+    render(
+        <QueryClientProvider client={query}>
+            <Host
+                ctx={{ ...ctx, permissions: [...ctx.permissions] }}
+                configuration={resolveApplicationConfiguration(ctx)}
+            />
+        </QueryClientProvider>,
+    );
     expect(screen.getByLabelText(/Premium effective date/)).toBeVisible();
-    expect(screen.queryByRole('radio',{name:'Australian dollar (AUD)'})).not.toBeInTheDocument();
+    expect(
+        screen.queryByRole('radio', { name: 'Australian dollar (AUD)' }),
+    ).not.toBeInTheDocument();
     expect(screen.getByLabelText(/Single-payment premium/)).toBeDisabled();
     expect(screen.getByLabelText(/Foreign exchange rate/)).toBeDisabled();
     expect(screen.getByLabelText(/Number of receipt installments/)).toBeDisabled();
-    fireEvent.click(screen.getByRole('radio',{name:'Regular payment course',exact:true}));
-    fireEvent.click(screen.getByRole('radio',{name:'US dollar (USD)',exact:true}));
-    fireEvent.click(screen.getByRole('radio',{name:'Enter premium directly',exact:true}));
+    fireEvent.click(screen.getByRole('radio', { name: 'Regular payment course', exact: true }));
+    fireEvent.click(screen.getByRole('radio', { name: 'US dollar (USD)', exact: true }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Enter premium directly', exact: true }));
     expect(screen.getByLabelText(/Single-payment premium/)).toBeEnabled();
     expect(screen.getByLabelText(/Foreign exchange rate/)).toBeEnabled();
     expect(screen.getByLabelText(/Cross rate \(1 AUD/)).toBeDisabled();
     expect(screen.getByText(/USD 400,000/)).toBeVisible();
     expect(screen.getByLabelText(/Number of receipt installments/)).toBeEnabled();
-    fireEvent.click(screen.getByRole('radio',{name:'Japanese yen (JPY)',exact:true}));
+    fireEvent.click(screen.getByRole('radio', { name: 'Japanese yen (JPY)', exact: true }));
     expect(screen.getByLabelText(/Foreign exchange rate/)).toBeDisabled();
     expect(screen.queryByText(/USD 400,000/)).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('radio',{name:'Calculate premium from desired amount per payment',exact:true}));
+    fireEvent.click(
+        screen.getByRole('radio', {
+            name: 'Calculate premium from desired amount per payment',
+            exact: true,
+        }),
+    );
     expect(screen.getByLabelText(/Single-payment premium/)).toBeDisabled();
     expect(screen.getByLabelText(/Desired amount per payment/)).toBeEnabled();
-    expect(screen.getByRole('button',{name:'Calculate premium',exact:true})).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Calculate premium', exact: true })).toBeDisabled();
 });
 
 import { createProductHost } from '../apps/portal/src/variants/shared';
 import { reviewSectionItems } from '../screens/application-workflow/src/sections';
 import { defaults } from '../screens/application-workflow/src/model';
-test('a common panel can receive paired input and review extensions without replacing its fields',()=>{
-    const host=createProductHost({
-        id:'health',title:'Example',coverageTitle:'Coverage',coverageLabel:value=>value,
-        panelExtensions:{contractor:{Fields:()=> <span>Additional contractor detail</span>,reviewRows:data=>[['Extra detail',data.name]]}}
+test('a common panel can receive paired input and review extensions without replacing its fields', () => {
+    const host = createProductHost({
+        id: 'health',
+        title: 'Example',
+        coverageTitle: 'Coverage',
+        coverageLabel: (value) => value,
+        panelExtensions: {
+            contractor: {
+                Fields: () => <span>Additional contractor detail</span>,
+                reviewRows: (data) => [['Extra detail', data.name]],
+            },
+        },
     });
-    const ctx={tenantId:'alpha',productId:'health',userId:'alice',locale:'en',permissions:['application:create']} as const;
-    const configuration=resolveApplicationConfiguration(ctx);
-    const variant=host.resolveVariant(ctx,configuration);
-    const Host=host.ProductHost;
-    const query=new QueryClient({defaultOptions:{queries:{retry:false}}});
-    const result=render(<QueryClientProvider client={query}><Host ctx={{...ctx,permissions:[...ctx.permissions]}} configuration={configuration}/></QueryClientProvider>);
+    const ctx = {
+        tenantId: 'alpha',
+        productId: 'health',
+        userId: 'alice',
+        locale: 'en',
+        permissions: ['application:create'],
+    } as const;
+    const configuration = resolveApplicationConfiguration(ctx);
+    const variant = host.resolveVariant(ctx, configuration);
+    const Host = host.ProductHost;
+    const query = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const result = render(
+        <QueryClientProvider client={query}>
+            <Host
+                ctx={{ ...ctx, permissions: [...ctx.permissions] }}
+                configuration={configuration}
+            />
+        </QueryClientProvider>,
+    );
     expect(screen.getByLabelText(/Full name/)).toBeInTheDocument();
     expect(screen.getByText('Additional contractor detail')).toBeInTheDocument();
-    expect(screen.getByRole('combobox',{name:/Coverage/})).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: /Coverage/ })).toBeInTheDocument();
     result.unmount();
-    const contractor=reviewSectionItems({variant,data:{...defaults,name:'Example customer'},pending:false}).find(section=>section.id==='section.contractor')!;
+    const contractor = reviewSectionItems({
+        variant,
+        data: { ...defaults, name: 'Example customer' },
+        pending: false,
+    }).find((section) => section.id === 'section.contractor')!;
     render(<>{contractor.node}</>);
     expect(screen.getByText('Extra detail')).toBeInTheDocument();
     expect(screen.getAllByText('Example customer')).toHaveLength(2);
 });
 
-import { CustomerSearchScreen, customerSearchPresentation } from '../screens/A105-customer-search/screen';
+import {
+    CustomerSearchScreen,
+    customerSearchPresentation,
+} from '../screens/A105-customer-search/screen';
 import { confirmationDefinition } from '../screens/A102-confirmation/screen';
 import { resolvePageConfiguration } from '@company/platform-context';
 import { assertComponentId } from '../tenants/catalogue/src/configuration/component-ids';
-test('dynamic presentation targets declared screen-local component ids',()=>{
-    for(const id of customerSearchPresentation.ids)assertComponentId('A105.'+id);
-    for(const id of confirmationDefinition.presentation?.ids??[])assertComponentId('A102.'+id);
+test('dynamic presentation targets declared screen-local component ids', () => {
+    for (const id of customerSearchPresentation.ids) assertComponentId('A105.' + id);
+    for (const id of confirmationDefinition.presentation?.ids ?? [])
+        assertComponentId('A102.' + id);
 });
-test('customer START and real query refresh drive scoped UI without stale dynamic patch',async()=>{
-    const ctx={tenantId:'delta-12',productId:'life',userId:'alice',locale:'en',permissions:['customer:read']} as const;
-    const workspace={...ctx,permissions:[...ctx.permissions]};
-    const query=new QueryClient({defaultOptions:{queries:{retry:false}}});
-    const fetchSpy=vi.spyOn(globalThis,'fetch')
-        .mockResolvedValueOnce(new Response(JSON.stringify([]),{status:200}))
-        .mockResolvedValueOnce(new Response(JSON.stringify([{id:'one',name:'Refreshed customer',email:'one@example.test'}]),{status:200}));
-    try{
-        render(<QueryClientProvider client={query}><CustomerSearchScreen ctx={workspace} configuration={resolvePageConfiguration(workspace,'A105')}/></QueryClientProvider>);
-        const filter=await screen.findByLabelText('Search policyholders');
+test('customer START and real query refresh drive scoped UI without stale dynamic patch', async () => {
+    const ctx = {
+        tenantId: 'delta-12',
+        productId: 'life',
+        userId: 'alice',
+        locale: 'en',
+        permissions: ['customer:read'],
+    } as const;
+    const workspace = { ...ctx, permissions: [...ctx.permissions] };
+    const query = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce(new Response(JSON.stringify([]), { status: 200 }))
+        .mockResolvedValueOnce(
+            new Response(
+                JSON.stringify([
+                    { id: 'one', name: 'Refreshed customer', email: 'one@example.test' },
+                ]),
+                { status: 200 },
+            ),
+        );
+    try {
+        render(
+            <QueryClientProvider client={query}>
+                <CustomerSearchScreen
+                    ctx={workspace}
+                    configuration={resolvePageConfiguration(workspace, 'A105')}
+                />
+            </QueryClientProvider>,
+        );
+        const filter = await screen.findByLabelText('Search policyholders');
         expect(filter).toBeDisabled();
-        expect(screen.getByText('No policyholders are currently available. Refresh to check again.')).toBeVisible();
-        fireEvent.click(screen.getByRole('button',{name:'Refresh customers'}));
+        expect(
+            screen.getByText('No policyholders are currently available. Refresh to check again.'),
+        ).toBeVisible();
+        fireEvent.click(screen.getByRole('button', { name: 'Refresh customers' }));
         expect(await screen.findByText('Refreshed customer')).toBeVisible();
         expect(filter).toBeEnabled();
-        expect(screen.queryByText('No policyholders are currently available. Refresh to check again.')).toBeNull();
+        expect(
+            screen.queryByText('No policyholders are currently available. Refresh to check again.'),
+        ).toBeNull();
         expect(fetchSpy).toHaveBeenCalledTimes(2);
-    }finally{fetchSpy.mockRestore();query.clear();}
+    } finally {
+        fetchSpy.mockRestore();
+        query.clear();
+    }
 });

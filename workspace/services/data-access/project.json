@@ -2,11 +2,7 @@
   "name": "data-access",
   "sourceRoot": "workspace/services/data-access/src",
   "projectType": "library",
-  "tags": [
-    "scope:shared",
-    "type:data",
-    "owner:development"
-  ],
+  "tags": ["scope:shared", "type:data", "owner:development"],
   "targets": {
     "lint": {
       "executor": "nx:run-commands",

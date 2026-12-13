@@ -2,11 +2,7 @@
   "name": "framework-request-pipeline",
   "projectType": "library",
   "sourceRoot": "framework/server/request-pipeline/src",
-  "tags": [
-    "scope:platform",
-    "type:foundation",
-    "owner:platform"
-  ],
+  "tags": ["scope:platform", "type:foundation", "owner:platform"],
   "targets": {
     "lint": {
       "executor": "nx:run-commands",

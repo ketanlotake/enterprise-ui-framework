@@ -2,11 +2,7 @@
   "name": "platform-context",
   "sourceRoot": "workspace/tenants/catalogue/src",
   "projectType": "library",
-  "tags": [
-    "scope:shared",
-    "type:foundation",
-    "owner:development"
-  ],
+  "tags": ["scope:shared", "type:foundation", "owner:development"],
   "targets": {
     "lint": {
       "executor": "nx:run-commands",

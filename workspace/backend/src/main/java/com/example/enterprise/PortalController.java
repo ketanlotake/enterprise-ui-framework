@@ -1,32 +1,64 @@
 package com.example.enterprise;
+
+import static com.example.enterprise.Models.*;
+
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-import static com.example.enterprise.Models.*;
+
 @RestController
 @RequestMapping("/api/v1/{tenant}/{product}")
 public class PortalController {
     private final AccessService access;
     private final CustomerRepository customers;
     private final ApplicationService applications;
-    public PortalController(AccessService access, CustomerRepository customers, ApplicationService applications) {
-        this.access=access; this.customers=customers; this.applications=applications;
+
+    public PortalController(
+            AccessService access, CustomerRepository customers, ApplicationService applications) {
+        this.access = access;
+        this.customers = customers;
+        this.applications = applications;
     }
+
     @GetMapping("/context")
-    public Context context(@PathVariable String tenant,@PathVariable String product,@RequestHeader(value="X-Demo-Secret",required=false) String secret,@RequestHeader(value="X-Demo-User",required=false) String user) {
-        return access.authorize(secret,user,tenant,product,null);
+    public Context context(
+            @PathVariable String tenant,
+            @PathVariable String product,
+            @RequestHeader(value = "X-Demo-Secret", required = false) String secret,
+            @RequestHeader(value = "X-Demo-User", required = false) String user) {
+        return access.authorize(secret, user, tenant, product, null);
     }
+
     @GetMapping("/customers")
-    public List<Customer> customers(@PathVariable String tenant,@PathVariable String product,@RequestHeader(value="X-Demo-Secret",required=false) String secret,@RequestHeader(value="X-Demo-User",required=false) String user) {
-        return customers.list(access.authorize(secret,user,tenant,product,"customer:read"));
+    public List<Customer> customers(
+            @PathVariable String tenant,
+            @PathVariable String product,
+            @RequestHeader(value = "X-Demo-Secret", required = false) String secret,
+            @RequestHeader(value = "X-Demo-User", required = false) String user) {
+        return customers.list(access.authorize(secret, user, tenant, product, "customer:read"));
     }
+
     @GetMapping("/customer-count")
-    public java.util.Map<String,Integer> count(@PathVariable String tenant,@PathVariable String product,@RequestHeader(value="X-Demo-Secret",required=false) String secret,@RequestHeader(value="X-Demo-User",required=false) String user) {
-        return java.util.Map.of("count", customers.count(access.authorize(secret,user,tenant,product,"customer:read")));
+    public java.util.Map<String, Integer> count(
+            @PathVariable String tenant,
+            @PathVariable String product,
+            @RequestHeader(value = "X-Demo-Secret", required = false) String secret,
+            @RequestHeader(value = "X-Demo-User", required = false) String user) {
+        return java.util.Map.of(
+                "count",
+                customers.count(access.authorize(secret, user, tenant, product, "customer:read")));
     }
-    @PostMapping("/applications") @ResponseStatus(HttpStatus.CREATED)
-    public Receipt create(@PathVariable String tenant,@PathVariable String product,@RequestHeader(value="X-Demo-Secret",required=false) String secret,@RequestHeader(value="X-Demo-User",required=false) String user,@Valid @RequestBody ApplicationInput body) {
-        return applications.create(access.authorize(secret,user,tenant,product,"application:create"),body);
+
+    @PostMapping("/applications")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Receipt create(
+            @PathVariable String tenant,
+            @PathVariable String product,
+            @RequestHeader(value = "X-Demo-Secret", required = false) String secret,
+            @RequestHeader(value = "X-Demo-User", required = false) String user,
+            @Valid @RequestBody ApplicationInput body) {
+        return applications.create(
+                access.authorize(secret, user, tenant, product, "application:create"), body);
     }
 }

@@ -1,464 +1,1113 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveComposition, materializeComposition } from '../../framework/configuration/src/composition.ts';
+import {
+    resolveComposition,
+    materializeComposition,
+} from '../../framework/configuration/src/composition.ts';
 import { scopeKey, can, type AppContext } from '../tenants/catalogue/src/index.ts';
 test('scope keys isolate tenants, products and users', () => {
-    const ctx: AppContext = { tenantId: 'alpha', productId: 'life', userId: 'alice', locale: 'en', permissions: ['customer:read'] };
+    const ctx: AppContext = {
+        tenantId: 'alpha',
+        productId: 'life',
+        userId: 'alice',
+        locale: 'en',
+        permissions: ['customer:read'],
+    };
     assert.notDeepEqual(scopeKey(ctx), scopeKey({ ...ctx, tenantId: 'beta' }));
     assert.notDeepEqual(scopeKey(ctx), scopeKey({ ...ctx, productId: 'health' }));
     assert.notDeepEqual(scopeKey(ctx), scopeKey({ ...ctx, userId: 'bob' }));
     assert.equal(can(ctx, 'application:create'), false);
 });
 
-import { createApiExecutor, requestTrace, RequestError, readJson } from '../../framework/server/request-pipeline/src/index.ts';
+import {
+    createApiExecutor,
+    requestTrace,
+    RequestError,
+    readJson,
+} from '../../framework/server/request-pipeline/src/index.ts';
 
-const handler = createApiExecutor({
-    resolve: async (_request, params) => ({ tenantId: params.tenant as AppContext['tenantId'], productId: 'life', userId: params.tenant, locale: 'en', permissions: params.tenant === 'alpha' ? ['customer:read'] : [] }),
-    sameOrigin: () => true
-}, () => 502);
+const handler = createApiExecutor(
+    {
+        resolve: async (_request, params) => ({
+            tenantId: params.tenant as AppContext['tenantId'],
+            productId: 'life',
+            userId: params.tenant,
+            locale: 'en',
+            permissions: params.tenant === 'alpha' ? ['customer:read'] : [],
+        }),
+        sameOrigin: () => true,
+    },
+    () => 502,
+);
 test('concurrent execution keeps request context and async trace isolated', async () => {
-    const execute = createApiExecutor({ resolve: async (_request, params) => ({ tenantId: params.tenant as AppContext['tenantId'], productId: 'life', userId: params.tenant, locale: 'en', permissions: ['customer:read'] }), sameOrigin: () => true }, () => 502);
-    const api = execute({ permission: 'customer:read', parse: async () => undefined, execute: async ctx => {
-        await new Promise(resolve => setTimeout(resolve, ctx.tenantId === 'alpha' ? 10 : 1));
-        assert.equal(requestTrace.getStore()?.requestId, ctx.requestId);
-        return { user: ctx.userId, requestId: ctx.requestId };
-    } });
-    const [a, b] = await Promise.all(['alpha', 'beta'].map(tenant => api(new Request('http://localhost/test'), { params: Promise.resolve({ tenant, product: 'life' }) })));
-    assert.ok(a && b); assert.equal(a.status, 200); assert.equal(b.status, 200);
-    assert.equal((await a.json()).user, 'alpha'); assert.equal((await b.json()).user, 'beta');
+    const execute = createApiExecutor(
+        {
+            resolve: async (_request, params) => ({
+                tenantId: params.tenant as AppContext['tenantId'],
+                productId: 'life',
+                userId: params.tenant,
+                locale: 'en',
+                permissions: ['customer:read'],
+            }),
+            sameOrigin: () => true,
+        },
+        () => 502,
+    );
+    const api = execute({
+        permission: 'customer:read',
+        parse: async () => undefined,
+        execute: async (ctx) => {
+            await new Promise((resolve) => setTimeout(resolve, ctx.tenantId === 'alpha' ? 10 : 1));
+            assert.equal(requestTrace.getStore()?.requestId, ctx.requestId);
+            return { user: ctx.userId, requestId: ctx.requestId };
+        },
+    });
+    const [a, b] = await Promise.all(
+        ['alpha', 'beta'].map((tenant) =>
+            api(new Request('http://localhost/test'), {
+                params: Promise.resolve({ tenant, product: 'life' }),
+            }),
+        ),
+    );
+    assert.ok(a && b);
+    assert.equal(a.status, 200);
+    assert.equal(b.status, 200);
+    assert.equal((await a.json()).user, 'alpha');
+    assert.equal((await b.json()).user, 'beta');
     assert.notEqual(a.headers.get('X-Request-ID'), b.headers.get('X-Request-ID'));
     assert.equal(requestTrace.getStore(), undefined);
 });
 test('access denial occurs before parsing or service execution', async () => {
-    const api = handler({ permission: 'customer:read', parse: async () => { throw new Error('must not parse'); }, execute: async () => { throw new Error('must not execute'); } });
-    const response = await api(new Request('http://localhost/test'), { params: Promise.resolve({ tenant: 'beta', product: 'life' }) });
+    const api = handler({
+        permission: 'customer:read',
+        parse: async () => {
+            throw new Error('must not parse');
+        },
+        execute: async () => {
+            throw new Error('must not execute');
+        },
+    });
+    const response = await api(new Request('http://localhost/test'), {
+        params: Promise.resolve({ tenant: 'beta', product: 'life' }),
+    });
     assert.equal(response.status, 403);
 });
 test('bounded JSON rejects oversized or malformed input', async () => {
-    const request = (body: string) => new Request('http://localhost/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+    const request = (body: string) =>
+        new Request('http://localhost/test', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body,
+        });
     assert.deepEqual(await readJson(request('{"a":1}')), { a: 1 });
-    await assert.rejects(() => readJson(request('not json')), (e: unknown) => e instanceof RequestError && e.status === 400);
-    await assert.rejects(() => readJson(request('{"a":1}'), 2), (e: unknown) => e instanceof RequestError && e.status === 413);
+    await assert.rejects(
+        () => readJson(request('not json')),
+        (e: unknown) => e instanceof RequestError && e.status === 400,
+    );
+    await assert.rejects(
+        () => readJson(request('{"a":1}'), 2),
+        (e: unknown) => e instanceof RequestError && e.status === 413,
+    );
 });
 
 test('access revision affects workspace key', () => {
-    const ctx: AppContext = { tenantId: 'alpha', productId: 'life', userId: 'alice', locale: 'en', permissions: ['customer:read'] };
+    const ctx: AppContext = {
+        tenantId: 'alpha',
+        productId: 'life',
+        userId: 'alice',
+        locale: 'en',
+        permissions: ['customer:read'],
+    };
     assert.notDeepEqual(scopeKey(ctx), scopeKey({ ...ctx, permissions: ['application:create'] }));
 });
 test('100 concurrent requests keep their individual scope', async () => {
-    const define = createApiExecutor({ resolve: async (request, params) => ({ tenantId: params.tenant as AppContext['tenantId'], productId: 'life', userId: new URL(request.url).searchParams.get('id')!, locale: 'en', permissions: ['customer:read'] }), sameOrigin: () => true }, () => 502);
-    const api = define({ permission: 'customer:read', parse: async () => undefined, execute: async ctx => {
-        await new Promise(resolve => setTimeout(resolve, Number(ctx.userId) % 5));
-        assert.equal(requestTrace.getStore()?.requestId, ctx.requestId);
-        return { user: ctx.userId, tenant: ctx.tenantId };
-    } });
-    const responses = await Promise.all(Array.from({ length: 100 }, (_, i) => api(new Request(`http://localhost/test?id=${i}`), { params: Promise.resolve({ tenant: i % 2 ? 'beta' : 'alpha', product: 'life' }) })));
-    assert.equal(new Set(responses.map(r => r.headers.get('X-Request-ID'))).size, 100);
-    for (const [i, r] of responses.entries()) { assert.equal(r.status, 200); assert.deepEqual(await r.json(), { user: String(i), tenant: i % 2 ? 'beta' : 'alpha' }); }
+    const define = createApiExecutor(
+        {
+            resolve: async (request, params) => ({
+                tenantId: params.tenant as AppContext['tenantId'],
+                productId: 'life',
+                userId: new URL(request.url).searchParams.get('id')!,
+                locale: 'en',
+                permissions: ['customer:read'],
+            }),
+            sameOrigin: () => true,
+        },
+        () => 502,
+    );
+    const api = define({
+        permission: 'customer:read',
+        parse: async () => undefined,
+        execute: async (ctx) => {
+            await new Promise((resolve) => setTimeout(resolve, Number(ctx.userId) % 5));
+            assert.equal(requestTrace.getStore()?.requestId, ctx.requestId);
+            return { user: ctx.userId, tenant: ctx.tenantId };
+        },
+    });
+    const responses = await Promise.all(
+        Array.from({ length: 100 }, (_, i) =>
+            api(new Request(`http://localhost/test?id=${i}`), {
+                params: Promise.resolve({ tenant: i % 2 ? 'beta' : 'alpha', product: 'life' }),
+            }),
+        ),
+    );
+    assert.equal(new Set(responses.map((r) => r.headers.get('X-Request-ID'))).size, 100);
+    for (const [i, r] of responses.entries()) {
+        assert.equal(r.status, 200);
+        assert.deepEqual(await r.json(), { user: String(i), tenant: i % 2 ? 'beta' : 'alpha' });
+    }
 });
 
-import { TENANTS, PRODUCTS, resolveTenantPolicy, tenantPath, rootTenant } from '../tenants/catalogue/src/index.ts';
-import { createAdmissionGate, AdmissionError } from '../../framework/server/http-client/src/admission.ts';
+import {
+    TENANTS,
+    PRODUCTS,
+    resolveTenantPolicy,
+    tenantPath,
+    rootTenant,
+} from '../tenants/catalogue/src/index.ts';
+import {
+    createAdmissionGate,
+    AdmissionError,
+} from '../../framework/server/http-client/src/admission.ts';
 test('four roots and 32 children, 72 combinations resolve deterministically', () => {
     assert.equal(TENANTS.length, 36);
-    assert.equal(TENANTS.filter(t => tenantPath(t).length === 1).length, 4);
-    assert.equal(TENANTS.filter(t => rootTenant(t) === 'delta').length, 33);
-    for (const t of TENANTS) for (const p of PRODUCTS) {
-        const policy = resolveTenantPolicy(t, p);
-        assert.equal(policy, resolveTenantPolicy(t, p)); assert.ok(Object.isFrozen(policy.coverageOptions));
-        assert.ok(Object.isFrozen(policy.brand));
-    }
-    assert.throws(() => tenantPath('delta-33')); assert.throws(() => tenantPath('__proto__'));
+    assert.equal(TENANTS.filter((t) => tenantPath(t).length === 1).length, 4);
+    assert.equal(TENANTS.filter((t) => rootTenant(t) === 'delta').length, 33);
+    for (const t of TENANTS)
+        for (const p of PRODUCTS) {
+            const policy = resolveTenantPolicy(t, p);
+            assert.equal(policy, resolveTenantPolicy(t, p));
+            assert.ok(Object.isFrozen(policy.coverageOptions));
+            assert.ok(Object.isFrozen(policy.brand));
+        }
+    assert.throws(() => tenantPath('delta-33'));
+    assert.throws(() => tenantPath('__proto__'));
 });
 test('parent and child product inheritance, required fields and cache isolation', () => {
     assert.deepEqual(tenantPath('delta-12'), ['delta', 'delta-12']);
-    const life = resolveTenantPolicy('delta-12', 'life'), health = resolveTenantPolicy('delta-12', 'health');
-    assert.deepEqual(life.coverageOptions, ['20m']); assert.equal(life.employerRequired, true);
-    assert.equal(life.submitLabel, 'Send for review'); assert.equal(life.brand.primary, '#7c3aed');
-    assert.deepEqual(health.coverageOptions, ['standard', 'premium']); assert.equal(health.employerRequired, false);
+    const life = resolveTenantPolicy('delta-12', 'life'),
+        health = resolveTenantPolicy('delta-12', 'health');
+    assert.deepEqual(life.coverageOptions, ['20m']);
+    assert.equal(life.employerRequired, true);
+    assert.equal(life.submitLabel, 'Send for review');
+    assert.equal(life.brand.primary, '#7c3aed');
+    assert.deepEqual(health.coverageOptions, ['standard', 'premium']);
+    assert.equal(health.employerRequired, false);
     assert.deepEqual(resolveTenantPolicy('delta-13', 'life').coverageOptions, ['10m', '20m']);
     assert.deepEqual(resolveTenantPolicy('delta-20', 'health').coverageOptions, ['premium']);
-    const ctx: AppContext = { tenantId: 'delta-12', productId: 'life', userId: 'alice', locale: 'en', permissions: ['customer:read'] };
+    const ctx: AppContext = {
+        tenantId: 'delta-12',
+        productId: 'life',
+        userId: 'alice',
+        locale: 'en',
+        permissions: ['customer:read'],
+    };
     assert.notDeepEqual(scopeKey(ctx), scopeKey({ ...ctx, tenantId: 'delta-13' }));
 });
 test('admission protects sibling and unrelated tenants; release is idempotent', () => {
     const gate = createAdmissionGate({ global: 3, parent: 2, tenant: 1 });
-    const a = gate.acquire('delta','delta-12');
-    assert.throws(() => gate.acquire('delta','delta-12'), (e: unknown) => e instanceof AdmissionError && e.status === 429);
-    const b = gate.acquire('delta','delta-13');
-    assert.throws(() => gate.acquire('delta','delta-14'), (e: unknown) => e instanceof AdmissionError && e.status === 429);
-    const c = gate.acquire('alpha','alpha');
-    assert.throws(() => gate.acquire('beta','beta'), (e: unknown) => e instanceof AdmissionError && e.status === 503);
-    a(); a(); b(); c(); assert.equal(gate.active(), 0);
-    const d = gate.acquire('delta','delta-12'); d(); assert.equal(gate.active(), 0);
+    const a = gate.acquire('delta', 'delta-12');
+    assert.throws(
+        () => gate.acquire('delta', 'delta-12'),
+        (e: unknown) => e instanceof AdmissionError && e.status === 429,
+    );
+    const b = gate.acquire('delta', 'delta-13');
+    assert.throws(
+        () => gate.acquire('delta', 'delta-14'),
+        (e: unknown) => e instanceof AdmissionError && e.status === 429,
+    );
+    const c = gate.acquire('alpha', 'alpha');
+    assert.throws(
+        () => gate.acquire('beta', 'beta'),
+        (e: unknown) => e instanceof AdmissionError && e.status === 503,
+    );
+    a();
+    a();
+    b();
+    c();
+    assert.equal(gate.active(), 0);
+    const d = gate.acquire('delta', 'delta-12');
+    d();
+    assert.equal(gate.active(), 0);
 });
 test('API reports timing and overload without retrying the operation', async () => {
-    const api = handler({ permission: 'customer:read', parse: async () => undefined, execute: async () => { throw new RequestError(429); } });
-    const response = await api(new Request('http://localhost/test'), { params: Promise.resolve({ tenant: 'alpha', product: 'life' }) });
-    assert.equal(response.status, 429); assert.equal(response.headers.get('Retry-After'), '1'); assert.match(response.headers.get('Server-Timing') ?? '', /^app;dur=/);
+    const api = handler({
+        permission: 'customer:read',
+        parse: async () => undefined,
+        execute: async () => {
+            throw new RequestError(429);
+        },
+    });
+    const response = await api(new Request('http://localhost/test'), {
+        params: Promise.resolve({ tenant: 'alpha', product: 'life' }),
+    });
+    assert.equal(response.status, 429);
+    assert.equal(response.headers.get('Retry-After'), '1');
+    assert.match(response.headers.get('Server-Timing') ?? '', /^app;dur=/);
 });
 
-
-
-import { beginReview, canSubmit, finishReview, type ReviewState } from '../screens/application-workflow/src/workflow.ts';
+import {
+    beginReview,
+    canSubmit,
+    finishReview,
+    type ReviewState,
+} from '../screens/application-workflow/src/workflow.ts';
 test('review snapshots are independent and only confirmed non-pending drafts can submit', () => {
     const source = { name: 'First', coverage: '20m' };
     const first = beginReview(source);
     source.name = 'Changed';
     const second = beginReview(source);
     assert.equal(first.step, 'confirmation');
-    if (first.step !== 'confirmation' || second.step !== 'confirmation') throw new Error('Review required');
-    assert.equal(first.snapshot.name, 'First'); assert.equal(second.snapshot.name, 'Changed');
+    if (first.step !== 'confirmation' || second.step !== 'confirmation')
+        throw new Error('Review required');
+    assert.equal(first.snapshot.name, 'First');
+    assert.equal(second.snapshot.name, 'Changed');
     assert.ok(Object.isFrozen(first.snapshot));
     assert.equal(canSubmit(first, false, false), false);
     assert.equal(canSubmit(first, true, true), false);
     assert.equal(canSubmit(first, true, false), true);
     const complete = finishReview(first, 'receipt-1');
-    assert.equal(complete.step, 'completion'); assert.equal(canSubmit(complete, true, false), false);
-    assert.throws(() => finishReview({ step: 'registration' } as ReviewState<typeof source>, 'receipt-2'));
+    assert.equal(complete.step, 'completion');
+    assert.equal(canSubmit(complete, true, false), false);
+    assert.throws(() =>
+        finishReview({ step: 'registration' } as ReviewState<typeof source>, 'receipt-2'),
+    );
     assert.throws(() => finishReview(first, ''));
 });
 
 import { screenIdentities as SCREEN_CATALOGUE } from '../screens/metadata/identities.ts';
-import { createHierarchy, createConfigurationCache } from '../../framework/configuration/src/index.ts';
+import {
+    createHierarchy,
+    createConfigurationCache,
+} from '../../framework/configuration/src/index.ts';
 test('screen catalogue is unique and sequential from A101', () => {
-    assert.deepEqual(SCREEN_CATALOGUE.slice(0,5).map(s=>s.id), ['A101','A102','A103','A104','A105']);
-    assert.equal(new Set(SCREEN_CATALOGUE.map(s=>s.id)).size,SCREEN_CATALOGUE.length);
-    for (const screen of SCREEN_CATALOGUE) assert.ok(screen.folder.startsWith(screen.id+'-'));
+    assert.deepEqual(
+        SCREEN_CATALOGUE.slice(0, 5).map((s) => s.id),
+        ['A101', 'A102', 'A103', 'A104', 'A105'],
+    );
+    assert.equal(new Set(SCREEN_CATALOGUE.map((s) => s.id)).size, SCREEN_CATALOGUE.length);
+    for (const screen of SCREEN_CATALOGUE) assert.ok(screen.folder.startsWith(screen.id + '-'));
 });
 test('generic hierarchy rejects cycles and unknown parents', () => {
-    assert.throws(()=>createHierarchy({a:{parentId:'b'},b:{parentId:'a'}}));
-    assert.throws(()=>createHierarchy({a:{parentId:'missing'}}));
-    const hierarchy=createHierarchy({a:{parentId:undefined},b:{parentId:'a'}});
-    assert.deepEqual(hierarchy.path('b'),['a','b']);
+    assert.throws(() => createHierarchy({ a: { parentId: 'b' }, b: { parentId: 'a' } }));
+    assert.throws(() => createHierarchy({ a: { parentId: 'missing' } }));
+    const hierarchy = createHierarchy({ a: { parentId: undefined }, b: { parentId: 'a' } });
+    assert.deepEqual(hierarchy.path('b'), ['a', 'b']);
     assert.ok(Object.isFrozen(hierarchy.path('b')));
 });
-test('generic configuration cache reuses only allowed keys',()=>{
-    const resolve=createConfigurationCache<{id:string}>(key=>key==='known');
-    const first=resolve('known',()=>({id:'one'}));
-    assert.equal(resolve('known',()=>({id:'two'})),first);
-    assert.throws(()=>resolve('unknown',()=>({id:'unknown'})));
+test('generic configuration cache reuses only allowed keys', () => {
+    const resolve = createConfigurationCache<{ id: string }>((key) => key === 'known');
+    const first = resolve('known', () => ({ id: 'one' }));
+    assert.equal(
+        resolve('known', () => ({ id: 'two' })),
+        first,
+    );
+    assert.throws(() => resolve('unknown', () => ({ id: 'unknown' })));
 });
 
 import { resolveComponentConfiguration } from '../../framework/configuration/src/index.ts';
-test('component presentation inherits per property with child product last',()=>{
-    const id='A101.field.currency';
-    const layers=[
-        {components:{[id]:{label:'Currency',description:'Default'}}},
-        {productId:'life',components:{[id]:{label:'Policy currency'}}},
-        {tenantId:'delta',components:{[id]:{description:'Parent'}}},
-        {tenantId:'delta',productId:'life',components:{[id]:{label:'Contract currency'}}},
-        {tenantId:'delta-12',components:{[id]:{description:'Child'}}},
-        {tenantId:'delta-12',productId:'life',components:{[id]:{label:'Branch currency'}}}
+test('component presentation inherits per property with child product last', () => {
+    const id = 'A101.field.currency';
+    const layers = [
+        { components: { [id]: { label: 'Currency', description: 'Default' } } },
+        { productId: 'life', components: { [id]: { label: 'Policy currency' } } },
+        { tenantId: 'delta', components: { [id]: { description: 'Parent' } } },
+        {
+            tenantId: 'delta',
+            productId: 'life',
+            components: { [id]: { label: 'Contract currency' } },
+        },
+        { tenantId: 'delta-12', components: { [id]: { description: 'Child' } } },
+        {
+            tenantId: 'delta-12',
+            productId: 'life',
+            components: { [id]: { label: 'Branch currency' } },
+        },
     ];
-    const a=resolveComponentConfiguration(layers,{tenantId:'delta-12',productId:'life'},['delta','delta-12']);
-    assert.deepEqual(a[id],{label:'Branch currency',description:'Child'});
-    const b=resolveComponentConfiguration(layers,{tenantId:'delta-13',productId:'life'},['delta','delta-13']);
-    assert.deepEqual(b[id],{label:'Contract currency',description:'Parent'});
+    const a = resolveComponentConfiguration(layers, { tenantId: 'delta-12', productId: 'life' }, [
+        'delta',
+        'delta-12',
+    ]);
+    assert.deepEqual(a[id], { label: 'Branch currency', description: 'Child' });
+    const b = resolveComponentConfiguration(layers, { tenantId: 'delta-13', productId: 'life' }, [
+        'delta',
+        'delta-13',
+    ]);
+    assert.deepEqual(b[id], { label: 'Contract currency', description: 'Parent' });
     assert.ok(Object.isFrozen(a[id]));
-    assert.throws(()=>resolveComponentConfiguration(layers,{tenantId:'delta-12',productId:'life'},['delta']));
+    assert.throws(() =>
+        resolveComponentConfiguration(layers, { tenantId: 'delta-12', productId: 'life' }, [
+            'delta',
+        ]),
+    );
 });
 
-import { configuredDefaults, configuredFieldIssues } from '../../framework/configuration/src/index.ts';
-test('configured constraints inherit and cannot widen',()=>{
-    const id='A101.field.currency';
-    const layers=[{productId:'life',components:{[id]:{options:['USD','AUD'],required:true}}},{tenantId:'delta',components:{[id]:{options:['AUD','JPY'],required:false,defaultValue:'AUD'}}}];
-    const config=resolveComponentConfiguration(layers,{tenantId:'delta',productId:'life'},['delta']);
-    assert.deepEqual(config[id]?.options,['AUD']);
-    assert.equal(config[id]?.required,true);
-    assert.deepEqual(configuredDefaults({currency:''},config,'A101'),{currency:'AUD'});
-    assert.equal(configuredFieldIssues({currency:'JPY'},config,'A101').length,1);
-    assert.equal(configuredFieldIssues({currency:'AUD'},config,'A101').length,0);
-    assert.equal(configuredFieldIssues({currency:''},config,'A101').length,1);
+import {
+    configuredDefaults,
+    configuredFieldIssues,
+} from '../../framework/configuration/src/index.ts';
+test('configured constraints inherit and cannot widen', () => {
+    const id = 'A101.field.currency';
+    const layers = [
+        { productId: 'life', components: { [id]: { options: ['USD', 'AUD'], required: true } } },
+        {
+            tenantId: 'delta',
+            components: { [id]: { options: ['AUD', 'JPY'], required: false, defaultValue: 'AUD' } },
+        },
+    ];
+    const config = resolveComponentConfiguration(layers, { tenantId: 'delta', productId: 'life' }, [
+        'delta',
+    ]);
+    assert.deepEqual(config[id]?.options, ['AUD']);
+    assert.equal(config[id]?.required, true);
+    assert.deepEqual(configuredDefaults({ currency: '' }, config, 'A101'), { currency: 'AUD' });
+    assert.equal(configuredFieldIssues({ currency: 'JPY' }, config, 'A101').length, 1);
+    assert.equal(configuredFieldIssues({ currency: 'AUD' }, config, 'A101').length, 0);
+    assert.equal(configuredFieldIssues({ currency: '' }, config, 'A101').length, 1);
 });
 
-import { resolveTemplateConfiguration, orderTemplateSections } from '../../framework/configuration/src/templates.ts';
-import { resolveScreenTemplate, templateDefinitions, type TemplateScreenId } from '../tenants/catalogue/src/template-configuration.ts';
-test('template inheritance across all scopes and screens is immutable and cached',()=>{
-    for(const tenant of TENANTS)for(const product of PRODUCTS)for(const screen of Object.keys(templateDefinitions) as TemplateScreenId[]){
-        const result=resolveScreenTemplate(tenant,product,screen);
-        assert.ok((templateDefinitions[screen].ids as readonly string[]).includes(result.templateId));
-        assert.equal(result,resolveScreenTemplate(tenant,product,screen));
-        assert.ok(Object.isFrozen(result));assert.ok(Object.isFrozen(result.sectionOrder));
-    }
-    assert.equal(resolveScreenTemplate('alpha','life','A101').templateId,'registration-two-column');
-    assert.equal(resolveScreenTemplate('delta-13','life','A101').templateId,'registration-single-column');
-    assert.equal(resolveScreenTemplate('delta-12','health','A101').templateId,'registration-single-column');
-    assert.equal(resolveScreenTemplate('delta-12','life','A101').templateId,'registration-tabbed');
-    assert.equal(resolveScreenTemplate('delta-12','life','A103').templateId,'completion-wide');
+import {
+    resolveTemplateConfiguration,
+    orderTemplateSections,
+} from '../../framework/configuration/src/templates.ts';
+import {
+    resolveScreenTemplate,
+    templateDefinitions,
+    type TemplateScreenId,
+} from '../tenants/catalogue/src/template-configuration.ts';
+test('template inheritance across all scopes and screens is immutable and cached', () => {
+    for (const tenant of TENANTS)
+        for (const product of PRODUCTS)
+            for (const screen of Object.keys(templateDefinitions) as TemplateScreenId[]) {
+                const result = resolveScreenTemplate(tenant, product, screen);
+                assert.ok(
+                    (templateDefinitions[screen].ids as readonly string[]).includes(
+                        result.templateId,
+                    ),
+                );
+                assert.equal(result, resolveScreenTemplate(tenant, product, screen));
+                assert.ok(Object.isFrozen(result));
+                assert.ok(Object.isFrozen(result.sectionOrder));
+            }
+    assert.equal(
+        resolveScreenTemplate('alpha', 'life', 'A101').templateId,
+        'registration-two-column',
+    );
+    assert.equal(
+        resolveScreenTemplate('delta-13', 'life', 'A101').templateId,
+        'registration-single-column',
+    );
+    assert.equal(
+        resolveScreenTemplate('delta-12', 'health', 'A101').templateId,
+        'registration-single-column',
+    );
+    assert.equal(
+        resolveScreenTemplate('delta-12', 'life', 'A101').templateId,
+        'registration-tabbed',
+    );
+    assert.equal(resolveScreenTemplate('delta-12', 'life', 'A103').templateId, 'completion-wide');
 });
-test('template patches use closest scope, validate IDs and never remove required sections',()=>{
-    const scope={tenantId:'child',productId:'life'}, ancestry=['parent','child'], ids=['a','b','c'];
-    const layers=[{screens:{A101:{templateId:'a',showProgress:false}}},{productId:'life',screens:{A101:{templateId:'b'}}},{tenantId:'parent',productId:'life',screens:{A101:{templateId:'c'}}},{tenantId:'child',screens:{A101:{templateId:'a',sectionOrder:['b']}}}];
-    const result=resolveTemplateConfiguration(layers,scope,ancestry,'A101','a',ids,['a','b','c']);
-    assert.equal(result.templateId,'a');assert.equal(result.showProgress,false);
-    assert.deepEqual(orderTemplateSections([{id:'a'},{id:'b'},{id:'c'}],result.sectionOrder).map(x=>x.id),['b','a','c']);
-    assert.throws(()=>resolveTemplateConfiguration([{screens:{A101:{templateId:'wrong'}}}],scope,ancestry,'A101','a',ids),/Invalid template property/);
-    assert.throws(()=>resolveTemplateConfiguration(layers,scope,['parent'],'A101','a',ids),/ancestry/);
-    assert.throws(()=>resolveTemplateConfiguration([layers[0]!,layers[0]!],scope,ancestry,'A101','a',ids),/Duplicate/);
+test('template patches use closest scope, validate IDs and never remove required sections', () => {
+    const scope = { tenantId: 'child', productId: 'life' },
+        ancestry = ['parent', 'child'],
+        ids = ['a', 'b', 'c'];
+    const layers = [
+        { screens: { A101: { templateId: 'a', showProgress: false } } },
+        { productId: 'life', screens: { A101: { templateId: 'b' } } },
+        { tenantId: 'parent', productId: 'life', screens: { A101: { templateId: 'c' } } },
+        { tenantId: 'child', screens: { A101: { templateId: 'a', sectionOrder: ['b'] } } },
+    ];
+    const result = resolveTemplateConfiguration(layers, scope, ancestry, 'A101', 'a', ids, [
+        'a',
+        'b',
+        'c',
+    ]);
+    assert.equal(result.templateId, 'a');
+    assert.equal(result.showProgress, false);
+    assert.deepEqual(
+        orderTemplateSections([{ id: 'a' }, { id: 'b' }, { id: 'c' }], result.sectionOrder).map(
+            (x) => x.id,
+        ),
+        ['b', 'a', 'c'],
+    );
+    assert.throws(
+        () =>
+            resolveTemplateConfiguration(
+                [{ screens: { A101: { templateId: 'wrong' } } }],
+                scope,
+                ancestry,
+                'A101',
+                'a',
+                ids,
+            ),
+        /Invalid template property/,
+    );
+    assert.throws(
+        () => resolveTemplateConfiguration(layers, scope, ['parent'], 'A101', 'a', ids),
+        /ancestry/,
+    );
+    assert.throws(
+        () =>
+            resolveTemplateConfiguration(
+                [layers[0]!, layers[0]!],
+                scope,
+                ancestry,
+                'A101',
+                'a',
+                ids,
+            ),
+        /Duplicate/,
+    );
 });
 
 import { selectScopedLayers, configurationKey } from '../../framework/configuration/src/index.ts';
-import { resolveApplicationConfiguration, resolvePageConfiguration, configurationStats, resolvePresentation } from '../tenants/catalogue/src/index.ts';
+import {
+    resolveApplicationConfiguration,
+    resolvePageConfiguration,
+    configurationStats,
+    resolvePresentation,
+} from '../tenants/catalogue/src/index.ts';
 import { screenMetadata, type ScreenOverride } from '../screens/metadata/catalogue.server.ts';
-test('screen indexes match independent unindexed descriptor resolution for every scope',()=>{
-    for(const screen of Object.keys(templateDefinitions) as TemplateScreenId[]){
-        const def=templateDefinitions[screen];
-        const patches=screenMetadata[screen].overrides as readonly ScreenOverride[];
-        const components=patches.flatMap(p=>p.components?[{tenantId:p.tenantId,productId:p.productId,components:Object.fromEntries(Object.entries(p.components).filter(([,value])=>value!==undefined).map(([id,value])=>[screen+'.'+id,value!]))}]:[]);
-        const templates=[{screens:{[screen]:{templateId:def.ids[0]}}},...patches.flatMap(p=>p.template?[{tenantId:p.tenantId,productId:p.productId,screens:{[screen]:p.template}}]:[])];
-        for(const tenantId of TENANTS)for(const productId of PRODUCTS){
-            const scope={tenantId,productId},ancestry=tenantPath(tenantId);
-            assert.deepEqual(resolvePresentation(tenantId,productId,screen),resolveComponentConfiguration(components,scope,ancestry));
-            assert.deepEqual(resolveScreenTemplate(tenantId,productId,screen),resolveTemplateConfiguration(templates,scope,ancestry,screen,def.ids[0],def.ids,def.sections));
-        }
+test('screen indexes match independent unindexed descriptor resolution for every scope', () => {
+    for (const screen of Object.keys(templateDefinitions) as TemplateScreenId[]) {
+        const def = templateDefinitions[screen];
+        const patches = screenMetadata[screen].overrides as readonly ScreenOverride[];
+        const components = patches.flatMap((p) =>
+            p.components
+                ? [
+                      {
+                          tenantId: p.tenantId,
+                          productId: p.productId,
+                          components: Object.fromEntries(
+                              Object.entries(p.components)
+                                  .filter(([, value]) => value !== undefined)
+                                  .map(([id, value]) => [screen + '.' + id, value!]),
+                          ),
+                      },
+                  ]
+                : [],
+        );
+        const templates = [
+            { screens: { [screen]: { templateId: def.ids[0] } } },
+            ...patches.flatMap((p) =>
+                p.template
+                    ? [
+                          {
+                              tenantId: p.tenantId,
+                              productId: p.productId,
+                              screens: { [screen]: p.template },
+                          },
+                      ]
+                    : [],
+            ),
+        ];
+        for (const tenantId of TENANTS)
+            for (const productId of PRODUCTS) {
+                const scope = { tenantId, productId },
+                    ancestry = tenantPath(tenantId);
+                assert.deepEqual(
+                    resolvePresentation(tenantId, productId, screen),
+                    resolveComponentConfiguration(components, scope, ancestry),
+                );
+                assert.deepEqual(
+                    resolveScreenTemplate(tenantId, productId, screen),
+                    resolveTemplateConfiguration(
+                        templates,
+                        scope,
+                        ancestry,
+                        screen,
+                        def.ids[0],
+                        def.ids,
+                        def.sections,
+                    ),
+                );
+            }
     }
 });
-test('authorized route snapshots contain only requested scope and workflow screens',()=>{
-    const scope={tenantId:'delta-12',productId:'life'} as const;
-    const application=resolveApplicationConfiguration(scope);
-    const page=resolvePageConfiguration(scope,'A105');
-    assert.equal(application,resolveApplicationConfiguration(scope));
-    assert.deepEqual(Object.keys(application.templates),['A101','A102','A103']);
-    assert.equal(application.templates.A101.templateId,'registration-tabbed');
-    assert.ok(Object.keys(application.components).every(id=>/^A10[123]\./.test(id)));
-    assert.ok(Object.keys(page.components).every(id=>id.startsWith('A105.')));
-    assert.equal(page.components['A105.field.filter']?.label,'Search policyholders');
+test('authorized route snapshots contain only requested scope and workflow screens', () => {
+    const scope = { tenantId: 'delta-12', productId: 'life' } as const;
+    const application = resolveApplicationConfiguration(scope);
+    const page = resolvePageConfiguration(scope, 'A105');
+    assert.equal(application, resolveApplicationConfiguration(scope));
+    assert.deepEqual(Object.keys(application.templates), ['A101', 'A102', 'A103']);
+    assert.equal(application.templates.A101.templateId, 'registration-tabbed');
+    assert.ok(Object.keys(application.components).every((id) => /^A10[123]\./.test(id)));
+    assert.ok(Object.keys(page.components).every((id) => id.startsWith('A105.')));
+    assert.equal(page.components['A105.field.filter']?.label, 'Search policyholders');
     assert.ok(Object.isFrozen(application.components));
-    assert.deepEqual(JSON.parse(JSON.stringify(page)).scope,scope);
-    assert.equal(Object.getPrototypeOf(page.components),Object.prototype);
-    assert.throws(()=>resolveApplicationConfiguration({tenantId:'unknown',productId:'life'}),/Unknown/);
-    assert.ok(configurationStats().applications.hits>0);
-    assert.ok(configurationStats().payloads.applications.maxBytes>0);
-    assert.ok(configurationStats().payloads.pages.maxBytes>0);
-    console.log('Delta-12 Life workflow JSON bytes:',Buffer.byteLength(JSON.stringify(application)),'A105 JSON bytes:',Buffer.byteLength(JSON.stringify(page)));
+    assert.deepEqual(JSON.parse(JSON.stringify(page)).scope, scope);
+    assert.equal(Object.getPrototypeOf(page.components), Object.prototype);
+    assert.throws(
+        () => resolveApplicationConfiguration({ tenantId: 'unknown', productId: 'life' }),
+        /Unknown/,
+    );
+    assert.ok(configurationStats().applications.hits > 0);
+    assert.ok(configurationStats().payloads.applications.maxBytes > 0);
+    assert.ok(configurationStats().payloads.pages.maxBytes > 0);
+    console.log(
+        'Delta-12 Life workflow JSON bytes:',
+        Buffer.byteLength(JSON.stringify(application)),
+        'A105 JSON bytes:',
+        Buffer.byteLength(JSON.stringify(page)),
+    );
 });
-test('LRU cache enforces capacity, evicts least recently used and reports metrics',()=>{
-    const cache=createConfigurationCache<number>(key=>key!=='invalid',2);
-    assert.equal(cache('a',()=>1),1);assert.equal(cache('b',()=>2),2);
-    assert.equal(cache('a',()=>99),1);assert.equal(cache('c',()=>3),3);
-    assert.equal(cache('b',()=>20),20);assert.equal(cache.stats().size,2);
-    assert.equal(cache.stats().hits,1);assert.equal(cache.stats().misses,4);assert.equal(cache.stats().evictions,2);
-    assert.throws(()=>cache('invalid',()=>0),/Invalid/);
+test('LRU cache enforces capacity, evicts least recently used and reports metrics', () => {
+    const cache = createConfigurationCache<number>((key) => key !== 'invalid', 2);
+    assert.equal(
+        cache('a', () => 1),
+        1,
+    );
+    assert.equal(
+        cache('b', () => 2),
+        2,
+    );
+    assert.equal(
+        cache('a', () => 99),
+        1,
+    );
+    assert.equal(
+        cache('c', () => 3),
+        3,
+    );
+    assert.equal(
+        cache('b', () => 20),
+        20,
+    );
+    assert.equal(cache.stats().size, 2);
+    assert.equal(cache.stats().hits, 1);
+    assert.equal(cache.stats().misses, 4);
+    assert.equal(cache.stats().evictions, 2);
+    assert.throws(() => cache('invalid', () => 0), /Invalid/);
 });
-test('indexed lookup handles thousands of independent layers without scanning unrelated scopes',()=>{
-    const index=new Map<string,number>();
-    for(let t=0;t<500;t++)for(let p=0;p<20;p++)index.set(configurationKey('t'+t,'p'+p),t*20+p);
-    const cache=createConfigurationCache<number[]>(()=>true,128);
-    const started=performance.now();
-    for(let t=0;t<500;t++)for(let p=0;p<20;p++){
-        const scope={tenantId:'t'+t,productId:'p'+p};
-        assert.deepEqual(cache(configurationKey(scope.tenantId,scope.productId),()=>selectScopedLayers(index,scope,[scope.tenantId])),[t*20+p]);
-    }
-    assert.equal(cache.stats().size,128);
-    console.log('Synthetic 10,000-layer/lookup test ms:',(performance.now()-started).toFixed(2));
+test('indexed lookup handles thousands of independent layers without scanning unrelated scopes', () => {
+    const index = new Map<string, number>();
+    for (let t = 0; t < 500; t++)
+        for (let p = 0; p < 20; p++) index.set(configurationKey('t' + t, 'p' + p), t * 20 + p);
+    const cache = createConfigurationCache<number[]>(() => true, 128);
+    const started = performance.now();
+    for (let t = 0; t < 500; t++)
+        for (let p = 0; p < 20; p++) {
+            const scope = { tenantId: 't' + t, productId: 'p' + p };
+            assert.deepEqual(
+                cache(configurationKey(scope.tenantId, scope.productId), () =>
+                    selectScopedLayers(index, scope, [scope.tenantId]),
+                ),
+                [t * 20 + p],
+            );
+        }
+    assert.equal(cache.stats().size, 128);
+    console.log('Synthetic 10,000-layer/lookup test ms:', (performance.now() - started).toFixed(2));
 });
 
-test('scope index keys distinguish wildcard, delimiters and arbitrary IDs',()=>{
-    assert.notEqual(configurationKey(undefined,'life'),configurationKey('~','life'));
-    assert.notEqual(configurationKey('a|b','c'),configurationKey('a','b|c'));
+test('scope index keys distinguish wildcard, delimiters and arbitrary IDs', () => {
+    assert.notEqual(configurationKey(undefined, 'life'), configurationKey('~', 'life'));
+    assert.notEqual(configurationKey('a|b', 'c'), configurationKey('a', 'b|c'));
 });
 
 import { createTimings } from '../../framework/server/request-pipeline/src/timing.ts';
-test('request stage timing records independent success/failure and total durations',async()=>{
-    let now=0;const one=createTimings(()=>now),two=createTimings(()=>now);
-    await one.measure('access',async()=>{now+=5;});
-    assert.throws(()=>one.measureSync('parse',()=>{now+=3;throw Error('invalid');}));
-    assert.equal(one.header(),'app;dur=8.0, access;dur=5.0, parse;dur=3.0');
-    assert.deepEqual(two.snapshot(),{});
+test('request stage timing records independent success/failure and total durations', async () => {
+    let now = 0;
+    const one = createTimings(() => now),
+        two = createTimings(() => now);
+    await one.measure('access', async () => {
+        now += 5;
+    });
+    assert.throws(() =>
+        one.measureSync('parse', () => {
+            now += 3;
+            throw Error('invalid');
+        }),
+    );
+    assert.equal(one.header(), 'app;dur=8.0, access;dur=5.0, parse;dur=3.0');
+    assert.deepEqual(two.snapshot(), {});
 });
 
-test('structural composition adds, replaces, moves and removes optional sections without changing the base',()=>{
-    const base=[{id:'party',renderer:'common'},{id:'optional',renderer:'optional'}] as const;
-    const registry={party:['common','variant'],optional:['optional'],extra:['extra']} as const;
-    const result=resolveComposition(registry,base,[
-        {kind:'add',id:'extra',renderer:'extra',after:'party'},
-        {kind:'replace',id:'party',renderer:'variant'},
-        {kind:'move',id:'extra',after:null},
-        {kind:'remove',id:'optional'}
-    ],['party']);
-    assert.deepEqual(result,[{id:'extra',renderer:'extra'},{id:'party',renderer:'variant'}]);
-    assert.deepEqual(base,[{id:'party',renderer:'common'},{id:'optional',renderer:'optional'}]);
-    assert.ok(Object.isFrozen(result));assert.ok(Object.isFrozen(result[0]));
-    assert.deepEqual(materializeComposition(result,{extra:()=>({label:'Extra'}),variant:()=>({label:'Variant'})}),[{id:'extra',label:'Extra'},{id:'party',label:'Variant'}]);
-    assert.throws(()=>materializeComposition(result,{extra:()=>({label:'Extra'})}),/renderer/i);
+test('structural composition adds, replaces, moves and removes optional sections without changing the base', () => {
+    const base = [
+        { id: 'party', renderer: 'common' },
+        { id: 'optional', renderer: 'optional' },
+    ] as const;
+    const registry = {
+        party: ['common', 'variant'],
+        optional: ['optional'],
+        extra: ['extra'],
+    } as const;
+    const result = resolveComposition(
+        registry,
+        base,
+        [
+            { kind: 'add', id: 'extra', renderer: 'extra', after: 'party' },
+            { kind: 'replace', id: 'party', renderer: 'variant' },
+            { kind: 'move', id: 'extra', after: null },
+            { kind: 'remove', id: 'optional' },
+        ],
+        ['party'],
+    );
+    assert.deepEqual(result, [
+        { id: 'extra', renderer: 'extra' },
+        { id: 'party', renderer: 'variant' },
+    ]);
+    assert.deepEqual(base, [
+        { id: 'party', renderer: 'common' },
+        { id: 'optional', renderer: 'optional' },
+    ]);
+    assert.ok(Object.isFrozen(result));
+    assert.ok(Object.isFrozen(result[0]));
+    assert.deepEqual(
+        materializeComposition(result, {
+            extra: () => ({ label: 'Extra' }),
+            variant: () => ({ label: 'Variant' }),
+        }),
+        [
+            { id: 'extra', label: 'Extra' },
+            { id: 'party', label: 'Variant' },
+        ],
+    );
+    assert.throws(
+        () => materializeComposition(result, { extra: () => ({ label: 'Extra' }) }),
+        /renderer/i,
+    );
 });
-test('structural composition rejects missing required sections, unknown IDs, incompatible renderers, anchors and duplicates',()=>{
-    const base=[{id:'party',renderer:'common'}] as const;
-    const registry={party:['common'],extra:['extra']} as const;
-    assert.throws(()=>resolveComposition(registry,base,[{kind:'remove',id:'party'}],['party']),/required/i);
-    assert.throws(()=>resolveComposition(registry,base,[{kind:'add',id:'party',renderer:'common',after:null}],[]),/duplicate/i);
-    assert.throws(()=>resolveComposition(registry,base,[{kind:'add',id:'unknown',renderer:'extra',after:null}],[]),/unknown/i);
-    assert.throws(()=>resolveComposition(registry,base,[{kind:'replace',id:'party',renderer:'extra'}],[]),/renderer/i);
-    assert.throws(()=>resolveComposition(registry,base,[{kind:'move',id:'party',after:'unknown'}],[]),/anchor|unknown/i);
+test('structural composition rejects missing required sections, unknown IDs, incompatible renderers, anchors and duplicates', () => {
+    const base = [{ id: 'party', renderer: 'common' }] as const;
+    const registry = { party: ['common'], extra: ['extra'] } as const;
+    assert.throws(
+        () => resolveComposition(registry, base, [{ kind: 'remove', id: 'party' }], ['party']),
+        /required/i,
+    );
+    assert.throws(
+        () =>
+            resolveComposition(
+                registry,
+                base,
+                [{ kind: 'add', id: 'party', renderer: 'common', after: null }],
+                [],
+            ),
+        /duplicate/i,
+    );
+    assert.throws(
+        () =>
+            resolveComposition(
+                registry,
+                base,
+                [{ kind: 'add', id: 'unknown', renderer: 'extra', after: null }],
+                [],
+            ),
+        /unknown/i,
+    );
+    assert.throws(
+        () =>
+            resolveComposition(
+                registry,
+                base,
+                [{ kind: 'replace', id: 'party', renderer: 'extra' }],
+                [],
+            ),
+        /renderer/i,
+    );
+    assert.throws(
+        () =>
+            resolveComposition(
+                registry,
+                base,
+                [{ kind: 'move', id: 'party', after: 'unknown' }],
+                [],
+            ),
+        /anchor|unknown/i,
+    );
 });
-test('authorized compositions are complete, scoped and deterministic across every tenant/product',()=>{
-    for(const tenantId of TENANTS)for(const productId of PRODUCTS){
-        const scope={tenantId,productId};
-        const {composition}=resolveApplicationConfiguration(scope);
-        assert.equal(composition,resolveApplicationConfiguration(scope).composition);
-        assert.ok(Object.isFrozen(composition));assert.ok(Object.isFrozen(composition.A101));
-        for(const screen of ['A101','A102'] as const){
-            const sections=composition[screen];const ids=sections.map(section=>section.id);
-            assert.equal(new Set(ids).size,ids.length);
-            for(const id of ['section.contractor','section.insured','section.agent','section.payment','coverage'])assert.ok(ids.includes(id));
-            assert.equal(ids.includes(screen==='A101'?'section.productFields':'section.productDesign'),productId==='life');
+test('authorized compositions are complete, scoped and deterministic across every tenant/product', () => {
+    for (const tenantId of TENANTS)
+        for (const productId of PRODUCTS) {
+            const scope = { tenantId, productId };
+            const { composition } = resolveApplicationConfiguration(scope);
+            assert.equal(composition, resolveApplicationConfiguration(scope).composition);
+            assert.ok(Object.isFrozen(composition));
+            assert.ok(Object.isFrozen(composition.A101));
+            for (const screen of ['A101', 'A102'] as const) {
+                const sections = composition[screen];
+                const ids = sections.map((section) => section.id);
+                assert.equal(new Set(ids).size, ids.length);
+                for (const id of [
+                    'section.contractor',
+                    'section.insured',
+                    'section.agent',
+                    'section.payment',
+                    'coverage',
+                ])
+                    assert.ok(ids.includes(id));
+                assert.equal(
+                    ids.includes(
+                        screen === 'A101' ? 'section.productFields' : 'section.productDesign',
+                    ),
+                    productId === 'life',
+                );
+            }
+            const coverage = composition.A101.find(
+                (section) => section.id === 'coverage',
+            )!.renderer;
+            assert.equal(
+                coverage,
+                productId === 'life'
+                    ? 'coverage.life'
+                    : tenantId === 'delta-20'
+                      ? 'coverage.health.delta20'
+                      : 'coverage.health',
+            );
         }
-        const coverage=composition.A101.find(section=>section.id==='coverage')!.renderer;
-        assert.equal(coverage,productId==='life'?'coverage.life':tenantId==='delta-20'?'coverage.health.delta20':'coverage.health');
-    }
 });
 
-import { getProductDefinition, productRegistrations } from '../tenants/catalogue/src/configuration/product-registry.ts';
+import {
+    getProductDefinition,
+    productRegistrations,
+} from '../tenants/catalogue/src/configuration/product-registry.ts';
 import { standardProductComposition } from '../tenants/catalogue/src/configuration/composition-contracts.ts';
 import { assertComponentId } from '../tenants/catalogue/src/configuration/component-ids.ts';
-test('registered product metadata owns compatibility, required sections and presentation IDs',()=>{
-    assert.deepEqual(Object.keys(productRegistrations),PRODUCTS);
-    assert.throws(()=>getProductDefinition('not-registered'),/Unknown/);
-    for(const productId of PRODUCTS){
-        const def=getProductDefinition(productId);
-        for(const screen of ['A101','A102'] as const){
-            const plan=resolveApplicationConfiguration({tenantId:'alpha',productId}).composition[screen];
-            const standard=standardProductComposition(productId,def,screen);
-            for(const id of standard.requiredSections)assert.ok(plan.some(section=>section.id===id));
-            const registry=standard.registry;
-            for(const section of plan)assert.ok((registry as Record<string,readonly string[]>)[section.id]?.includes(section.renderer));
+test('registered product metadata owns compatibility, required sections and presentation IDs', () => {
+    assert.deepEqual(Object.keys(productRegistrations), PRODUCTS);
+    assert.throws(() => getProductDefinition('not-registered'), /Unknown/);
+    for (const productId of PRODUCTS) {
+        const def = getProductDefinition(productId);
+        for (const screen of ['A101', 'A102'] as const) {
+            const plan = resolveApplicationConfiguration({ tenantId: 'alpha', productId })
+                .composition[screen];
+            const standard = standardProductComposition(productId, def, screen);
+            for (const id of standard.requiredSections)
+                assert.ok(plan.some((section) => section.id === id));
+            const registry = standard.registry;
+            for (const section of plan)
+                assert.ok(
+                    (registry as Record<string, readonly string[]>)[section.id]?.includes(
+                        section.renderer,
+                    ),
+                );
         }
     }
-    assert.throws(()=>assertComponentId('A101.field.unregistered'),/Unknown/);
+    assert.throws(() => assertComponentId('A101.field.unregistered'), /Unknown/);
 });
 
-test('framework field configuration works with arbitrary screen identifiers and never falls back to another screen',()=>{
-    const scope={tenantId:'t',productId:'p'};
-    const configuration=resolveComponentConfiguration([{components:{
-        'Registration.field.code':{defaultValue:'X',required:true,options:['X']},
-        'B205.field.code':{defaultValue:'Y',required:true,options:['Y']}
-    }}],scope,['t']);
-    assert.deepEqual(configuredDefaults({code:''},configuration,'Registration'),{code:'X'});
-    assert.deepEqual(configuredDefaults({code:''},configuration,'B205'),{code:'Y'});
-    assert.deepEqual(configuredDefaults({code:''},configuration,'Other'),{code:''});
-    assert.equal(configuredFieldIssues({code:'X'},configuration,'Registration').length,0);
-    assert.equal(configuredFieldIssues({code:'X'},configuration,'B205').length,1);
-    assert.equal(configuredFieldIssues({code:'X'},configuration,'Other').length,0);
+test('framework field configuration works with arbitrary screen identifiers and never falls back to another screen', () => {
+    const scope = { tenantId: 't', productId: 'p' };
+    const configuration = resolveComponentConfiguration(
+        [
+            {
+                components: {
+                    'Registration.field.code': {
+                        defaultValue: 'X',
+                        required: true,
+                        options: ['X'],
+                    },
+                    'B205.field.code': { defaultValue: 'Y', required: true, options: ['Y'] },
+                },
+            },
+        ],
+        scope,
+        ['t'],
+    );
+    assert.deepEqual(configuredDefaults({ code: '' }, configuration, 'Registration'), {
+        code: 'X',
+    });
+    assert.deepEqual(configuredDefaults({ code: '' }, configuration, 'B205'), { code: 'Y' });
+    assert.deepEqual(configuredDefaults({ code: '' }, configuration, 'Other'), { code: '' });
+    assert.equal(configuredFieldIssues({ code: 'X' }, configuration, 'Registration').length, 0);
+    assert.equal(configuredFieldIssues({ code: 'X' }, configuration, 'B205').length, 1);
+    assert.equal(configuredFieldIssues({ code: 'X' }, configuration, 'Other').length, 0);
 });
 
 import { tenantCatalogue } from '../tenants/catalogue/src/configuration/index.ts';
-test('screen-owned overrides retain tenant and product inheritance',()=>{
-    assert.equal('presentation' in tenantCatalogue.tenants.delta,false);
-    assert.equal('presentation' in tenantCatalogue.tenants['delta-12'],false);
-    const life=resolveApplicationConfiguration({tenantId:'delta-12',productId:'life'});
-    assert.equal(life.components['A101.field.agentCode']?.label,'Advisor code');
-    assert.equal(life.components['A101.field.lifeDesign.currency']?.defaultValue,'AUD');
-    assert.equal(life.templates.A101.templateId,'registration-tabbed');
-    assert.equal(life.templates.A103.templateId,'completion-wide');
-    assert.equal(resolveScreenTemplate('delta-12','health','A101').templateId,'registration-single-column');
-    assert.equal(resolveApplicationConfiguration({tenantId:'delta-20',productId:'health'}).composition.A101.find(x=>x.id==='coverage')?.renderer,'coverage.health.delta20');
+test('screen-owned overrides retain tenant and product inheritance', () => {
+    assert.equal('presentation' in tenantCatalogue.tenants.delta, false);
+    assert.equal('presentation' in tenantCatalogue.tenants['delta-12'], false);
+    const life = resolveApplicationConfiguration({ tenantId: 'delta-12', productId: 'life' });
+    assert.equal(life.components['A101.field.agentCode']?.label, 'Advisor code');
+    assert.equal(life.components['A101.field.lifeDesign.currency']?.defaultValue, 'AUD');
+    assert.equal(life.templates.A101.templateId, 'registration-tabbed');
+    assert.equal(life.templates.A103.templateId, 'completion-wide');
+    assert.equal(
+        resolveScreenTemplate('delta-12', 'health', 'A101').templateId,
+        'registration-single-column',
+    );
+    assert.equal(
+        resolveApplicationConfiguration({
+            tenantId: 'delta-20',
+            productId: 'health',
+        }).composition.A101.find((x) => x.id === 'coverage')?.renderer,
+        'coverage.health.delta20',
+    );
 });
-test('screen-local resolution cannot expose another screen and rejects unknown IDs',()=>{
-    for(const tenantId of TENANTS)for(const productId of PRODUCTS)for(const id of Object.keys(templateDefinitions) as TemplateScreenId[]){
-        assert.ok(Object.keys(resolvePresentation(tenantId,productId,id)).every(key=>key.startsWith(id+'.')));
-    }
-    assert.throws(()=>resolvePresentation('alpha','life','not-registered' as TemplateScreenId),/Unknown screen/);
+test('screen-local resolution cannot expose another screen and rejects unknown IDs', () => {
+    for (const tenantId of TENANTS)
+        for (const productId of PRODUCTS)
+            for (const id of Object.keys(templateDefinitions) as TemplateScreenId[]) {
+                assert.ok(
+                    Object.keys(resolvePresentation(tenantId, productId, id)).every((key) =>
+                        key.startsWith(id + '.'),
+                    ),
+                );
+            }
+    assert.throws(
+        () => resolvePresentation('alpha', 'life', 'not-registered' as TemplateScreenId),
+        /Unknown screen/,
+    );
     assertComponentId('A101.field.lifeDesign.currency');
     assertComponentId('A102.row.lifeDesign.currency');
-    assert.throws(()=>assertComponentId('A103.field.lifeDesign.currency'),/Unknown/);
+    assert.throws(() => assertComponentId('A103.field.lifeDesign.currency'), /Unknown/);
 });
 
-test('a minimal compatible product inherits all common sections without a screen registry',()=>{
-    const minimal={businessRules:{coverageOptions:['domestic','international']}};
-    const registration=standardProductComposition('travel',minimal,'A101');
-    const confirmation=standardProductComposition('travel',minimal,'A102');
-    assert.deepEqual(resolveComposition(registration.registry,registration.base,[],registration.requiredSections).map(x=>x.id),
-        ['section.contractor','section.insured','section.agent','section.payment','coverage']);
-    assert.equal(registration.base.at(-1)?.renderer,'coverage.travel');
-    assert.equal(confirmation.base.at(-1)?.renderer,'coverage.summary');
-    const design=standardProductComposition('travel',{...minimal,design:true},'A101');
+test('a minimal compatible product inherits all common sections without a screen registry', () => {
+    const minimal = { businessRules: { coverageOptions: ['domestic', 'international'] } };
+    const registration = standardProductComposition('travel', minimal, 'A101');
+    const confirmation = standardProductComposition('travel', minimal, 'A102');
+    assert.deepEqual(
+        resolveComposition(
+            registration.registry,
+            registration.base,
+            [],
+            registration.requiredSections,
+        ).map((x) => x.id),
+        ['section.contractor', 'section.insured', 'section.agent', 'section.payment', 'coverage'],
+    );
+    assert.equal(registration.base.at(-1)?.renderer, 'coverage.travel');
+    assert.equal(confirmation.base.at(-1)?.renderer, 'coverage.summary');
+    const design = standardProductComposition('travel', { ...minimal, design: true }, 'A101');
     assert.ok(design.requiredSections.includes('section.productFields'));
-    assert.throws(()=>resolveComposition(design.registry,design.base,[{kind:'remove',id:'section.productFields'}],design.requiredSections),/Required/);
+    assert.throws(
+        () =>
+            resolveComposition(
+                design.registry,
+                design.base,
+                [{ kind: 'remove', id: 'section.productFields' }],
+                design.requiredSections,
+            ),
+        /Required/,
+    );
 });
-import { buildProductTenantRestrictions, productAllowsTenant } from '../tenants/catalogue/src/eligibility.ts';
+import {
+    buildProductTenantRestrictions,
+    productAllowsTenant,
+} from '../tenants/catalogue/src/eligibility.ts';
 import { eligibleProducts, supportsScope } from '../tenants/catalogue/src/scope.ts';
-test('restricted product availability is exact, validated and defaults to existing scopes',()=>{
-    const basic={businessRules:{coverageOptions:['standard']}};
-    const restrictions=buildProductTenantRestrictions(['alpha','beta','beta-child'],{common:basic,travel:{...basic,allowedTenants:['beta']},disabled:{...basic,allowedTenants:[]}});
-    assert.equal(productAllowsTenant(restrictions,'beta','travel'),true);
-    assert.equal(productAllowsTenant(restrictions,'alpha','travel'),false);
-    assert.equal(productAllowsTenant(restrictions,'beta-child','travel'),false);
-    assert.equal(productAllowsTenant(restrictions,'alpha','common'),true);
-    assert.equal(productAllowsTenant(restrictions,'beta','disabled'),false);
-    assert.throws(()=>buildProductTenantRestrictions(['beta'],{travel:{...basic,allowedTenants:['unknown']}}),/Invalid allowed tenants/);
-    assert.throws(()=>buildProductTenantRestrictions(['beta'],{travel:{...basic,allowedTenants:['beta','beta']}}),/Invalid allowed tenants/);
-    for(const tenant of TENANTS)assert.deepEqual(eligibleProducts(tenant),PRODUCTS);
-    assert.equal(supportsScope('unknown','life'),false);
-    assert.equal(supportsScope('beta','unknown'),false);
+test('restricted product availability is exact, validated and defaults to existing scopes', () => {
+    const basic = { businessRules: { coverageOptions: ['standard'] } };
+    const restrictions = buildProductTenantRestrictions(['alpha', 'beta', 'beta-child'], {
+        common: basic,
+        travel: { ...basic, allowedTenants: ['beta'] },
+        disabled: { ...basic, allowedTenants: [] },
+    });
+    assert.equal(productAllowsTenant(restrictions, 'beta', 'travel'), true);
+    assert.equal(productAllowsTenant(restrictions, 'alpha', 'travel'), false);
+    assert.equal(productAllowsTenant(restrictions, 'beta-child', 'travel'), false);
+    assert.equal(productAllowsTenant(restrictions, 'alpha', 'common'), true);
+    assert.equal(productAllowsTenant(restrictions, 'beta', 'disabled'), false);
+    assert.throws(
+        () =>
+            buildProductTenantRestrictions(['beta'], {
+                travel: { ...basic, allowedTenants: ['unknown'] },
+            }),
+        /Invalid allowed tenants/,
+    );
+    assert.throws(
+        () =>
+            buildProductTenantRestrictions(['beta'], {
+                travel: { ...basic, allowedTenants: ['beta', 'beta'] },
+            }),
+        /Invalid allowed tenants/,
+    );
+    for (const tenant of TENANTS) assert.deepEqual(eligibleProducts(tenant), PRODUCTS);
+    assert.equal(supportsScope('unknown', 'life'), false);
+    assert.equal(supportsScope('beta', 'unknown'), false);
 });
 
-import { startApplication, applicationTransition } from '../screens/application-workflow/src/workflow.ts';
-test('workflow owns typed navigation, ignores stale receipt and protects completed review',()=>{
-    const initial=startApplication<{name:string}>();
-    assert.equal(applicationTransition(initial,{type:'VIEW_RECEIPT_DETAILS'}),initial);
-    const review=applicationTransition(initial,{type:'REGISTRATION_COMPLETED',data:{name:'Example'}});
-    assert.equal(review.review.step,'confirmation');
-    if(review.review.step!=='confirmation')throw Error('Expected review');
-    const stale=applicationTransition(review,{type:'SUBMISSION_RESULT',result:{status:'success',receipt:{id:'receipt'}},snapshot:{name:'Example'}});
-    assert.equal(stale,review);
-    const invalid=applicationTransition(review,{type:'SUBMISSION_RESULT',result:{status:'success',receipt:{id:' '}},snapshot:review.review.snapshot});
-    assert.equal(invalid.review.step,'confirmation');
-    assert.equal(invalid.submissionUnconfirmed,true);
-    const failure=applicationTransition(review,{type:'SUBMISSION_RESULT',result:{status:'unconfirmed'},snapshot:review.review.snapshot});
-    assert.equal(failure.review,review.review);
-    assert.equal(failure.submissionUnconfirmed,true);
-    const complete=applicationTransition(failure,{type:'SUBMISSION_RESULT',result:{status:'success',receipt:{id:'receipt'}},snapshot:review.review.snapshot});
-    assert.equal(complete.review.step,'completion');
-    assert.equal(applicationTransition(complete,{type:'BACK'}),complete);
-    const details=applicationTransition(complete,{type:'VIEW_RECEIPT_DETAILS'});
-    assert.equal(details.showReceiptDetails,true);
-    assert.equal(applicationTransition(details,{type:'BACK_TO_COMPLETION'}).showReceiptDetails,false);
-    assert.equal(applicationTransition(review,{type:'EDIT',sectionId:'section.example'}).review.step,'registration');
+import {
+    startApplication,
+    applicationTransition,
+} from '../screens/application-workflow/src/workflow.ts';
+test('workflow owns typed navigation, ignores stale receipt and protects completed review', () => {
+    const initial = startApplication<{ name: string }>();
+    assert.equal(applicationTransition(initial, { type: 'VIEW_RECEIPT_DETAILS' }), initial);
+    const review = applicationTransition(initial, {
+        type: 'REGISTRATION_COMPLETED',
+        data: { name: 'Example' },
+    });
+    assert.equal(review.review.step, 'confirmation');
+    if (review.review.step !== 'confirmation') throw Error('Expected review');
+    const stale = applicationTransition(review, {
+        type: 'SUBMISSION_RESULT',
+        result: { status: 'success', receipt: { id: 'receipt' } },
+        snapshot: { name: 'Example' },
+    });
+    assert.equal(stale, review);
+    const invalid = applicationTransition(review, {
+        type: 'SUBMISSION_RESULT',
+        result: { status: 'success', receipt: { id: ' ' } },
+        snapshot: review.review.snapshot,
+    });
+    assert.equal(invalid.review.step, 'confirmation');
+    assert.equal(invalid.submissionUnconfirmed, true);
+    const failure = applicationTransition(review, {
+        type: 'SUBMISSION_RESULT',
+        result: { status: 'unconfirmed' },
+        snapshot: review.review.snapshot,
+    });
+    assert.equal(failure.review, review.review);
+    assert.equal(failure.submissionUnconfirmed, true);
+    const complete = applicationTransition(failure, {
+        type: 'SUBMISSION_RESULT',
+        result: { status: 'success', receipt: { id: 'receipt' } },
+        snapshot: review.review.snapshot,
+    });
+    assert.equal(complete.review.step, 'completion');
+    assert.equal(applicationTransition(complete, { type: 'BACK' }), complete);
+    const details = applicationTransition(complete, { type: 'VIEW_RECEIPT_DETAILS' });
+    assert.equal(details.showReceiptDetails, true);
+    assert.equal(
+        applicationTransition(details, { type: 'BACK_TO_COMPLETION' }).showReceiptDetails,
+        false,
+    );
+    assert.equal(
+        applicationTransition(review, { type: 'EDIT', sectionId: 'section.example' }).review.step,
+        'registration',
+    );
 });
 
 import { selectTransition } from '#framework/workflow-transition';
-import { resolveConditionalPresentation, type ConditionalPresentationSpec } from '../../framework/configuration/src/index.ts';
-test('ordered workflow guards choose a destination from validated response, or no match',()=>{
-    type Result={medical:boolean;manual:boolean;eligible:boolean};
-    const rules=[
-        {when:(r:Result)=>r.medical,target:'medical'},
-        {when:(r:Result)=>r.manual,target:'manual'},
-        {when:(r:Result)=>r.eligible,target:'review'}
+import {
+    resolveConditionalPresentation,
+    type ConditionalPresentationSpec,
+} from '../../framework/configuration/src/index.ts';
+test('ordered workflow guards choose a destination from validated response, or no match', () => {
+    type Result = { medical: boolean; manual: boolean; eligible: boolean };
+    const rules = [
+        { when: (r: Result) => r.medical, target: 'medical' },
+        { when: (r: Result) => r.manual, target: 'manual' },
+        { when: (r: Result) => r.eligible, target: 'review' },
     ] as const;
-    assert.equal(selectTransition({medical:true,manual:true,eligible:true},rules),'medical');
-    assert.equal(selectTransition({medical:false,manual:true,eligible:true},rules),'manual');
-    assert.equal(selectTransition({medical:false,manual:false,eligible:true},rules),'review');
-    assert.equal(selectTransition({medical:false,manual:false,eligible:false},rules),undefined);
+    assert.equal(
+        selectTransition({ medical: true, manual: true, eligible: true }, rules),
+        'medical',
+    );
+    assert.equal(
+        selectTransition({ medical: false, manual: true, eligible: true }, rules),
+        'manual',
+    );
+    assert.equal(
+        selectTransition({ medical: false, manual: false, eligible: true }, rules),
+        'review',
+    );
+    assert.equal(
+        selectTransition({ medical: false, manual: false, eligible: false }, rules),
+        undefined,
+    );
 });
-test('reactive presentation follows scope hierarchy, preserves static constraints and reverts',()=>{
-    const scope={tenantId:'child',productId:'plan'},ancestry=['root','child'];
-    const base=Object.freeze({'Screen.field.value':Object.freeze({label:'Static',required:true,readOnly:true,options:['allowed']})});
-    const spec:ConditionalPresentationSpec<{active:boolean}>={ids:['field.value','action.optional'],optionalVisibility:['action.optional'],rules:[
-        {tenantId:'child',productId:'plan',when:f=>f.active,components:{'field.value':{label:'Child product',disabled:false}}},
-        {tenantId:'root',when:f=>f.active,components:{'field.value':{label:'Root'}}},
-        {productId:'plan',when:f=>f.active,components:{'field.value':{label:'Product'}}},
-        {when:f=>f.active,components:{'field.value':{label:'Common'},'action.optional':{visible:false}}},
-        {tenantId:'unrelated',when:()=>{throw Error('Unrelated rule ran');},components:{'field.value':{label:'Wrong'}}}
-    ]};
-    const active=resolveConditionalPresentation(base,'Screen',scope,ancestry,{active:true},spec);
-    assert.deepEqual(active['Screen.field.value'],{label:'Child product',required:true,readOnly:true,options:['allowed'],disabled:true});
-    assert.equal(active['Screen.action.optional']?.visible,false);
-    assert.deepEqual(resolveConditionalPresentation(base,'Screen',scope,ancestry,{active:false},spec),base);
-    assert.equal(base['Screen.field.value'].label,'Static');
-    assert.deepEqual(resolveConditionalPresentation(base,'Screen',{tenantId:'root',productId:'plan'},['root'],{active:true},spec)['Screen.field.value']?.label,'Root');
+test('reactive presentation follows scope hierarchy, preserves static constraints and reverts', () => {
+    const scope = { tenantId: 'child', productId: 'plan' },
+        ancestry = ['root', 'child'];
+    const base = Object.freeze({
+        'Screen.field.value': Object.freeze({
+            label: 'Static',
+            required: true,
+            readOnly: true,
+            options: ['allowed'],
+        }),
+    });
+    const spec: ConditionalPresentationSpec<{ active: boolean }> = {
+        ids: ['field.value', 'action.optional'],
+        optionalVisibility: ['action.optional'],
+        rules: [
+            {
+                tenantId: 'child',
+                productId: 'plan',
+                when: (f) => f.active,
+                components: { 'field.value': { label: 'Child product', disabled: false } },
+            },
+            {
+                tenantId: 'root',
+                when: (f) => f.active,
+                components: { 'field.value': { label: 'Root' } },
+            },
+            {
+                productId: 'plan',
+                when: (f) => f.active,
+                components: { 'field.value': { label: 'Product' } },
+            },
+            {
+                when: (f) => f.active,
+                components: {
+                    'field.value': { label: 'Common' },
+                    'action.optional': { visible: false },
+                },
+            },
+            {
+                tenantId: 'unrelated',
+                when: () => {
+                    throw Error('Unrelated rule ran');
+                },
+                components: { 'field.value': { label: 'Wrong' } },
+            },
+        ],
+    };
+    const active = resolveConditionalPresentation(
+        base,
+        'Screen',
+        scope,
+        ancestry,
+        { active: true },
+        spec,
+    );
+    assert.deepEqual(active['Screen.field.value'], {
+        label: 'Child product',
+        required: true,
+        readOnly: true,
+        options: ['allowed'],
+        disabled: true,
+    });
+    assert.equal(active['Screen.action.optional']?.visible, false);
+    assert.deepEqual(
+        resolveConditionalPresentation(base, 'Screen', scope, ancestry, { active: false }, spec),
+        base,
+    );
+    assert.equal(base['Screen.field.value'].label, 'Static');
+    assert.deepEqual(
+        resolveConditionalPresentation(
+            base,
+            'Screen',
+            { tenantId: 'root', productId: 'plan' },
+            ['root'],
+            { active: true },
+            spec,
+        )['Screen.field.value']?.label,
+        'Root',
+    );
 });
-test('dynamic rules reject unknown ids, hiding mandatory fields and changing business policy',()=>{
-    const scope={tenantId:'root',productId:'plan'},base={'Screen.field.value':{required:true}};
-    const evaluate=(components:Record<string,unknown>)=>resolveConditionalPresentation(base,'Screen',scope,['root'],{},{
-        ids:['field.value'],rules:[{when:()=>true,components:components as never}]
-    });
-    assert.throws(()=>evaluate({'field.unknown':{label:'X'}}),/Unknown dynamic/);
-    assert.throws(()=>evaluate({'field.value':{visible:false}}),/Visibility/);
-    assert.throws(()=>evaluate({'field.value':{required:false}}),/Unsupported/);
-    assert.throws(()=>evaluate({'field.value':{options:['forbidden']}}),/Unsupported/);
-    const hidden=resolveConditionalPresentation({'Screen.action.optional':{visible:false}},'Screen',scope,['root'],{},{
-        ids:['action.optional'],optionalVisibility:['action.optional'],rules:[{when:()=>true,components:{'action.optional':{visible:true}}}]
-    });
-    assert.equal(hidden['Screen.action.optional']?.visible,false);
+test('dynamic rules reject unknown ids, hiding mandatory fields and changing business policy', () => {
+    const scope = { tenantId: 'root', productId: 'plan' },
+        base = { 'Screen.field.value': { required: true } };
+    const evaluate = (components: Record<string, unknown>) =>
+        resolveConditionalPresentation(
+            base,
+            'Screen',
+            scope,
+            ['root'],
+            {},
+            {
+                ids: ['field.value'],
+                rules: [{ when: () => true, components: components as never }],
+            },
+        );
+    assert.throws(() => evaluate({ 'field.unknown': { label: 'X' } }), /Unknown dynamic/);
+    assert.throws(() => evaluate({ 'field.value': { visible: false } }), /Visibility/);
+    assert.throws(() => evaluate({ 'field.value': { required: false } }), /Unsupported/);
+    assert.throws(() => evaluate({ 'field.value': { options: ['forbidden'] } }), /Unsupported/);
+    const hidden = resolveConditionalPresentation(
+        { 'Screen.action.optional': { visible: false } },
+        'Screen',
+        scope,
+        ['root'],
+        {},
+        {
+            ids: ['action.optional'],
+            optionalVisibility: ['action.optional'],
+            rules: [{ when: () => true, components: { 'action.optional': { visible: true } } }],
+        },
+    );
+    assert.equal(hidden['Screen.action.optional']?.visible, false);
 });

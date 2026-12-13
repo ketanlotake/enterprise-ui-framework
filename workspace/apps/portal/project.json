@@ -2,11 +2,7 @@
   "name": "portal",
   "projectType": "application",
   "sourceRoot": "workspace/apps/portal",
-  "tags": [
-    "scope:app",
-    "type:app",
-    "owner:development"
-  ],
+  "tags": ["scope:app", "type:app", "owner:development"],
   "targets": {
     "dev": {
       "executor": "nx:run-commands",
