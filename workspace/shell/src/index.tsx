@@ -190,7 +190,11 @@ export function PlatformProviders({
     );
     return (
         <QueryClientProvider client={query}>
-            <NextIntlClientProvider locale={ctx.locale} messages={messages[ctx.locale]} timeZone="UTC">
+            <NextIntlClientProvider
+                locale={ctx.locale}
+                messages={messages[ctx.locale]}
+                timeZone="UTC"
+            >
                 <DesignProvider brand={brand} baseline={false}>
                     <Navigation ctx={ctx} brand={brand}>
                         {children}

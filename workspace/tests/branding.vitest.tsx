@@ -4,7 +4,12 @@ import { useTheme } from '@mui/material';
 import { AppButton, createBrandTheme, DesignProvider } from '@company/design-system';
 import { DashboardScreen } from '@workspace/dashboard';
 import { BrandShell } from '@company/platform-shell';
-import { mainBrand, resolveTenantPolicy, resolvePageConfiguration } from '@company/platform-context';
+import {
+    mainBrand,
+    resolveTenantPolicy,
+    resolvePageConfiguration,
+} from '@company/platform-context';
+import type { AppContext } from '@workspace/scope';
 
 function Probe() {
     const theme = useTheme();
@@ -55,13 +60,13 @@ test('theme maps centrally resolved tokens to standard MUI controls', () => {
 });
 
 test('dashboard uses the authorized Japanese locale for owned labels', () => {
-    const ctx = {
+    const ctx: AppContext = {
         tenantId: 'alpha',
         productId: 'life',
         userId: 'reviewer',
         permissions: ['customer:read'],
         locale: 'ja',
-    } as const;
+    };
     render(
         <DashboardScreen
             ctx={ctx}
