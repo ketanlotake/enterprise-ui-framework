@@ -43,7 +43,7 @@ Excerpt of A102. The runtime applies the rules after successful START; lazy scre
 
 ## Live response presentation
 
-A105 START returns a bounded customer page from the scoped read-only search API. CustomersScreen uses the same paginated query, passing its latest status and unfiltered customer count to ConditionalPresentation. Rules belong to the A105 executable screen, not a server-side configuration list. When a successful response indicates zero customers in the scope, search is disabled and a helper message is shown; Delta-12 Life receives policyholder wording. Refresh uses the bounded read-only search API; a nonempty response restores the inherited presentation. A failed refresh is not treated as an empty result.
+A105 START returns customers from the existing scoped query. CustomersScreen uses the same query, passing its latest status and count to ConditionalPresentation. Rules belong to the A105 executable screen, not a server-side configuration list. When a successful response contains zero customers, search is disabled and a helper message is shown; Delta-12 Life receives policyholder wording. Refresh uses the existing read API; a nonempty response restores the inherited presentation. A failed refresh is not treated as an empty result.
 
 ```ts
 const presentation={
@@ -71,7 +71,7 @@ New core tests cover guard order/no match, hierarchy precedence, unrelated scope
 
 A101 Life watches only the policy currency. Its screen-local presentation.ts hides the optional cross-rate row unless AUD is selected. The cross-rate field is already optional in both validation contracts; its numeric validation applies only to AUD. Values are retained during toggles, and the existing review projection omits an inapplicable cross rate. This is UI presentation, not a new insurance eligibility rule.
 
-A105 combines the local search filter with the real customer API count/status. The optional Clear search action is visible only when the filter is nonblank and the latest successful response reports customers in the scope. Pending/error responses hide it. No fake insurer API or premium calculation has been added.
+A105 combines the local search filter with the real customer API count/status. The optional Clear search action is visible only when the filter is nonblank and the latest successful response has customers. Pending/error responses hide it. No fake insurer API or premium calculation has been added.
 
 Use ConditionalComponent for explicitly optional custom controls and their layout slots. Dynamic visibility remains opt-in via optionalVisibility; mandatory and statically required components cannot be hidden by the resolver. Guards accept only visible:false and disabled:true and are recomputed from the immutable base on every facts change. Form values are not automatically erased; applicability, normalization and requiredness belong to the corresponding client and backend contracts.
 

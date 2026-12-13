@@ -101,3 +101,7 @@ A105 reads one scoped page, validates page/query bounds, debounces and cancels s
 ### UI-first governance scope — ADR-018 amendment (2026-12-14 JST)
 
 Retain the governance agent and all non-localization changes. Focus the 16 review categories on frontend architecture, customization, UX and resilience to unavailable/slow/rejected backend responses. Defer backend design recommendations and localization. PR #32 closed without merge. Existing safety and CI gates unchanged. No runtime change; verification tracked in the amendment PR.
+
+### Revert bounded customer search (PR #31)
+
+Owner requested reverting PR #31 while retaining its merged PR status and history. Restored the pre-PR #31 A105 client filtering, customer API, backend support, configuration, tests and active documentation. ADR-020 is withdrawn from the active decision register; the original decision remains available in PR #31 history. Bounded server-side search is deferred. The subsequent UI-first governance update (PR #33) and all unrelated work remain intact. Revert CI pending.
