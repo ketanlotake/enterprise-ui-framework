@@ -1,0 +1,68 @@
+# Response-driven workflow and conditional screen presentation
+
+Status: feature implementation; latest CI and owner review required.
+
+## Ownership and execution
+
+The workflow owns destinations, not component APIs. A screen emits a typed, validated outcome; a pure guard selects the first matching transition. If no match exists, the caller must explicitly stay or reject. An unconditional transition belongs last. No new workflow registry, DSL, persistence engine or generated files.
+
+The existing typed screen input carries the workflow-owned data required for the entry. START loads or derives typed prerequisites. Ordinary React Hook Form and TanStack Query continue owning live local values and API responses. Do not copy whole responses into shared workflow state; pass only the facts another screen actually needs.
+
+Static hierarchy resolution is unchanged: common -> product -> each ancestor tenant -> ancestor/product. Apply optional local conditional rules over the effective static configuration in the same order, with declaration order breaking ties within a scope. Rules from unrelated scopes are not executed. Re-evaluate from the original static base each time; never use last dynamic output as the next base. No dynamic data is put in shared caches or server metadata.
+
+## Conditional workflow
+
+```ts
+const target=selectTransition(result, [
+    {when:r=>r.status==='success' && r.receipt.id.trim().length>0, target:'completion'},
+    {target:'confirmation'}
+]);
+```
+
+Actual application flow: A101 validates and emits registration data; the workflow freezes its snapshot. A102 submits to the existing BFF, dispatches SUBMISSION_RESULT (success receipt or unconfirmed), and the workflow accepts completion only for the active snapshot and nonblank receipt. Failed or malformed responses stay on confirmation with a safe warning; obsolete responses are ignored. No auto-retry of writes. There is no real medical eligibility API or extra review screen; future workflow-specific routes can use the same guard helper.
+
+## Entry presentation
+
+```ts
+defineScreen({
+    id: SCREEN_IDS.confirmation,
+    Component: ConfirmationScreen,
+    START: ({input})=>({payment:input.state.snapshot.payment}),
+    presentation:{
+        ancestry:workspace=>tenantPath(workspace.tenantId),
+        ids:['field.confirmed'],
+        rules:[{
+            when:({input,startData})=>input.state.step==='confirmation' && startData.payment==='annual',
+            components:{'field.confirmed':{description:'Review the annual payment frequency before confirming.'}}
+        }]
+    }
+});
+```
+
+Excerpt of A102. The runtime applies the rules after successful START; lazy screens preserve their real definition's presentation. The current input may change without rerunning START. The normal acknowledgement, snapshot validation, and permission checks are unchanged.
+
+## Live response presentation
+
+A105 START returns count from the existing scoped query. CustomersScreen uses the same query, passing its latest status and count to ConditionalPresentation. Rules belong to the A105 executable screen, not a server-side configuration list. When a successful response contains zero customers, search is disabled and a helper message is shown; Delta-12 Life receives policyholder wording. Refresh uses the existing read API; a nonempty response restores the inherited presentation. A failed refresh is not treated as an empty result.
+
+```ts
+const presentation={
+    ids:['field.filter'],
+    rules:[
+        {when:({count,status})=>status!=='error'&&count===0,
+         components:{'field.filter':{disabled:true,description:'No customers are currently available. Refresh to check again.'}}}
+    ]
+} as const satisfies ConditionalPresentationSpec<CustomerPresentationFacts>;
+```
+
+A rule may also declare tenantId and/or productId. For form-driven screen behavior use the same ConditionalPresentation boundary with typed values from useWatch or component state. Prefer ordinary JSX conditions for one local field/section.
+
+## Safety and limits
+
+Supported generic dynamic properties: label, description, order, columns, variant, disabled, and explicitly opt-in visible. Only controls that consume these properties respond; existing template order may take precedence. Visibility cannot hide mandatory components and cannot reveal statically hidden controls; static read-only/disabled cannot be enabled dynamically. Runtime checks reject unknown local IDs and unsupported properties. Keep the rule allowlist limited to actual screen metadata IDs; tests verify the implemented examples. Do not use dynamic UI to set authorization, required/options/default/read-only constraints, or rewrite API payloads. Business-sensitive dynamic requirements must be implemented and validated by the owning form schema and authoritative backend; use ordinary React composition for registered structural/layout changes, not arbitrary runtime renderer injection. UI controls are not security gates. Pure predicates must not mutate input, call services, or perform side effects.
+
+Current runtime keeps only static configuration in shared caches and never serializes rule functions through server components. Dynamic results exist only within the mounted screen/component. Existing abort and obsolete snapshot protections apply. Do not treat an unconfirmed write as a definite failure; durable idempotency and reconciliation remain separate work.
+
+## Verification
+
+New core tests cover guard order/no match, hierarchy precedence, unrelated scopes, static protection, reversal and invalid patches; runtime tests cover lazy START and changed input; component tests exercise scoped customer START plus refreshed API data and declared target IDs. Existing build, Storybook, E2E and performance gates remain required. Local full build/browser verification is not claimed.

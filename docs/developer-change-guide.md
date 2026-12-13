@@ -37,3 +37,7 @@ Every new screen declares START (use noInitialization for prepared input); the g
 ## Current screen metadata ownership
 
 [Screen-owned configuration](screen-owned-configuration.md) supersedes the previous placement of screen presentation in tenant/product files. For a label, template, layout, component ID or structural override, edit the owning screen metadata under `workspace/screens/metadata/<screen>/metadata.server.ts`. Only tenant-wide business policies and branding remain in tenant definitions; product definitions contain capabilities and business rules. New screens have a local identity and metadata descriptor plus executable START and JSX; register references in the small journey/route assembly and authorize/document the screen. The generator scaffolds these files. No new generated global registries.
+
+## Conditional behavior
+
+Use ordinary React for local conditions. For a coordinated screen presentation change, declare a small local conditional rule against typed input/START data or current query facts. For navigation, use an ordered guard in the owning workflow and dispatch typed validated outcomes. Keep static hierarchy caches separate from live presentation; see [conditional screen flow](conditional-screen-flow.md).
