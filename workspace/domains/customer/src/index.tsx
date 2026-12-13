@@ -95,12 +95,20 @@ export function CustomersScreen({
             if (!controller.signal.aborted) setFetching(false);
         }
     }
-    const query = { data, status, isFetching, isError: status === 'error', refetch };
-    const content = <CustomerResults query={query} filter={filter} setFilter={setFilter} />;
+    const content = (
+        <CustomerResults
+            data={data}
+            isFetching={isFetching}
+            isError={status === 'error'}
+            onRefresh={refetch}
+            filter={filter}
+            setFilter={setFilter}
+        />
+    );
     if (!presentation) return content;
     const facts: CustomerPresentationFacts = {
-        count: query.isError ? undefined : query.data.length,
-        status: query.status,
+        count: status === 'error' ? undefined : data.length,
+        status,
     };
     return (
         <ConditionalPresentation
@@ -114,16 +122,17 @@ export function CustomersScreen({
     );
 }
 function CustomerResults({
-    query,
+    data,
+    isFetching,
+    isError,
+    onRefresh,
     filter,
     setFilter,
 }: {
-    query: {
-        data: Customer[];
-        isFetching: boolean;
-        isError: boolean;
-        refetch: () => Promise<void>;
-    };
+    data: Customer[];
+    isFetching: boolean;
+    isError: boolean;
+    onRefresh: () => Promise<void>;
     filter: string;
     setFilter: (value: string) => void;
 }) {
@@ -139,7 +148,7 @@ function CustomerResults({
         }))
         .filter((col) => col.id === 'name' || col.config?.visible !== false)
         .sort((a, b) => (a.config?.order ?? a.index * 10) - (b.config?.order ?? b.index * 10));
-    const rows = query.data.filter((c) =>
+    const rows = data.filter((c) =>
         `${c.name} ${c.email}`.toLowerCase().includes(filter.toLowerCase()),
     );
     return (
@@ -155,16 +164,16 @@ function CustomerResults({
                     />
                     <AppButton
                         variant="outlined"
-                        disabled={query.isFetching}
-                        onClick={() => void query.refetch()}
+                        disabled={isFetching}
+                        onClick={() => void onRefresh()}
                     >
                         Refresh customers
                     </AppButton>
                 </>
             }
         >
-            <ActionRegion busy={query.isFetching} label="Refreshing customers…">
-                {query.isError ? (
+            <ActionRegion busy={isFetching} label="Refreshing customers…">
+                {isError ? (
                     <ErrorState message="Could not load customers. Refresh to retry." />
                 ) : (
                     <Table aria-label="Customers">
