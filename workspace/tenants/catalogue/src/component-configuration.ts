@@ -1,14 +1,14 @@
 import { createConfigurationCache, configurationKey, resolveComponentConfiguration, selectScopedLayers, type ComponentConfiguration } from '#framework/configuration';
 import { CONFIGURATION_VERSION, tenantPath, supportsScope, type TenantId, type ProductId } from './scope.ts';
-import { componentIndex as index, configurationForScreen } from './configuration/layers.ts';
+import { configurationForScreen } from './configuration/layers.ts';
 import type { TemplateScreenId } from './configuration/contracts.ts';
 const cache=createConfigurationCache<ComponentConfiguration>(()=>true,128);
 export const componentCacheStats=cache.stats;
-export function resolvePresentation(tenantId:TenantId,productId:ProductId,screenId?:TemplateScreenId){
+export function resolvePresentation(tenantId:TenantId,productId:ProductId,screenId:TemplateScreenId){
     if(!supportsScope(tenantId,productId))throw Error('Unknown configuration scope');
     const scope={tenantId,productId};
     return cache(configurationKey(CONFIGURATION_VERSION,tenantId,productId,screenId),()=>{
         const ancestry=tenantPath(tenantId);
-        return resolveComponentConfiguration(selectScopedLayers(screenId?configurationForScreen(screenId).components:index,scope,ancestry),scope,ancestry);
+        return resolveComponentConfiguration(selectScopedLayers(configurationForScreen(screenId).components,scope,ancestry),scope,ancestry);
     });
 }

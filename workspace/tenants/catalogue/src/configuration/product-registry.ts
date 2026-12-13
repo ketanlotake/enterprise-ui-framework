@@ -4,8 +4,6 @@ import type { ProductDefinition } from './product-contract.ts';
 // Only this registration manifest knows the complete product list. No React imports.
 export const productRegistrations=Object.freeze({life,health} as const satisfies Record<string,ProductDefinition>);
 export type ProductId=keyof typeof productRegistrations;
-type RegisteredProduct=(typeof productRegistrations)[ProductId];
-export type ProductCoverageVariant<T=RegisteredProduct>=T extends {readonly coverageVariants:readonly (infer I extends string)[]}?I:never;
 // Enumerating every registered key establishes a complete policy record without a narrowing cast from fromEntries.
 const policies={} as Record<ProductId,ProductDefinition['businessRules']>;
 for(const id of Object.keys(productRegistrations) as ProductId[])policies[id]=productRegistrations[id].businessRules;

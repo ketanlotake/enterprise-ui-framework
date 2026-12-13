@@ -1,26 +1,16 @@
 "use client";
-import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
+import { useState, useEffect, type ReactNode } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { useStore } from 'zustand';
 import { NextIntlClientProvider, useTranslations } from 'next-intl';
 import { AppBar, Box, Button, Container, Stack, Toolbar, Typography } from '@mui/material';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { DesignProvider, type Brand } from '@company/design-system';
 import { can, type AppContext } from '@workspace/scope';
-import { createWorkspaceRuntime } from '@framework/runtime';
-const Context = createContext<AppContext | null>(null);
-export function useAppContext() { const ctx = useContext(Context); if (!ctx)
-    throw new Error('App context missing'); return ctx; }
-const UiContext = createContext<ReturnType<typeof createWorkspaceRuntime>['ui'] | null>(null);
-function Navigation({ brand, children }: {
-    brand: Brand;
-    children: ReactNode;
-}) {
-    const ctx = useAppContext();
-    const store = useContext(UiContext)!;
-    const navOpen = useStore(store, s => s.navOpen);
-    const toggle = useStore(store, s => s.toggle);
+import { createWorkspaceQueryClient } from '@framework/runtime';
+function Navigation({ ctx,brand,children }:{ctx:AppContext;brand:Brand;children:ReactNode}) {
+    const [navOpen,setNavOpen]=useState(true);
+    const toggle=()=>setNavOpen(open=>!open);
     const t = useTranslations('nav');
     const base = `/${ctx.tenantId}/${ctx.productId}`;
     const pathname = usePathname();
@@ -39,7 +29,7 @@ export function PlatformProviders({ ctx, brand, children }: {
     brand: Brand;
     children: ReactNode;
 }) {
-    const [{ query, ui }] = useState(createWorkspaceRuntime);
+    const [query] = useState(createWorkspaceQueryClient);
     useEffect(() => () => { void query.cancelQueries(); }, [query]);
-    return <Context.Provider value={ctx}><UiContext.Provider value={ui}><QueryClientProvider client={query}><NextIntlClientProvider locale={ctx.locale} messages={messages[ctx.locale]}><DesignProvider brand={brand}><Navigation brand={brand}>{children}</Navigation></DesignProvider></NextIntlClientProvider></QueryClientProvider></UiContext.Provider></Context.Provider>;
+    return <QueryClientProvider client={query}><NextIntlClientProvider locale={ctx.locale} messages={messages[ctx.locale]}><DesignProvider brand={brand}><Navigation ctx={ctx} brand={brand}>{children}</Navigation></DesignProvider></NextIntlClientProvider></QueryClientProvider>;
 }

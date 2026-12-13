@@ -119,7 +119,7 @@ test('review snapshots are independent and only confirmed non-pending drafts can
     assert.throws(() => finishReview(first, ''));
 });
 
-import { SCREEN_CATALOGUE } from '../screens/catalogue.ts';
+import { screenIdentities as SCREEN_CATALOGUE } from '../screens/metadata/identities.ts';
 import { createHierarchy, createConfigurationCache } from '../../framework/configuration/src/index.ts';
 test('screen catalogue is unique and sequential from A101', () => {
     assert.deepEqual(SCREEN_CATALOGUE.slice(0,5).map(s=>s.id), ['A101','A102','A103','A104','A105']);
@@ -200,14 +200,17 @@ test('template patches use closest scope, validate IDs and never remove required
 
 import { selectScopedLayers, configurationKey } from '../../framework/configuration/src/index.ts';
 import { resolveApplicationConfiguration, resolvePageConfiguration, configurationStats, resolvePresentation } from '../tenants/catalogue/src/index.ts';
-import { componentLayers, templateLayers } from '../tenants/catalogue/src/configuration/layers.ts';
-test('indexed configuration matches original full-layer resolution for every scope',()=>{
-    for(const tenantId of TENANTS)for(const productId of PRODUCTS){
-        const scope={tenantId,productId},ancestry=tenantPath(tenantId);
-        assert.deepEqual(resolvePresentation(tenantId,productId),resolveComponentConfiguration(componentLayers,scope,ancestry));
-        for(const screen of Object.keys(templateDefinitions) as TemplateScreenId[]){
-            const def=templateDefinitions[screen];
-            assert.deepEqual(resolveScreenTemplate(tenantId,productId,screen),resolveTemplateConfiguration(templateLayers,scope,ancestry,screen,def.ids[0],def.ids,def.sections));
+import { screenMetadata, type ScreenOverride } from '../screens/metadata/catalogue.server.ts';
+test('screen indexes match independent unindexed descriptor resolution for every scope',()=>{
+    for(const screen of Object.keys(templateDefinitions) as TemplateScreenId[]){
+        const def=templateDefinitions[screen];
+        const patches=screenMetadata[screen].overrides as readonly ScreenOverride[];
+        const components=patches.flatMap(p=>p.components?[{tenantId:p.tenantId,productId:p.productId,components:Object.fromEntries(Object.entries(p.components).filter(([,value])=>value!==undefined).map(([id,value])=>[screen+'.'+id,value!]))}]:[]);
+        const templates=[{screens:{[screen]:{templateId:def.ids[0]}}},...patches.flatMap(p=>p.template?[{tenantId:p.tenantId,productId:p.productId,screens:{[screen]:p.template}}]:[])];
+        for(const tenantId of TENANTS)for(const productId of PRODUCTS){
+            const scope={tenantId,productId},ancestry=tenantPath(tenantId);
+            assert.deepEqual(resolvePresentation(tenantId,productId,screen),resolveComponentConfiguration(components,scope,ancestry));
+            assert.deepEqual(resolveScreenTemplate(tenantId,productId,screen),resolveTemplateConfiguration(templates,scope,ancestry,screen,def.ids[0],def.ids,def.sections));
         }
     }
 });
@@ -339,7 +342,7 @@ test('framework field configuration works with arbitrary screen identifiers and 
     assert.equal(configuredFieldIssues({code:'X'},configuration,'Other').length,0);
 });
 
-import { tenantCatalogue, configurationLayers } from '../tenants/catalogue/src/configuration/index.ts';
+import { tenantCatalogue } from '../tenants/catalogue/src/configuration/index.ts';
 test('screen-owned overrides retain tenant and product inheritance',()=>{
     assert.equal('presentation' in tenantCatalogue.tenants.delta,false);
     assert.equal('presentation' in tenantCatalogue.tenants['delta-12'],false);
@@ -351,16 +354,11 @@ test('screen-owned overrides retain tenant and product inheritance',()=>{
     assert.equal(resolveScreenTemplate('delta-12','health','A101').templateId,'registration-single-column');
     assert.equal(resolveApplicationConfiguration({tenantId:'delta-20',productId:'health'}).composition.A101.find(x=>x.id==='coverage')?.renderer,'coverage.health.delta20');
 });
-test('screen-local resolution equals complete diagnostic view across every scope',()=>{
-    const keys=configurationLayers.map(layer=>configurationKey(layer.tenantId,layer.productId));
-    assert.equal(new Set(keys).size,keys.length);
-    for(const tenantId of TENANTS)for(const productId of PRODUCTS){
-        const full=resolvePresentation(tenantId,productId);
-        for(const id of Object.keys(templateDefinitions) as TemplateScreenId[]){
-            const local=resolvePresentation(tenantId,productId,id);
-            assert.deepEqual({...local},Object.fromEntries(Object.entries(full).filter(([key])=>key.startsWith(id+'.'))));
-        }
+test('screen-local resolution cannot expose another screen and rejects unknown IDs',()=>{
+    for(const tenantId of TENANTS)for(const productId of PRODUCTS)for(const id of Object.keys(templateDefinitions) as TemplateScreenId[]){
+        assert.ok(Object.keys(resolvePresentation(tenantId,productId,id)).every(key=>key.startsWith(id+'.')));
     }
+    assert.throws(()=>resolvePresentation('alpha','life','not-registered' as TemplateScreenId),/Unknown screen/);
     assertComponentId('A101.field.lifeDesign.currency');
     assertComponentId('A102.row.lifeDesign.currency');
     assert.throws(()=>assertComponentId('A103.field.lifeDesign.currency'),/Unknown/);

@@ -1,4 +1,4 @@
-import type { ComposedSection, CompositionOperation } from '#framework/configuration';
+import type { ComposedSection } from '#framework/configuration';
 import { applicationMetadata, type ScreenComposition } from '#workspace/screen-metadata';
 import type { ProductDefinition } from './product-contract.ts';
 type Metadata=typeof applicationMetadata;
@@ -9,7 +9,6 @@ for(const id of Object.keys(applicationMetadata) as (keyof Metadata)[]){
     if(composition!==undefined)definitions[id as CompositionScreenId]=composition;
 }
 export const compositionDefinitions=Object.freeze(definitions);
-export type CompositionSettings=Readonly<Partial<Record<CompositionScreenId,readonly CompositionOperation[]>>>;
 export type ApplicationComposition=Readonly<Record<CompositionScreenId,readonly ComposedSection[]>>;
 /** Product capabilities fill only slots declared by the owning screen. */
 export function standardProductComposition(productId:string,product:ProductDefinition,screen:CompositionScreenId){

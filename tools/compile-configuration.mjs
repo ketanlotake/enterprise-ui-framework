@@ -1,5 +1,5 @@
 import {readFileSync,writeFileSync,existsSync,readdirSync,mkdirSync} from 'node:fs';
-import {SCREEN_IDS} from '../workspace/tenants/catalogue/src/screen-ids.ts';
+import {SCREEN_IDS} from '../workspace/screens/metadata/identities.ts';
 const fieldPrefix=SCREEN_IDS.registration+'.field.';
 import {screenMetadata,screenIdentities} from '../workspace/screens/metadata/catalogue.server.ts';
 // Discovery validates author-owned descriptors; it does not generate registries.
@@ -18,25 +18,26 @@ for(const identity of screenIdentities){
 }
 import {productRegistrations} from '../workspace/tenants/catalogue/src/configuration/product-registry.ts';
 import {buildProductTenantRestrictions,productAllowsTenant} from '../workspace/tenants/catalogue/src/eligibility.ts';
-import {tenantCatalogue,configurationLayers} from '../workspace/tenants/catalogue/src/configuration/index.ts';
+import {tenantCatalogue} from '../workspace/tenants/catalogue/src/configuration/index.ts';
 import {assertComponentId} from '../workspace/tenants/catalogue/src/configuration/component-ids.ts';
 import {compositionDefinitions} from '../workspace/tenants/catalogue/src/configuration/composition-contracts.ts';
 import {resolveApplicationComposition} from '../workspace/tenants/catalogue/src/configuration/composition.ts';
 import {templateDefinitions} from '../workspace/tenants/catalogue/src/configuration/contracts.ts';
 import {resolvePolicy} from '../workspace/tenants/catalogue/src/configuration/policy.ts';
-import {componentLayers,templateLayers} from '../workspace/tenants/catalogue/src/configuration/layers.ts';
-import {createHierarchy,resolveComponentConfiguration,resolveTemplateConfiguration,configurationKey} from '../framework/configuration/src/index.ts';
+import {configurationForScreen} from '../workspace/tenants/catalogue/src/configuration/layers.ts';
+import {createHierarchy,resolveComponentConfiguration,resolveTemplateConfiguration,selectScopedLayers} from '../framework/configuration/src/index.ts';
 const catalogue=tenantCatalogue,hierarchy=createHierarchy(catalogue.tenants),products=Object.keys(catalogue.products);
 const productTenants=buildProductTenantRestrictions(hierarchy.ids,productRegistrations);
-const seen=new Set();
-for(const layer of configurationLayers){
-    const {tenantId,productId}=layer;
-    if(tenantId!==undefined&&!hierarchy.has(tenantId)||productId!==undefined&&!products.includes(productId))throw Error('Unknown configuration scope');
-    const key=configurationKey(tenantId,productId);
-    if(seen.has(key))throw Error('Duplicate configuration scope '+key);seen.add(key);
-    if(layer.templates)for(const screen of Object.keys(layer.templates))if(!Object.hasOwn(templateDefinitions,screen))throw Error('Unknown template screen '+screen);
-    if(layer.components)for(const id of Object.keys(layer.components))assertComponentId(id);
-    if(layer.composition)for(const screen of Object.keys(layer.composition))if(!Object.hasOwn(compositionDefinitions,screen))throw Error('Unknown composition screen '+screen);
+// Validate every authored scope and component before resolving eligible screens.
+for(const [id,descriptor] of Object.entries(screenMetadata)){
+    configurationForScreen(id); // includes duplicate scope detection
+    for(const product of Object.keys(descriptor.productComponents))if(!products.includes(product))throw Error('Unknown component product: '+id+'/'+product);
+    for(const patch of descriptor.overrides){
+        const {tenantId,productId}=patch;
+        if(tenantId!==undefined&&!hierarchy.has(tenantId)||productId!==undefined&&!products.includes(productId))throw Error('Unknown configuration scope: '+id);
+        for(const local of Object.keys(patch.components??{}))assertComponentId(id+'.'+local);
+        if(patch.composition&&!Object.hasOwn(compositionDefinitions,id))throw Error('Unknown composition screen '+id);
+    }
 }
 let count=0;const scopes=[];
 for(const tenantId of hierarchy.ids)for(const productId of products){
@@ -47,11 +48,17 @@ for(const tenantId of hierarchy.ids)for(const productId of products){
         for(const key of Object.keys(tenant.products??{}))if(!products.includes(key))throw Error('Unknown tenant product '+key);
     }
     const policy=resolvePolicy(catalogue,tenantId,productId,ancestry);
-    const components=resolveComponentConfiguration(componentLayers,scope,ancestry);
     resolveApplicationComposition(scope,ancestry);
-    if(!productAllowsTenant(productTenants,tenantId,productId))continue;
-    scopes.push({...scope,policy,components});
-    for(const [id,def] of Object.entries(templateDefinitions)){resolveTemplateConfiguration(templateLayers,scope,ancestry,id,def.ids[0],def.ids,def.sections);count++;}
+    const eligible=productAllowsTenant(productTenants,tenantId,productId);
+    let registrationComponents;
+    for(const [id,def] of Object.entries(templateDefinitions)){
+        const index=configurationForScreen(id);
+        const components=resolveComponentConfiguration(selectScopedLayers(index.components,scope,ancestry),scope,ancestry);
+        if(id===SCREEN_IDS.registration)registrationComponents=components;
+        resolveTemplateConfiguration(selectScopedLayers(index.templates,scope,ancestry),scope,ancestry,id,def.ids[0],def.ids,def.sections);
+        if(eligible)count++;
+    }
+    if(eligible)scopes.push({...scope,policy,components:registrationComponents??{}});
 }
 const constraintKeys=['required','readOnly','defaultValue','minLength','maxLength','min','max','precision','options'];
 function escapeProperty(value){
