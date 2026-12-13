@@ -1,7 +1,7 @@
 'use server';
 import { headers } from 'next/headers';
 import { workflowTransitionSchema } from '@company/data-access';
-import { can } from '@company/platform-context';
+import { can, resolveApplicationScreen } from '@company/platform-context';
 import { resolveAuthorizedContext } from '../access/context';
 import { workflowService } from '../api/services';
 import { composeApplicationScreen } from './compose-application-screen';
@@ -21,9 +21,10 @@ export async function advanceApplication(tenant: string, product: string, input:
         permissions: Object.freeze([...authorized.permissions]),
         requestId,
     });
-    const result = await workflowService.executionDomain(context, parsed.data);
+    const { payment, ...acknowledgement } = await workflowService.executionDomain(context, parsed.data);
+    const screen = resolveApplicationScreen(context, acknowledgement.screenId);
     return {
-        ...result,
-        view: composeApplicationScreen(result.screen, result.payment, result.receiptId),
+        ...acknowledgement,
+        view: composeApplicationScreen(screen, payment, acknowledgement.receiptId),
     };
 }

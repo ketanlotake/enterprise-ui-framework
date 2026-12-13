@@ -15,14 +15,12 @@ export async function ApplicationComposition({
         ctx.productId === 'life'
             ? (await import('./products/life')).default
             : (await import('./products/health')).default;
+    const { title, coverageOptions, employerRequired, submitLabel } = configuration.policy;
     return (
         <Host
             ctx={ctx}
-            configuration={configuration}
-            initialView={{
-                screen: configuration.screen,
-                view: composeApplicationScreen(configuration.screen),
-            }}
+            presentation={{ title, coverageOptions, employerRequired, submitLabel }}
+            initialView={composeApplicationScreen(configuration.screen)}
             transitionAction={advanceApplication.bind(null, ctx.tenantId, ctx.productId)}
         />
     );

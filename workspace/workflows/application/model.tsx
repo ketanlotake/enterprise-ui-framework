@@ -3,8 +3,8 @@ import { createContext, useContext, type ComponentType, type ReactNode } from 'r
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import type { AppContext } from '@workspace/scope';
 import type {
-    ActiveScreenConfiguration,
     ApplicationComposition,
+    ApplicationEntryConfiguration,
 } from '@workspace/configuration-types';
 import { useFormContext, Controller, type UseFormReturn } from 'react-hook-form';
 import { MenuItem } from '@mui/material';
@@ -54,10 +54,10 @@ export function useWorkflowScreen() {
     if (!input) throw Error('Workflow screen provider required');
     return input;
 }
-export type ComposedView = Readonly<{
-    screen: ActiveScreenConfiguration;
-    view: ReactNode;
-}>;
+export type ProductPresentation = Pick<
+    ApplicationEntryConfiguration['policy'],
+    'title' | 'coverageOptions' | 'employerRequired' | 'submitLabel'
+>;
 export type ServerSections = readonly TemplateSection[];
 
 export type CoverageComponent = ComponentType<{ options: readonly string[] }>;
