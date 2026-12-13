@@ -1,6 +1,11 @@
 'use client';
 import type { AppContext } from '@company/platform-context';
-import { defineScreen, ScreenRuntime, useScreenActions, type ScreenProps } from '@company/screen-engine';
+import {
+    defineScreen,
+    ScreenRuntime,
+    useScreenActions,
+    type ScreenProps,
+} from '@company/screen-engine';
 import { useWorkflowScreen, type CompletionInput } from '@workspace/application-model';
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import { WorkflowFrame, PolicyCard, CompletionBody } from '@company/screen-templates';
@@ -92,5 +97,11 @@ export const completionDefinition = defineScreen({
 export function CompletionEntry() {
     const current = useWorkflowScreen();
     if (current.screenId !== SCREEN_IDS.completion) throw Error('Completion entry mismatch');
-    return <ScreenRuntime definition={completionDefinition} workspace={current.workspace} input={current.input} />;
+    return (
+        <ScreenRuntime
+            definition={completionDefinition}
+            workspace={current.workspace}
+            input={current.input}
+        />
+    );
 }

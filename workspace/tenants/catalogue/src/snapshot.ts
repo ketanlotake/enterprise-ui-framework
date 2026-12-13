@@ -1,4 +1,8 @@
-import type { ComponentConfiguration, ResolvedTemplate, ComposedSection } from '#framework/configuration';
+import type {
+    ComponentConfiguration,
+    ResolvedTemplate,
+    ComposedSection,
+} from '#framework/configuration';
 import type { ProductId, TenantId } from './scope.ts';
 import type { EffectivePolicy } from './configuration/policy.ts';
 import type { TemplateScreenId } from './configuration/contracts.ts';

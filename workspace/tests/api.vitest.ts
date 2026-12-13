@@ -1,11 +1,7 @@
 import { afterAll, afterEach, beforeAll, expect, test } from 'vitest';
 import { setupServer } from 'msw/node';
 import { http, HttpResponse } from 'msw';
-import {
-    readResponse,
-    customersSchema,
-    workflowResponseSchema,
-} from '@company/data-access';
+import { readResponse, customersSchema, workflowResponseSchema } from '@company/data-access';
 import { resolveApplicationScreen } from '@company/platform-context';
 const url = 'http://localhost/mock/customers';
 const server = setupServer(

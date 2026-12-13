@@ -4,8 +4,8 @@ import static com.example.enterprise.Models.*;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
-import org.springframework.stereotype.Repository;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
 
 @Repository
 public class CustomerRepository {
@@ -36,7 +36,8 @@ public class CustomerRepository {
             result.addAll(
                     jdbc.query(
                             "select receipt_id, customer_name, customer_email from application_workflow where tenant_id=? and product_id=? and receipt_id is not null",
-                            (rs, n) -> new Customer(rs.getString(1), rs.getString(2), rs.getString(3)),
+                            (rs, n) ->
+                                    new Customer(rs.getString(1), rs.getString(2), rs.getString(3)),
                             ctx.tenantId(),
                             ctx.productId()));
             return List.copyOf(result);

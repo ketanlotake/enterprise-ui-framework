@@ -35,7 +35,9 @@ test('tablet registration, review, edit and actual submission', async ({ page })
     await page.getByRole('combobox', { name: /Coverage/ }).click();
     await page.getByRole('option', { name: 'Premium' }).click();
     const transition = page.waitForResponse(
-        (response) => response.request().method() === 'POST' && Boolean(response.request().headers()['next-action']),
+        (response) =>
+            response.request().method() === 'POST' &&
+            Boolean(response.request().headers()['next-action']),
     );
     await page.getByRole('button', { name: 'Next: Confirmation' }).click();
     const response = await transition;

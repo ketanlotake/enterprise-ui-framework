@@ -83,7 +83,12 @@ export function ApplicationWorkflow({
                 action,
                 data,
             });
-            if (!response || typeof response !== 'object' || !('view' in response) || !response.view)
+            if (
+                !response ||
+                typeof response !== 'object' ||
+                !('view' in response) ||
+                !response.view
+            )
                 throw Error('Missing server-composed view');
             const result = workflowResponseSchema.parse(response);
             if (
@@ -160,20 +165,43 @@ export function ApplicationWorkflow({
         current = {
             screenId: SCREEN_IDS.registration,
             workspace,
-            input: { methods, variant, panels, invalid, initialSection, dispatch, openPanel, setInvalid, setPanels },
+            input: {
+                methods,
+                variant,
+                panels,
+                invalid,
+                initialSection,
+                dispatch,
+                openPanel,
+                setInvalid,
+                setPanels,
+            },
         };
     } else if (state.step === 'completion' && !navigation.showReceiptDetails) {
-        current = { screenId: SCREEN_IDS.completion, workspace, input: { variant, state, dispatch } };
+        current = {
+            screenId: SCREEN_IDS.completion,
+            workspace,
+            input: { variant, state, dispatch },
+        };
     } else {
         current = {
             screenId: SCREEN_IDS.confirmation,
             workspace,
-            input: { variant, state, dispatch, submissionUnconfirmed: navigation.submissionUnconfirmed, submit },
+            input: {
+                variant,
+                state,
+                dispatch,
+                submissionUnconfirmed: navigation.submissionUnconfirmed,
+                submit,
+            },
         };
     }
     if (current.screenId !== screen.screenId) throw Error('Committed screen mismatch');
     return (
-        <ComponentConfigurationProvider screenId={screen.screenId} configuration={screen.components}>
+        <ComponentConfigurationProvider
+            screenId={screen.screenId}
+            configuration={screen.components}
+        >
             <ScreenTemplateProvider configuration={screen.template}>
                 <WorkflowScreenProvider value={current}>
                     <Suspense fallback={<LoadingState />}>{view}</Suspense>

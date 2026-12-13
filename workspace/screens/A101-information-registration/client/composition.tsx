@@ -8,7 +8,11 @@ import {
     InsuredPersonInformation,
     AgentInformation,
 } from '@company/customer';
-import { PaymentSection, useWorkflowScreen, type ApplicationVariant } from '@workspace/application-model';
+import {
+    PaymentSection,
+    useWorkflowScreen,
+    type ApplicationVariant,
+} from '@workspace/application-model';
 import { panelTitles, type Panel } from '@workspace/application-sections';
 import type { ApplicationInput } from '@company/data-access';
 

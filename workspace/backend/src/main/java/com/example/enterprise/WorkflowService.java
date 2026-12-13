@@ -31,7 +31,8 @@ public class WorkflowService {
             @NotNull Action action,
             @Valid ApplicationInput data) {}
 
-    public record Acknowledgement(UUID workflowId, long version, String screenId, String receiptId, String payment) {}
+    public record Acknowledgement(
+            UUID workflowId, long version, String screenId, String receiptId, String payment) {}
 
     private record Checkpoint(
             long version, String step, String payload, String lastAction, String receiptId) {}
@@ -40,7 +41,8 @@ public class WorkflowService {
     private final ObjectMapper mapper;
     private final ApplicationService applications;
 
-    public WorkflowService(JdbcTemplate jdbc, ObjectMapper mapper, ApplicationService applications) {
+    public WorkflowService(
+            JdbcTemplate jdbc, ObjectMapper mapper, ApplicationService applications) {
         this.jdbc = jdbc;
         this.mapper = mapper;
         this.applications = applications;
@@ -130,14 +132,19 @@ public class WorkflowService {
             } catch (DuplicateKeyException e) {
                 throw conflict();
             }
-            return new Acknowledgement(request.workflowId(), 1, "A102", null, request.data().payment());
+            return new Acknowledgement(
+                    request.workflowId(), 1, "A102", null, request.data().payment());
         }
         // Safe replay of the immediately preceding operation after a lost response.
         if (old.version() - 1 == request.version()
                 && old.lastAction().equals(action.name())
                 && (action != Action.NEXT || decode(old.payload()).equals(request.data())))
             return new Acknowledgement(
-                    request.workflowId(), old.version(), screen(old.step()), old.receiptId(), decode(old.payload()).payment());
+                    request.workflowId(),
+                    old.version(),
+                    screen(old.step()),
+                    old.receiptId(),
+                    decode(old.payload()).payment());
         if (old.version() != request.version()) throw conflict();
 
         String step = old.step();
@@ -188,6 +195,7 @@ public class WorkflowService {
                 ctx.productId(),
                 ctx.userId(),
                 id);
-        return new Acknowledgement(request.workflowId(), version, screen(step), receipt, data.payment());
+        return new Acknowledgement(
+                request.workflowId(), version, screen(step), receipt, data.payment());
     }
 }

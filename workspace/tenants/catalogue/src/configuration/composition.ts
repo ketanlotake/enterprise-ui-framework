@@ -56,7 +56,11 @@ export function resolveScreenComposition(
 ): readonly ComposedSection[] {
     if (!Object.hasOwn(compositionDefinitions, screen)) return Object.freeze([]);
     const id = screen as CompositionScreenId;
-    const def = standardProductComposition(scope.productId, getProductDefinition(scope.productId), id);
+    const def = standardProductComposition(
+        scope.productId,
+        getProductDefinition(scope.productId),
+        id,
+    );
     const overrides = selectScopedLayers(
         configurationForScreen(id).composition,
         scope,

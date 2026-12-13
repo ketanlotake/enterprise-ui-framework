@@ -3,7 +3,10 @@ import { tenantPath, supportsScope, type TenantId, type ProductId } from './scop
 import { tenantCatalogue } from './configuration/index.ts';
 import { resolvePolicy, type EffectivePolicy } from './configuration/policy.ts';
 import { createScreenResolver, templateDefinitions } from './configuration/screen-resolver.ts';
-import { resolveApplicationComposition, resolveScreenComposition } from './configuration/composition.ts';
+import {
+    resolveApplicationComposition,
+    resolveScreenComposition,
+} from './configuration/composition.ts';
 import type { TemplateScreenId } from './configuration/contracts.ts';
 import { APPLICATION_SCREEN_IDS, type ApplicationScreenId } from '#workspace/screen-identities';
 import type {

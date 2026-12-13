@@ -1152,12 +1152,19 @@ test('journey entry and transitions resolve only one screen and preserve scoped 
     assert.deepEqual(entry.screen.template, full.templates.A101);
     for (const screenId of ['A101', 'A102', 'A103'] as const) {
         const screen = resolveApplicationScreen(scope, screenId);
-        assert.deepEqual(Object.keys(screen).sort(), ['components', 'composition', 'screenId', 'template']);
+        assert.deepEqual(Object.keys(screen).sort(), [
+            'components',
+            'composition',
+            'screenId',
+            'template',
+        ]);
         assert.ok(Object.keys(screen.components).every((id) => id.startsWith(screenId + '.')));
         assert.deepEqual(screen.template, full.templates[screenId]);
         assert.deepEqual(
             screen.components,
-            Object.fromEntries(Object.entries(full.components).filter(([id]) => id.startsWith(screenId + '.'))),
+            Object.fromEntries(
+                Object.entries(full.components).filter(([id]) => id.startsWith(screenId + '.')),
+            ),
         );
     }
     assert.deepEqual(resolveApplicationScreen(scope, 'A103').composition, []);

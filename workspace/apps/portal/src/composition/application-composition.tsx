@@ -11,14 +11,18 @@ export async function ApplicationComposition({
     ctx: AppContext;
     configuration: ApplicationEntryConfiguration;
 }) {
-    const Host = ctx.productId === 'life'
-        ? (await import('./products/life')).default
-        : (await import('./products/health')).default;
+    const Host =
+        ctx.productId === 'life'
+            ? (await import('./products/life')).default
+            : (await import('./products/health')).default;
     return (
         <Host
             ctx={ctx}
             configuration={configuration}
-            initialView={{ screen: configuration.screen, view: composeApplicationScreen(configuration.screen) }}
+            initialView={{
+                screen: configuration.screen,
+                view: composeApplicationScreen(configuration.screen),
+            }}
             transitionAction={advanceApplication.bind(null, ctx.tenantId, ctx.productId)}
         />
     );

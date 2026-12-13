@@ -1,6 +1,11 @@
 'use client';
 import type { AppContext } from '@company/platform-context';
-import { defineScreen, noInitialization, ScreenRuntime, type ScreenProps } from '@company/screen-engine';
+import {
+    defineScreen,
+    noInitialization,
+    ScreenRuntime,
+    type ScreenProps,
+} from '@company/screen-engine';
 import {
     useWorkflowScreen,
     type RegistrationInput,
@@ -16,7 +21,9 @@ import { useRegistrationActions } from './actions';
 import { RegistrationPolicy } from './composition';
 
 export type { RegistrationInput } from '@workspace/application-model';
-export function RegistrationScreen({ input }: ScreenProps<RegistrationInput & { sections: ServerSections }, AppContext>) {
+export function RegistrationScreen({
+    input,
+}: ScreenProps<RegistrationInput & { sections: ServerSections }, AppContext>) {
     const { methods, variant, invalid, initialSection } = input;
     const actions = useRegistrationActions(input);
     const sections = input.sections;

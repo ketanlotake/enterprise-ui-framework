@@ -1,8 +1,13 @@
+import 'server-only';
 import type { ApplicationInput } from '@company/data-access';
 import type { ActiveScreenConfiguration } from '@workspace/configuration-types';
 import type { TemplateSection } from '@company/screen-templates';
 import { panelTitles, type Panel } from '@workspace/application-sections';
-import { RegistrationEntry, RegistrationPanel, RegistrationDesign } from '@workspace/screen-registration';
+import {
+    RegistrationEntry,
+    RegistrationPanel,
+    RegistrationDesign,
+} from '@workspace/screen-registration';
 import { ConfirmationEntry, ReviewPanel, ReviewDesign } from '@workspace/screen-confirmation';
 import { CompletionEntry } from '@workspace/screen-completion';
 import { SCREEN_IDS } from '#workspace/screen-identities';
@@ -26,7 +31,11 @@ export function composeApplicationScreen(
                 return {
                     id,
                     label: panelTitles[panel].title,
-                    node: registration ? <RegistrationPanel panel={panel} /> : <ReviewPanel panel={panel} />,
+                    node: registration ? (
+                        <RegistrationPanel panel={panel} />
+                    ) : (
+                        <ReviewPanel panel={panel} />
+                    ),
                 };
             }
             if (registration && id === 'section.productFields') {

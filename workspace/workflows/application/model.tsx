@@ -2,7 +2,10 @@
 import { createContext, useContext, type ComponentType, type ReactNode } from 'react';
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import type { AppContext } from '@workspace/scope';
-import type { ActiveScreenConfiguration, ApplicationComposition } from '@workspace/configuration-types';
+import type {
+    ActiveScreenConfiguration,
+    ApplicationComposition,
+} from '@workspace/configuration-types';
 import { useFormContext, Controller, type UseFormReturn } from 'react-hook-form';
 import { MenuItem } from '@mui/material';
 import { AppField } from '@company/design-system';

@@ -76,30 +76,35 @@ const componentPresentationSchema = z.object({
     expanded: z.boolean().optional(),
     validationMessage: z.string().optional(),
 });
-export const activeScreenConfigurationSchema = z.object({
-    screenId: workflowAcknowledgementSchema.shape.screenId,
-    components: z.record(z.string(), componentPresentationSchema),
-    template: z.object({
-        templateId: z.string().min(1),
-        showProgress: z.boolean(),
-        showSubtitle: z.boolean(),
-        sidebarVisible: z.boolean(),
-        sidebarPosition: z.enum(['left', 'right', 'top', 'bottom']),
-        headerAlign: z.enum(['start', 'center']),
-        actionAlign: z.enum(['start', 'center', 'end']),
-        stickyActions: z.boolean(),
-        density: z.enum(['comfortable', 'compact']),
-        maxWidth: z.number().int().min(320).max(1920),
-        sectionOrder: z.array(z.string()),
-    }),
-    composition: z.array(z.object({ id: z.string().min(1), renderer: z.string().min(1) })),
-}).refine(
-    (screen) => Object.keys(screen.components).every((id) => id.startsWith(screen.screenId + '.')),
-    'Component scope mismatch',
-);
-export const workflowResponseSchema = workflowAcknowledgementSchema.extend({
-    screen: activeScreenConfigurationSchema,
-}).refine((response) => response.screenId === response.screen.screenId, 'Screen mismatch');
+export const activeScreenConfigurationSchema = z
+    .object({
+        screenId: workflowAcknowledgementSchema.shape.screenId,
+        components: z.record(z.string(), componentPresentationSchema),
+        template: z.object({
+            templateId: z.string().min(1),
+            showProgress: z.boolean(),
+            showSubtitle: z.boolean(),
+            sidebarVisible: z.boolean(),
+            sidebarPosition: z.enum(['left', 'right', 'top', 'bottom']),
+            headerAlign: z.enum(['start', 'center']),
+            actionAlign: z.enum(['start', 'center', 'end']),
+            stickyActions: z.boolean(),
+            density: z.enum(['comfortable', 'compact']),
+            maxWidth: z.number().int().min(320).max(1920),
+            sectionOrder: z.array(z.string()),
+        }),
+        composition: z.array(z.object({ id: z.string().min(1), renderer: z.string().min(1) })),
+    })
+    .refine(
+        (screen) =>
+            Object.keys(screen.components).every((id) => id.startsWith(screen.screenId + '.')),
+        'Component scope mismatch',
+    );
+export const workflowResponseSchema = workflowAcknowledgementSchema
+    .extend({
+        screen: activeScreenConfigurationSchema,
+    })
+    .refine((response) => response.screenId === response.screen.screenId, 'Screen mismatch');
 
 export function transitionApplication(ctx: BrowserApiScope, input: WorkflowTransition) {
     return browserApi.request(

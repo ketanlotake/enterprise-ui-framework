@@ -132,9 +132,8 @@ export function reviewSectionItems(input: ReviewSectionInput): TemplateSection[]
     const design = variant.design?.review;
     const productRenderers = design
         ? {
-              [plan.find(
-                  (section) => section.id === 'section.productDesign',
-              )!.renderer]: () => reviewDesign(input),
+              [plan.find((section) => section.id === 'section.productDesign')!.renderer]: () =>
+                  reviewDesign(input),
           }
         : {};
     return materializeComposition(

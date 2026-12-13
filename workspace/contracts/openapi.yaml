@@ -86,7 +86,8 @@ paths:
       description: Commit a scoped workflow checkpoint before acknowledging the destination screen.
       requestBody:
         required: true
-        content: { application/json: { schema: { $ref: '#/components/schemas/WorkflowTransition' } } }
+        content:
+          { application/json: { schema: { $ref: '#/components/schemas/WorkflowTransition' } } }
       responses:
         '200':
           description: Committed workflow checkpoint

@@ -24,7 +24,9 @@ import { useConfirmationActions } from './actions';
 import { APPLICATION_STEPS } from '@workspace/application-workflow';
 export type { ConfirmationInput } from '@workspace/application-model';
 type StartData = { payment: ApplicationInput['payment'] };
-export function ConfirmationScreen({ input }: ScreenProps<ConfirmationInput & { sections: ServerSections }, AppContext, StartData>) {
+export function ConfirmationScreen({
+    input,
+}: ScreenProps<ConfirmationInput & { sections: ServerSections }, AppContext, StartData>) {
     const { variant, state, dispatch } = input;
     const [confirmed, setConfirmed] = useState(false);
     const { actions, pending, complete, edit, mutationError } = useConfirmationActions(
@@ -50,22 +52,29 @@ export function ConfirmationScreen({ input }: ScreenProps<ConfirmationInput & { 
                         : 'Please review the details below before submitting your application.'
                 }
             >
-                <ReviewSectionProvider value={{ variant, data: state.snapshot, edit: complete ? undefined : edit, pending }}>
-                <WorkflowColumns
-                    sections={input.sections}
-                    aside={{
-                        id: 'coverage',
-                        label: 'Coverage',
-                        node: (
-                            <ConfirmationPolicy
-                                variant={variant}
-                                data={state.snapshot}
-                                onEdit={complete ? undefined : () => edit('coverage')}
-                                disabled={pending}
-                            />
-                        ),
+                <ReviewSectionProvider
+                    value={{
+                        variant,
+                        data: state.snapshot,
+                        edit: complete ? undefined : edit,
+                        pending,
                     }}
-                />
+                >
+                    <WorkflowColumns
+                        sections={input.sections}
+                        aside={{
+                            id: 'coverage',
+                            label: 'Coverage',
+                            node: (
+                                <ConfirmationPolicy
+                                    variant={variant}
+                                    data={state.snapshot}
+                                    onEdit={complete ? undefined : () => edit('coverage')}
+                                    disabled={pending}
+                                />
+                            ),
+                        }}
+                    />
                 </ReviewSectionProvider>
                 {detailsActions.state.status === 'error' && (
                     <Alert severity="error">Could not save the workflow position. Try again.</Alert>
@@ -149,7 +158,8 @@ export const confirmationDefinition = defineScreen({
     Component: ConfirmationScreen,
     START: ({ input }) => {
         if (!input.state.snapshot) throw Error('Review snapshot required');
-        return { payment: input.serverPayment ?? input.state.snapshot.payment };
+        if (!input.serverPayment) throw Error('Committed payment frequency required');
+        return { payment: input.serverPayment };
     },
     presentation: {
         ancestry: (workspace) => tenantPath(workspace.tenantId),

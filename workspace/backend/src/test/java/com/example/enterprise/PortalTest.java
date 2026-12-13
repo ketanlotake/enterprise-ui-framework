@@ -190,6 +190,7 @@ class PortalTest {
                                 .content(valid.replace("\"standard\"", "\"10m\"")))
                 .andExpect(status().isCreated());
     }
+
     @Test
     void workflowRequiresCommittedDraftAndRejectsStaleTransitions() throws Exception {
         String id = java.util.UUID.randomUUID().toString();
