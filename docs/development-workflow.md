@@ -35,6 +35,8 @@ Examples: feature/platform/PLAT-101-config-resolver, feature/life/LIFE-205-premi
 4. Squash merge to main and delete the task branch. Do not force-push shared history. Revert a bad merged commit with a reviewed revert PR.
 5. Main can deploy to development/integration using immutable commit-based builds. No production release is implied.
 
+Before requesting merge, inspect the architecture governance audit and request independent semantic review for material design or customization changes. See [Architecture Governance Agent](architecture-governance.md). Audit evidence complements, never replaces, existing CI and owner review.
+
 ## Ownership
 Platform: framework/**. Application development: workspace/screens, workspace/products, workspace/domains, workspace/shell, workspace/tenants and portal. Backend: workspace/backend. API contracts: workspace/contracts and workspace/services/data-access require both sides. Release engineering: .github/workflows and tools. QA owns acceptance coverage with feature teams. Actual team handles are not supplied; CODEOWNERS uses the repository owner as a temporary fallback. Replace it with verified accounts/teams and configure required reviews before enforcing team-specific signoff. A CODEOWNERS line with two owners means either can satisfy GitHub's code-owner review, not both; enforce cross-team approval separately where required.
 

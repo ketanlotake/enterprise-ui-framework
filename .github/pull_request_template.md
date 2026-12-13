@@ -10,6 +10,12 @@
 - Error/recovery, security, accessibility and performance impact (evidence or N/A with reason):
 - Dead-code removal, compatibility and rollback impact:
 
+## Architecture governance
+- Review mode / reviewed base and head:
+- Architecture audit run and result:
+- Semantic findings, customization alternative and unresolved evidence (or N/A with rationale):
+- Applicable ADR(s), owner review and required follow-up:
+
 ## Ownership and compatibility
 - [ ] Correct owner(s) requested; cross-team contracts reviewed by both sides when applicable.
 - [ ] Tenant isolation and mandatory validation preserved.

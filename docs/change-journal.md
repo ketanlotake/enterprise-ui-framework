@@ -88,3 +88,6 @@ The PR verification run 49085311403 passed all stages (132 component/unit tests,
 Consolidated architecture recommendations, deferred ENG items, production prerequisites, operations and scale acceptance into docs/future-scope.md with stable IDs, suggested owner roles, priorities, dependencies and completion evidence. Recorded PR #23's passing 6250ad2 revision and its open merge status at time of recording. Linked existing references; documentation-only, no runtime changes or task implementation authorized. New revision verification pending.
 
 - PR #26 — Conditional presentation standardization: typed form/backend facts, denial-only guards and optional component wrapper; A101 currency visibility, A105 combined search/API facts, and Product UI Provider naming. Verification in PR checks; insurer APIs remain unconnected. See [conditional screen flow](conditional-screen-flow.md).
+
+### Architecture governance agent — ADR-018 (2026-12-14 JST)
+Added read-only GitHub custom agent and Codex skill, canonical 16-category review guide, deterministic architecture evidence runner with tests, PR/main/manual/weekly workflow, and PR review fields. No runtime change or automatic AI approval. Full CI and semantic owner acceptance pending. See [governance](architecture-governance.md) and [ADR-018](decisions/ADR-018.md).

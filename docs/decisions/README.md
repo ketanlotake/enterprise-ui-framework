@@ -18,5 +18,6 @@
 | [ADR-014 — Responsibility-based screen and workflow hierarchy](ADR-014.md) | Merged in PR #20; full CI passed for original revision; client naming refinement documented | 
 | [ADR-015 — Stateless execution and immutable configuration](ADR-015.md) | Merged in PR #22; full CI passed |
 | [ADR-016 — Authorized page ownership and execution simplification](ADR-016.md) | Implemented on task branch; verification pending |
+| [ADR-018 — Architecture governance agent and evidence gate](ADR-018.md) | Implemented on task branch; verification pending |
 
 ADRs preserve the decision context at the time it was made. Current instructions are in [architecture](../architecture.md). Historical verification is not evidence of current CI. Use the [ADR template](template.md) for new material decisions.

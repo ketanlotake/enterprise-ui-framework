@@ -21,6 +21,7 @@
 | [Execution audit](execution-audit.md) | Eleven-area review, concrete changes, retained design and remaining evidence |
 | [Responsibility hierarchy](responsibility-hierarchy.md) | AS-IS/TO-BE, ownership and implementation paths |
 | [Coding standards](coding-standards.md) | Industry principles, selected patterns, project-specific decisions and review checklist |
+| [Architecture governance agent](architecture-governance.md) | Review modes, 16-category checklist, customization and evidence reports |
 | [Architecture charter](architecture-charter.md) | Proposed five-year goals and acceptance targets |
 | [System design methodology](system-design-methodology.md) | Business/data-first design phases and deliverables |
 | [Decision register](decisions/README.md) | Historical ADRs, status and supersession |
