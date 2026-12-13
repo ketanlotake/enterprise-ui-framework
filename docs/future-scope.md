@@ -2,6 +2,10 @@
 
 Baseline: PR #22 merged on main; PR #23 execution refactoring passed all checks at task commit 6250ad2 and was open when this backlog was recorded. This is the canonical actionable backlog, not an implementation or production-release commitment. Priorities and owner roles below are proposed; assign named owners and approve each task before starting.
 
+## Current delivery priority — UI-first
+
+Owner direction (2026-12-14 JST): prioritize frontend architecture, UI behavior, customization, performance, maintainability, accessibility and resilience to backend failures. Backend implementation/redesign and localization are deferred until explicitly requested; retain their historical tasks for later phases, not as immediate recommendations. Keep already implemented features and existing non-localization PRs. Do not bypass existing security, validation or committed-navigation guards. Refer to the [UI-first governance guide](architecture-governance.md) for the active audit scope.
+
 ## How to maintain this backlog
 
 - [ ] means open, including partially implemented work requiring further evidence; [x] means accepted for the stated scope only.
