@@ -6,16 +6,16 @@ import { SCREEN_IDS } from '#workspace/screen-identities';
 import { ComponentConfigurationProvider } from '@framework/design-system';
 import type { AppContext } from '@workspace/scope';
 import type { PageConfiguration } from '@workspace/configuration-types';
-import { getCustomers, type Customer } from '@company/data-access';
+import { searchCustomers, CUSTOMER_PAGE_SIZE, type CustomerPage } from '@company/data-access';
 type Input = undefined;
-type StartData = { customers: Customer[] };
+type StartData = { page: CustomerPage };
 import { customerSearchPresentation } from './presentation';
 export { customerSearchPresentation } from './presentation';
 function CustomerSearchContent({ context, startData }: ScreenProps<Input, AppContext, StartData>) {
     return (
         <CustomersScreen
             ctx={context.workspace}
-            initialCustomers={startData.customers}
+            initialPage={startData.page}
             presentation={customerSearchPresentation}
         />
     );
@@ -24,7 +24,7 @@ export const customerSearchDefinition = defineScreen({
     id: SCREEN_IDS.customers,
     Component: CustomerSearchContent,
     START: async ({ workspace, signal }) => ({
-        customers: await getCustomers(workspace, signal),
+        page: await searchCustomers(workspace, { query: '', offset: 0, limit: CUSTOMER_PAGE_SIZE }, signal),
     }),
 });
 export function CustomerSearchScreen({

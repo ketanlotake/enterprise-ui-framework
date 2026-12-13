@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { useFormContext, useFormState } from 'react-hook-form';
-import { Table, TableBody, TableCell, TableHead, TableRow } from '@mui/material';
+import { Table, TableBody, TableCell, TableHead, TableRow, Stack, Typography } from '@mui/material';
 import {
     AppField,
     AppButton,
@@ -13,7 +13,7 @@ import { ErrorState, SearchListTemplate } from '@company/screen-templates';
 import { ActionRegion } from '@company/screen-engine';
 import { tenantPath, type AppContext } from '@workspace/scope';
 import type { ConditionalPresentationSpec, ScreenFacts } from '@framework/configuration';
-import { getCustomers, type Customer, type ApplicationInput } from '@company/data-access';
+import { searchCustomers, CUSTOMER_PAGE_SIZE, type CustomerPage, type ApplicationInput } from '@company/data-access';
 export function CustomerSection() {
     const { register, control } = useFormContext<ApplicationInput>();
     const { errors } = useFormState({ control, name: ['name', 'email'], exact: true });
@@ -62,55 +62,71 @@ export type CustomerPresentationFacts = ScreenFacts<
 >;
 export function CustomersScreen({
     ctx,
-    initialCustomers,
+    initialPage,
     presentation,
 }: {
     ctx: AppContext;
-    initialCustomers: Customer[];
+    initialPage: CustomerPage;
     presentation?: ConditionalPresentationSpec<CustomerPresentationFacts>;
 }) {
     const [filter, setFilter] = useState('');
-    const [data, setData] = useState(initialCustomers);
+    const [data, setData] = useState(initialPage);
     const [status, setStatus] = useState<'success' | 'error'>('success');
     const [isFetching, setFetching] = useState(false);
     const active = useRef<AbortController | null>(null);
-    useEffect(() => () => active.current?.abort(), []);
-    async function refetch() {
-        if (active.current) return;
+    const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    useEffect(() => () => {
+        clearTimeout(timer.current);
+        active.current?.abort();
+    }, []);
+    function cancel() {
+        clearTimeout(timer.current);
+        active.current?.abort();
+        active.current = null;
+    }
+    async function load(query: string, offset: number) {
+        cancel();
         const controller = new AbortController();
         active.current = controller;
         setFetching(true);
         try {
-            const customers = await getCustomers(ctx, controller.signal);
+            const page = await searchCustomers(ctx, { query, offset, limit: CUSTOMER_PAGE_SIZE }, controller.signal);
             if (!controller.signal.aborted) {
-                setData(customers);
+                setData(page);
                 setStatus('success');
             }
         } catch {
-            if (!controller.signal.aborted) {
-                setData([]);
-                setStatus('error');
-            }
+            if (!controller.signal.aborted) setStatus('error');
         } finally {
-            if (active.current === controller) active.current = null;
-            if (!controller.signal.aborted) setFetching(false);
+            if (active.current === controller) {
+                active.current = null;
+                setFetching(false);
+            }
         }
+    }
+    function updateFilter(value: string) {
+        const query = value.slice(0, 200);
+        setFilter(query);
+        cancel();
+        setFetching(true);
+        timer.current = setTimeout(() => void load(query, 0), 250);
     }
     const content = (
         <CustomerResults
             data={data}
             isFetching={isFetching}
             isError={status === 'error'}
-            onRefresh={refetch}
+            onRefresh={() => load(filter, 0)}
+            onPage={(offset) => load(filter, offset)}
             filter={filter}
-            setFilter={setFilter}
+            setFilter={updateFilter}
         />
     );
     if (!presentation) return content;
     const facts: CustomerPresentationFacts = {
         form: { filter },
         backend: {
-            count: status === 'error' ? undefined : data.length,
+            count: status === 'error' ? undefined : data.totalCustomers,
             status: isFetching ? 'pending' : status,
         },
     };
@@ -130,13 +146,15 @@ function CustomerResults({
     isFetching,
     isError,
     onRefresh,
+    onPage,
     filter,
     setFilter,
 }: {
-    data: Customer[];
+    data: CustomerPage;
     isFetching: boolean;
     isError: boolean;
     onRefresh: () => Promise<void>;
+    onPage: (offset: number) => Promise<void>;
     filter: string;
     setFilter: (value: string) => void;
 }) {
@@ -152,9 +170,7 @@ function CustomerResults({
         }))
         .filter((col) => col.id === 'name' || col.config?.visible !== false)
         .sort((a, b) => (a.config?.order ?? a.index * 10) - (b.config?.order ?? b.index * 10));
-    const rows = data.filter((c) =>
-        `${c.name} ${c.email}`.toLowerCase().includes(filter.toLowerCase()),
-    );
+    const rows = data.items;
     return (
         <SearchListTemplate
             title="Customers"
@@ -190,6 +206,7 @@ function CustomerResults({
                 {isError ? (
                     <ErrorState message="Could not load customers. Refresh to retry." />
                 ) : (
+                    <Stack spacing={1}>
                     <Table aria-label="Customers">
                         <TableHead>
                             <TableRow>
@@ -217,6 +234,12 @@ function CustomerResults({
                             )}
                         </TableBody>
                     </Table>
+                    <Stack direction="row" spacing={1} alignItems="center" justifyContent="flex-end">
+                        <Typography role="status" variant="body2">{data.total ? Math.min(data.offset + 1, data.total) : 0}–{Math.min(data.offset + rows.length, data.total)} of {data.total}</Typography>
+                        <AppButton configId="action.previousPage" variant="outlined" disabled={isFetching || data.offset === 0} onClick={() => void onPage(Math.max(0, data.offset - data.limit))}>Previous page</AppButton>
+                        <AppButton configId="action.nextPage" variant="outlined" disabled={isFetching || data.offset + data.limit >= data.total || data.offset + data.limit > 100000} onClick={() => void onPage(data.offset + data.limit)}>Next page</AppButton>
+                    </Stack>
+                    </Stack>
                 )}
             </ActionRegion>
         </SearchListTemplate>
