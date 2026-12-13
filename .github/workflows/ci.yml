@@ -17,6 +17,11 @@ jobs:
         with: { distribution: temurin, java-version: '21', cache: maven }
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
+      - name: Temporary frontend formatter diagnostic
+        if: failure()
+        run: |
+          pnpm exec prettier --write framework/client/screen-engine/src/dynamic-interactions.stories.tsx workspace/screen-templates/src/existing-pages.stories.tsx workspace/tests/core.node.test.ts framework/client/screen-engine/src/document-transfer.test.tsx
+          git diff -- framework/client/screen-engine/src/dynamic-interactions.stories.tsx workspace/screen-templates/src/existing-pages.stories.tsx workspace/tests/core.node.test.ts framework/client/screen-engine/src/document-transfer.test.tsx
       - run: cp workspace/apps/portal/.env.example workspace/apps/portal/.env.local
       - run: node --test tools/verify-pr-policy.test.mjs
       - run: pnpm verify:config
