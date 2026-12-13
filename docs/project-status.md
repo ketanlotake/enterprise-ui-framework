@@ -13,7 +13,7 @@
 | START and actions | Mandatory START for all five screens; generic lifecycle and optional action helper |
 | Conditional flow | Guarded submission results, annual payment reminder, live A105 empty-result rule |
 | Configuration | Screen-local sparse presentation, tenant/product policy, bounded caches, route snapshots; two generated outputs |
-| UI | Workspace templates, shared fields, optional paired product extensions, 13 Life design fields; six reusable enterprise layouts available for future screens ([catalogue](basic-screen-templates.md)) |
+| UI | Workspace templates, shared fields, optional paired product extensions, 13 Life design fields; ten reusable enterprise layouts (22 template IDs overall), controlled enterprise UI primitives and Storybook previews ([catalogue](basic-screen-templates.md)) |
 | Backend | Local Spring Boot policy/access checks; sample customer creation in memory |
 | Governance | V1 development metadata, PR convention, CI and interim CODEOWNERS |
 
