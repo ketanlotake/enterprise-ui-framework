@@ -667,6 +667,8 @@ Workflow output from `applicationTransition()`:
 
 The workflow selects A102, whose own START checks the review prerequisites. Invalid input instead stays on A101, opens all four common panels and sets `invalid:true`. CLEAR resets form and panels. A101 NEXT does not call the application submission API; A102 owns submission and A103 requires a valid receipt. Unconfirmed submission stays on A102.
 
+The workspace layout/frame adapters delegate generic rendering to [platform layouts](../framework/screen-templates/src/layouts.tsx) and [platform frames](../framework/screen-templates/src/frames.tsx). The workspace still selects the template ID, orders the business sections and supplies labels, actions and scoped presentation props; the platform does not select A101 or any business destination.
+
 ## Scope variation: same A101, different output
 
 | Scope | Template | Product design | Other differences |
