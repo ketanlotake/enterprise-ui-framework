@@ -22,8 +22,13 @@ test('main header and footer stay outside the tenant theme', () => {
     );
     expect(screen.getByRole('banner')).toHaveTextContent(mainBrand.name);
     expect(screen.getByRole('contentinfo')).toHaveTextContent(mainBrand.name);
+    expect(screen.getByRole('banner')).toHaveStyle({ backgroundColor: mainBrand.primary });
+    expect(screen.getByRole('contentinfo')).toHaveStyle({ backgroundColor: mainBrand.primary });
     expect(screen.getByTestId('tenant-primary')).toHaveTextContent(tenant.primary);
     expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Continue' })).toHaveStyle({
+        backgroundColor: tenant.primary,
+    });
     rerender(
         <BrandShell brand={mainBrand}>
             <DesignProvider brand={resolveTenantPolicy('alpha', 'life').brand} baseline={false}>

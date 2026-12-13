@@ -140,6 +140,11 @@ export function createBrandTheme(brand: Brand) {
                 brand.fontFamily ?? '-apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif',
         },
         components: {
+            MuiCssBaseline: {
+                styleOverrides: {
+                    a: { color: brand.primary },
+                },
+            },
             MuiButton: {
                 defaultProps: { disableElevation: true },
                 styleOverrides: {

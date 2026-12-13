@@ -1,0 +1,37 @@
+name: Format branding branch
+on:
+  push:
+    branches:
+      - feature/platform/central-branding
+permissions:
+  contents: write
+concurrency:
+  group: format-branding
+  cancel-in-progress: true
+jobs:
+  format:
+    if: github.repository == 'ketanlotake/enterprise-ui-framework' && github.ref == 'refs/heads/feature/platform/central-branding'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm format:frontend
+      - run: pnpm format:check:frontend
+      - run: |
+          git add -u -- . ':!.github/workflows'
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'style(branding): format centralized theme changes'
+          git push origin HEAD:refs/heads/feature/platform/central-branding
+      - run: pnpm verify:config
+      - run: pnpm verify:config-boundary
+      - run: pnpm verify:layout
+      - run: pnpm verify:docs
+      - run: pnpm typecheck
+      - run: pnpm test:core
+      - run: pnpm exec vitest run workspace/tests/branding.vitest.tsx

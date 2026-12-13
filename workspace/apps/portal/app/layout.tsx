@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { AppRouterCacheProvider } from '@mui/material-nextjs/v15-appRouter';
-import { mainBrand } from '@company/platform-context';
+import { mainBrand } from '@workspace/main-brand';
 import { BrandShell } from '@company/platform-shell';
 export const metadata = {
     title: 'Enterprise UI starter',

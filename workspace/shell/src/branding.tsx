@@ -9,6 +9,7 @@ export function BrandShell({ brand, children }: { brand: Brand; children: ReactN
     const chrome = {
         bgcolor: 'primary.main',
         color: 'primary.contrastText',
+        '& a': { color: 'inherit' },
     };
 
     return (

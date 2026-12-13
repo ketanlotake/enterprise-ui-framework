@@ -8,6 +8,14 @@ import { usePathname } from 'next/navigation';
 import { DesignProvider, type Brand } from '@company/design-system';
 import { can, type AppContext } from '@workspace/scope';
 import { createWorkspaceQueryClient } from '@framework/runtime';
+const workspaceSurface = {
+    flex: 1,
+    bgcolor: 'background.default',
+    color: 'text.primary',
+    fontFamily: 'fontFamily',
+    '& a:not(.MuiButtonBase-root)': { color: 'primary.main' },
+};
+
 function Navigation({
     ctx,
     brand,
@@ -24,7 +32,7 @@ function Navigation({
     const pathname = usePathname();
     if (pathname === `${base}/application`)
         return (
-            <Box sx={{ flex: 1, bgcolor: 'background.default', color: 'text.primary', fontFamily: 'fontFamily' }}>
+            <Box sx={workspaceSurface}>
                 <Box
                     sx={{
                         bgcolor: 'background.paper',
@@ -41,7 +49,7 @@ function Navigation({
                     <Link
                         href={base}
                         aria-label="Insurance workspace home"
-                        style={{ color: 'inherit', textDecoration: 'none' }}
+                        style={{ textDecoration: 'none' }}
                     >
                         {t('dashboard')}
                     </Link>
@@ -82,7 +90,7 @@ function Navigation({
             </Box>
         );
     return (
-        <Box sx={{ flex: 1, bgcolor: 'background.default', color: 'text.primary', fontFamily: 'fontFamily' }}>
+        <Box sx={workspaceSurface}>
             <Box sx={{ bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider' }}>
                 <Toolbar sx={{ gap: 2, flexWrap: 'wrap' }}>
                     <Button
