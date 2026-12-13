@@ -11,7 +11,7 @@ async function CustomerCount({ ctx }: { ctx: AuthorizedContext }) {
     const count = await measureServerStage('backend-customer-count', () =>
         getCustomerCountServer(ctx),
     );
-    return <>{count.count}</>;
+    return <>{new Intl.NumberFormat(ctx.locale).format(count.count)}</>;
 }
 export default async function Dashboard({
     params,
@@ -22,7 +22,9 @@ export default async function Dashboard({
     const authorized = await requireContext(tenant, product);
     const ctx = toBrowserContext(authorized);
     const count = can(authorized, 'customer:read') ? (
-        <Suspense fallback={<span role="status">Loading…</span>}>
+        <Suspense
+            fallback={<span role="status">{ctx.locale === 'ja' ? '読み込み中…' : 'Loading…'}</span>}
+        >
             <CustomerCount ctx={authorized} />
         </Suspense>
     ) : (

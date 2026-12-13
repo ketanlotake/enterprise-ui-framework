@@ -34,6 +34,7 @@ function Navigation({
         return (
             <Box sx={workspaceSurface}>
                 <Box
+                    lang={ctx.locale}
                     sx={{
                         bgcolor: 'background.paper',
                         borderBottom: 1,
@@ -48,7 +49,7 @@ function Navigation({
                 >
                     <Link
                         href={base}
-                        aria-label="Insurance workspace home"
+                        aria-label={t('workspaceHome')}
                         style={{ textDecoration: 'none' }}
                     >
                         {t('dashboard')}
@@ -63,7 +64,7 @@ function Navigation({
                         </Typography>
                         <Box
                             component="span"
-                            aria-label={`Signed in as ${ctx.userId}`}
+                            aria-label={t('signedIn', { user: ctx.userId })}
                             sx={{
                                 width: 36,
                                 height: 36,
@@ -91,7 +92,10 @@ function Navigation({
         );
     return (
         <Box sx={workspaceSurface}>
-            <Box sx={{ bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider' }}>
+            <Box
+                lang={ctx.locale}
+                sx={{ bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider' }}
+            >
                 <Toolbar sx={{ gap: 2, flexWrap: 'wrap' }}>
                     <Button
                         color="primary"
@@ -120,7 +124,8 @@ function Navigation({
                     <Stack
                         component="nav"
                         id="main-nav"
-                        aria-label="Main"
+                        lang={ctx.locale}
+                        aria-label={t('main')}
                         direction="row"
                         spacing={2}
                         sx={{ mb: 3, flexWrap: 'wrap' }}
@@ -148,6 +153,9 @@ const messages = {
             dashboard: 'Dashboard',
             customers: 'Customers',
             application: 'New application',
+            workspaceHome: 'Insurance workspace home',
+            signedIn: 'Signed in as {user}',
+            main: 'Main',
         },
     },
     ja: {
@@ -158,6 +166,9 @@ const messages = {
             dashboard: 'ダッシュボード',
             customers: '顧客',
             application: '新規申込',
+            workspaceHome: '保険ワークスペースのホーム',
+            signedIn: '{user} としてログイン中',
+            main: 'メイン',
         },
     },
 };
@@ -179,7 +190,7 @@ export function PlatformProviders({
     );
     return (
         <QueryClientProvider client={query}>
-            <NextIntlClientProvider locale={ctx.locale} messages={messages[ctx.locale]}>
+            <NextIntlClientProvider locale={ctx.locale} messages={messages[ctx.locale]} timeZone="UTC">
                 <DesignProvider brand={brand} baseline={false}>
                     <Navigation ctx={ctx} brand={brand}>
                         {children}

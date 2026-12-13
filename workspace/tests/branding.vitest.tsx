@@ -2,8 +2,9 @@ import { test, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { useTheme } from '@mui/material';
 import { AppButton, createBrandTheme, DesignProvider } from '@company/design-system';
+import { DashboardScreen } from '@workspace/dashboard';
 import { BrandShell } from '@company/platform-shell';
-import { mainBrand, resolveTenantPolicy } from '@company/platform-context';
+import { mainBrand, resolveTenantPolicy, resolvePageConfiguration } from '@company/platform-context';
 
 function Probe() {
     const theme = useTheme();
@@ -51,4 +52,24 @@ test('theme maps centrally resolved tokens to standard MUI controls', () => {
     expect(theme.palette.divider).toBe(brand.border);
     expect(theme.shape.borderRadius).toBe(brand.radius);
     expect(theme.typography.fontFamily).toBe(brand.fontFamily);
+});
+
+test('dashboard uses the authorized Japanese locale for owned labels', () => {
+    const ctx = {
+        tenantId: 'alpha',
+        productId: 'life',
+        userId: 'reviewer',
+        permissions: ['customer:read'],
+        locale: 'ja',
+    } as const;
+    render(
+        <DashboardScreen
+            ctx={ctx}
+            count={12}
+            configuration={resolvePageConfiguration(ctx, 'A104')}
+        />,
+    );
+    expect(screen.getByText('ダッシュボード')).toBeInTheDocument();
+    expect(screen.getByText('顧客数: 12')).toBeInTheDocument();
+    expect(screen.getByText('顧客数: 12').closest('[lang]')).toHaveAttribute('lang', 'ja');
 });
