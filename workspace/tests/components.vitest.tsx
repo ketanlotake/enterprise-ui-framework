@@ -108,9 +108,13 @@ test('tabbed template preserves inputs and reveals mandatory coverage on invalid
     expect(screen.getByLabelText(/Full name/)).toHaveValue('Retained draft');
 });
 
-import { registeredTemplateIds } from '@workspace/screen-templates';
+import { basicTemplateIds, registeredTemplateIds } from '@workspace/screen-templates';
 import { templateDefinitions } from '@company/platform-context';
-test('every scoped template has a workspace renderer',()=>expect([...registeredTemplateIds].sort()).toEqual(Object.values(templateDefinitions).flatMap(x=>[...x.ids]).sort()));
+test('every scoped template has a workspace renderer and only intentionally reusable patterns may be unbound',()=>{
+    const declared=new Set<string>(Object.values(templateDefinitions).flatMap(x=>[...x.ids]));
+    const reusable=new Set<string>(Object.values(basicTemplateIds));
+    expect([...registeredTemplateIds].sort()).toEqual([...new Set([...declared,...reusable])].sort());
+});
 
 import { lazyScreen } from '@framework/screen-engine';
 import { registrationDefinition } from '../screens/A101-information-registration/screen';
