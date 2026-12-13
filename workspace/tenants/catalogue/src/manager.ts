@@ -29,7 +29,7 @@ export function resolvePageConfiguration(
     return Object.freeze({
         scope: Object.freeze({ tenantId, productId }),
         screenId,
-        components: Object.freeze({ ...components }),
+        components,
         template,
     });
 }
@@ -42,7 +42,7 @@ function activeScreen(
     const { components, template } = resolver.resolve(screenId);
     return Object.freeze({
         screenId,
-        components: Object.freeze({ ...components }),
+        components,
         template,
         composition: resolveScreenComposition(scope, resolver.ancestry, screenId),
     });

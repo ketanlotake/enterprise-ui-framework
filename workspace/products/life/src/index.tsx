@@ -16,42 +16,11 @@ import { configuredDefaults, type FieldIssue } from '@framework/configuration';
 import { tenantPath, type AppContext } from '@workspace/scope';
 import { lifeDesignPresentation } from './presentation';
 import type { ApplicationInput, LifeDesign } from '@company/data-access';
-export const lifeCoverageOptions = ['10m', '20m'] as const;
 const labels: Readonly<Record<string, string>> = Object.freeze({
     '10m': '¥10 million',
     '20m': '¥20 million',
 });
 export const lifeCoverageLabel = (value: string) => labels[value] ?? value;
-export function LifeCoverage({
-    options = lifeCoverageOptions,
-}: { options?: readonly string[] } = {}) {
-    const { control } = useFormContext<ApplicationInput>();
-    return (
-        <Stack spacing={2}>
-            <Controller
-                name="coverage"
-                control={control}
-                render={({ field, fieldState }) => (
-                    <AppField
-                        required
-                        select
-                        label="Coverage"
-                        {...field}
-                        error={!!fieldState.error}
-                        helperText={fieldState.error?.message}
-                    >
-                        {options.map((value) => (
-                            <MenuItem key={value} value={value}>
-                                {lifeCoverageLabel(value)}
-                            </MenuItem>
-                        ))}
-                    </AppField>
-                )}
-            />
-        </Stack>
-    );
-}
-
 export const lifeDesignDefaults: Readonly<LifeDesign> = Object.freeze({
     referenceDate: '',
     course: '',

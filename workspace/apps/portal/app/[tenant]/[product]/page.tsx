@@ -8,10 +8,14 @@ import { DashboardScreen } from '@workspace/dashboard';
 import { can, toBrowserContext } from '@workspace/scope';
 import { measureServerStage } from '@framework/request-pipeline';
 async function CustomerCount({ ctx }: { ctx: AuthorizedContext }) {
-    const count = await measureServerStage('backend-customer-count', () =>
-        getCustomerCountServer(ctx),
-    );
-    return <>{count.count}</>;
+    try {
+        const count = await measureServerStage('backend-customer-count', () =>
+            getCustomerCountServer(ctx),
+        );
+        return <>{count.count}</>;
+    } catch {
+        return <span role="status">Unavailable — reload to retry.</span>;
+    }
 }
 export default async function Dashboard({
     params,
@@ -26,7 +30,7 @@ export default async function Dashboard({
             <CustomerCount ctx={authorized} />
         </Suspense>
     ) : (
-        0
+        <span>Not available</span>
     );
     return (
         <WorkspacePage ctx={ctx}>

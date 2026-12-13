@@ -22,13 +22,13 @@ export function ConfirmationPolicy({
 }) {
     return (
         <PolicyCard
-            title={variant.title}
+        title={variant.title}
             subtitle={variant.coverageTitle}
             valueLabel="Selected coverage"
             value={variant.coverageLabel(data.coverage)}
         >
-            <SummaryRows
-                rows={[
+        <SummaryRows
+            rows={[
                     ['Payment frequency', paymentLabel(data.payment)],
                     ...(variant.employerRequired
                         ? [['Employer', data.employer ?? ''] as const]
@@ -37,11 +37,11 @@ export function ConfirmationPolicy({
             />
             {onEdit && (
                 <AppButton
-                    configId="action.editProduct"
+                configId="action.editProduct"
                     variant="text"
                     type="button"
                     onClick={onEdit}
-                    disabled={disabled}
+                disabled={disabled}
                     sx={{ minHeight: 44, mt: 1 }}
                 >
                     Edit product information
@@ -63,7 +63,8 @@ function useReviewSections() {
     if (!value) throw Error('Review section provider required');
     return value;
 }
-function reviewPanel(panel: Panel, { variant, data, edit, pending }: ReviewSectionInput) {
+export function ReviewPanel({ panel }: { panel: Panel }) {
+    const { variant, data, edit, pending } = useReviewSections();
     const rows: Record<Panel, readonly (readonly [string, string, string?])[]> = {
         contractor: [
             ['Full name', data.name, 'name'],
@@ -74,46 +75,35 @@ function reviewPanel(panel: Panel, { variant, data, edit, pending }: ReviewSecti
         agent: [['Agent code', data.agentCode, 'agentCode']],
         payment: [['Payment frequency', paymentLabel(data.payment), 'payment']],
     };
-    return {
-        label: panelTitles[panel].title,
-        node: (
-            <WorkflowSection
-                configId={'section.' + panel}
-                {...panelTitles[panel]}
-                onEdit={edit ? () => edit('section.' + panel) : undefined}
-                disabled={pending}
+    return (
+        <WorkflowSection
+            configId={'section.' + panel}
+            {...panelTitles[panel]}
+            onEdit={edit ? () => edit('section.' + panel) : undefined}
+            disabled={pending}
             >
-                <SummaryRows
-                    rows={[
+            <SummaryRows
+                rows={[
                         ...rows[panel],
                         ...(variant.panelExtensions?.[panel]?.reviewRows(data) ?? []),
                     ]}
                 />
-            </WorkflowSection>
-        ),
-    };
-}
-function reviewDesign({ variant, data, edit, pending }: ReviewSectionInput) {
-    const design = variant.design?.review;
-    if (!design) throw Error('Product review required');
-    return {
-        label: design.label,
-        node: (
-            <WorkflowSection
-                configId="section.productDesign"
-                title={design.label}
-                icon="shield"
-                onEdit={edit ? () => edit('section.productFields') : undefined}
-                disabled={pending}
-            >
-                <SummaryRows rows={design.rows(data)} />
-            </WorkflowSection>
-        ),
-    };
-}
-export function ReviewPanel({ panel }: { panel: Panel }) {
-    return reviewPanel(panel, useReviewSections()).node;
+        </WorkflowSection>
+    );
 }
 export function ReviewDesign() {
-    return reviewDesign(useReviewSections()).node;
+    const { variant, data, edit, pending } = useReviewSections();
+    const design = variant.design?.review;
+    if (!design) throw Error('Product review required');
+    return (
+        <WorkflowSection
+            configId="section.productDesign"
+            title={design.label}
+            icon="shield"
+            onEdit={edit ? () => edit('section.productFields') : undefined}
+            disabled={pending}
+            >
+            <SummaryRows rows={design.rows(data)} />
+        </WorkflowSection>
+    );
 }
