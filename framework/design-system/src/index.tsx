@@ -32,6 +32,8 @@ import {
     type ConditionalPresentationSpec,
     type PresentationScope,
 } from '@framework/configuration';
+import type { Brand } from '@framework/contracts';
+export type { Brand } from '@framework/contracts';
 const ComponentConfigurationContext = createContext<{
     screenId: string;
     configuration: ComponentConfiguration;
@@ -115,32 +117,63 @@ export function ConfiguredOrder({
         </>
     );
 }
-export interface Brand {
-    name: string;
-    primary: string;
-    radius: number;
-}
-export function DesignProvider({ brand, children }: { brand: Brand; children: ReactNode }) {
-    const theme = useMemo(
-        () =>
-            createTheme({
-                palette: { primary: { main: brand.primary }, background: { default: '#f4f6fa' } },
-                shape: { borderRadius: brand.radius },
-                typography: {
-                    fontFamily: '-apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif',
-                },
-                components: {
-                    MuiButton: {
-                        defaultProps: { disableElevation: true },
-                        styleOverrides: { root: { textTransform: 'none' } },
+/** Build one MUI theme from the effective brand, not from screen-specific styles. */
+export function createBrandTheme(brand: Brand) {
+    return createTheme({
+        palette: {
+            contrastThreshold: 4.5,
+            primary: { main: brand.primary },
+            ...(brand.secondary ? { secondary: { main: brand.secondary } } : {}),
+            background: {
+                default: brand.background ?? '#f4f6fa',
+                paper: brand.surface ?? '#fff',
+            },
+            text: {
+                primary: brand.text ?? '#172033',
+                secondary: brand.mutedText ?? '#526074',
+            },
+            divider: brand.border ?? '#e5e9f0',
+        },
+        shape: { borderRadius: brand.radius },
+        typography: {
+            fontFamily:
+                brand.fontFamily ?? '-apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif',
+        },
+        components: {
+            MuiButton: {
+                defaultProps: { disableElevation: true },
+                styleOverrides: {
+                    root: {
+                        textTransform: 'none',
+                        minHeight: brand.buttonMinHeight ?? 44,
+                        fontWeight: brand.buttonWeight ?? 600,
                     },
                 },
-            }),
-        [brand],
-    );
+            },
+            MuiButtonBase: {
+                styleOverrides: {
+                    root: {
+                        '&.Mui-focusVisible': { outline: '2px solid currentColor', outlineOffset: 2 },
+                    },
+                },
+            },
+        },
+    });
+}
+
+export function DesignProvider({
+    brand,
+    children,
+    baseline = true,
+}: {
+    brand: Brand;
+    children: ReactNode;
+    baseline?: boolean;
+}) {
+    const theme = useMemo(() => createBrandTheme(brand), [brand]);
     return (
         <ThemeProvider theme={theme}>
-            <CssBaseline />
+            {baseline && <CssBaseline />}
             {children}
         </ThemeProvider>
     );

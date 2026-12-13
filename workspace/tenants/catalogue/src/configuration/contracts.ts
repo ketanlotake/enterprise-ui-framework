@@ -1,3 +1,5 @@
+import type { Brand } from '@framework/contracts';
+export type { Brand } from '@framework/contracts';
 import { screenMetadata } from '#workspace/screen-metadata';
 import type { ProductId } from './product-registry.ts';
 export type { ProductId } from './product-registry.ts';
@@ -17,7 +19,6 @@ export const templateDefinitions = Object.freeze(
         ]),
     ),
 ) as Templates;
-export type Brand = { name: string; primary: string; radius: number };
 export type PolicyPatch = {
     coverageOptions?: readonly string[];
     employerRequired?: boolean;
