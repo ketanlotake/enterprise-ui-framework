@@ -47,7 +47,9 @@ function resolveWorkflowScreens(resolver: ReturnType<typeof createScreenResolver
     return { components: Object.freeze(components), templates: Object.freeze(templates) };
 }
 /** Assemble a fresh serializable snapshot for the current journey. */
-export function resolveApplicationConfiguration(scope: ConfigurationScope): ApplicationConfiguration {
+export function resolveApplicationConfiguration(
+    scope: ConfigurationScope,
+): ApplicationConfiguration {
     validate(scope);
     const { tenantId, productId } = scope;
     const resolver = createScreenResolver(scope);
