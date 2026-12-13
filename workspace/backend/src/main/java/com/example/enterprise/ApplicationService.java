@@ -27,7 +27,7 @@ public class ApplicationService {
         this.payloadRules = List.copyOf(payloadRules);
     }
 
-    public Receipt create(Context ctx, ApplicationInput input) {
+    public void validate(Context ctx, ApplicationInput input) {
         var policy = catalog.policy(ctx.tenantId(), ctx.productId());
         for (var rule : payloadRules)
             if (rule.isPresent(input) && !rule.productId().equals(ctx.productId()))
@@ -40,6 +40,10 @@ public class ApplicationService {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "Product or tenant validation failed");
         componentPolicy.validate(ctx, input);
+    }
+
+    public Receipt create(Context ctx, ApplicationInput input) {
+        validate(ctx, input);
         String id = UUID.randomUUID().toString();
         // Demonstrates isolation and customer-list refresh; not a persistent insurance workflow.
         repository.add(ctx, new Customer(id, input.name().trim(), input.email()));

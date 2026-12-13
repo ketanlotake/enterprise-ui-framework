@@ -6,6 +6,10 @@ server:
     include-message: never
     include-stacktrace: never
 spring:
+  datasource:
+    url: ${WORKFLOW_DB_URL:jdbc:h2:file:./workspace-workflows}
+    username: ${WORKFLOW_DB_USER:sa}
+    password: ${WORKFLOW_DB_PASSWORD:}
   threads:
     virtual:
       enabled: ${ENABLE_VIRTUAL_THREADS:false}

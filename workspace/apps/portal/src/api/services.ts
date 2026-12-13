@@ -1,7 +1,11 @@
 import 'server-only';
 import { SCREEN_IDS } from '#workspace/screen-identities';
-import { createApplicationServer, getCustomersServer } from '@company/data-access/server';
-import type { ApplicationInput, Customer } from '@company/data-access';
+import {
+    createApplicationServer,
+    getCustomersServer,
+    transitionApplicationServer,
+} from '@company/data-access/server';
+import type { ApplicationInput, Customer, WorkflowTransition } from '@company/data-access';
 import { resolvePresentation, type AppContext } from '@company/platform-context';
 import { configuredFieldIssues } from '@framework/configuration';
 import { RequestError } from '@framework/request-pipeline';
@@ -37,3 +41,18 @@ function createApplicationService(
 }
 export const customerService = Object.freeze(createCustomerService(getCustomersServer));
 export const applicationService = Object.freeze(createApplicationService(createApplicationServer));
+
+export const workflowService = Object.freeze({
+    executionDomain(context: AppContext, input: WorkflowTransition) {
+        if (
+            input.data &&
+            configuredFieldIssues(
+                input.data,
+                resolvePresentation(context.tenantId, context.productId, SCREEN_IDS.registration),
+                SCREEN_IDS.registration,
+            ).length
+        )
+            throw new RequestError(400);
+        return transitionApplicationServer(context, input);
+    },
+});

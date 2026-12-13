@@ -1,8 +1,12 @@
 'use client';
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { ApplicationInput } from '@company/data-access';
+import {
+    transitionApplication,
+    type ApplicationInput,
+    type WorkflowTransition,
+} from '@company/data-access';
 import type { AppContext } from '@workspace/scope';
 import type { ApplicationConfiguration } from '@workspace/configuration-types';
 import { ScreenTemplateProvider } from '@workspace/screen-templates';
@@ -67,7 +71,61 @@ export function ApplicationWorkflow({
         if (state.step === 'confirmation') return preloadWhenIdle(completion.preload);
     }, [state.step]);
     const openPanel = (panel: Panel) => setPanels((old) => ({ ...old, [panel]: !old[panel] }));
-    function dispatch(event: ApplicationEvent<ApplicationInput>) {
+    const checkpoint = useRef<{ id: string; version: number } | undefined>(undefined);
+    const saving = useRef(false);
+
+    async function persist(
+        action: WorkflowTransition['action'],
+        target: 'A101' | 'A102' | 'A103',
+        data?: ApplicationInput,
+    ) {
+        if (saving.current) throw Error('Workflow transition already executing');
+        saving.current = true;
+        const current = (checkpoint.current ??= { id: crypto.randomUUID(), version: 0 });
+        try {
+            const result = await transitionApplication(workspace, {
+                workflowId: current.id,
+                version: current.version,
+                action,
+                data,
+            });
+            if (
+                result.workflowId !== current.id ||
+                result.version !== current.version + 1 ||
+                result.screenId !== target ||
+                (action === 'SUBMIT' && !result.receiptId)
+            )
+                throw Error('Invalid workflow acknowledgement');
+            checkpoint.current = { id: current.id, version: result.version };
+            return result;
+        } finally {
+            saving.current = false;
+        }
+    }
+
+    async function submit() {
+        const result = await persist('SUBMIT', 'A103');
+        return { id: result.receiptId! };
+    }
+
+    async function dispatch(event: ApplicationEvent<ApplicationInput>) {
+        switch (event.type) {
+            case 'REGISTRATION_COMPLETED':
+                await persist('NEXT', 'A102', event.data);
+                break;
+            case 'BACK':
+            case 'EDIT':
+                await persist('BACK', 'A101');
+                break;
+            case 'VIEW_RECEIPT_DETAILS':
+                await persist('VIEW_DETAILS', 'A102');
+                break;
+            case 'BACK_TO_COMPLETION':
+                await persist('BACK_TO_COMPLETION', 'A103');
+                break;
+            case 'SUBMISSION_RESULT':
+                break; // SUBMIT already passed the persistence gate.
+        }
         // Navigation side effects are owned here; the transition itself is pure.
         if ((event.type === 'EDIT' || event.type === 'BACK') && state.step === 'confirmation') {
             const sectionId = event.type === 'EDIT' ? event.sectionId : undefined;
@@ -124,6 +182,7 @@ export function ApplicationWorkflow({
                 state,
                 dispatch,
                 submissionUnconfirmed: navigation.submissionUnconfirmed,
+                submit,
             }}
         />
     );

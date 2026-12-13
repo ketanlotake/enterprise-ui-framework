@@ -1,0 +1,193 @@
+package com.example.enterprise;
+
+import static com.example.enterprise.Models.*;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
+import java.util.UUID;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+@Service
+public class WorkflowService {
+    public enum Action {
+        NEXT,
+        BACK,
+        SUBMIT,
+        VIEW_DETAILS,
+        BACK_TO_COMPLETION
+    }
+
+    public record Transition(
+            @NotNull UUID workflowId,
+            @PositiveOrZero long version,
+            @NotNull Action action,
+            @Valid ApplicationInput data) {}
+
+    public record Acknowledgement(UUID workflowId, long version, String screenId, String receiptId) {}
+
+    private record Checkpoint(
+            long version, String step, String payload, String lastAction, String receiptId) {}
+
+    private final JdbcTemplate jdbc;
+    private final ObjectMapper mapper;
+    private final ApplicationService applications;
+
+    public WorkflowService(JdbcTemplate jdbc, ObjectMapper mapper, ApplicationService applications) {
+        this.jdbc = jdbc;
+        this.mapper = mapper;
+        this.applications = applications;
+        jdbc.execute(
+                """
+                create table if not exists application_workflow (
+                    tenant_id varchar(100) not null, product_id varchar(100) not null,
+                    user_id varchar(100) not null, workflow_id varchar(36) not null,
+                    version_no bigint not null, step varchar(20) not null,
+                    payload clob not null, last_action varchar(32) not null,
+                    receipt_id varchar(36), customer_name varchar(100), customer_email varchar(254),
+                    primary key (tenant_id, product_id, user_id, workflow_id)
+                )
+                """);
+    }
+
+    private String encode(ApplicationInput data) {
+        try {
+            return mapper.writeValueAsString(data);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Cannot encode workflow", e);
+        }
+    }
+
+    private ApplicationInput decode(String data) {
+        try {
+            return mapper.readValue(data, ApplicationInput.class);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Cannot decode workflow", e);
+        }
+    }
+
+    private static ResponseStatusException conflict() {
+        return new ResponseStatusException(HttpStatus.CONFLICT, "Workflow state conflict");
+    }
+
+    private static String screen(String step) {
+        return switch (step) {
+            case "registration" -> "A101";
+            case "confirmation", "details" -> "A102";
+            case "completion" -> "A103";
+            default -> throw new IllegalStateException("Unknown workflow step");
+        };
+    }
+
+    @Transactional
+    public Acknowledgement transition(Context ctx, Transition request) {
+        String id = request.workflowId().toString();
+        Action action = request.action();
+        if ((action == Action.NEXT) != (request.data() != null))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        var rows =
+                jdbc.query(
+                        """
+                        select version_no, step, payload, last_action, receipt_id
+                        from application_workflow
+                        where tenant_id=? and product_id=? and user_id=? and workflow_id=?
+                        for update
+                        """,
+                        (rs, n) ->
+                                new Checkpoint(
+                                        rs.getLong(1),
+                                        rs.getString(2),
+                                        rs.getString(3),
+                                        rs.getString(4),
+                                        rs.getString(5)),
+                        ctx.tenantId(),
+                        ctx.productId(),
+                        ctx.userId(),
+                        id);
+        Checkpoint old = rows.isEmpty() ? null : rows.getFirst();
+        if (old == null) {
+            if (request.version() != 0 || action != Action.NEXT) throw conflict();
+            applications.validate(ctx, request.data());
+            try {
+                jdbc.update(
+                        """
+                        insert into application_workflow
+                        (tenant_id, product_id, user_id, workflow_id, version_no, step, payload, last_action)
+                        values (?, ?, ?, ?, 1, 'confirmation', ?, 'NEXT')
+                        """,
+                        ctx.tenantId(),
+                        ctx.productId(),
+                        ctx.userId(),
+                        id,
+                        encode(request.data()));
+            } catch (DuplicateKeyException e) {
+                throw conflict();
+            }
+            return new Acknowledgement(request.workflowId(), 1, "A102", null);
+        }
+        // Safe replay of the immediately preceding operation after a lost response.
+        if (old.version() - 1 == request.version()
+                && old.lastAction().equals(action.name())
+                && (action != Action.NEXT || decode(old.payload()).equals(request.data())))
+            return new Acknowledgement(
+                    request.workflowId(), old.version(), screen(old.step()), old.receiptId());
+        if (old.version() != request.version()) throw conflict();
+
+        String step = old.step();
+        ApplicationInput data = decode(old.payload());
+        String receipt = old.receiptId();
+        switch (action) {
+            case NEXT -> {
+                if (!step.equals("registration")) throw conflict();
+                data = request.data();
+                applications.validate(ctx, data);
+                step = "confirmation";
+            }
+            case BACK -> {
+                if (!step.equals("confirmation")) throw conflict();
+                step = "registration";
+            }
+            case SUBMIT -> {
+                if (!step.equals("confirmation")) throw conflict();
+                applications.validate(ctx, data);
+                receipt = UUID.randomUUID().toString();
+                step = "completion";
+            }
+            case VIEW_DETAILS -> {
+                if (!step.equals("completion")) throw conflict();
+                step = "details";
+            }
+            case BACK_TO_COMPLETION -> {
+                if (!step.equals("details")) throw conflict();
+                step = "completion";
+            }
+        }
+        long version = old.version() + 1;
+        jdbc.update(
+                """
+                update application_workflow
+                set version_no=?, step=?, payload=?, last_action=?, receipt_id=?,
+                    customer_name=?, customer_email=?
+                where tenant_id=? and product_id=? and user_id=? and workflow_id=?
+                """,
+                version,
+                step,
+                encode(data),
+                action.name(),
+                receipt,
+                receipt == null ? null : data.name().trim(),
+                receipt == null ? null : data.email(),
+                ctx.tenantId(),
+                ctx.productId(),
+                ctx.userId(),
+                id);
+        return new Acknowledgement(request.workflowId(), version, screen(step), receipt);
+    }
+}

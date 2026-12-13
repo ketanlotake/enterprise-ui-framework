@@ -9,7 +9,11 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 
-@SpringBootTest(properties = "demo.secret=local-backend-secret-change-before-use")
+@SpringBootTest(
+        properties = {
+            "demo.secret=local-backend-secret-change-before-use",
+            "spring.datasource.url=jdbc:h2:mem:portaltest;DB_CLOSE_DELAY=-1"
+        })
 @AutoConfigureMockMvc
 class PortalTest {
     @Autowired MockMvc mvc;

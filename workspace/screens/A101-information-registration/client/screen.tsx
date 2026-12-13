@@ -19,7 +19,7 @@ export type RegistrationInput = {
     panels: Record<Panel, boolean>;
     invalid: boolean;
     initialSection?: string;
-    dispatch: (event: ApplicationEvent<ApplicationInput>) => void;
+    dispatch: (event: ApplicationEvent<ApplicationInput>) => Promise<void>;
     openPanel: (panel: Panel) => void;
     setInvalid: (value: boolean) => void;
     setPanels: (value: Record<Panel, boolean>) => void;
@@ -78,7 +78,7 @@ export function RegistrationScreen({ input }: ScreenProps<RegistrationInput, App
                             Clear
                         </AppButton>
                         <AppButton configId="action.next" type="submit" disabled={actions.busy}>
-                            {actions.isLoading('button') ? 'Validating…' : 'Next: Confirmation →'}
+                            {actions.isLoading('button') ? 'Saving…' : 'Next: Confirmation →'}
                         </AppButton>
                     </WorkflowActions>
                 </Box>

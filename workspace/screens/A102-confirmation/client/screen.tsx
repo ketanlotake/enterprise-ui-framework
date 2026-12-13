@@ -3,7 +3,7 @@ import type { ApplicationInput } from '@company/data-access';
 import { useState } from 'react';
 import { tenantPath } from '@workspace/scope';
 import type { AppContext } from '@company/platform-context';
-import { defineScreen, ActionRegion, type ScreenProps } from '@company/screen-engine';
+import { defineScreen, ActionRegion, useScreenActions, type ScreenProps } from '@company/screen-engine';
 import type { ApplicationVariant } from '@workspace/application-model';
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import { WorkflowFrame, WorkflowColumns, WorkflowActions } from '@company/screen-templates';
@@ -20,20 +20,25 @@ export type ConfirmationInput = {
     variant: ApplicationVariant;
     state: Exclude<ReviewState<ApplicationInput>, { step: 'registration' }>;
     submissionUnconfirmed?: boolean;
-    dispatch: (event: ApplicationEvent<ApplicationInput>) => void;
+    dispatch: (event: ApplicationEvent<ApplicationInput>) => Promise<void>;
+    submit: () => Promise<{ id: string }>;
 };
 type StartData = { payment: ApplicationInput['payment'] };
 export function ConfirmationScreen({
-    context,
     input,
 }: ScreenProps<ConfirmationInput, AppContext, StartData>) {
     const { variant, state, dispatch } = input;
     const [confirmed, setConfirmed] = useState(false);
     const { actions, pending, complete, edit, mutationError } = useConfirmationActions(
-        context.workspace,
         input,
         confirmed,
     );
+    const detailsActions = useScreenActions({
+        BACK: {
+            loading: 'button',
+            execute: () => dispatch({ type: 'BACK_TO_COMPLETION' }),
+        },
+    });
     const confirmConfig = useComponentPresentation('field.confirmed');
     return (
         <ActionRegion busy={pending} label="Submitting application…">
@@ -67,12 +72,16 @@ export function ConfirmationScreen({
                         ),
                     }}
                 />
+                {detailsActions.state.status === 'error' && (
+                    <Alert severity="error">Could not save the workflow position. Try again.</Alert>
+                )}
                 {complete ? (
                     <WorkflowActions>
                         <AppButton
                             configId="action.backToCompletion"
                             variant="outlined"
-                            onClick={() => dispatch({ type: 'BACK_TO_COMPLETION' })}
+                            disabled={detailsActions.busy}
+                            onClick={() => void detailsActions.run('BACK')}
                         >
                             Back to completion
                         </AppButton>
