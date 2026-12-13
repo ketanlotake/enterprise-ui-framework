@@ -173,7 +173,7 @@ import {
 import {
     createAdmissionGate,
     AdmissionError,
-} from '../../framework/server/http-client/src/admission.ts';
+} from '../../framework/http-client/src/admission.ts';
 test('four roots and 32 children, 72 combinations resolve deterministically', () => {
     assert.equal(TENANTS.length, 36);
     assert.equal(TENANTS.filter((t) => tenantPath(t).length === 1).length, 4);

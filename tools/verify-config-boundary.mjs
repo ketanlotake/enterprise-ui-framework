@@ -54,6 +54,8 @@ function visit(path, chain = []) {
     const rel = relative(root, path);
     if (
         rel.endsWith('.server.ts') ||
+        rel.includes('/server/compose.tsx') ||
+        rel === 'framework/http-client/src/server.ts' ||
         /workspace\/tenants\/catalogue\/src\/(?:configuration\/|index\.ts$|manager\.ts$)/.test(rel)
     )
         throw Error(
