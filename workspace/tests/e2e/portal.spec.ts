@@ -39,7 +39,22 @@ test('tablet registration, review, edit and actual submission', async ({ page })
     await page.getByLabel(/Employer/).fill('Example Inc');
     await page.getByRole('combobox', { name: /Coverage/ }).click();
     await page.getByRole('option', { name: 'Premium' }).click();
+    const transition = page.waitForResponse(
+        (response) =>
+            response.request().method() === 'POST' &&
+            new URL(response.url()).pathname.endsWith('/workflow-transitions') &&
+            response.request().postDataJSON().action === 'NEXT',
+    );
     await page.getByRole('button', { name: 'Next: Confirmation' }).click();
+    const acknowledgement = await (await transition).json();
+    expect(acknowledgement.screen.screenId).toBe('A102');
+    expect(Object.keys(acknowledgement.screen).sort()).toEqual([
+        'components',
+        'composition',
+        'screenId',
+        'template',
+    ]);
+    expect(Object.keys(acknowledgement.screen.components).every((id) => id.startsWith('A102.'))).toBe(true);
     await expect(page.getByRole('heading', { name: 'Confirm Your Information' })).toBeVisible();
     await expect(page.getByText('Playwright Customer', { exact: true })).toBeVisible();
     await expect(page.getByText('Premium', { exact: true })).toBeVisible();

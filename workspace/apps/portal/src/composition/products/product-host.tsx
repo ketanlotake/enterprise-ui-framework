@@ -55,8 +55,8 @@ export function createProductHost(definition: ProductUiDefinition) {
             : 'composition' in snapshot
               ? snapshot.composition
               : {};
-        const configuration = screen?.components ??
-            ('components' in snapshot ? snapshot.components : {});
+        const configuration =
+            screen?.components ?? ('components' in snapshot ? snapshot.components : {});
         const registration = composition[SCREEN_IDS.registration];
         const confirmation = composition[SCREEN_IDS.confirmation];
         const renderer = registration?.find((section) => section.id === 'coverage')?.renderer;
@@ -67,12 +67,8 @@ export function createProductHost(definition: ProductUiDefinition) {
                   ? coverageVariants[renderer]
                   : undefined;
         if (!Coverage) throw Error('Unregistered coverage renderer: ' + renderer);
-        const hasInput = registration?.some(
-            (section) => section.id === 'section.productFields',
-        );
-        const hasReview = confirmation?.some(
-            (section) => section.id === 'section.productDesign',
-        );
+        const hasInput = registration?.some((section) => section.id === 'section.productFields');
+        const hasReview = confirmation?.some((section) => section.id === 'section.productDesign');
         if (
             (registration && hasInput !== Boolean(definition.design)) ||
             (confirmation && hasReview !== Boolean(definition.design))

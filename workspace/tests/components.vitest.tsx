@@ -9,6 +9,8 @@ import {
     PRODUCTS,
     resolveTenantPolicy,
     resolveApplicationConfiguration,
+    resolveApplicationEntry,
+    resolveApplicationScreen,
 } from '@company/platform-context';
 test('accessible design-system button', () => {
     render(<AppButton>Continue</AppButton>);
@@ -78,10 +80,10 @@ test('two mounted screens do not share mutable form state', () => {
     render(
         <QueryClientProvider client={query}>
             <div data-testid="a">
-                <Host ctx={workspace} configuration={resolveApplicationConfiguration(workspace)} />
+                <Host ctx={workspace} configuration={resolveApplicationEntry(workspace)} />
             </div>
             <div data-testid="b">
-                <Host ctx={workspace} configuration={resolveApplicationConfiguration(workspace)} />
+                <Host ctx={workspace} configuration={resolveApplicationEntry(workspace)} />
             </div>
         </QueryClientProvider>,
     );
@@ -135,11 +137,13 @@ test('review/edit waits for persistence and retains draft without final submissi
         .mockResolvedValueOnce(new Response(null, { status: 503 }))
         .mockImplementation(async (_url, init) => {
             const request = JSON.parse(String(init?.body));
+            const screenId = request.action === 'BACK' ? 'A101' : 'A102';
             return new Response(
                 JSON.stringify({
                     workflowId: request.workflowId,
                     version: request.version + 1,
-                    screenId: request.action === 'BACK' ? 'A101' : 'A102',
+                    screenId,
+                    screen: resolveApplicationScreen(ctx, screenId),
                 }),
                 { status: 200 },
             );
@@ -149,7 +153,7 @@ test('review/edit waits for persistence and retains draft without final submissi
             <QueryClientProvider client={query}>
                 <Host
                     ctx={{ ...ctx, permissions: [...ctx.permissions] }}
-                    configuration={resolveApplicationConfiguration(ctx)}
+                    configuration={resolveApplicationEntry(ctx)}
                 />
             </QueryClientProvider>,
         );
@@ -215,7 +219,7 @@ test('sub-tenant renders registered currency radio and inherited agent label', (
                     locale: 'en',
                     permissions: ['application:create'],
                 }}
-                configuration={resolveApplicationConfiguration({
+                configuration={resolveApplicationEntry({
                     tenantId: 'delta-12',
                     productId: 'life',
                 })}
@@ -244,7 +248,7 @@ test('tabbed template preserves inputs and reveals mandatory coverage on invalid
                     locale: 'en',
                     permissions: ['application:create'],
                 }}
-                configuration={resolveApplicationConfiguration({
+                configuration={resolveApplicationEntry({
                     tenantId: 'delta-12',
                     productId: 'life',
                 })}
@@ -302,7 +306,7 @@ test('reference Life design uses scoped radio choices and contextual monetary co
         <QueryClientProvider client={query}>
             <Host
                 ctx={{ ...ctx, permissions: [...ctx.permissions] }}
-                configuration={resolveApplicationConfiguration(ctx)}
+                configuration={resolveApplicationEntry(ctx)}
             />
         </QueryClientProvider>,
     );
@@ -366,7 +370,7 @@ test('a common panel can receive paired input and review extensions without repl
         <QueryClientProvider client={query}>
             <Host
                 ctx={{ ...ctx, permissions: [...ctx.permissions] }}
-                configuration={configuration}
+                configuration={resolveApplicationEntry(ctx)}
             />
         </QueryClientProvider>,
     );
