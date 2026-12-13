@@ -10,7 +10,7 @@ import { resolvePresentation, type AppContext } from '@company/platform-context'
 import { configuredFieldIssues } from '@framework/configuration';
 import { RequestError } from '@framework/request-pipeline';
 import type { RequestContext, Service } from '@framework/request-pipeline';
-function validateRegistration(context: AppContext, input: ApplicationInput) {
+function validateRegistration(context: RequestContext<AppContext>, input: ApplicationInput) {
     if (
         configuredFieldIssues(
             input,
