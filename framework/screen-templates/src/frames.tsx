@@ -132,7 +132,10 @@ export function StepFrame({
                                     height: 32,
                                     flexShrink: 0,
                                     borderRadius: '50%',
-                                    bgcolor: step >= index + 1 ? 'primary.main' : 'action.disabledBackground',
+                                    bgcolor:
+                                        step >= index + 1
+                                            ? 'primary.main'
+                                            : 'action.disabledBackground',
                                     color:
                                         step >= index + 1
                                             ? 'primary.contrastText'

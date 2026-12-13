@@ -202,7 +202,7 @@ export function WorkflowSection({
                                 aria-label={`Edit ${title}`}
                                 disabled={disabled}
                                 onClick={onEdit}
-                                >
+                            >
                                 Edit
                             </AppButton>
                         )}
@@ -292,13 +292,7 @@ export function PolicyCard({
                     </Typography>
                 </Box>
             </Stack>
-            {children && (
-                <Box
-                    sx={{ bgcolor: 'background.paper', p: 2.5 }}
-                >
-                    {children}
-                </Box>
-            )}
+            {children && <Box sx={{ bgcolor: 'background.paper', p: 2.5 }}>{children}</Box>}
         </Paper>
     );
 }

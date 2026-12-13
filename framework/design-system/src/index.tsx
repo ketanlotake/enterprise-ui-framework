@@ -137,7 +137,8 @@ export function createBrandTheme(brand: Brand) {
         shape: { borderRadius: brand.radius },
         typography: {
             fontFamily:
-                brand.fontFamily ?? '-apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif',
+                brand.fontFamily ??
+                '-apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif',
         },
         components: {
             MuiCssBaseline: {
@@ -158,7 +159,10 @@ export function createBrandTheme(brand: Brand) {
             MuiButtonBase: {
                 styleOverrides: {
                     root: {
-                        '&.Mui-focusVisible': { outline: '2px solid currentColor', outlineOffset: 2 },
+                        '&.Mui-focusVisible': {
+                            outline: '2px solid currentColor',
+                            outlineOffset: 2,
+                        },
                     },
                 },
             },
