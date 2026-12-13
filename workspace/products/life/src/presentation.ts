@@ -17,4 +17,4 @@ export const lifeDesignPresentation = {
             components: { 'field.lifeDesign.crossRate': { visible: false } },
         },
     ],
-} as const satisfies ConditionalPresentationSpec<RegistrationDesignFacts>;
+} as const satisfies ConditionalPresentationSpec<LifeDesignFacts>;
