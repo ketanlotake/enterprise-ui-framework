@@ -22,7 +22,7 @@ for (const tenantId of TENANTS)
             const config = resolveApplicationConfiguration(ctx);
             const variant = host.resolveVariant(ctx, config);
             const policy = resolveTenantPolicy(tenantId, productId);
-            expect(variant).toBe(host.resolveVariant(ctx, config));
+            expect(variant).not.toBe(host.resolveVariant(ctx, config));
             expect(Boolean(variant.Extra)).toBe(policy.employerRequired);
             const body = {
                 name: 'Example',
@@ -92,13 +92,13 @@ test('two mounted screens do not share mutable form state', () => {
     expect(b).toHaveValue('');
 });
 
-test('equivalent branch variants share a schema; specific component override remains distinct', () => {
+test('equivalent branch variants are independent; specific component override remains distinct', () => {
     expect(
         lifeHost.resolveVariant(
             { tenantId: 'delta-01', productId: 'life' },
             resolveApplicationConfiguration({ tenantId: 'delta-01', productId: 'life' }),
         ),
-    ).toBe(
+    ).not.toBe(
         lifeHost.resolveVariant(
             { tenantId: 'delta-02', productId: 'life' },
             resolveApplicationConfiguration({ tenantId: 'delta-02', productId: 'life' }),

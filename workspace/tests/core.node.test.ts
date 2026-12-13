@@ -175,14 +175,14 @@ test('four roots and 32 children, 72 combinations resolve deterministically', ()
     for (const t of TENANTS)
         for (const p of PRODUCTS) {
             const policy = resolveTenantPolicy(t, p);
-            assert.equal(policy, resolveTenantPolicy(t, p));
+            assert.deepEqual(policy, resolveTenantPolicy(t, p));
             assert.ok(Object.isFrozen(policy.coverageOptions));
             assert.ok(Object.isFrozen(policy.brand));
         }
     assert.throws(() => tenantPath('delta-33'));
     assert.throws(() => tenantPath('__proto__'));
 });
-test('parent and child product inheritance, required fields and cache isolation', () => {
+test('parent and child product inheritance, required fields and scope isolation', () => {
     assert.deepEqual(tenantPath('delta-12'), ['delta', 'delta-12']);
     const life = resolveTenantPolicy('delta-12', 'life'),
         health = resolveTenantPolicy('delta-12', 'health');
@@ -275,10 +275,7 @@ test('review snapshots are independent and only confirmed non-pending drafts can
 });
 
 import { screenIdentities as SCREEN_CATALOGUE } from '../screens/registry/identities.ts';
-import {
-    createHierarchy,
-    createConfigurationCache,
-} from '../../framework/configuration/src/index.ts';
+import { createHierarchy } from '../../framework/configuration/src/index.ts';
 test('screen catalogue is unique and sequential from A101', () => {
     assert.deepEqual(
         SCREEN_CATALOGUE.slice(0, 5).map((s) => s.id),
@@ -293,15 +290,6 @@ test('generic hierarchy rejects cycles and unknown parents', () => {
     const hierarchy = createHierarchy({ a: { parentId: undefined }, b: { parentId: 'a' } });
     assert.deepEqual(hierarchy.path('b'), ['a', 'b']);
     assert.ok(Object.isFrozen(hierarchy.path('b')));
-});
-test('generic configuration cache reuses only allowed keys', () => {
-    const resolve = createConfigurationCache<{ id: string }>((key) => key === 'known');
-    const first = resolve('known', () => ({ id: 'one' }));
-    assert.equal(
-        resolve('known', () => ({ id: 'two' })),
-        first,
-    );
-    assert.throws(() => resolve('unknown', () => ({ id: 'unknown' })));
 });
 
 import { resolveComponentConfiguration } from '../../framework/configuration/src/index.ts';
@@ -375,7 +363,7 @@ import {
     templateDefinitions,
     type TemplateScreenId,
 } from '../tenants/catalogue/src/configuration/screen-resolver.ts';
-test('template inheritance across all scopes and screens is immutable and cached', () => {
+test('template inheritance across all scopes and screens is immutable and deterministic', () => {
     for (const tenant of TENANTS)
         for (const product of PRODUCTS)
             for (const screen of Object.keys(templateDefinitions) as TemplateScreenId[]) {
@@ -385,7 +373,7 @@ test('template inheritance across all scopes and screens is immutable and cached
                         result.templateId,
                     ),
                 );
-                assert.equal(result, resolveScreenTemplate(tenant, product, screen));
+                assert.deepEqual(result, resolveScreenTemplate(tenant, product, screen));
                 assert.ok(Object.isFrozen(result));
                 assert.ok(Object.isFrozen(result.sectionOrder));
             }
@@ -464,7 +452,6 @@ import { selectScopedLayers, configurationKey } from '../../framework/configurat
 import {
     resolveApplicationConfiguration,
     resolvePageConfiguration,
-    configurationStats,
     resolvePresentation,
 } from '../tenants/catalogue/src/index.ts';
 import { screenMetadata, type ScreenOverride } from '../screens/registry/catalogue.server.ts';
@@ -528,7 +515,9 @@ test('authorized route snapshots contain only requested scope and workflow scree
     const scope = { tenantId: 'delta-12', productId: 'life' } as const;
     const application = resolveApplicationConfiguration(scope);
     const page = resolvePageConfiguration(scope, 'A105');
-    assert.equal(application, resolveApplicationConfiguration(scope));
+    assert.deepEqual(application, resolveApplicationConfiguration(scope));
+    assert.notEqual(application, resolveApplicationConfiguration(scope));
+    assert.notEqual(page, resolvePageConfiguration(scope, 'A105'));
     assert.deepEqual(Object.keys(application.templates), ['A101', 'A102', 'A103']);
     assert.equal(application.templates.A101.templateId, 'registration-tabbed');
     assert.ok(Object.keys(application.components).every((id) => /^A10[123]\./.test(id)));
@@ -541,9 +530,6 @@ test('authorized route snapshots contain only requested scope and workflow scree
         () => resolveApplicationConfiguration({ tenantId: 'unknown', productId: 'life' }),
         /Unknown/,
     );
-    assert.ok(configurationStats().applications.hits > 0);
-    assert.ok(configurationStats().payloads.applications.maxBytes > 0);
-    assert.ok(configurationStats().payloads.pages.maxBytes > 0);
     console.log(
         'Delta-12 Life workflow JSON bytes:',
         Buffer.byteLength(JSON.stringify(application)),
@@ -551,51 +537,19 @@ test('authorized route snapshots contain only requested scope and workflow scree
         Buffer.byteLength(JSON.stringify(page)),
     );
 });
-test('LRU cache enforces capacity, evicts least recently used and reports metrics', () => {
-    const cache = createConfigurationCache<number>((key) => key !== 'invalid', 2);
-    assert.equal(
-        cache('a', () => 1),
-        1,
-    );
-    assert.equal(
-        cache('b', () => 2),
-        2,
-    );
-    assert.equal(
-        cache('a', () => 99),
-        1,
-    );
-    assert.equal(
-        cache('c', () => 3),
-        3,
-    );
-    assert.equal(
-        cache('b', () => 20),
-        20,
-    );
-    assert.equal(cache.stats().size, 2);
-    assert.equal(cache.stats().hits, 1);
-    assert.equal(cache.stats().misses, 4);
-    assert.equal(cache.stats().evictions, 2);
-    assert.throws(() => cache('invalid', () => 0), /Invalid/);
-});
 test('indexed lookup handles thousands of independent layers without scanning unrelated scopes', () => {
     const index = new Map<string, number>();
     for (let t = 0; t < 500; t++)
         for (let p = 0; p < 20; p++) index.set(configurationKey('t' + t, 'p' + p), t * 20 + p);
-    const cache = createConfigurationCache<number[]>(() => true, 128);
     const started = performance.now();
     for (let t = 0; t < 500; t++)
         for (let p = 0; p < 20; p++) {
             const scope = { tenantId: 't' + t, productId: 'p' + p };
             assert.deepEqual(
-                cache(configurationKey(scope.tenantId, scope.productId), () =>
-                    selectScopedLayers(index, scope, [scope.tenantId]),
-                ),
+                selectScopedLayers(index, scope, [scope.tenantId]),
                 [t * 20 + p],
             );
         }
-    assert.equal(cache.stats().size, 128);
     console.log('Synthetic 10,000-layer/lookup test ms:', (performance.now() - started).toFixed(2));
 });
 
@@ -721,7 +675,7 @@ test('authorized compositions are complete, scoped and deterministic across ever
         for (const productId of PRODUCTS) {
             const scope = { tenantId, productId };
             const { composition } = resolveApplicationConfiguration(scope);
-            assert.equal(composition, resolveApplicationConfiguration(scope).composition);
+            assert.deepEqual(composition, resolveApplicationConfiguration(scope).composition);
             assert.ok(Object.isFrozen(composition));
             assert.ok(Object.isFrozen(composition.A101));
             for (const screen of ['A101', 'A102'] as const) {
@@ -1125,16 +1079,17 @@ test('main brand defaults and tenant overrides inherit without leaking across sc
     assert.equal(mainBrand.primary, alpha.primary);
 });
 
-test('combined screen resolution preserves independent scoped results and cache identity', () => {
+test('combined screen resolution preserves independent scoped results and fresh results', () => {
     const scope = { tenantId: 'delta-12', productId: 'life' } as const;
     const resolver = createScreenResolver(scope);
     assert.deepEqual(resolver.ancestry, ['delta', 'delta-12']);
     const screen = resolver.resolve('A101');
-    assert.equal(screen.components, resolvePresentation('delta-12', 'life', 'A101'));
-    assert.equal(screen.template, resolveScreenTemplate('delta-12', 'life', 'A101'));
+    assert.deepEqual(screen.components, resolvePresentation('delta-12', 'life', 'A101'));
+    assert.notEqual(screen.components, resolver.resolve('A101').components);
+    assert.deepEqual(screen.template, resolveScreenTemplate('delta-12', 'life', 'A101'));
     assert.equal(screen.template.templateId, 'registration-tabbed');
     const snapshot = resolveApplicationConfiguration(scope);
-    assert.equal(snapshot.templates.A101, screen.template);
+    assert.deepEqual(snapshot.templates.A101, screen.template);
     assert.ok(Object.isFrozen(screen.components));
     assert.ok(Object.keys(screen.components).every((key) => key.startsWith('A101.')));
     assert.throws(() => createScreenResolver({ ...scope, tenantId: 'unknown' }), /Unknown/);

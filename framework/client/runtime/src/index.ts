@@ -1,10 +1,10 @@
 import { QueryClient } from '@tanstack/react-query';
-/** One query client per mounted workspace; no module-global mutable cache. */
+/** Mounted workspace operation state only; discard inactive results immediately. */
 export function createWorkspaceQueryClient() {
     return new QueryClient({
         defaultOptions: {
-            queries: { staleTime: 30_000, gcTime: 300_000, retry: false },
-            mutations: { retry: false },
+            queries: { staleTime: 0, gcTime: 0, retry: false },
+            mutations: { retry: false, gcTime: 0 },
         },
     });
 }

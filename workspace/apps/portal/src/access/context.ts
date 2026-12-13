@@ -1,5 +1,4 @@
 import 'server-only';
-import { cache } from 'react';
 import { measureServerStage } from '@framework/request-pipeline';
 import { notFound, redirect } from 'next/navigation';
 import {
@@ -12,7 +11,7 @@ import {
 import { ApiError } from '@company/data-access';
 import { getContext } from '@company/data-access/server';
 import { getUser } from './session';
-export const requireContext = cache(async (tenant: string, product: string) => {
+export async function requireContext(tenant: string, product: string) {
     if (!isTenant(tenant) || !isProduct(product) || !supportsScope(tenant, product)) notFound();
     const userId = await measureServerStage('session', getUser);
     if (!userId) redirect('/login');
@@ -27,7 +26,7 @@ export const requireContext = cache(async (tenant: string, product: string) => {
         if (e instanceof ApiError && (e.status === 403 || e.status === 404)) notFound();
         throw e;
     }
-});
+}
 export async function requirePermission(tenant: string, product: string, permission: Permission) {
     const ctx = await requireContext(tenant, product);
     if (!can(ctx, permission)) notFound();

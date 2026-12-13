@@ -5,30 +5,27 @@ import type { ApplicationInput, Customer } from '@company/data-access';
 import { resolvePresentation, type AppContext } from '@company/platform-context';
 import { configuredFieldIssues } from '@framework/configuration';
 import { RequestError } from '@framework/request-pipeline';
-import type { RequestContext, Service } from '@framework/request-pipeline';
-// Constructor injection; these objects never retain request-specific fields.
-class CustomerService implements Service<undefined, Customer[], AppContext> {
-    constructor(private readonly load: typeof getCustomersServer) {}
-    executionDomain(context: RequestContext<AppContext>) {
-        return this.load(context);
-    }
+import type { Service } from '@framework/request-pipeline';
+// Dependencies are assembled once; every invocation owns its context and input.
+function createCustomerService(load: typeof getCustomersServer): Service<undefined, Customer[], AppContext> {
+    return {
+        executionDomain: (context) => load(context),
+    };
 }
-class ApplicationService implements Service<ApplicationInput, { id: string }, AppContext> {
-    constructor(private readonly save: typeof createApplicationServer) {}
-    executionDomain(context: RequestContext<AppContext>, input: ApplicationInput) {
-        if (
-            configuredFieldIssues(
-                input,
-                resolvePresentation(context.tenantId, context.productId, SCREEN_IDS.registration),
-                SCREEN_IDS.registration,
-            ).length
-        )
-            throw new RequestError(400);
-        return this.save(context, input);
-    }
+function createApplicationService(save: typeof createApplicationServer): Service<ApplicationInput, { id: string }, AppContext> {
+    return {
+        executionDomain(context, input) {
+            if (
+                configuredFieldIssues(
+                    input,
+                    resolvePresentation(context.tenantId, context.productId, SCREEN_IDS.registration),
+                    SCREEN_IDS.registration,
+                ).length
+            )
+                throw new RequestError(400);
+            return save(context, input);
+        },
+    };
 }
-export const customerService: Service<undefined, Customer[], AppContext> = new CustomerService(
-    getCustomersServer,
-);
-export const applicationService: Service<ApplicationInput, { id: string }, AppContext> =
-    new ApplicationService(createApplicationServer);
+export const customerService = Object.freeze(createCustomerService(getCustomersServer));
+export const applicationService = Object.freeze(createApplicationService(createApplicationServer));

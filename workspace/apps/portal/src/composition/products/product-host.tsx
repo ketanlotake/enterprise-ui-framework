@@ -13,7 +13,6 @@ import { EmploymentSection } from '@company/tenants';
 import { scopeKey, type AppContext, type ProductId, type TenantId } from '@workspace/scope';
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import type { ApplicationConfiguration } from '@workspace/configuration-types';
-import { createConfigurationCache } from '@framework/configuration';
 /** Product-local executable registration; only the selected lazy host imports its implementations. */
 export interface ProductUiDefinition {
     readonly id: ProductId;
@@ -31,7 +30,6 @@ export function createProductHost(definition: ProductUiDefinition) {
     const DefaultCoverage: CoverageComponent = ({ options }) => (
         <StandardCoverage options={options} label={definition.coverageLabel} />
     );
-    const variants = createConfigurationCache<ApplicationVariant>(() => true, 128);
     const coverageVariants = Object.freeze({ ...definition.coverageVariants });
     const panelExtensions = Object.freeze({ ...definition.panelExtensions });
     function resolveVariant(
@@ -65,32 +63,22 @@ export function createProductHost(definition: ProductUiDefinition) {
         );
         if (hasInput !== Boolean(definition.design) || hasReview !== Boolean(definition.design))
             throw Error('Product design input/review mismatch');
-        const key = JSON.stringify([
-            snapshot.composition,
-            configuration,
-            policy.coverageOptions,
-            policy.employerRequired,
-            policy.submitLabel,
+        return defineApplicationVariant({
+            composition: snapshot.composition,
+            Coverage,
+            coverageTitle: definition.coverageTitle,
+            coverageLabel: definition.coverageLabel,
             title,
-        ]);
-        return variants(key, () =>
-            defineApplicationVariant({
-                composition: snapshot.composition,
-                Coverage,
-                coverageTitle: definition.coverageTitle,
-                coverageLabel: definition.coverageLabel,
-                title,
-                coverageOptions: policy.coverageOptions,
-                employerRequired: policy.employerRequired,
-                design: definition.design,
-                panelExtensions,
-                productDefaults: definition.defaults,
-                validateProduct: definition.validate,
-                configuration,
-                submitLabel: policy.submitLabel,
-                Extra: policy.employerRequired ? EmploymentSection : undefined,
-            }),
-        );
+            coverageOptions: policy.coverageOptions,
+            employerRequired: policy.employerRequired,
+            design: definition.design,
+            panelExtensions,
+            productDefaults: definition.defaults,
+            validateProduct: definition.validate,
+            configuration,
+            submitLabel: policy.submitLabel,
+            Extra: policy.employerRequired ? EmploymentSection : undefined,
+        });
     }
     function ProductHost({
         ctx,

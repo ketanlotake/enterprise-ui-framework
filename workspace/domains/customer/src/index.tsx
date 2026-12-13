@@ -1,6 +1,5 @@
 'use client';
-import { useState } from 'react';
-import { queryOptions, useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
 import { useFormContext, useFormState } from 'react-hook-form';
 import { Table, TableBody, TableCell, TableHead, TableRow } from '@mui/material';
 import {
@@ -9,9 +8,9 @@ import {
     useScreenConfiguration,
     ConditionalPresentation,
 } from '@company/design-system';
-import { ErrorState, LoadingState, SearchListTemplate } from '@company/screen-templates';
+import { ErrorState, SearchListTemplate } from '@company/screen-templates';
 import { ActionRegion } from '@company/screen-engine';
-import { scopeKey, tenantPath, type AppContext } from '@workspace/scope';
+import { tenantPath, type AppContext } from '@workspace/scope';
 import type { ConditionalPresentationSpec } from '@framework/configuration';
 import { getCustomers, type Customer, type ApplicationInput } from '@company/data-access';
 export function CustomerSection() {
@@ -56,33 +55,48 @@ export function AddressSection() {
         />
     );
 }
-/** One scoped query contract shared by START and the component. */
-export function customerListOptions(ctx: AppContext) {
-    return queryOptions({
-        queryKey: ['customers', ...scopeKey(ctx)],
-        queryFn: ({ signal }) => getCustomers(ctx, signal),
-        staleTime: 30_000,
-    });
-}
 export type CustomerPresentationFacts = Readonly<{
     count: number | undefined;
     status: 'pending' | 'success' | 'error';
 }>;
 export function CustomersScreen({
     ctx,
-    initialCount,
+    initialCustomers,
     presentation,
 }: {
     ctx: AppContext;
-    initialCount?: number;
+    initialCustomers: Customer[];
     presentation?: ConditionalPresentationSpec<CustomerPresentationFacts>;
 }) {
     const [filter, setFilter] = useState('');
-    const query = useQuery(customerListOptions(ctx));
+    const [data, setData] = useState(initialCustomers);
+    const [status, setStatus] = useState<'success' | 'error'>('success');
+    const [isFetching, setFetching] = useState(false);
+    const active = useRef<AbortController | null>(null);
+    useEffect(() => () => active.current?.abort(), []);
+    async function refetch() {
+        if (active.current) return;
+        const controller = new AbortController();
+        active.current = controller;
+        setFetching(true);
+        try {
+            const customers = await getCustomers(ctx, controller.signal);
+            if (!controller.signal.aborted) {
+                setData(customers);
+                setStatus('success');
+            }
+        } catch {
+            if (!controller.signal.aborted) setStatus('error');
+        } finally {
+            if (active.current === controller) active.current = null;
+            if (!controller.signal.aborted) setFetching(false);
+        }
+    }
+    const query = { data, status, isFetching, isError: status === 'error', refetch };
     const content = <CustomerResults query={query} filter={filter} setFilter={setFilter} />;
     if (!presentation) return content;
     const facts: CustomerPresentationFacts = {
-        count: query.isError ? undefined : (query.data?.length ?? initialCount),
+        count: query.isError ? undefined : query.data.length,
         status: query.status,
     };
     return (
@@ -101,7 +115,7 @@ function CustomerResults({
     filter,
     setFilter,
 }: {
-    query: UseQueryResult<Customer[], Error>;
+    query: { data: Customer[]; isFetching: boolean; isError: boolean; refetch: () => Promise<void> };
     filter: string;
     setFilter: (value: string) => void;
 }) {
@@ -134,17 +148,15 @@ function CustomerResults({
                     <AppButton
                         variant="outlined"
                         disabled={query.isFetching}
-                        onClick={() => void query.refetch({ cancelRefetch: false })}
+                        onClick={() => void query.refetch()}
                     >
                         Refresh customers
                     </AppButton>
                 </>
             }
         >
-            <ActionRegion busy={query.isFetching && !query.isPending} label="Refreshing customers…">
-                {query.isPending ? (
-                    <LoadingState />
-                ) : query.isError ? (
+            <ActionRegion busy={query.isFetching} label="Refreshing customers…">
+                {query.isError ? (
                     <ErrorState message="Could not load customers. Refresh to retry." />
                 ) : (
                     <Table aria-label="Customers">
