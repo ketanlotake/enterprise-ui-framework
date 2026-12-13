@@ -133,7 +133,12 @@ export function leaveChildWorkflow<Id extends string, Input>(
 
 /** Verify a committed destination against the caller's exact operation and allowed route. */
 export function validateCommittedDestination<Id extends string>(
-    acknowledgement: { workflowId: string; version: number; screenId: Id; receiptId?: string | null },
+    acknowledgement: {
+        workflowId: string;
+        version: number;
+        screenId: Id;
+        receiptId?: string | null;
+    },
     expected: {
         workflowId: string;
         version: number;

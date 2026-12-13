@@ -1,7 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { Button, Stack, Typography } from '@mui/material';
-import { resolveComposition, resolveTemplateConfiguration, templateDefaults } from '@framework/configuration';
+import {
+    resolveComposition,
+    resolveTemplateConfiguration,
+    templateDefaults,
+} from '@framework/configuration';
 import {
     CompletionBody,
     FormSection,
@@ -220,7 +224,9 @@ export function DynamicCompositionExample() {
         node: (
             <FormSection
                 title={
-                    section.renderer === 'extended' ? 'Extended information' : 'Standard information'
+                    section.renderer === 'extended'
+                        ? 'Extended information'
+                        : 'Standard information'
                 }
             >
                 <label>

@@ -412,7 +412,9 @@ export function NestedWorkflowExample() {
             ) : (
                 <>
                     <p>Review: {draft.child}</p>
-                    <Button onClick={() => setStack((old) => updateActiveWorkflow(old, backScreen))}>
+                    <Button
+                        onClick={() => setStack((old) => updateActiveWorkflow(old, backScreen))}
+                    >
                         Back to child entry
                     </Button>
                     <Button onClick={() => setStack((old) => leaveChildWorkflow(old, draft))}>
