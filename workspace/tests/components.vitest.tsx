@@ -267,6 +267,11 @@ test('sub-tenant renders registered currency radio and inherited agent label', (
     fireEvent.click(screen.getByRole('tab', { name: 'Policy Design' }));
     expect(screen.getByRole('heading', { name: 'Policy Design' })).toBeVisible();
     expect(screen.getByRole('radio', { name: 'Australian dollar (AUD)' })).toBeChecked();
+    expect(screen.getByLabelText(/Cross rate \(1 AUD/)).toBeVisible();
+    fireEvent.click(screen.getByRole('radio', { name: 'Japanese yen (JPY)' }));
+    expect(screen.queryByLabelText(/Cross rate \(1 AUD/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'Australian dollar (AUD)' }));
+    expect(screen.getByLabelText(/Cross rate \(1 AUD/)).toBeVisible();
     fireEvent.click(screen.getByRole('tab', { name: 'Agent Information' }));
     expect(screen.getByLabelText(/Advisor code/)).toBeVisible();
 });

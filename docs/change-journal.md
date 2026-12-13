@@ -86,3 +86,5 @@ The PR verification run 49085311403 passed all stages (132 component/unit tests,
 
 ### Master follow-up backlog
 Consolidated architecture recommendations, deferred ENG items, production prerequisites, operations and scale acceptance into docs/future-scope.md with stable IDs, suggested owner roles, priorities, dependencies and completion evidence. Recorded PR #23's passing 6250ad2 revision and its open merge status at time of recording. Linked existing references; documentation-only, no runtime changes or task implementation authorized. New revision verification pending.
+
+- PR #26 — Conditional presentation standardization: typed form/backend facts, denial-only guards and optional component wrapper; A101 currency visibility, A105 combined search/API facts, and Product UI Provider naming. Verification in PR checks; insurer APIs remain unconnected. See [conditional screen flow](conditional-screen-flow.md).

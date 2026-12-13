@@ -21,7 +21,8 @@ export const customerSearchPresentation = {
             when: ({ backend }) => backend.status !== 'error' && backend.count === 0,
             components: {
                 'field.filter': {
-                    description: 'No policyholders are currently available. Refresh to check again.',
+                    description:
+                        'No policyholders are currently available. Refresh to check again.',
                 },
             },
         },
