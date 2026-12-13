@@ -3,6 +3,7 @@ import { expect, test } from 'vitest';
 import {
     DynamicInteractionExample,
     IndependentSectionsExample,
+    NestedWorkflowExample,
 } from './dynamic-interactions.stories';
 
 test('validated lookup updates field options and branches through an optional local screen', async () => {
@@ -55,4 +56,20 @@ test('independent reads overlap and repeatable fields remain editable', async ()
     expect(screen.getByLabelText('Entry 1')).toHaveValue('Second');
     expect(await screen.findByText('Summary refreshed')).toBeVisible();
     expect(await screen.findByText('Details refreshed')).toBeVisible();
+});
+
+test('child completion returns data and cancellation preserves the parent snapshot', () => {
+    render(<NestedWorkflowExample />);
+    fireEvent.change(screen.getByLabelText('Parent value'), { target: { value: 'Parent draft' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Open child' }));
+    fireEvent.change(screen.getByLabelText('Child value'), { target: { value: 'Discard me' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel child' }));
+    expect(screen.getByLabelText('Parent value')).toHaveValue('Parent draft');
+    expect(screen.getByText('Child result: None')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Open child' }));
+    fireEvent.change(screen.getByLabelText('Child value'), { target: { value: 'Saved child' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Review child' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Complete child' }));
+    expect(screen.getByLabelText('Parent value')).toHaveValue('Parent draft');
+    expect(screen.getByText('Child result: Saved child')).toBeVisible();
 });

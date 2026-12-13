@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { useState } from 'react';
 import { Button, Stack, Typography } from '@mui/material';
-import { templateDefaults } from '@framework/configuration';
+import { resolveComposition, resolveTemplateConfiguration, templateDefaults } from '@framework/configuration';
 import {
     CompletionBody,
     FormSection,
@@ -184,3 +185,55 @@ export const SearchStacked: Story = { render: () => <SearchPreview templateId="s
 export const SearchSideFilter: Story = {
     render: () => <SearchPreview templateId="search-side-filter" />,
 };
+
+/** Runtime composition uses registered alternatives and keeps editable state above layout changes. */
+export function DynamicCompositionExample() {
+    const [extended, setExtended] = useState(false);
+    const [value, setValue] = useState('');
+    const template = resolveTemplateConfiguration(
+        [
+            {
+                screens: {
+                    Example: {
+                        templateId: extended ? 'registration-single-column' : 'registration-two-column',
+                    },
+                },
+            },
+        ],
+        { tenantId: 'example', productId: 'example' },
+        ['example'],
+        'Example',
+        'registration-two-column',
+        ['registration-two-column', 'registration-single-column'],
+        ['section.information'],
+    );
+    const sections = resolveComposition(
+        { 'section.information': ['standard', 'extended'] },
+        [{ id: 'section.information', renderer: 'standard' }],
+        extended ? [{ kind: 'replace', id: 'section.information', renderer: 'extended' }] : [],
+        ['section.information'],
+    ).map((section) => ({
+        id: section.id,
+        label: 'Information',
+        node: (
+            <FormSection
+                title={section.renderer === 'extended' ? 'Extended information' : 'Standard information'}
+            >
+                <label>
+                    Shared value
+                    <input value={value} onChange={(event) => setValue(event.target.value)} />
+                </label>
+            </FormSection>
+        ),
+    }));
+    return (
+        <ScreenTemplateProvider configuration={template}>
+            <Button onClick={() => setExtended((old) => !old)}>Switch presentation</Button>
+            <WorkflowColumns
+                sections={sections}
+                aside={{ id: 'summary', label: 'Summary', node: <p>Required summary</p> }}
+            />
+        </ScreenTemplateProvider>
+    );
+}
+export const DynamicComposition: Story = { render: () => <DynamicCompositionExample /> };

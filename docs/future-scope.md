@@ -121,7 +121,9 @@ fixtures without waiting for production business requirements. Keep existing bac
 
 - PR #37 extension: same-tab anchor guard on the dirty A101 form, workspace connectivity warning,
   dynamic read-only tightening, pristine-field default helper, repeatable-field and parallel-read fixture.
-  Tests and full CI pending. Browser back and programmatic navigation, session-expiration integration,
-  nested workflows, dynamic template/section runtime replacement and document transfer remain open.
+  Further extension adds nested local history, a registered dynamic composition/template fixture,
+  acknowledgement validation and observed-401 session handling. Tests and full CI pending.
+  Browser back, programmatic navigation, safe reauthentication with retained drafts, production
+  nested/structural integrations and document transfer remain open.
 - Actual persisted branching remains dependent on a matching committed destination contract.
 - Fixture coverage is not production integration. Do not mark the above as complete until verified.

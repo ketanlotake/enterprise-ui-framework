@@ -472,8 +472,7 @@ export function useUnsavedChangesWarning(dirty: boolean) {
                 event.altKey
             )
                 return;
-            const anchor =
-                event.target instanceof Element ? event.target.closest('a[href]') : null;
+            const anchor = event.target instanceof Element ? event.target.closest('a[href]') : null;
             if (!(anchor instanceof HTMLAnchorElement)) return;
             if ((anchor.target && anchor.target !== '_self') || anchor.hasAttribute('download'))
                 return;

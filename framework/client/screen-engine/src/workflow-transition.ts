@@ -75,3 +75,77 @@ export function backScreen<Id extends string, Input>(
         nextKey: history.nextKey + 1,
     };
 }
+
+/** Local child flows suspend parent history; persisted callers must commit independently. */
+export function updateActiveWorkflow<Id extends string, Input>(
+    stack: readonly ScreenHistory<Id, Input>[],
+    update: (active: ScreenHistory<Id, Input>) => ScreenHistory<Id, Input>,
+): ScreenHistory<Id, Input>[] {
+    const active = stack.at(-1);
+    if (!active) throw Error('Workflow stack is empty');
+    return [...stack.slice(0, -1), update(active)];
+}
+
+function replaceCurrentInput<Id extends string, Input>(
+    history: ScreenHistory<Id, Input>,
+    input: Input,
+    reenter: boolean,
+): ScreenHistory<Id, Input> {
+    const current = history.entries.at(-1);
+    if (!current) throw Error('Workflow history is empty');
+    return {
+        entries: [
+            ...history.entries.slice(0, -1),
+            {
+                ...current,
+                input: structuredClone(input),
+                entryKey: reenter ? history.nextKey : current.entryKey,
+            },
+        ],
+        nextKey: history.nextKey + Number(reenter),
+    };
+}
+
+export function enterChildWorkflow<Id extends string, Input>(
+    stack: readonly ScreenHistory<Id, Input>[],
+    parentInput: Input,
+    childId: Id,
+    childInput: Input,
+): ScreenHistory<Id, Input>[] {
+    return [
+        ...updateActiveWorkflow(stack, (history) =>
+            replaceCurrentInput(history, parentInput, false),
+        ),
+        startScreenHistory(childId, childInput),
+    ];
+}
+
+/** No result means cancellation: restore the suspended parent input, not the child draft. */
+export function leaveChildWorkflow<Id extends string, Input>(
+    stack: readonly ScreenHistory<Id, Input>[],
+    result?: Input,
+): ScreenHistory<Id, Input>[] {
+    if (stack.length < 2) throw Error('No child workflow to leave');
+    return updateActiveWorkflow(stack.slice(0, -1), (parent) =>
+        replaceCurrentInput(parent, result ?? parent.entries.at(-1)!.input, true),
+    );
+}
+
+/** Verify a committed destination against the caller's exact operation and allowed route. */
+export function validateCommittedDestination<Id extends string>(
+    acknowledgement: { workflowId: string; version: number; screenId: Id; receiptId?: string },
+    expected: {
+        workflowId: string;
+        version: number;
+        targets: readonly Id[];
+        requireReceipt?: boolean;
+    },
+): void {
+    if (
+        acknowledgement.workflowId !== expected.workflowId ||
+        acknowledgement.version !== expected.version + 1 ||
+        !expected.targets.includes(acknowledgement.screenId) ||
+        (expected.requireReceipt && !acknowledgement.receiptId?.trim())
+    )
+        throw Error('Invalid workflow acknowledgement');
+}

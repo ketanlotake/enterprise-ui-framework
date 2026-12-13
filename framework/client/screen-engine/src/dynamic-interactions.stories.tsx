@@ -14,6 +14,9 @@ import { ActionRegion, resultAction, useScreenActions } from './screen-actions';
 import { applyFieldDefault, applyFieldErrors, applyFormResponse } from './form-response';
 import {
     backScreen,
+    enterChildWorkflow,
+    leaveChildWorkflow,
+    updateActiveWorkflow,
     selectScopedTransition,
     startScreenHistory,
     visitScreen,
@@ -310,15 +313,11 @@ export function IndependentSectionsExample() {
         <Stack spacing={2}>
             <ActionRegion busy={summaryActions.busy} label="Refreshing summary">
                 <p>{summary}</p>
-                <Button onClick={() => void summaryActions.run('REFRESH')}>
-                    Refresh summary
-                </Button>
+                <Button onClick={() => void summaryActions.run('REFRESH')}>Refresh summary</Button>
             </ActionRegion>
             <ActionRegion busy={detailActions.busy} label="Refreshing details">
                 <p>{details}</p>
-                <Button onClick={() => void detailActions.run('REFRESH')}>
-                    Refresh details
-                </Button>
+                <Button onClick={() => void detailActions.run('REFRESH')}>Refresh details</Button>
             </ActionRegion>
             <form>
                 {rows.fields.map((field, index) => (
@@ -349,3 +348,94 @@ export function IndependentSectionsExample() {
     );
 }
 export const IndependentSections: Story = { render: () => <IndependentSectionsExample /> };
+
+type NestedStep = 'parent' | 'child-entry' | 'child-review';
+type NestedInput = { parent: string; child: string };
+
+export function NestedWorkflowExample() {
+    const [stack, setStack] = useState(() => [
+        startScreenHistory<NestedStep, NestedInput>('parent', { parent: '', child: '' }),
+    ]);
+    const active = stack.at(-1)!.entries.at(-1)!;
+    const [draft, setDraft] = useState(active.input);
+    const parent = active.screenId === 'parent';
+    return (
+        <Stack spacing={2}>
+            <h2>{parent ? 'Parent workflow' : 'Child workflow'}</h2>
+            {parent ? (
+                <>
+                    <label>
+                        Parent value
+                        <input
+                            value={draft.parent}
+                            onChange={(event) =>
+                                setDraft({ ...draft, parent: event.target.value })
+                            }
+                        />
+                    </label>
+                    <p>Child result: {draft.child || 'None'}</p>
+                    <Button
+                        onClick={() =>
+                            setStack((old) =>
+                                enterChildWorkflow(old, draft, 'child-entry', {
+                                    ...draft,
+                                    child: '',
+                                }),
+                            )
+                        }
+                    >
+                        Open child
+                    </Button>
+                </>
+            ) : active.screenId === 'child-entry' ? (
+                <>
+                    <label>
+                        Child value
+                        <input
+                            value={draft.child}
+                            onChange={(event) =>
+                                setDraft({ ...draft, child: event.target.value })
+                            }
+                        />
+                    </label>
+                    <Button
+                        disabled={!draft.child.trim()}
+                        onClick={() =>
+                            setStack((old) =>
+                                updateActiveWorkflow(old, (history) =>
+                                    visitScreen(history, 'child-review', draft),
+                                ),
+                            )
+                        }
+                    >
+                        Review child
+                    </Button>
+                </>
+            ) : (
+                <>
+                    <p>Review: {draft.child}</p>
+                    <Button
+                        onClick={() => setStack((old) => updateActiveWorkflow(old, backScreen))}
+                    >
+                        Back to child entry
+                    </Button>
+                    <Button onClick={() => setStack((old) => leaveChildWorkflow(old, draft))}>
+                        Complete child
+                    </Button>
+                </>
+            )}
+            {!parent && (
+                <Button
+                    onClick={() => {
+                        const next = leaveChildWorkflow(stack);
+                        setDraft(next.at(-1)!.entries.at(-1)!.input);
+                        setStack(next);
+                    }}
+                >
+                    Cancel child
+                </Button>
+            )}
+        </Stack>
+    );
+}
+export const NestedWorkflow: Story = { render: () => <NestedWorkflowExample /> };

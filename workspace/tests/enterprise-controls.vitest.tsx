@@ -167,3 +167,18 @@ test('unsaved changes browser warning is removed when clean or unmounted', () =>
     window.dispatchEvent(unmounted);
     expect(unmounted.defaultPrevented).toBe(false);
 });
+
+test('dirty same-tab navigation can be declined without losing the mounted form', () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    function Form({ dirty }: { dirty: boolean }) {
+        useUnsavedChangesWarning(dirty);
+        return <a href="/other-page">Leave form</a>;
+    }
+    const view = render(<Form dirty />);
+    expect(fireEvent.click(screen.getByRole('link', { name: 'Leave form' }))).toBe(false);
+    expect(confirm).toHaveBeenCalledTimes(1);
+    view.rerender(<Form dirty={false} />);
+    fireEvent.click(screen.getByRole('link', { name: 'Leave form' }), { ctrlKey: true });
+    expect(confirm).toHaveBeenCalledTimes(1);
+    confirm.mockRestore();
+});

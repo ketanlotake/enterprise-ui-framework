@@ -5,7 +5,8 @@ import { NextIntlClientProvider, useTranslations } from 'next-intl';
 import { Alert, Box, Button, Container, Stack, Toolbar, Typography } from '@mui/material';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { DesignProvider, type Brand } from '@company/design-system';
+import { DesignProvider, SessionExpiredDialog, type Brand } from '@company/design-system';
+import { SESSION_EXPIRED_EVENT } from '@framework/contracts';
 import { can, type AppContext } from '@workspace/scope';
 const workspaceSurface = {
     flex: 1,
@@ -189,6 +190,12 @@ export function PlatformProviders({
     brand: Brand;
     children: ReactNode;
 }) {
+    const [expired, setExpired] = useState(false);
+    useEffect(() => {
+        const expire = () => setExpired(true);
+        window.addEventListener(SESSION_EXPIRED_EVENT, expire);
+        return () => window.removeEventListener(SESSION_EXPIRED_EVENT, expire);
+    }, []);
     const [query] = useState(
         () =>
             new QueryClient({
@@ -211,6 +218,11 @@ export function PlatformProviders({
                     <Navigation ctx={ctx} brand={brand}>
                         {children}
                     </Navigation>
+                    <SessionExpiredDialog
+                        open={expired}
+                        message="Sign in again. Leaving loses any unsaved changes; pending writes are not automatically retried."
+                        onSignIn={() => window.location.assign('/login')}
+                    />
                 </DesignProvider>
             </NextIntlClientProvider>
         </QueryClientProvider>
