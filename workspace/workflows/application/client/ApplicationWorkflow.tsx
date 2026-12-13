@@ -7,7 +7,12 @@ import type { AppContext } from '@workspace/scope';
 import type { ApplicationConfiguration } from '@workspace/configuration-types';
 import { ScreenTemplateProvider } from '@workspace/screen-templates';
 import { ComponentConfigurationProvider } from '@framework/design-system';
-import { ScreenRuntime, lazyScreen, preloadWhenIdle } from '@company/screen-engine';
+import {
+    ScreenRuntime,
+    lazyScreen,
+    preloadWhenIdle,
+    type ScreenDefinition,
+} from '@company/screen-engine';
 import {
     startApplication,
     applicationTransition,
@@ -80,65 +85,73 @@ export function ApplicationWorkflow({
     const configuration = variant.configuration ?? {};
     if (state.step === 'registration')
         return (
-            <ComponentConfigurationProvider
-                screenId={registrationDefinition.id}
+            <WorkflowScreen
+                definition={registrationDefinition}
+                workspace={workspace}
                 configuration={configuration}
-            >
-                <ScreenTemplateProvider configuration={templates[SCREEN_IDS.registration]}>
-                    <ScreenRuntime
-                        key={registrationDefinition.id}
-                        definition={registrationDefinition}
-                        workspace={workspace}
-                        input={{
-                            methods,
-                            variant,
-                            panels,
-                            invalid,
-                            initialSection,
-                            dispatch,
-                            openPanel,
-                            setInvalid,
-                            setPanels,
-                        }}
-                    />
-                </ScreenTemplateProvider>
-            </ComponentConfigurationProvider>
+                template={templates[SCREEN_IDS.registration]}
+                input={{
+                    methods,
+                    variant,
+                    panels,
+                    invalid,
+                    initialSection,
+                    dispatch,
+                    openPanel,
+                    setInvalid,
+                    setPanels,
+                }}
+            />
         );
     if (state.step === 'completion' && !navigation.showReceiptDetails)
         return (
-            <ComponentConfigurationProvider
-                screenId={completionDefinition.id}
+            <WorkflowScreen
+                definition={completionDefinition}
+                workspace={workspace}
                 configuration={configuration}
-            >
-                <ScreenTemplateProvider configuration={templates[SCREEN_IDS.completion]}>
-                    <Suspense fallback={<LoadingState />}>
-                        <ScreenRuntime
-                            key={completionDefinition.id}
-                            definition={completionDefinition}
-                            workspace={workspace}
-                            input={{ variant, state, dispatch }}
-                        />
-                    </Suspense>
-                </ScreenTemplateProvider>
-            </ComponentConfigurationProvider>
+                template={templates[SCREEN_IDS.completion]}
+                input={{ variant, state, dispatch }}
+            />
         );
     return (
-        <ComponentConfigurationProvider
-            screenId={confirmationDefinition.id}
+        <WorkflowScreen
+            definition={confirmationDefinition}
+            workspace={workspace}
             configuration={configuration}
-        >
-            <ScreenTemplateProvider configuration={templates[SCREEN_IDS.confirmation]}>
+            template={templates[SCREEN_IDS.confirmation]}
+            input={{
+                variant,
+                state,
+                dispatch,
+                submissionUnconfirmed: navigation.submissionUnconfirmed,
+            }}
+        />
+    );
+}
+
+/** Shared provider composition; each screen retains its own typed input and START. */
+function WorkflowScreen<Input, Data>({
+    definition,
+    workspace,
+    configuration,
+    template,
+    input,
+}: {
+    definition: ScreenDefinition<Input, AppContext, Data>;
+    workspace: AppContext;
+    configuration: ApplicationConfiguration['components'];
+    template: ApplicationConfiguration['templates'][keyof ApplicationConfiguration['templates']];
+    input: Input;
+}) {
+    return (
+        <ComponentConfigurationProvider screenId={definition.id} configuration={configuration}>
+            <ScreenTemplateProvider configuration={template}>
                 <Suspense fallback={<LoadingState />}>
                     <ScreenRuntime
-                        key={confirmationDefinition.id}
-                        definition={confirmationDefinition}
+                        key={definition.id}
+                        definition={definition}
                         workspace={workspace}
-                        input={{
-                            variant,
-                            state,
-                            dispatch,
-                            submissionUnconfirmed: navigation.submissionUnconfirmed,
-                        }}
+                        input={input}
                     />
                 </Suspense>
             </ScreenTemplateProvider>

@@ -19,14 +19,15 @@ export const receiptSchema = z.object({
 export { ApiError, readResponse } from '@framework/http-client';
 import { BrowserApiClient } from '@framework/http-client';
 export const browserApi = new BrowserApiClient();
-export function getCustomers(ctx: AppContext, signal?: AbortSignal) {
+type BrowserApiScope = Pick<AppContext, 'tenantId' | 'productId'>;
+export function getCustomers(ctx: BrowserApiScope, signal?: AbortSignal) {
     return browserApi.request(
         `/api/${encodeURIComponent(ctx.tenantId)}/${ctx.productId}/customers`,
         customersSchema,
         { signal },
     );
 }
-export function createApplication(ctx: AppContext, input: ApplicationInput) {
+export function createApplication(ctx: BrowserApiScope, input: ApplicationInput) {
     return browserApi.request(
         `/api/${encodeURIComponent(ctx.tenantId)}/${ctx.productId}/applications`,
         receiptSchema,

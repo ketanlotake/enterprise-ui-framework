@@ -62,6 +62,5 @@ export function resolveScreenTemplate(
     productId: ProductId,
     screenId: TemplateScreenId,
 ) {
-    if (!supportsScope(tenantId, productId)) throw Error('Unknown template scope');
     return createScreenResolver({ tenantId, productId }).template(screenId);
 }

@@ -12,8 +12,15 @@ export class ApiError extends Error {
     }
 }
 export async function readResponse<T>(response: Response, schema: Schema<T>): Promise<T> {
-    if (!response.ok) throw new ApiError(response.status);
-    return schema.parse(await response.json());
+    if (!response.ok) {
+        await response.body?.cancel().catch(() => undefined);
+        throw new ApiError(response.status);
+    }
+    try {
+        return schema.parse(await response.json());
+    } catch {
+        throw new ApiError(502, 'Invalid response');
+    }
 }
 export class BrowserApiClient {
     async request<T>(path: string, schema: Schema<T>, init: RequestInit = {}) {
