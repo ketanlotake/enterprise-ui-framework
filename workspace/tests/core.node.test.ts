@@ -918,10 +918,7 @@ test('restricted product availability is exact, validated and defaults to existi
     assert.equal(supportsScope('beta', 'unknown'), false);
 });
 
-import {
-    startApplication,
-    applicationTransition,
-} from '../workflows/application/workflow.ts';
+import { startApplication, applicationTransition } from '../workflows/application/workflow.ts';
 test('workflow owns typed navigation, ignores stale receipt and protects completed review', () => {
     const initial = startApplication<{ name: string }>();
     assert.equal(applicationTransition(initial, { type: 'VIEW_RECEIPT_DETAILS' }), initial);

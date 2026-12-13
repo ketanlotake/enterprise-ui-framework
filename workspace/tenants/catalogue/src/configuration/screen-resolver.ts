@@ -34,11 +34,7 @@ export function createScreenResolver(scope: { tenantId: TenantId; productId: Pro
             configurationKey(CONFIGURATION_VERSION, tenantId, productId, screenId),
             () =>
                 resolveComponentConfiguration(
-                    selectScopedLayers(
-                        configurationForScreen(screenId).components,
-                        scope,
-                        ancestry,
-                    ),
+                    selectScopedLayers(configurationForScreen(screenId).components, scope, ancestry),
                     scope,
                     ancestry,
                 ),
@@ -52,11 +48,7 @@ export function createScreenResolver(scope: { tenantId: TenantId; productId: Pro
             configurationKey(CONFIGURATION_VERSION, tenantId, productId, screenId),
             () =>
                 resolveTemplateConfiguration(
-                    selectScopedLayers(
-                        configurationForScreen(screenId).templates,
-                        scope,
-                        ancestry,
-                    ),
+                    selectScopedLayers(configurationForScreen(screenId).templates, scope, ancestry),
                     scope,
                     ancestry,
                     screenId,
