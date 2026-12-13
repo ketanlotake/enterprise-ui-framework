@@ -6,7 +6,10 @@ test('change inventory separates production owners, tests and documentation', ()
     assert.equal(classifyPath('framework/x.ts'), 'platform');
     assert.equal(classifyPath('workspace/backend/src/Main.java'), 'backend');
     assert.equal(classifyPath('workspace/tests/sample.vitest.tsx'), 'test / preview');
-    assert.equal(classifyPath('workspace/screens/A101/client/sample.stories.tsx'), 'test / preview');
+    assert.equal(
+        classifyPath('workspace/screens/A101/client/sample.stories.tsx'),
+        'test / preview',
+    );
     assert.equal(classifyPath('workspace/screens/A101/client/screen.tsx'), 'workspace');
     assert.equal(classifyPath('workspace/generated/x.ts'), 'generated');
     assert.equal(classifyPath('docs/architecture.md'), 'documentation');
@@ -19,8 +22,27 @@ test('change inventory separates production owners, tests and documentation', ()
     assert.throws(() => parseChanges('A\0'), /Unexpected/);
 });
 test('screen conventions detect missing START and runtime, ignoring comments and strings', () => {
-    assert.deepEqual(screenProblems('const definition = defineScreen({ id: "example", START: noInitialization }); const View = () => <ScreenRuntime definition={definition} />;'), []);
-    assert.deepEqual(screenProblems('const definition = defineScreen({ id: "example" }); // START\nconst View = () => <ScreenRuntime definition={definition} />;'), ['Missing explicit defineScreen START']);
-    assert.deepEqual(screenProblems('const definition = defineScreen({ START() {} }); const example = "<ScreenRuntime />";'), ['Missing ScreenRuntime entry']);
-    assert.equal(screenProblems('// defineScreen({ START: noInitialization });\n// <ScreenRuntime />').length, 2);
+    assert.deepEqual(
+        screenProblems(
+            'const definition = defineScreen({ id: "example", START: noInitialization }); const View = () => <ScreenRuntime definition={definition} />;',
+        ),
+        [],
+    );
+    assert.deepEqual(
+        screenProblems(
+            'const definition = defineScreen({ id: "example" }); // START\nconst View = () => <ScreenRuntime definition={definition} />;',
+        ),
+        ['Missing explicit defineScreen START'],
+    );
+    assert.deepEqual(
+        screenProblems(
+            'const definition = defineScreen({ START() {} }); const example = "<ScreenRuntime />";',
+        ),
+        ['Missing ScreenRuntime entry'],
+    );
+    assert.equal(
+        screenProblems('// defineScreen({ START: noInitialization });\n// <ScreenRuntime />')
+            .length,
+        2,
+    );
 });
