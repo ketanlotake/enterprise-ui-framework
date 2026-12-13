@@ -5,7 +5,7 @@ import { resolvePresentation, componentCacheStats } from './component-configurat
 import { resolveScreenTemplate, templateCacheStats, templateDefinitions } from './template-configuration.ts';
 import { resolveApplicationComposition } from './configuration/composition.ts';
 import type { TemplateScreenId } from './configuration/contracts.ts';
-import { APPLICATION_SCREEN_IDS, type ApplicationScreenId } from './screen-ids.ts';
+import { APPLICATION_SCREEN_IDS, type ApplicationScreenId } from '#workspace/screen-identities';
 import type { ApplicationConfiguration, ConfigurationScope, PageConfiguration } from './snapshot.ts';
 const pages=createConfigurationCache<PageConfiguration>(()=>true,512);
 const applications=createConfigurationCache<ApplicationConfiguration>(()=>true,128);

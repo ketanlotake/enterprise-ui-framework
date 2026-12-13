@@ -12,7 +12,7 @@ import { startApplication, applicationTransition, type ApplicationEvent } from '
 import { initialPanels, type Panel } from './sections';
 import { applicationDefaults, type ApplicationVariant } from './model';
 import { registrationDefinition } from '../../A101-information-registration/screen';
-import { SCREEN_IDS } from '../../catalogue';
+import { SCREEN_IDS } from '#workspace/screen-identities';
 import { LoadingState } from '@framework/screen-templates';
 const confirmation=lazyScreen(SCREEN_IDS.confirmation,()=>import('../../A102-confirmation/screen').then(m=>m.confirmationDefinition));
 const completion=lazyScreen(SCREEN_IDS.completion,()=>import('../../A103-completion/screen').then(m=>m.completionDefinition));

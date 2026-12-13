@@ -1,6 +1,4 @@
-import type { ComponentPresentation, TemplatePatch, CompositionOperation } from '#framework/configuration';
 import { screenMetadata } from '#workspace/screen-metadata';
-import type { ComponentId } from './component-ids.ts';
 import type { ProductId } from './product-registry.ts';
 export type {ProductId} from './product-registry.ts';
 type Metadata=typeof screenMetadata;
@@ -9,10 +7,5 @@ type Templates={readonly [S in TemplateScreenId]:{readonly ids:Metadata[S]['temp
 export const templateDefinitions=Object.freeze(Object.fromEntries(Object.entries(screenMetadata).map(([id,screen])=>[id,{ids:screen.templates,sections:screen.sections}]))) as Templates;
 export type Brand={name:string;primary:string;radius:number};
 export type PolicyPatch={coverageOptions?:readonly string[];employerRequired?:boolean;submitLabel?:string;title?:string;brand?:Partial<Brand>};
-export type TenantProductSettings=PolicyPatch;
-export type TenantDefinition={parentId?:string;brand?:Partial<Brand>;settings?:PolicyPatch;products?:Partial<Record<ProductId,TenantProductSettings>>};
+export type TenantDefinition={parentId?:string;brand?:Partial<Brand>;settings?:PolicyPatch;products?:Partial<Record<ProductId,PolicyPatch>>};
 export type TenantCatalogue={version:'v1';products:Record<ProductId,{coverageOptions:readonly string[]}>;tenants:Readonly<Record<string,TenantDefinition>>};
-export type TemplateSettings={readonly [S in TemplateScreenId]?: Omit<TemplatePatch,'templateId'|'sectionOrder'> & {readonly templateId?:Templates[S]['ids'][number];readonly sectionOrder?:readonly Templates[S]['sections'][number][]}};
-export type ComponentSettings=Readonly<Partial<Record<ComponentId,ComponentPresentation>>>;
-export type ScopeSettings={readonly templates?:TemplateSettings;readonly components?:ComponentSettings;readonly composition?:Readonly<Partial<Record<TemplateScreenId,readonly CompositionOperation[]>>>};
-export type ConfigurationLayer=ScopeSettings & {readonly tenantId?:string;readonly productId?:ProductId};

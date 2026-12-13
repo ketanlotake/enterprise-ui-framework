@@ -179,7 +179,7 @@ Next.js Server Components are suitable for server-side data access and nonintera
 | Design system | MUI, organization-owned tokens | Accessible primitives, branding and UI consistency |
 | Forms | React Hook Form + Zod | Form state and runtime validation |
 | Server state | TanStack Query | Interactive fetches, caching, mutation state |
-| UI state | React state / scoped Zustand | Transient cross-component interaction |
+| UI state | React state; scoped store only if justified | Transient cross-component interaction |
 | Localization | next-intl | Translation and formatting |
 | API contract | OpenAPI, typed adapters | Backend/frontend compatibility; generated clients as a target |
 | Authentication | OIDC/OAuth 2.0 + Spring Security | Production identity and resource authorization |
@@ -876,11 +876,11 @@ The starter demonstrates English/Japanese navigation translations. Move all user
 | Interactive API responses | TanStack Query |
 | Filters / pagination / shareable view | URL search parameters |
 | Workspace identity and UI permissions | Read-only context/provider |
-| Shared transient UI state | Scoped Zustand store |
+| Shared transient UI state | React state; scoped store only if needed |
 | Session credentials | Server only |
 | Durable business records | Spring Boot / database |
 
-No global business-data store. Do not mirror Query state in Zustand. Keep provider and query-client lifetimes scoped to tenant/product/user, as the current shell does.
+No global business-data store. Do not mirror Query state in a UI store. Keep provider and query-client lifetimes scoped to tenant/product/user, as the current shell does.
 
 ~~~ts
 const scopeKey = (ctx: AppContext) =>
@@ -1139,7 +1139,7 @@ Development independence is not the same as deployment independence. Start with 
 
 ### 18.3 Avoid over-engineering
 
-Do not wrap every hook, use one enormous form model, put all business data in Zustand, create a global registry containing every product, force unique screens through the resolver, or turn the BFF into a second business backend. Keep the platform small; evolve abstractions from demonstrated repeated needs.
+Do not wrap every hook, use one enormous form model, put all business data in a client UI store, create a global registry containing every product, force unique screens through the resolver, or turn the BFF into a second business backend. Keep the platform small; evolve abstractions from demonstrated repeated needs.
 
 ## 19. Production roadmap and acceptance criteria
 
@@ -1307,7 +1307,7 @@ At initial generation, five dependency-free Node tests passed, 45 TS/TSX source 
 | Technology | Local/shared state | Selectors / transitions | Decision |
 | --- | --- | --- | --- |
 | **React state / Context** | Local / provider | Reducer / context | **Default:** no added dependency |
-| **Zustand** | Shared scoped store | Selectors | Optional transient UI state |
+| **Scoped UI store (optional future capability)** | Shared scoped store | Selectors | Only if React state is insufficient |
 | Redux Toolkit | Shared store | Selectors / actions | Complex shared event-driven state |
 | Jotai | Atoms | Derived atoms | Fine-grained alternative |
 | MobX | Observable state | Reactive tracking | Different programming model |
@@ -1417,7 +1417,7 @@ At initial generation, five dependency-free Node tests passed, 45 TS/TSX source 
 | --- | --- |
 | Foundation | Next.js, React, TypeScript, Nx, pnpm, Node LTS, MUI/Emotion, native fetch, Spring Boot/Maven |
 | Standard capabilities | React Hook Form, Zod, TanStack Query, next-intl (if multilingual), ESLint/Prettier, Vitest/RTL, MSW, Playwright, Storybook |
-| Optional | Zustand, grids/charts, XState, Redis, Kubernetes, micro-frontends |
+| Optional | Scoped UI store, grids/charts, XState, Redis, Kubernetes, micro-frontends |
 | Required before production | OIDC + Spring Security, persistent tenant isolation, OpenAPI integration, OpenTelemetry/monitoring, lockfile and security testing |
 
 **Validation:** Compare shortlisted options on the same representative screens; measure build/bundle size, interaction latency, change effort, accessibility, tenant security, licensing and operational costs. No comparative benchmarks have been executed. Supporting packages (React DOM, type declarations, Nx plugins, Emotion adapters, RHF resolvers and test helpers) follow their parent technology choices; they are not separate architectural decisions. See Chapter 20 for official documentation. Review current compatibility and licensing, especially paid data-grid features.

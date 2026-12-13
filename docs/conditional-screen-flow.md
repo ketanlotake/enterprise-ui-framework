@@ -1,6 +1,6 @@
 # Response-driven workflow and conditional screen presentation
 
-Status: feature implementation; latest CI and owner review required.
+Status: merged in PR #11; full CI passed.
 
 ## Ownership and execution
 

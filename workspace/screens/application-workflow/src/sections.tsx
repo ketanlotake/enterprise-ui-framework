@@ -4,7 +4,7 @@ import { Stack } from '@mui/material';
 import { AppButton } from '@company/design-system';
 import { WorkflowSection, PolicyCard, SummaryRows, type SectionIcon, type TemplateSection } from '@company/screen-templates';
 import type { ApplicationInput } from '@company/data-access';
-import { SCREEN_IDS } from '#workspace/screen-ids';
+import { SCREEN_IDS } from '#workspace/screen-identities';
 import type { ApplicationVariant, ApplicationPanel } from './model';
 import { materializeComposition } from '@framework/configuration';
 import type { ReactNode } from 'react';

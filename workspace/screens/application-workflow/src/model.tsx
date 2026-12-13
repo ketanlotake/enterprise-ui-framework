@@ -1,6 +1,6 @@
 "use client";
 import type { ComponentType } from 'react';
-import { SCREEN_IDS } from '../../catalogue';
+import { SCREEN_IDS } from '#workspace/screen-identities';
 import type { ApplicationComposition } from '@workspace/configuration-types';
 import { useFormContext, Controller } from 'react-hook-form';
 import { MenuItem } from '@mui/material';

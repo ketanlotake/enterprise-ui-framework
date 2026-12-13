@@ -3,7 +3,7 @@ import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { defineScreen, ScreenRuntime, type ScreenProps } from '@company/screen-engine';
 import { ScreenTemplateProvider } from '@workspace/screen-templates';
 import { CustomersScreen, customerListOptions, type CustomerPresentationFacts } from '@company/customer';
-import { SCREEN_IDS } from '../catalogue';
+import { SCREEN_IDS } from '#workspace/screen-identities';
 import { ComponentConfigurationProvider } from '@framework/design-system';
 import type { ConditionalPresentationSpec } from '@framework/configuration';
 import type { AppContext } from '@workspace/scope';
