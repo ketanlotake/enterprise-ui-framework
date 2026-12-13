@@ -18,6 +18,15 @@ import {
 } from '@company/platform-context';
 vi.mock('server-only', () => ({}));
 
+function bindTestVariant(
+    provider: Pick<typeof lifeUi, 'bindVariant'>,
+    scope: { tenantId: string; productId: string },
+    snapshot: ReturnType<typeof resolveApplicationConfiguration>,
+) {
+    expect(snapshot.scope).toEqual(scope);
+    const screen = snapshot.composition.A101;
+    return provider.bindVariant(snapshot.policy, snapshot.components, screen.find((section) => section.id === 'coverage')?.renderer);
+}
 function composedProps(configuration: ApplicationEntryConfiguration) {
     return {
         presentation: {
@@ -42,7 +51,7 @@ for (const tenantId of TENANTS)
             const host = productId === 'life' ? lifeUi : healthUi;
             const ctx = { tenantId, productId };
             const config = resolveApplicationConfiguration(ctx);
-            const variant = host.resolveVariant(ctx, config);
+            const variant = bindTestVariant(host, ctx, config);
             const policy = resolveTenantPolicy(tenantId, productId);
             expect(variant).not.toBe(host.resolveVariant(ctx, config));
             expect(Boolean(variant.Extra)).toBe(policy.employerRequired);
@@ -116,23 +125,23 @@ test('two mounted screens do not share mutable form state', () => {
 
 test('equivalent branch variants are independent; specific component override remains distinct', () => {
     expect(
-        lifeUi.resolveVariant(
+        bindTestVariant(lifeUi,
             { tenantId: 'delta-01', productId: 'life' },
             resolveApplicationConfiguration({ tenantId: 'delta-01', productId: 'life' }),
         ),
     ).not.toBe(
-        lifeUi.resolveVariant(
+        bindTestVariant(lifeUi,
             { tenantId: 'delta-02', productId: 'life' },
             resolveApplicationConfiguration({ tenantId: 'delta-02', productId: 'life' }),
         ),
     );
     expect(
-        healthUi.resolveVariant(
+        bindTestVariant(healthUi,
             { tenantId: 'delta-20', productId: 'health' },
             resolveApplicationConfiguration({ tenantId: 'delta-20', productId: 'health' }),
         ).Coverage,
     ).not.toBe(
-        healthUi.resolveVariant(
+        bindTestVariant(healthUi,
             { tenantId: 'delta-21', productId: 'health' },
             resolveApplicationConfiguration({ tenantId: 'delta-21', productId: 'health' }),
         ).Coverage,
@@ -383,7 +392,7 @@ test('reference Life design uses scoped radio choices and contextual monetary co
 });
 
 import { createProductUiProvider } from '../apps/portal/src/composition/products/product-ui-provider';
-import { reviewSectionItems } from '../screens/A102-confirmation/client/composition';
+import { ReviewPanel, ReviewSectionProvider } from '../screens/A102-confirmation/client/composition';
 import { defaults } from '../workflows/application/model';
 test('a common panel can receive paired input and review extensions without replacing its fields', () => {
     const host = createProductUiProvider({
@@ -406,7 +415,7 @@ test('a common panel can receive paired input and review extensions without repl
         permissions: ['application:create'],
     } as const;
     const configuration = resolveApplicationConfiguration(ctx);
-    const variant = host.resolveVariant(ctx, configuration);
+    const variant = bindTestVariant(host, ctx, configuration);
     const Host = host.ProductUiProvider;
     const query = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const result = render(
@@ -421,12 +430,11 @@ test('a common panel can receive paired input and review extensions without repl
     expect(screen.getByText('Additional contractor detail')).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: /Coverage/ })).toBeInTheDocument();
     result.unmount();
-    const contractor = reviewSectionItems({
-        variant,
-        data: { ...defaults, name: 'Example customer' },
-        pending: false,
-    }).find((section) => section.id === 'section.contractor')!;
-    render(<>{contractor.node}</>);
+    render(
+        <ReviewSectionProvider value={{ variant, data: { ...defaults, name: 'Example customer' }, pending: false }}>
+            <ReviewPanel panel="contractor" />
+        </ReviewSectionProvider>,
+    );
     expect(screen.getByText('Extra detail')).toBeInTheDocument();
     expect(screen.getAllByText('Example customer')).toHaveLength(2);
 });

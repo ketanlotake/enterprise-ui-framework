@@ -11,7 +11,8 @@ import {
     type ScreenProps,
 } from '@company/screen-engine';
 import {
-    useWorkflowScreen,
+    useWorkflowSession,
+    useApplicationVariant,
     type ConfirmationInput,
     type ServerSections,
 } from '@workspace/application-model';
@@ -61,7 +62,6 @@ export function ConfirmationScreen({
                     }}
                 >
                     <WorkflowColumns
-                        prepared
                         sections={input.sections}
                         aside={{
                             id: 'coverage',
@@ -186,13 +186,20 @@ export function ConfirmationEntry({
     sections: ServerSections;
     payment: ApplicationInput['payment'];
 }) {
-    const current = useWorkflowScreen();
-    if (current.screenId !== SCREEN_IDS.confirmation) throw Error('Confirmation entry mismatch');
+    const session = useWorkflowSession(SCREEN_IDS.confirmation);
+    const variant = useApplicationVariant();
+    const state = session.navigation.review;
+    if (state.step === 'registration' || (state.step === 'completion' && !session.navigation.showReceiptDetails))
+        throw Error('Confirmation state mismatch');
     return (
         <ScreenRuntime
             definition={confirmationDefinition}
-            workspace={current.workspace}
-            input={{ ...current.input, sections, serverPayment: payment }}
+            workspace={session.workspace}
+            input={{
+                variant, state, dispatch: session.dispatch, submit: session.submit,
+                submissionUnconfirmed: session.navigation.submissionUnconfirmed,
+                sections, serverPayment: payment,
+            }}
         />
     );
 }

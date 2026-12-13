@@ -8,8 +8,6 @@ import {
     useState,
     type ReactNode,
 } from 'react';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import {
     workflowViewAcknowledgementSchema,
     type ApplicationInput,
@@ -26,17 +24,15 @@ import {
     type ApplicationEvent,
     type ApplicationNavigation,
 } from '@workspace/application-workflow';
-import { initialPanels, type Panel } from '@workspace/application-sections';
+import { type Panel } from '@workspace/application-sections';
 import {
-    applicationDefaults,
-    WorkflowScreenProvider,
+    WorkflowSessionProvider,
+    useWorkflowSession,
+    ApplicationVariantProvider,
     type ApplicationVariant,
-    type WorkflowScreenInput,
-    type RegistrationInput,
 } from '@workspace/application-model';
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import { LoadingState } from '@framework/screen-templates';
-import { restorePanels } from './workflow-actions';
 export {
     defineApplicationVariant,
     StandardCoverage,
@@ -62,14 +58,6 @@ type Journey = {
     draft?: Readonly<ApplicationInput>;
     initialSection?: string;
 };
-type Session = Pick<Journey, 'navigation' | 'screenId' | 'draft' | 'initialSection'> & {
-    workspace: AppContext;
-    dispatch: (event: ApplicationEvent<ApplicationInput>) => Promise<void>;
-    submit: () => Promise<{ id: string }>;
-    registrationPanels?: Record<Panel, boolean>;
-    rememberPanels: (panels: Record<Panel, boolean>) => void;
-};
-const WorkflowSession = createContext<Session | null>(null);
 
 export function ApplicationWorkflow({
     workspace,
@@ -181,7 +169,7 @@ export function ApplicationWorkflow({
     }
 
     return (
-        <WorkflowSession.Provider
+        <WorkflowSessionProvider
             value={{
                 workspace,
                 navigation,
@@ -195,7 +183,7 @@ export function ApplicationWorkflow({
             }}
         >
             <Suspense fallback={<LoadingState />}>{view}</Suspense>
-        </WorkflowSession.Provider>
+        </WorkflowSessionProvider>
     );
 }
 
@@ -213,97 +201,18 @@ export function ApplicationScreenView({
     coverageRenderer?: string;
     children: ReactNode;
 }) {
-    const session = useContext(WorkflowSession);
+    useWorkflowSession(screenId);
     const bind = useContext(ProductBindings);
-    if (!session || !bind) throw Error('Application view providers required');
-    if (session.screenId !== screenId) throw Error('Committed screen mismatch');
+    if (!bind) throw Error('Product UI bindings required');
     const variant = useMemo(
         () => bind(components, coverageRenderer),
         [bind, components, coverageRenderer],
     );
-    const state = session.navigation.review;
-    const { workspace, dispatch, submit } = session;
-    let content: ReactNode;
-    if (screenId === SCREEN_IDS.registration && state.step === 'registration') {
-        content = (
-            <RegistrationView session={session} variant={variant}>
-                {children}
-            </RegistrationView>
-        );
-    } else {
-        let current: WorkflowScreenInput;
-        if (
-            screenId === SCREEN_IDS.completion &&
-            state.step === 'completion' &&
-            !session.navigation.showReceiptDetails
-        ) {
-            current = { screenId, workspace, input: { variant, state, dispatch } };
-        } else if (
-            screenId === SCREEN_IDS.confirmation &&
-            state.step !== 'registration' &&
-            (state.step === 'confirmation' || session.navigation.showReceiptDetails)
-        ) {
-            current = {
-                screenId,
-                workspace,
-                input: {
-                    variant,
-                    state,
-                    dispatch,
-                    submit,
-                    submissionUnconfirmed: session.navigation.submissionUnconfirmed,
-                },
-            };
-        } else throw Error('Committed screen state mismatch');
-        content = <WorkflowScreenProvider value={current}>{children}</WorkflowScreenProvider>;
-    }
     return (
         <ComponentConfigurationProvider screenId={screenId} configuration={components}>
-            <ScreenTemplateProvider configuration={template}>{content}</ScreenTemplateProvider>
+            <ScreenTemplateProvider configuration={template}>
+                <ApplicationVariantProvider value={variant}>{children}</ApplicationVariantProvider>
+            </ScreenTemplateProvider>
         </ComponentConfigurationProvider>
-    );
-}
-
-function RegistrationView({
-    session,
-    variant,
-    children,
-}: {
-    session: Session;
-    variant: ApplicationVariant;
-    children: ReactNode;
-}) {
-    const methods = useForm<ApplicationInput>({
-        resolver: zodResolver(variant.schema),
-        defaultValues: session.draft
-            ? structuredClone(session.draft)
-            : applicationDefaults(variant),
-        shouldUnregister: false,
-        shouldFocusError: false,
-    });
-    const [panels, setPanels] = useState(() =>
-        restorePanels(session.registrationPanels ?? initialPanels(variant), session.initialSection),
-    );
-    const [invalid, setInvalid] = useState(false);
-    const input: RegistrationInput = {
-        methods,
-        variant,
-        panels,
-        invalid,
-        initialSection: session.initialSection,
-        dispatch: async (event) => {
-            if (event.type === 'REGISTRATION_COMPLETED') session.rememberPanels(panels);
-            await session.dispatch(event);
-        },
-        openPanel: (panel) => setPanels((old) => ({ ...old, [panel]: !old[panel] })),
-        setInvalid,
-        setPanels,
-    };
-    return (
-        <WorkflowScreenProvider
-            value={{ screenId: SCREEN_IDS.registration, workspace: session.workspace, input }}
-        >
-            {children}
-        </WorkflowScreenProvider>
     );
 }
