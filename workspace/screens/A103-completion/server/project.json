@@ -1,0 +1,18 @@
+{
+  "name": "screen-a103-server",
+  "sourceRoot": "workspace/screens/A103-completion/server",
+  "projectType": "library",
+  "tags": [
+    "scope:domain",
+    "type:feature",
+    "owner:development"
+  ],
+  "targets": {
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "eslint workspace/screens/A103-completion/server"
+      }
+    }
+  }
+}

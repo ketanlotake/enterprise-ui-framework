@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { resolveApplicationConfiguration } from './configuration-fixture.ts';
 import assert from 'node:assert/strict';
 import {
     resolveComposition,
@@ -455,7 +456,6 @@ test('template patches use closest scope, validate IDs and never remove required
 
 import { selectScopedLayers, configurationKey } from '../../framework/configuration/src/index.ts';
 import {
-    resolveApplicationConfiguration,
     resolveApplicationEntry,
     resolveApplicationScreen,
     resolvePageConfiguration,

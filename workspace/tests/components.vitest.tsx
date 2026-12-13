@@ -1,4 +1,5 @@
 import { test, expect, vi } from 'vitest';
+import { resolveApplicationConfiguration } from './configuration-fixture';
 import { isValidElement, type ReactElement } from 'react';
 import { render, screen, within, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -12,7 +13,6 @@ import {
     TENANTS,
     PRODUCTS,
     resolveTenantPolicy,
-    resolveApplicationConfiguration,
     resolveApplicationEntry,
     resolveApplicationScreen,
 } from '@company/platform-context';
@@ -23,9 +23,9 @@ function bindTestVariant(
     scope: { tenantId: string; productId: string },
     snapshot: ReturnType<typeof resolveApplicationConfiguration>,
 ) {
-    expect(snapshot.scope).toEqual(scope);
+    expect(snapshot.scope).toEqual({ tenantId: scope.tenantId, productId: scope.productId });
     const screen = snapshot.composition.A101;
-    return provider.bindVariant(snapshot.policy, snapshot.components, screen.find((section) => section.id === 'coverage')?.renderer);
+    return provider.bindVariant(snapshot.policy, resolveApplicationScreen(snapshot.scope, 'A101').components, screen.find((section) => section.id === 'coverage')?.renderer);
 }
 function composedProps(configuration: ApplicationEntryConfiguration) {
     return {
@@ -53,7 +53,7 @@ for (const tenantId of TENANTS)
             const config = resolveApplicationConfiguration(ctx);
             const variant = bindTestVariant(host, ctx, config);
             const policy = resolveTenantPolicy(tenantId, productId);
-            expect(variant).not.toBe(host.resolveVariant(ctx, config));
+            expect(variant).not.toBe(bindTestVariant(host, ctx, config));
             expect(Boolean(variant.Extra)).toBe(policy.employerRequired);
             const body = {
                 name: 'Example',

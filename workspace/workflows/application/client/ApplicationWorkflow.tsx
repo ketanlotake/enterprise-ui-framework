@@ -24,7 +24,7 @@ import {
     type ApplicationEvent,
     type ApplicationNavigation,
 } from '@workspace/application-workflow';
-import { type Panel } from '@workspace/application-sections';
+import type { Panel } from '@workspace/application-sections';
 import {
     WorkflowSessionProvider,
     useWorkflowSession,
