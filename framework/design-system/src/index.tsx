@@ -91,6 +91,17 @@ export function useComponentPresentation(id?: string) {
 export function useScreenConfiguration() {
     return useContext(ComponentConfigurationContext);
 }
+/** Wrap an explicitly optional field/section and its layout slot, not a mandatory control. */
+export function ConditionalComponent({
+    configId,
+    children,
+}: {
+    configId: string;
+    children: ReactNode;
+}) {
+    const config = useComponentPresentation(configId);
+    return config?.visible === false && !config.required ? null : <>{children}</>;
+}
 export function ConfiguredOrder({
     items,
 }: {

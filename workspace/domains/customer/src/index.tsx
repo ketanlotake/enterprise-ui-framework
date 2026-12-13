@@ -7,11 +7,12 @@ import {
     AppButton,
     useScreenConfiguration,
     ConditionalPresentation,
+    ConditionalComponent,
 } from '@company/design-system';
 import { ErrorState, SearchListTemplate } from '@company/screen-templates';
 import { ActionRegion } from '@company/screen-engine';
 import { tenantPath, type AppContext } from '@workspace/scope';
-import type { ConditionalPresentationSpec } from '@framework/configuration';
+import type { ConditionalPresentationSpec, ScreenFacts } from '@framework/configuration';
 import { getCustomers, type Customer, type ApplicationInput } from '@company/data-access';
 export function CustomerSection() {
     const { register, control } = useFormContext<ApplicationInput>();
@@ -55,10 +56,10 @@ export function AddressSection() {
         />
     );
 }
-export type CustomerPresentationFacts = Readonly<{
-    count: number | undefined;
-    status: 'pending' | 'success' | 'error';
-}>;
+export type CustomerPresentationFacts = ScreenFacts<
+    { filter: string },
+    { count: number | undefined; status: 'pending' | 'success' | 'error' }
+>;
 export function CustomersScreen({
     ctx,
     initialCustomers,
@@ -107,8 +108,11 @@ export function CustomersScreen({
     );
     if (!presentation) return content;
     const facts: CustomerPresentationFacts = {
-        count: status === 'error' ? undefined : data.length,
-        status,
+        form: { filter },
+        backend: {
+            count: status === 'error' ? undefined : data.length,
+            status: isFetching ? 'pending' : status,
+        },
     };
     return (
         <ConditionalPresentation
@@ -162,6 +166,16 @@ function CustomerResults({
                         value={filter}
                         onChange={(e) => setFilter(e.target.value)}
                     />
+                    <ConditionalComponent configId="action.clearFilter">
+                        <AppButton
+                            configId="action.clearFilter"
+                            configurableVisibility
+                            variant="outlined"
+                            onClick={() => setFilter('')}
+                        >
+                            Clear search
+                        </AppButton>
+                    </ConditionalComponent>
                     <AppButton
                         variant="outlined"
                         disabled={isFetching}

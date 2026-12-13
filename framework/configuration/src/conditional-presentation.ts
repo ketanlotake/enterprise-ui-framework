@@ -7,6 +7,16 @@ export type DynamicPresentationPatch = Readonly<
         'label' | 'description' | 'order' | 'columns' | 'variant' | 'visible' | 'disabled'
     >
 >;
+/** Local form facts and validated backend facts; no response or form-state cache. */
+export type ScreenFacts<Form, Backend> = Readonly<{
+    form: Readonly<Form>;
+    backend: Readonly<Backend>;
+}>;
+/** Denial-only constraints run after scoped presentation rules. */
+export type PresentationGuard<Facts, Id extends string> = Readonly<{
+    when: (facts: Readonly<Facts>) => boolean;
+    components: Readonly<Partial<Record<Id, Readonly<{ visible?: false; disabled?: true }>>>>;
+}>;
 export type PresentationScope = Readonly<{ tenantId: string; productId: string }>;
 export type ConditionalRule<Facts, Id extends string = string> = Readonly<{
     tenantId?: string;
@@ -19,6 +29,7 @@ export type ConditionalPresentationSpec<Facts, Id extends string = string> = Rea
     /** Visibility is explicitly opt-in, never for mandatory slots/actions. */
     optionalVisibility?: readonly Id[];
     rules: readonly ConditionalRule<Facts, Id>[];
+    guards?: readonly PresentationGuard<Facts, Id>[];
 }>;
 /** Recompute from immutable static configuration, not from the last dynamic result. */
 export function resolveConditionalPresentation<Facts, Id extends string>(
@@ -81,6 +92,24 @@ export function resolveConditionalPresentation<Facts, Id extends string>(
             if (staticValue?.disabled === true || staticValue?.readOnly === true)
                 merged.disabled = true;
             result[full] = Object.freeze(merged);
+        }
+    }
+    for (const guard of spec.guards ?? []) {
+        if (!guard.when(facts)) continue;
+        for (const [id, value] of Object.entries(guard.components) as [
+            string,
+            { visible?: false; disabled?: true } | undefined,
+        ][]) {
+            if (!value) continue;
+            if (!ids.has(id) || !/^[-\w]+(?:\.[-\w]+)+$/.test(id))
+                throw Error('Unknown dynamic component: ' + id);
+            for (const [key, v] of Object.entries(value))
+                if (!((key === 'visible' && v === false) || (key === 'disabled' && v === true)))
+                    throw Error('Unsupported presentation guard: ' + key);
+            const full = screenId + '.' + id;
+            if (value.visible === false && (!optional.has(id) || base[full]?.required))
+                throw Error('Visibility is not configurable for: ' + id);
+            result[full] = Object.freeze({ ...result[full], ...value });
         }
     }
     return Object.freeze(result);

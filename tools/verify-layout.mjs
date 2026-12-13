@@ -57,7 +57,7 @@ const sharedPaths = [
     'workspace/tenants/catalogue/src/configuration/policy.ts',
     'workspace/tenants/catalogue/src/configuration/screen-resolver.ts',
     'workspace/tenants/catalogue/src/manager.ts',
-    'workspace/apps/portal/src/composition/products/product-host.tsx',
+    'workspace/apps/portal/src/composition/products/product-ui-provider.tsx',
     'workspace/workflows/application/model.tsx',
     'workspace/workflows/application/sections.ts',
     'workspace/workflows/application/client/ApplicationWorkflow.tsx',

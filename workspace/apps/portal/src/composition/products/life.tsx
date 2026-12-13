@@ -7,8 +7,8 @@ import {
     LifeProductDesign,
     lifeApplicationIssues,
 } from '@company/life';
-import { createProductHost } from './product-host';
-export const lifeHost = createProductHost({
+import { createProductUiProvider } from './product-ui-provider';
+export const lifeUi = createProductUiProvider({
     id: 'life',
     title: 'Life insurance application',
     coverageTitle: 'Life insurance coverage',
@@ -25,4 +25,4 @@ export const lifeHost = createProductHost({
     defaults: { lifeDesign: lifeDesignDefaults },
     validate: lifeApplicationIssues,
 });
-export default lifeHost.ProductHost;
+export default lifeUi.ProductUiProvider;

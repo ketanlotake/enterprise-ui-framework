@@ -11,13 +11,13 @@ export async function ApplicationComposition({
     ctx: AppContext;
     configuration: ApplicationEntryConfiguration;
 }) {
-    const Host =
+    const ProductUiProvider =
         ctx.productId === 'life'
             ? (await import('./products/life')).default
             : (await import('./products/health')).default;
     const { title, coverageOptions, employerRequired, submitLabel } = configuration.policy;
     return (
-        <Host
+        <ProductUiProvider
             ctx={ctx}
             presentation={{ title, coverageOptions, employerRequired, submitLabel }}
             initialView={composeApplicationScreen(configuration.screen)}

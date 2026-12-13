@@ -1169,3 +1169,17 @@ test('journey entry and transitions resolve only one screen and preserve scoped 
     }
     assert.deepEqual(resolveApplicationScreen(scope, 'A103').composition, []);
 });
+
+test('backend guard wins over scoped presentation and reverts when facts change', () => {
+    const scope = { tenantId: 'child', productId: 'plan' };
+    const spec: ConditionalPresentationSpec<{ allowed: boolean; selected: boolean }> = {
+        ids: ['action.optional'],
+        optionalVisibility: ['action.optional'],
+        rules: [{ tenantId: 'child', when: (facts) => facts.selected, components: { 'action.optional': { visible: true, disabled: false } } }],
+        guards: [{ when: (facts) => !facts.allowed || !facts.selected, components: { 'action.optional': { visible: false, disabled: true } } }],
+    };
+    const resolve = (allowed: boolean, selected: boolean) => resolveConditionalPresentation({}, 'Screen', scope, ['root', 'child'], { allowed, selected }, spec)['Screen.action.optional'];
+    assert.deepEqual(resolve(false, true), { visible: false, disabled: true });
+    assert.deepEqual(resolve(true, true), { visible: true, disabled: false });
+    assert.deepEqual(resolve(true, false), { visible: false, disabled: true });
+});

@@ -8,6 +8,7 @@ import {
     useScreenConfiguration,
     useComponentPresentation,
     ConfiguredOrder,
+    ConditionalComponent,
 } from '@company/design-system';
 import { WorkflowSection } from '@company/screen-templates';
 import { configuredDefaults, type FieldIssue } from '@framework/configuration';
@@ -235,8 +236,6 @@ export function LifeProductDesign() {
             ? currencyConfig.options.includes(value)
             : value !== 'AUD' || currency === 'AUD',
     );
-    const accumulationConfig = useComponentPresentation('field.lifeDesign.accumulationRate');
-    const crossConfig = useComponentPresentation('field.lifeDesign.crossRate');
     return (
         <Stack spacing={1.5}>
             <ConfiguredOrder
@@ -321,7 +320,7 @@ export function LifeProductDesign() {
                                         required
                                     />
                                 </Row>
-                                {accumulationConfig?.visible !== false && (
+                                <ConditionalComponent configId="field.lifeDesign.accumulationRate">
                                     <Row>
                                         <DesignField
                                             name="accumulationRate"
@@ -330,7 +329,7 @@ export function LifeProductDesign() {
                                             disabled
                                         />
                                     </Row>
-                                )}
+                                </ConditionalComponent>
                                 <Row>
                                     <DesignField
                                         name="singlePremium"
@@ -375,7 +374,7 @@ export function LifeProductDesign() {
                                         />
                                     </FieldAction>
                                 </Row>
-                                {crossConfig?.visible !== false && (
+                                <ConditionalComponent configId="field.lifeDesign.crossRate">
                                     <Row wide>
                                         <FieldAction
                                             action={
@@ -399,7 +398,7 @@ export function LifeProductDesign() {
                                             />
                                         </FieldAction>
                                     </Row>
-                                )}
+                                </ConditionalComponent>
                             </Group>
                         ),
                     },
