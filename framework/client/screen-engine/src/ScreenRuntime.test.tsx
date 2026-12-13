@@ -141,11 +141,17 @@ it('START presentation uses previous input and entry result without rerunning ST
 });
 
 it('re-enters the same screen for a distinct business entry key', async () => {
-    const START = vi.fn(async ({ input }: import('./ScreenRuntime').ScreenStartContext<string>) => input);
+    const START = vi.fn(
+        async ({ input }: import('./ScreenRuntime').ScreenStartContext<string>) => input,
+    );
     const definition = defineScreen({ id: 'example', Component: Content, START });
-    const { rerender } = render(<ScreenRuntime definition={definition} workspace={workspace} input="first" entryKey={0} />);
+    const { rerender } = render(
+        <ScreenRuntime definition={definition} workspace={workspace} input="first" entryKey={0} />,
+    );
     expect(await screen.findByText('first: first')).toBeVisible();
-    rerender(<ScreenRuntime definition={definition} workspace={workspace} input="second" entryKey={1} />);
+    rerender(
+        <ScreenRuntime definition={definition} workspace={workspace} input="second" entryKey={1} />,
+    );
     expect(await screen.findByText('second: second')).toBeVisible();
     expect(START).toHaveBeenCalledTimes(2);
 });

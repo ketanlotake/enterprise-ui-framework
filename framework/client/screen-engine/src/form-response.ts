@@ -4,11 +4,17 @@ import type { FieldPath, FieldPathValue, FieldValues, UseFormReturn } from 'reac
 export function applyFormResponse<T extends FieldValues, Result>(
     form: Pick<UseFormReturn<T>, 'setValue'>,
     result: Result,
-    map: (response: Result, set: <Name extends FieldPath<T>>(name: Name, value: FieldPathValue<T, Name>) => void) => void,
+    map: (
+        response: Result,
+        set: <Name extends FieldPath<T>>(name: Name, value: FieldPathValue<T, Name>) => void,
+    ) => void,
 ) {
-    map(result, (name, value) => form.setValue(name, value, {
-        shouldDirty: true, shouldValidate: true,
-    }));
+    map(result, (name, value) =>
+        form.setValue(name, value, {
+            shouldDirty: true,
+            shouldValidate: true,
+        }),
+    );
 }
 
 /** Translate only recognized service error codes through caller-owned field and message mappings. */

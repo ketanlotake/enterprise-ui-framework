@@ -99,16 +99,23 @@ describe('screen action lifecycle', () => {
 it('returns typed results and suppresses obsolete read updates', async () => {
     let finishFirst!: (value: number) => void;
     let finishSecond!: (value: number) => void;
-    const first = new Promise<number>((resolve) => { finishFirst = resolve; });
-    const second = new Promise<number>((resolve) => { finishSecond = resolve; });
-    const execute = vi.fn<(signal: AbortSignal) => Promise<number>>()
+    const first = new Promise<number>((resolve) => {
+        finishFirst = resolve;
+    });
+    const second = new Promise<number>((resolve) => {
+        finishSecond = resolve;
+    });
+    const execute = vi
+        .fn<(signal: AbortSignal) => Promise<number>>()
         .mockReturnValueOnce(first)
         .mockReturnValueOnce(second);
     const apply = vi.fn<(value: number) => void>();
-    const { result } = renderHook(() => useScreenActions({
-        LOOKUP: resultAction({ execute, apply, mode: 'latest-read' }),
-        SAVE: { execute: async () => 'saved' },
-    }));
+    const { result } = renderHook(() =>
+        useScreenActions({
+            LOOKUP: resultAction({ execute, apply, mode: 'latest-read' }),
+            SAVE: { execute: async () => 'saved' },
+        }),
+    );
     let old!: ReturnType<typeof result.current.runResult<'LOOKUP'>>;
     let latest!: ReturnType<typeof result.current.runResult<'LOOKUP'>>;
     await act(async () => {
@@ -130,13 +137,20 @@ it('invalidated dependency discards result without turning it into an API error'
     let current = true;
     const apply = vi.fn();
     const work = deferred();
-    const { result } = renderHook(() => useScreenActions({
-        READ: resultAction({ execute: () => work.promise, apply, isCurrent: () => current }),
-    }));
+    const { result } = renderHook(() =>
+        useScreenActions({
+            READ: resultAction({ execute: () => work.promise, apply, isCurrent: () => current }),
+        }),
+    );
     let pending!: Promise<unknown>;
-    act(() => { pending = result.current.runResult('READ'); });
+    act(() => {
+        pending = result.current.runResult('READ');
+    });
     current = false;
-    await act(async () => { work.resolve(); expect(await pending).toEqual({ status: 'obsolete' }); });
+    await act(async () => {
+        work.resolve();
+        expect(await pending).toEqual({ status: 'obsolete' });
+    });
     expect(apply).not.toHaveBeenCalled();
     expect(result.current.state.status).toBe('ready');
 });
@@ -144,11 +158,24 @@ it('invalidated dependency discards result without turning it into an API error'
 it('read cancellation cannot cancel an active write', async () => {
     const work = deferred();
     let signal!: AbortSignal;
-    const { result } = renderHook(() => useScreenActions({
-        SAVE: { execute: (s: AbortSignal) => { signal = s; return work.promise; } },
-    }));
+    const { result } = renderHook(() =>
+        useScreenActions({
+            SAVE: {
+                execute: (s: AbortSignal) => {
+                    signal = s;
+                    return work.promise;
+                },
+            },
+        }),
+    );
     let pending!: Promise<boolean>;
-    act(() => { pending = result.current.run('SAVE'); result.current.cancelRead('SAVE'); });
+    act(() => {
+        pending = result.current.run('SAVE');
+        result.current.cancelRead('SAVE');
+    });
     expect(signal.aborted).toBe(false);
-    await act(async () => { work.resolve(); expect(await pending).toBe(true); });
+    await act(async () => {
+        work.resolve();
+        expect(await pending).toBe(true);
+    });
 });

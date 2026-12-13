@@ -1218,18 +1218,31 @@ test('indexed resolvers preserve scope order and standalone duplicate validation
     );
 });
 
-import { selectScopedTransition, startScreenHistory, visitScreen, backScreen } from '../../framework/client/screen-engine/src/workflow-transition.ts';
+import {
+    selectScopedTransition,
+    startScreenHistory,
+    visitScreen,
+    backScreen,
+} from '../../framework/client/screen-engine/src/workflow-transition.ts';
 
 test('scoped UI transition rules choose the most specific matching route and preserve entry history', () => {
     const scope = { tenantId: 'child', productId: 'plan' };
     const rules = [
         { target: 'review' },
         { productId: 'plan', when: (f: { extra: boolean }) => f.extra, target: 'details' },
-        { tenantId: 'child', productId: 'plan', when: (f: { extra: boolean }) => f.extra, target: 'extra' },
+        {
+            tenantId: 'child',
+            productId: 'plan',
+            when: (f: { extra: boolean }) => f.extra,
+            target: 'extra',
+        },
         { tenantId: 'unrelated', target: 'wrong' },
     ];
     assert.equal(selectScopedTransition({ extra: true }, scope, ['root', 'child'], rules), 'extra');
-    assert.equal(selectScopedTransition({ extra: false }, scope, ['root', 'child'], rules), 'review');
+    assert.equal(
+        selectScopedTransition({ extra: false }, scope, ['root', 'child'], rules),
+        'review',
+    );
     const initial = { name: 'Original' };
     let history = startScreenHistory<string, { name: string }>('entry', initial);
     initial.name = 'Changed externally';
@@ -1244,22 +1257,42 @@ test('scoped UI transition rules choose the most specific matching route and pre
 });
 
 test('dynamic field constraints tighten static validation and revert with facts', () => {
-    const base = { 'Example.field.choice': { options: ['a', 'b'], required: false }, 'Example.field.amount': { min: 10, max: 100 } };
+    const base = {
+        'Example.field.choice': { options: ['a', 'b'], required: false },
+        'Example.field.amount': { min: 10, max: 100 },
+    };
     const scope = { tenantId: 'child', productId: 'plan' };
     const spec = {
         ids: ['field.choice', 'field.amount'],
         dynamicFields: ['field.choice', 'field.amount'],
-        rules: [{ when: (f: { active: boolean }) => f.active, components: {
-            'field.choice': { required: true, options: ['b', 'c'] },
-            'field.amount': { min: 20, max: 200 },
-        } }],
+        rules: [
+            {
+                when: (f: { active: boolean }) => f.active,
+                components: {
+                    'field.choice': { required: true, options: ['b', 'c'] },
+                    'field.amount': { min: 20, max: 200 },
+                },
+            },
+        ],
     } satisfies ConditionalPresentationSpec<{ active: boolean }>;
-    const resolve = (active: boolean) => resolveConditionalPresentation(base, 'Example', scope, ['child'], { active }, spec);
+    const resolve = (active: boolean) =>
+        resolveConditionalPresentation(base, 'Example', scope, ['child'], { active }, spec);
     const config = resolve(true);
     assert.deepEqual(config['Example.field.choice'], { options: ['b'], required: true });
     assert.deepEqual(config['Example.field.amount'], { min: 20, max: 100 });
     assert.equal(configuredFieldIssues({ choice: 'a', amount: '15' }, config, 'Example').length, 2);
     assert.equal(configuredFieldIssues({ choice: 'b', amount: '20' }, config, 'Example').length, 0);
     assert.deepEqual(resolve(false), base);
-    assert.throws(() => resolveConditionalPresentation(base, 'Example', scope, ['child'], { active: true }, { ...spec, dynamicFields: [] }), /not enabled/);
+    assert.throws(
+        () =>
+            resolveConditionalPresentation(
+                base,
+                'Example',
+                scope,
+                ['child'],
+                { active: true },
+                { ...spec, dynamicFields: [] },
+            ),
+        /not enabled/,
+    );
 });

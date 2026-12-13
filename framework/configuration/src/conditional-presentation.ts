@@ -4,8 +4,20 @@ import type { ComponentConfiguration, ComponentPresentation } from './index.ts';
 export type DynamicPresentationPatch = Readonly<
     Pick<
         ComponentPresentation,
-        'label' | 'description' | 'order' | 'columns' | 'variant' | 'visible' | 'disabled'
-        | 'required' | 'options' | 'min' | 'max' | 'minLength' | 'maxLength' | 'validationMessage'
+        | 'label'
+        | 'description'
+        | 'order'
+        | 'columns'
+        | 'variant'
+        | 'visible'
+        | 'disabled'
+        | 'required'
+        | 'options'
+        | 'min'
+        | 'max'
+        | 'minLength'
+        | 'maxLength'
+        | 'validationMessage'
     >
 >;
 /** Local form facts and validated backend facts; no response or form-state cache. */
@@ -23,8 +35,9 @@ export type ConditionalRule<Facts, Id extends string = string> = Readonly<{
     tenantId?: string;
     productId?: string;
     when: (facts: Readonly<Facts>) => boolean;
-    components: Readonly<Partial<Record<Id, DynamicPresentationPatch>>> |
-        ((facts: Readonly<Facts>) => Readonly<Partial<Record<Id, DynamicPresentationPatch>>>);
+    components:
+        | Readonly<Partial<Record<Id, DynamicPresentationPatch>>>
+        | ((facts: Readonly<Facts>) => Readonly<Partial<Record<Id, DynamicPresentationPatch>>>);
 }>;
 export type ConditionalPresentationSpec<Facts, Id extends string = string> = Readonly<{
     ids: readonly Id[];
@@ -72,7 +85,8 @@ export function resolveConditionalPresentation<Facts, Id extends string>(
     const result: Record<string, ComponentPresentation> = { ...base };
     for (const { rule } of applicable) {
         if (!rule.when(facts)) continue;
-        const patches = typeof rule.components === 'function' ? rule.components(facts) : rule.components;
+        const patches =
+            typeof rule.components === 'function' ? rule.components(facts) : rule.components;
         for (const [id, value] of Object.entries(patches) as [
             string,
             DynamicPresentationPatch | undefined,
@@ -81,18 +95,36 @@ export function resolveConditionalPresentation<Facts, Id extends string>(
             if (!ids.has(id) || !/^[-\w]+(?:\.[-\w]+)+$/.test(id))
                 throw Error('Unknown dynamic component: ' + id);
             for (const [key, v] of Object.entries(value)) {
-                const fieldProperty = ['required', 'options', 'min', 'max', 'minLength', 'maxLength', 'validationMessage'].includes(key);
-                if (fieldProperty && !fields.has(id)) throw Error('Dynamic field constraints not enabled: ' + id);
+                const fieldProperty = [
+                    'required',
+                    'options',
+                    'min',
+                    'max',
+                    'minLength',
+                    'maxLength',
+                    'validationMessage',
+                ].includes(key);
+                if (fieldProperty && !fields.has(id))
+                    throw Error('Dynamic field constraints not enabled: ' + id);
                 const valid =
-                    ((key === 'label' || key === 'description' || key === 'validationMessage') && typeof v === 'string') ||
+                    ((key === 'label' || key === 'description' || key === 'validationMessage') &&
+                        typeof v === 'string') ||
                     (key === 'order' && typeof v === 'number' && Number.isFinite(v)) ||
                     (key === 'columns' && (v === 1 || v === 2)) ||
                     (key === 'variant' && ['text', 'outlined', 'contained'].includes(String(v))) ||
                     ((key === 'visible' || key === 'disabled') && typeof v === 'boolean') ||
                     (key === 'required' && v === true) ||
-                    (key === 'options' && Array.isArray(v) && v.every((item) => typeof item === 'string') && new Set(v).size === v.length) ||
-                    ((key === 'min' || key === 'max') && typeof v === 'number' && Number.isFinite(v)) ||
-                    ((key === 'minLength' || key === 'maxLength') && typeof v === 'number' && Number.isSafeInteger(v) && v >= 0);
+                    (key === 'options' &&
+                        Array.isArray(v) &&
+                        v.every((item) => typeof item === 'string') &&
+                        new Set(v).size === v.length) ||
+                    ((key === 'min' || key === 'max') &&
+                        typeof v === 'number' &&
+                        Number.isFinite(v)) ||
+                    ((key === 'minLength' || key === 'maxLength') &&
+                        typeof v === 'number' &&
+                        Number.isSafeInteger(v) &&
+                        v >= 0);
                 if (!valid) throw Error('Unsupported dynamic presentation property: ' + key);
             }
             const full = screenId + '.' + id,
@@ -103,15 +135,29 @@ export function resolveConditionalPresentation<Facts, Id extends string>(
             // Dynamic rules cannot reveal statically hidden controls or enable a statically disabled one.
             const merged = { ...prior, ...value };
             if (prior?.required) merged.required = true;
-            if (value.options) merged.options = Object.freeze(value.options.filter((option) => !prior?.options || prior.options.includes(option)));
-            if (value.min !== undefined && prior?.min !== undefined) merged.min = Math.max(value.min, prior.min);
-            if (value.max !== undefined && prior?.max !== undefined) merged.max = Math.min(value.max, prior.max);
-            if (value.minLength !== undefined && prior?.minLength !== undefined) merged.minLength = Math.max(value.minLength, prior.minLength);
-            if (value.maxLength !== undefined && prior?.maxLength !== undefined) merged.maxLength = Math.min(value.maxLength, prior.maxLength);
-            if ((merged.min !== undefined && merged.max !== undefined && merged.min > merged.max) ||
-                (merged.minLength !== undefined && merged.maxLength !== undefined && merged.minLength > merged.maxLength))
+            if (value.options)
+                merged.options = Object.freeze(
+                    value.options.filter(
+                        (option) => !prior?.options || prior.options.includes(option),
+                    ),
+                );
+            if (value.min !== undefined && prior?.min !== undefined)
+                merged.min = Math.max(value.min, prior.min);
+            if (value.max !== undefined && prior?.max !== undefined)
+                merged.max = Math.min(value.max, prior.max);
+            if (value.minLength !== undefined && prior?.minLength !== undefined)
+                merged.minLength = Math.max(value.minLength, prior.minLength);
+            if (value.maxLength !== undefined && prior?.maxLength !== undefined)
+                merged.maxLength = Math.min(value.maxLength, prior.maxLength);
+            if (
+                (merged.min !== undefined && merged.max !== undefined && merged.min > merged.max) ||
+                (merged.minLength !== undefined &&
+                    merged.maxLength !== undefined &&
+                    merged.minLength > merged.maxLength)
+            )
                 throw Error('Conflicting dynamic constraints: ' + id);
-            if (merged.required && merged.visible === false) throw Error('Required field cannot be hidden: ' + id);
+            if (merged.required && merged.visible === false)
+                throw Error('Required field cannot be hidden: ' + id);
             if (staticValue?.visible === false) merged.visible = false;
             if (staticValue?.disabled === true || staticValue?.readOnly === true)
                 merged.disabled = true;

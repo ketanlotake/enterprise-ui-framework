@@ -12,7 +12,12 @@ import {
 import { ConfirmationDialog } from '@framework/design-system';
 import { ActionRegion, resultAction, useScreenActions } from './screen-actions';
 import { applyFieldErrors, applyFormResponse } from './form-response';
-import { backScreen, selectScopedTransition, startScreenHistory, visitScreen } from './workflow-transition';
+import {
+    backScreen,
+    selectScopedTransition,
+    startScreenHistory,
+    visitScreen,
+} from './workflow-transition';
 
 const meta = { title: 'Platform/Dynamic interactions' } satisfies Meta;
 export default meta;
@@ -24,7 +29,12 @@ const scope = { tenantId: 'sample-child', productId: 'sample-plan' };
 const ancestry = ['sample-root', scope.tenantId];
 const screenId = 'Example';
 const responseSchema = z.discriminatedUnion('status', [
-    z.object({ status: z.literal('success'), code: z.string(), choices: z.array(z.enum(['standard', 'extended'])).min(1), extra: z.boolean() }),
+    z.object({
+        status: z.literal('success'),
+        code: z.string(),
+        choices: z.array(z.enum(['standard', 'extended'])).min(1),
+        extra: z.boolean(),
+    }),
     z.object({ status: z.literal('rejected'), codes: z.array(z.string()) }),
 ]);
 type Lookup = Extract<z.infer<typeof responseSchema>, { status: 'success' }>;
@@ -52,9 +62,16 @@ const rules = {
 async function mockLookup(code: string) {
     await new Promise<void>((resolve) => setTimeout(resolve, 150));
     if (code === 'offline') throw Error('Unavailable');
-    return responseSchema.parse(code === 'invalid'
-        ? { status: 'rejected', codes: ['invalid-code'] }
-        : { status: 'success', code, choices: code === 'extra' ? ['extended'] : ['standard'], extra: code === 'extra' });
+    return responseSchema.parse(
+        code === 'invalid'
+            ? { status: 'rejected', codes: ['invalid-code'] }
+            : {
+                  status: 'success',
+                  code,
+                  choices: code === 'extra' ? ['extended'] : ['standard'],
+                  extra: code === 'extra',
+              },
+    );
 }
 
 export function DynamicInteractionExample() {
@@ -62,11 +79,20 @@ export function DynamicInteractionExample() {
     const code = useWatch({ control: form.control, name: 'code' });
     const [lookup, setLookup] = useState<Lookup>();
     const currentLookup = lookup?.code === code ? lookup : undefined;
-    const [history, setHistory] = useState(() => startScreenHistory<Step, Values>('entry', defaults));
+    const [history, setHistory] = useState(() =>
+        startScreenHistory<Step, Values>('entry', defaults),
+    );
     const [confirmLeave, setConfirmLeave] = useState(false);
     const [unknownError, setUnknownError] = useState(false);
     const current = history.entries.at(-1)!;
-    const configuration = resolveConditionalPresentation(base, screenId, scope, ancestry, { lookup: currentLookup }, rules);
+    const configuration = resolveConditionalPresentation(
+        base,
+        screenId,
+        scope,
+        ancestry,
+        { lookup: currentLookup },
+        rules,
+    );
     const actions = useScreenActions({
         LOOKUP: resultAction({
             mode: 'latest-read',
@@ -76,9 +102,11 @@ export function DynamicInteractionExample() {
             apply: (response) => {
                 if (response.status === 'rejected') {
                     setLookup(undefined);
-                    setUnknownError(!applyFieldErrors<Values>(form, response.codes, {
-                        'invalid-code': { field: 'code', message: 'Use a valid lookup code.' },
-                    }));
+                    setUnknownError(
+                        !applyFieldErrors<Values>(form, response.codes, {
+                            'invalid-code': { field: 'code', message: 'Use a valid lookup code.' },
+                        }),
+                    );
                     return;
                 }
                 setLookup(response);
@@ -96,7 +124,9 @@ export function DynamicInteractionExample() {
         if (!currentLookup) return;
         const values = form.getValues();
         const effective = configuredFieldIssues(values, configuration, screenId);
-        const applicable = effective.filter((issue) => current.screenId !== 'entry' || issue.path[0] !== 'reference');
+        const applicable = effective.filter(
+            (issue) => current.screenId !== 'entry' || issue.path[0] !== 'reference',
+        );
         if (applicable.length) {
             for (const issue of applicable) {
                 const field = issue.path[0];
@@ -105,60 +135,127 @@ export function DynamicInteractionExample() {
             }
             return;
         }
-        const target = current.screenId === 'extra' ? 'review' : selectScopedTransition<{ extra: boolean }, Step>(
-            { extra: currentLookup.extra }, scope, ancestry,
-            [{ target: 'review' }, { tenantId: scope.tenantId, when: (facts) => facts.extra, target: 'extra' }],
-        );
+        const target =
+            current.screenId === 'extra'
+                ? 'review'
+                : selectScopedTransition<{ extra: boolean }, Step>(
+                      { extra: currentLookup.extra },
+                      scope,
+                      ancestry,
+                      [
+                          { target: 'review' },
+                          {
+                              tenantId: scope.tenantId,
+                              when: (facts) => facts.extra,
+                              target: 'extra',
+                          },
+                      ],
+                  );
         if (target) setHistory((old) => visitScreen(old, target, values));
     }
     return (
         <Stack spacing={2}>
-            <Alert severity="info">UI-only fixture. Use normal, extra, invalid or offline as the lookup code.</Alert>
-            <h2>{current.screenId === 'entry' ? 'Lookup' : current.screenId === 'extra' ? 'Additional information' : 'Review'}</h2>
+            <Alert severity="info">
+                UI-only fixture. Use normal, extra, invalid or offline as the lookup code.
+            </Alert>
+            <h2>
+                {current.screenId === 'entry'
+                    ? 'Lookup'
+                    : current.screenId === 'extra'
+                      ? 'Additional information'
+                      : 'Review'}
+            </h2>
             {current.screenId === 'entry' && (
                 <>
-                    <label>Lookup code <input {...codeField} onChange={(event) => {
-                        void codeField.onChange(event);
-                        actions.cancelRead('LOOKUP');
-                        setLookup(undefined);
-                        form.setValue('choice', '');
-                        form.setValue('reference', '');
-                        form.clearErrors();
-                        setUnknownError(false);
-                    }} /></label>
-                    {form.formState.errors.code && <Alert severity="error">{form.formState.errors.code.message}</Alert>}
-                    <Button type="button" onClick={async () => {
-                        if (await form.trigger('code')) {
-                            setLookup(undefined);
-                            await actions.runResult('LOOKUP');
-                        }
-                    }}>Run lookup</Button>
-                    <ActionRegion busy={actions.isLoading('section', 'lookup')} label="Loading choices…">
-                        {actions.state.status === 'error' && <Alert severity="error">Lookup unavailable. Retry.</Alert>}
+                    <label>
+                        Lookup code{' '}
+                        <input
+                            {...codeField}
+                            onChange={(event) => {
+                                void codeField.onChange(event);
+                                actions.cancelRead('LOOKUP');
+                                setLookup(undefined);
+                                form.setValue('choice', '');
+                                form.setValue('reference', '');
+                                form.clearErrors();
+                                setUnknownError(false);
+                            }}
+                        />
+                    </label>
+                    {form.formState.errors.code && (
+                        <Alert severity="error">{form.formState.errors.code.message}</Alert>
+                    )}
+                    <Button
+                        type="button"
+                        onClick={async () => {
+                            if (await form.trigger('code')) {
+                                setLookup(undefined);
+                                await actions.runResult('LOOKUP');
+                            }
+                        }}
+                    >
+                        Run lookup
+                    </Button>
+                    <ActionRegion
+                        busy={actions.isLoading('section', 'lookup')}
+                        label="Loading choices…"
+                    >
+                        {actions.state.status === 'error' && (
+                            <Alert severity="error">Lookup unavailable. Retry.</Alert>
+                        )}
                         {unknownError && <Alert severity="error">Could not complete lookup.</Alert>}
-                        <label>Available choice <select {...form.register('choice')} disabled={!currentLookup}>
-                            <option value="">Select</option>
-                            {currentLookup && configuration['Example.field.choice']?.options?.map((value) => (
-                                <option key={value} value={value}>{value}</option>
-                            ))}
-                        </select></label>
-                        {form.formState.errors.choice && <Alert severity="error">{form.formState.errors.choice.message}</Alert>}
+                        <label>
+                            Available choice{' '}
+                            <select {...form.register('choice')} disabled={!currentLookup}>
+                                <option value="">Select</option>
+                                {currentLookup &&
+                                    configuration['Example.field.choice']?.options?.map((value) => (
+                                        <option key={value} value={value}>
+                                            {value}
+                                        </option>
+                                    ))}
+                            </select>
+                        </label>
+                        {form.formState.errors.choice && (
+                            <Alert severity="error">{form.formState.errors.choice.message}</Alert>
+                        )}
                     </ActionRegion>
                 </>
             )}
             {current.screenId === 'extra' && (
                 <>
-                    <label>Reference <input {...form.register('reference')} required={configuration['Example.field.reference']?.required} /></label>
-                    {form.formState.errors.reference && <Alert severity="error">{form.formState.errors.reference.message}</Alert>}
+                    <label>
+                        Reference{' '}
+                        <input
+                            {...form.register('reference')}
+                            required={configuration['Example.field.reference']?.required}
+                        />
+                    </label>
+                    {form.formState.errors.reference && (
+                        <Alert severity="error">{form.formState.errors.reference.message}</Alert>
+                    )}
                 </>
             )}
             {current.screenId === 'review' && <p>Selected: {current.input.choice}</p>}
             <Stack direction="row" spacing={1}>
-                {current.screenId !== 'entry' && <Button onClick={() => setHistory(backScreen)}>Back</Button>}
-                {current.screenId !== 'review' && <Button variant="contained" disabled={!currentLookup || actions.busy} onClick={next}>Next</Button>}
+                {current.screenId !== 'entry' && (
+                    <Button onClick={() => setHistory(backScreen)}>Back</Button>
+                )}
+                {current.screenId !== 'review' && (
+                    <Button
+                        variant="contained"
+                        disabled={!currentLookup || actions.busy}
+                        onClick={next}
+                    >
+                        Next
+                    </Button>
+                )}
                 <Button onClick={() => setConfirmLeave(true)}>Exit example</Button>
             </Stack>
-            <ConfirmationDialog open={confirmLeave} title="Discard example?" message="Local example values will be cleared."
+            <ConfirmationDialog
+                open={confirmLeave}
+                title="Discard example?"
+                message="Local example values will be cleared."
                 onCancel={() => setConfirmLeave(false)}
                 onConfirm={() => {
                     actions.cancelRead('LOOKUP');
@@ -167,7 +264,8 @@ export function DynamicInteractionExample() {
                     setUnknownError(false);
                     setHistory(startScreenHistory<Step, Values>('entry', defaults));
                     setConfirmLeave(false);
-                }} />
+                }}
+            />
         </Stack>
     );
 }

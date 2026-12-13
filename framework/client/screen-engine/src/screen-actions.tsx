@@ -11,8 +11,7 @@ export type ScreenAction = Readonly<{
     loading?: ActionLoading;
 }>;
 export type ActionResult<T> =
-    | { status: 'success'; value: T }
-    | { status: 'busy' | 'obsolete' | 'error' };
+    { status: 'success'; value: T } | { status: 'busy' | 'obsolete' | 'error' };
 
 class ObsoleteActionResult extends Error {}
 
@@ -29,8 +28,7 @@ export function resultAction<T>(options: {
         mode: options.mode,
         async execute(signal: AbortSignal): Promise<T> {
             const value = await options.execute(signal);
-            if (signal.aborted || options.isCurrent?.() === false)
-                throw new ObsoleteActionResult();
+            if (signal.aborted || options.isCurrent?.() === false) throw new ObsoleteActionResult();
             options.apply(value);
             return value;
         },
@@ -55,7 +53,9 @@ export function useScreenActions<A extends Readonly<Record<string, ScreenAction>
         [],
     );
 
-    async function runResult<Id extends K>(id: Id): Promise<ActionResult<Awaited<ReturnType<A[Id]['execute']>>>> {
+    async function runResult<Id extends K>(
+        id: Id,
+    ): Promise<ActionResult<Awaited<ReturnType<A[Id]['execute']>>>> {
         if (!Object.hasOwn(actions, id)) throw Error('Unknown screen action: ' + id);
         const action = actions[id];
         const loading = action.loading ?? 'button';
@@ -63,7 +63,8 @@ export function useScreenActions<A extends Readonly<Record<string, ScreenAction>
             throw Error('Section loading target required');
         const read = action.mode === 'latest-read';
         if (active.current) {
-            if (!read || !active.current.read || active.current.id !== id) return { status: 'busy' };
+            if (!read || !active.current.read || active.current.id !== id)
+                return { status: 'busy' };
             active.current.controller.abort();
         }
         const controller = new AbortController();
@@ -72,11 +73,13 @@ export function useScreenActions<A extends Readonly<Record<string, ScreenAction>
         setState({ status: 'executing', action: id, loading });
         try {
             const value = await action.execute(controller.signal);
-            if (active.current !== execution || controller.signal.aborted) return { status: 'obsolete' };
+            if (active.current !== execution || controller.signal.aborted)
+                return { status: 'obsolete' };
             setState({ status: 'ready' });
             return { status: 'success', value: value as Awaited<ReturnType<A[Id]['execute']>> };
         } catch (error) {
-            if (active.current !== execution || controller.signal.aborted) return { status: 'obsolete' };
+            if (active.current !== execution || controller.signal.aborted)
+                return { status: 'obsolete' };
             if (error instanceof ObsoleteActionResult) {
                 setState({ status: 'ready' });
                 return { status: 'obsolete' };

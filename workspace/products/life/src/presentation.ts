@@ -8,8 +8,21 @@ export type LifeDesignFacts = ScreenFacts<
 
 /** Life-owned A101 UI rules; no calls or form mutation inside predicates. */
 export const lifeDesignPresentation = {
-    ids: ['field.lifeDesign.crossRate', 'field.lifeDesign.exchangeRate', 'field.lifeDesign.singlePremium', 'field.lifeDesign.desiredPayment', 'field.lifeDesign.receiptCurrency', 'field.lifeDesign.installments'],
-    dynamicFields: ['field.lifeDesign.exchangeRate', 'field.lifeDesign.singlePremium', 'field.lifeDesign.desiredPayment', 'field.lifeDesign.receiptCurrency', 'field.lifeDesign.installments'],
+    ids: [
+        'field.lifeDesign.crossRate',
+        'field.lifeDesign.exchangeRate',
+        'field.lifeDesign.singlePremium',
+        'field.lifeDesign.desiredPayment',
+        'field.lifeDesign.receiptCurrency',
+        'field.lifeDesign.installments',
+    ],
+    dynamicFields: [
+        'field.lifeDesign.exchangeRate',
+        'field.lifeDesign.singlePremium',
+        'field.lifeDesign.desiredPayment',
+        'field.lifeDesign.receiptCurrency',
+        'field.lifeDesign.installments',
+    ],
     optionalVisibility: ['field.lifeDesign.crossRate'],
     rules: [
         {
