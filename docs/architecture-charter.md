@@ -1,9 +1,13 @@
 # Architecture charter — five-year engineering goals
 
-Status: **V1 development design baseline, proposed for owner review in this PR.**  
+Status: **V1 development design baseline, proposed for owner review; not an approved production acceptance baseline.**  
 Planning horizon: five years from production launch; review quarterly and after major incidents.  
 Scope: Next.js/React/TypeScript portal and Spring Boot integration; platform, workspace, backend, QA and operations.  
 Authority: this charter governs future design and refactoring decisions. It does not certify the current demo or approve production release.
+
+## How to use this charter
+
+This is a target/decision document, not a description of implemented runtime behavior. For the actual code baseline read [architecture](architecture.md); for open work read [project status](project-status.md). Use sections 1–3 for design direction, 4–7 for measurable objectives and quality requirements, and 8–10 for review and implementation planning. Do not treat proposed thresholds as measured results.
 
 ## 1. Mission
 
