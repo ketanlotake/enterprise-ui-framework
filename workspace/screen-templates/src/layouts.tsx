@@ -2,11 +2,7 @@
 import type { ReactNode } from 'react';
 import { Box, Stack } from '@mui/material';
 import { type ResolvedTemplate } from '@framework/configuration';
-import {
-    SingleColumn as SingleColumnLayout,
-    TwoColumn as TwoColumnLayout,
-    TabbedLayout,
-} from '@framework/screen-templates';
+import { SplitPanel, TabbedLayout } from '@framework/screen-templates';
 import { SectionExpansionContext } from './context';
 
 export type TemplateSection = {
@@ -35,35 +31,26 @@ function Main({ sections }: { sections: readonly TemplateSection[] }) {
         </Stack>
     );
 }
-export function TwoColumn({ sections, aside, config }: LayoutProps) {
+function Columns({ sections, aside, config }: LayoutProps, sideBySide: boolean) {
     const asideFirst =
         config.sidebarVisible &&
         (config.sidebarPosition === 'left' || config.sidebarPosition === 'top');
     return (
-        <TwoColumnLayout
+        <SplitPanel
             main={<Main sections={sections} />}
             aside={aside.node}
             position={config.sidebarPosition}
-            sideBySide={config.sidebarVisible}
+            sideBySide={sideBySide && config.sidebarVisible}
             asideFirst={asideFirst}
             gap={{ xs: 2, md: 3 }}
         />
     );
 }
-export function SingleColumn({ sections, aside, config }: LayoutProps) {
-    const asideFirst =
-        config.sidebarVisible &&
-        (config.sidebarPosition === 'left' || config.sidebarPosition === 'top');
-    return (
-        <SingleColumnLayout
-            main={<Main sections={sections} />}
-            aside={aside.node}
-            position={config.sidebarPosition}
-            sideBySide={false}
-            asideFirst={asideFirst}
-            gap={{ xs: 2, md: 3 }}
-        />
-    );
+export function TwoColumn(props: LayoutProps) {
+    return Columns(props, true);
+}
+export function SingleColumn(props: LayoutProps) {
+    return Columns(props, false);
 }
 export function Tabbed({
     sections,

@@ -35,14 +35,12 @@
       "@company/health": ["workspace/products/health/src/index.tsx"],
       "@company/tenants": ["workspace/tenants/extensions/src/index.tsx"],
       "@company/data-access/server": ["workspace/services/data-access/src/server.ts"],
-      "@company/tenants/brands": ["workspace/tenants/extensions/src/brands.ts"],
       "@framework/contracts": ["framework/core/contracts/src/index.ts"],
       "@framework/configuration": ["framework/configuration/src/index.ts"],
       "@framework/request-pipeline": ["framework/server/request-pipeline/src/index.ts"],
       "@framework/http-response": ["framework/http-client/src/response.ts"],
       "@framework/browser-http": ["framework/http-client/src/browser.ts"],
       "@framework/server-http": ["framework/http-client/src/server.ts"],
-      "@framework/runtime": ["framework/client/runtime/src/index.ts"],
       "@workspace/compose-registration": [
         "workspace/screens/A101-information-registration/server/compose.tsx"
       ],

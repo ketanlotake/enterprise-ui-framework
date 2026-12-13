@@ -26,31 +26,8 @@ export function createHierarchy<T extends { parentId?: string }>(
     }
     return Object.freeze({ ids, has, path, root: (id: string) => path(id)[0]! });
 }
-import { configurationKey } from './keys.ts';
+import { configurationKey, selectScopedLayers } from './keys.ts';
 export * from './keys.ts';
-/** Select only applicable indexed layers in deterministic root-to-leaf order. */
-export function selectScopedLayers<T>(
-    index: Pick<ReadonlyMap<string, T>, 'get'>,
-    scope: { tenantId: string; productId: string },
-    ancestry: readonly string[],
-): T[] {
-    if (ancestry.at(-1) !== scope.tenantId || new Set(ancestry).size !== ancestry.length)
-        throw Error('Invalid configuration ancestry');
-    const selected: T[] = [];
-    function add(tenantId?: string, productId?: string) {
-        const key = configurationKey(tenantId, productId);
-        const layer = index.get(key);
-        if (layer !== undefined) selected.push(layer);
-    }
-    add();
-    add(undefined, scope.productId);
-    for (const tenantId of ancestry) {
-        add(tenantId);
-        add(tenantId, scope.productId);
-    }
-    return selected;
-}
-
 /** Generic presentation patches. Business validation and handlers are not data-configurable. */
 export type ComponentPresentation = Readonly<{
     label?: string;
@@ -80,21 +57,23 @@ export type ComponentLayer = Readonly<{
 }>;
 export type ComponentConfiguration = Readonly<Record<string, ComponentPresentation>>;
 export function resolveComponentConfiguration(
-    layers: readonly ComponentLayer[],
+    layers: readonly ComponentLayer[] | Pick<ReadonlyMap<string, ComponentLayer>, 'get'>,
     scope: { tenantId: string; productId: string },
     ancestry: readonly string[],
 ): ComponentConfiguration {
     if (ancestry.at(-1) !== scope.tenantId || new Set(ancestry).size !== ancestry.length)
         throw new Error('Invalid component ancestry');
-    const registry = new Map<string, ComponentLayer>();
-    for (const layer of layers) {
-        const key = configurationKey(layer.tenantId, layer.productId);
-        if (registry.has(key)) throw new Error('Duplicate component layer: ' + key);
-        registry.set(key, layer);
-    }
+    const registry = 'get' in layers ? layers : (() => {
+        const index = new Map<string, ComponentLayer>();
+        for (const layer of layers) {
+            const key = configurationKey(layer.tenantId, layer.productId);
+            if (index.has(key)) throw new Error('Duplicate component layer: ' + key);
+            index.set(key, layer);
+        }
+        return index;
+    })();
     const result: Record<string, ComponentPresentation> = Object.create(null);
-    function apply(tenantId?: string, productId?: string) {
-        const layer = registry.get(configurationKey(tenantId, productId));
+    for (const layer of selectScopedLayers(registry, scope, ancestry)) {
         for (const [id, patch] of Object.entries(layer?.components ?? {})) {
             if (!/^[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)+$/.test(id))
                 throw new Error('Invalid component ID: ' + id);
@@ -143,12 +122,6 @@ export function resolveComponentConfiguration(
             if (merged.options) merged.options = Object.freeze([...merged.options]);
             result[id] = Object.freeze(merged);
         }
-    }
-    apply();
-    apply(undefined, scope.productId);
-    for (const tenantId of ancestry) {
-        apply(tenantId);
-        apply(tenantId, scope.productId);
     }
     for (const [id, c] of Object.entries(result)) {
         if (
