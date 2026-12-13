@@ -42,7 +42,7 @@ export function selectScopedLayers<T>(index:ReadonlyMap<string,T>,scope:{tenantI
 }
 
 /** Generic presentation patches. Business validation and handlers are not data-configurable. */
-export type ComponentPresentation = Readonly<{ label?: string; description?: string; visible?: boolean; order?: number; columns?: 1|2; component?: 'select'|'radio'; variant?: 'text'|'outlined'|'contained'; options?: readonly string[]; defaultValue?: string; required?: boolean; readOnly?: boolean; minLength?: number; maxLength?: number; min?: number; max?: number; precision?: number; expanded?: boolean; validationMessage?: string }>;
+export type ComponentPresentation = Readonly<{ label?: string; description?: string; visible?: boolean; disabled?: boolean; order?: number; columns?: 1|2; component?: 'select'|'radio'; variant?: 'text'|'outlined'|'contained'; options?: readonly string[]; defaultValue?: string; required?: boolean; readOnly?: boolean; minLength?: number; maxLength?: number; min?: number; max?: number; precision?: number; expanded?: boolean; validationMessage?: string }>;
 export type ComponentLayer = Readonly<{ tenantId?: string; productId?: string; components: Readonly<Record<string, ComponentPresentation>> }>;
 export type ComponentConfiguration = Readonly<Record<string, ComponentPresentation>>;
 export function resolveComponentConfiguration(layers: readonly ComponentLayer[], scope: { tenantId: string; productId: string }, ancestry: readonly string[]): ComponentConfiguration {
@@ -116,3 +116,5 @@ export function configuredDefaults<T extends object>(source:T,config:ComponentCo
 export * from './templates.ts';
 
 export * from './composition.ts';
+
+export * from './conditional-presentation.ts';

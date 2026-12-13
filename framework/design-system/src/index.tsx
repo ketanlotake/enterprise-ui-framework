@@ -1,11 +1,21 @@
 "use client";
 import { Button, type ButtonProps, FormControl, FormLabel, FormControlLabel, RadioGroup, Radio, FormHelperText, TextField, type TextFieldProps, createTheme, ThemeProvider, CssBaseline } from '@mui/material';
 import { type ReactNode, useMemo, createContext, useContext, useId, Children, isValidElement, type ReactElement, type FocusEvent, Fragment } from 'react';
-import type { ComponentConfiguration } from '@framework/configuration';
+import {resolveConditionalPresentation, type ComponentConfiguration, type ConditionalPresentationSpec, type PresentationScope} from '@framework/configuration';
 const ComponentConfigurationContext = createContext<{screenId:string;configuration:ComponentConfiguration}>({screenId:'',configuration:{}});
 export function ComponentConfigurationProvider({screenId,configuration,children}:{screenId:string;configuration:ComponentConfiguration;children:ReactNode}) {
     const value=useMemo(()=>({screenId,configuration}),[screenId,configuration]);
     return <ComponentConfigurationContext.Provider value={value}>{children}</ComponentConfigurationContext.Provider>;
+}
+/** One reactive boundary per group of controls. No global user-specific configuration cache. */
+export function ConditionalPresentation<Facts,Id extends string>({screenId,scope,ancestry,facts,spec,children}:{
+    screenId?:string;scope:PresentationScope;ancestry:readonly string[];facts:Readonly<Facts>;spec:ConditionalPresentationSpec<Facts,Id>;children:ReactNode;
+}){
+    const base=useContext(ComponentConfigurationContext);
+    const id=screenId??base.screenId;
+    if(!id||base.screenId&&base.screenId!==id)throw Error('Conditional presentation screen mismatch');
+    const configuration=useMemo(()=>resolveConditionalPresentation(base.configuration,id,scope,ancestry,facts,spec),[base.configuration,id,scope,ancestry,facts,spec]);
+    return <ComponentConfigurationProvider screenId={id} configuration={configuration}>{children}</ComponentConfigurationProvider>;
 }
 export function useComponentPresentation(id?:string) {
     const {screenId,configuration}=useContext(ComponentConfigurationContext);
@@ -34,7 +44,7 @@ export function DesignProvider({ brand, children }: {
 export function AppButton({configId,configurableVisibility=false,children,...props}: ButtonProps & {configId?:string;configurableVisibility?:boolean}) {
     const config=useComponentPresentation(configId);
     if(configurableVisibility && config?.visible===false)return null;
-    return <Button {...props} variant={config?.variant??props.variant??"contained"}>{config?.label??children}</Button>;
+    return <Button {...props} disabled={props.disabled||config?.disabled} variant={config?.variant??props.variant??"contained"}>{config?.label??children}</Button>;
 }
 export function AppField({configId,configurableVisibility=false,...props}: TextFieldProps & {configId?:string;configurableVisibility?:boolean}) {
     const config=useComponentPresentation(configId??(props.name?'field.'+props.name:undefined));
@@ -44,12 +54,12 @@ export function AppField({configId,configurableVisibility=false,...props}: TextF
     const children=props.select&&config?.options?Children.toArray(props.children).filter(c=>isValidElement(c)&&config.options!.includes(String((c as ReactElement<{value?:unknown}>).props.value))):props.children;
     if(configurableVisibility&&!required&&config?.visible===false)return null;
     if(props.select&&config?.component==='radio'){
-        return <FormControl fullWidth required={required} disabled={props.disabled||config.readOnly} error={props.error}>
+        return <FormControl fullWidth required={required} disabled={props.disabled||config.readOnly||config.disabled} error={props.error}>
             <FormLabel id={id}>{label}</FormLabel>
             <RadioGroup aria-labelledby={id} name={props.name} value={props.value??''} onChange={props.onChange} onBlur={event=>{if(event.target instanceof HTMLInputElement)props.onBlur?.(event as unknown as FocusEvent<HTMLInputElement>);}}>
                 {Children.toArray(children).map(c=>isValidElement(c)?<FormControlLabel key={String((c as ReactElement<{value?:unknown}>).props.value)} value={(c as ReactElement<{value?:unknown}>).props.value} control={<Radio/>} label={(c as ReactElement<{children?:ReactNode}>).props.children}/>:null)}
             </RadioGroup>{helper&&<FormHelperText>{helper}</FormHelperText>}
         </FormControl>;
     }
-    return <TextField fullWidth size="small" {...props} disabled={props.disabled||config?.readOnly} required={required} label={label} helperText={helper}>{children}</TextField>;
+    return <TextField fullWidth size="small" {...props} disabled={props.disabled||config?.readOnly||config?.disabled} required={required} label={label} helperText={helper}>{children}</TextField>;
 }

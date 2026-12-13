@@ -7,7 +7,7 @@ export const customersSchema = z.array(customerSchema);
 export type Customer = z.infer<typeof customerSchema>;
 import type { ApplicationInput } from './contracts/application';
 export * from './contracts/application';
-export const receiptSchema = z.object({ id: z.string() });
+export const receiptSchema = z.object({ id: z.string().trim().min(1) });
 export { ApiError, readResponse } from '@framework/http-client';
 import { BrowserApiClient } from '@framework/http-client';
 export const browserApi = new BrowserApiClient();
