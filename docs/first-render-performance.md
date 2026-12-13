@@ -11,8 +11,8 @@ Development mode compiles routes on demand; measure production output instead. R
 - Next.js product hosts retain separate Life/Health chunks. A101 remains eager inside the chosen product; A102/A103 are separate lazy screen definitions with one shared import promise per module. Preload A102 after initial registration render and A103 after confirmation render during idle time (bounded timer fallback). Only code is preloaded, not API data. Suspense preserves the parent form/review state while a chunk loads.
 - Workspace chooser links disable automatic bulk prefetch and request route prefetch only on pointer hover or keyboard focus, throttled per link for 30 seconds. No blanket prefetch of the tenant/product matrix.
 - Registration tabbed layouts initially mount only the active tab body, keep visited bodies mounted, and reveal all on invalid review. React Hook Form defaults and Zod validation remain parent-owned; ordinary accordion input mounting is unchanged for safety.
-- Life design condition rendering subscribes only to course, currency and premium method instead of all fields. UI appearance unchanged.
-- Framework owns generic lazy screen helper, idle scheduling and request timing. Workspace owns which workflow steps/tabs are deferred. Static TypeScript configuration remains unchanged.
+- Life design condition rendering subscribes only to course, currency, premium method and receipt currency instead of all fields. UI appearance unchanged.
+- Framework owns generic lazy screen helper, idle scheduling and request timing. Workspace owns which workflow steps/tabs are deferred. Static TypeScript snapshots are resolved before rendering.
 
 ## Measurements and budgets
 

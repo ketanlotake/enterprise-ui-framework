@@ -1,47 +1,103 @@
-# Routine developer changes — initial charter alignment
+# Developer guide — make a change
 
-## Start here
+Start with the [architecture](architecture.md) and [A101 execution trace](a101-execution-walkthrough.md). Routine business changes belong to workspace, not framework. Use the smallest supported extension and keep business rules authoritative on the server.
 
-Read the architecture charter and Phase 0 methodology. For ordinary existing business changes, find the owning scope or feature first; do not modify the platform to add business behavior.
+## 1. Find the owning file
 
-| Task | Primary source to edit | Registration |
-| --- | --- | --- |
-| Existing tenant label, UI control, optional visibility or template | tenant.ts → presentation | None |
-| Existing tenant-product override | tenant.ts → products.<product>.presentation | None |
-| Tenant policy | tenant.ts → settings or products.<product> | None; regenerate backend properties when affected |
-| Product-wide presentation | products/<product>/definition.ts → presentation | None |
-| Product-owned business defaults, design capability or eligibility | products/<product>/definition.ts | Existing product metadata registration |
-| Add fields to a common panel | Existing product host → panelExtensions with Fields and reviewRows | None for existing field contracts |
-| Add distinct product design | definition.ts design:true + paired input/review in host | Only actual configurable IDs |
-| New business UI | Owning screen/product React module | Register only actual new configurable IDs |
-| New tenant | New tenant.ts, configuration/index.ts | One explicit identity registration |
+| Change | Edit |
+| --- | --- |
+| A101 label, field default, options, layout or scoped structure | `workspace/screens/metadata/A101-information-registration/metadata.server.ts` |
+| A101 screen behavior or START | `workspace/screens/A101-information-registration/screen.tsx` |
+| Shared customer/agent/insured fields | `workspace/domains/customer/src` |
+| Life product design | `workspace/products/life/src/index.tsx` |
+| Tenant policy or brand | `workspace/tenants/catalogue/src/configuration/tenants/.../tenant.ts` |
+| Product capabilities or eligibility | `workspace/tenants/catalogue/src/configuration/products/<product>/definition.ts` |
+| Product React bindings | `workspace/apps/portal/src/variants/<product>.tsx` |
+| Journey destination | `workspace/screens/application-workflow/src/workflow.ts` |
+| Shared business layout | `workspace/screen-templates/src` |
+| Generic runtime/control behavior | Owning framework module, platform review |
 
-For a tenant-product label change, edit the existing products.life.presentation.components entry, e.g. A101.field.lifeDesign.currency. Keep other settings. Do not create a new scope manifest registration. For product-wide changes use presentation.templates or presentation.components in the existing product definition. A new compatible product needs definition.ts, product-registry.ts, a lazy host file and application-composition.tsx; also update explicit OpenAPI product enums and relevant tests. Use the default coverage field if sufficient; no extra product library, alias or per-product ESLint rule for that case. Custom product libraries use the generic scope:product tag and an import alias. No separate screen/renderer/presentation registry. Add an optional allowedTenants restriction in definition.ts. Do not duplicate inherited defaults. Run pnpm compile:config, verify:config, typecheck and relevant tests. Commit generated files only if changed. Update specs/tests separately as required.
+## 2. Change only one tenant/product presentation
 
-## Baseline and decision record
+Open [A101 metadata](../workspace/screens/metadata/A101-information-registration/metadata.server.ts). Edit the existing matching sparse override (do not add a duplicate scope). Example excerpt:
 
-Concrete source-layout baseline: Delta root policy plus four presentation modules (five files); Delta-12 policy plus three presentation modules (four files); Delta-20 policy plus one composition module (two files). Each is now one source definition. Life product metadata, policy and presentation previously occupied definition.ts, business-rules.ts, templates.ts and components.ts; they now occupy definition.ts alone. Health uses the identical definition contract and inherits common presentation without empty placeholder files. All four root tenants and 32 sub-tenants use their existing single tenant.ts. PR #7 removed twelve obsolete configuration source files. Existing tenant identity registration and separate product metadata/client host registrations remain. Do not count docs/tests/generated artifacts as production-source fan-out. Actual developer time and broader feature add/remove file counts are not yet measured.
+```ts
+{
+  tenantId:'delta-12',
+  productId:'life',
+  components:{
+    'field.lifeDesign.currency':{
+      label:'Contract currency',
+      component:'radio',
+      defaultValue:'AUD',
+      options:['USD','AUD','JPY']
+    }
+  },
+  template:{templateId:'registration-tabbed',sidebarVisible:false}
+}
+```
 
-## Retain for safety and simplicity
+Retain existing unrelated properties. IDs are local in metadata and become A101-prefixed during resolution. No new registry, tenant file or copied screen. See [metadata](screen-owned-configuration.md) and [component catalogue](component-catalogue.md).
 
-Request pipeline (per-request scope, authorization, bounded body/error handling), shared form validation, scope inheritance and registered required section protection, lazy product/screen loading, scoped server snapshots, bounded cache and deterministic TypeScript-to-backend export already address demonstrated use cases. Do not delete solely for LOC. Audit cache benefit and registry overhead under representative workload before changing those mechanisms. Existing demo backend uses in-memory data; real persistence, identity, insurer quotation, business ownership and workload requirements remain open. No database selection or new data schema in this refactor.
+## 3. Add a field or product-specific panel
 
-## Next measurement
+1. Decide whether the field is shared, a product-only extension or a distinct design. Reuse common React fields first.
+2. Establish the approved field contract and validation; update Zod, OpenAPI and Java mapping/checks if transported.
+3. Implement the input and corresponding review row. For a common-panel extension use paired `Fields` and `reviewRows`; for product design use paired input/review and `design:true` in product definition.
+4. Declare only actual configurable IDs in owning screen metadata (and review metadata if applicable).
+5. Add tests for defaults, validation, review/edit, tenant variation and backend rejection.
 
-Validate a real compatible new product (the illustrative minimal product is covered by core tests, not a complete deployed product). Trace a simple new screen, remove an independent screen, add an inherited tenant, add a product using an existing workflow, and modify a real API field. Record authored source/test/docs/generated counts separately, elapsed implementation and review effort, regressions, and any platform edits. Use results to decide further simplifications. Do not assume the target counts or five-year performance goals have been met.
+## 4. Add a compatible product
 
-## Screen entry and API changes
+Example Travel is illustrative, not currently registered.
 
-Every new screen declares START (use noInitialization for prepared input); the generator includes it. For initial prerequisites add a typed read-only START and reuse existing scoped queries. Ordinary component APIs use local hooks/services; do not register them in defineScreen or workflows. For new business navigation, emit a typed outcome and change the owning workflow transition function. See [developer lifecycle guide](screen-actions.md).
+1. Add `configuration/products/travel/definition.ts` with business rules, optional design capability and exact optional `allowedTenants`.
+2. Register it once in `configuration/product-registry.ts`.
+3. Add `workspace/apps/portal/src/variants/travel.tsx` using `createProductHost`; register its lazy import in `application-composition.tsx`.
+4. Reuse standard coverage and A101–A103. Add custom React modules only for genuine differences.
+5. Update explicit transport product enums/contracts, Java validation and fixtures as necessary; compile configuration and test eligible/ineligible scope behavior.
 
-## Current screen metadata ownership
+See [composition recipe](screen-composition.md). Do not declare empty per-screen registries or copy the standard workflow.
 
-[Screen-owned configuration](screen-owned-configuration.md) supersedes the previous placement of screen presentation in tenant/product files. For a label, template, layout, component ID or structural override, edit the owning screen metadata under `workspace/screens/metadata/<screen>/metadata.server.ts`. Only tenant-wide business policies and branding remain in tenant definitions; product definitions contain capabilities and business rules. New screens have a local identity and metadata descriptor plus executable START and JSX; register references in the small journey/route assembly and authorize/document the screen. The generator scaffolds these files. No new generated global registries.
+## 5. Add a tenant or subtenant
 
-## Conditional behavior
+1. Create the tenant definition with brand, optional parentId and business policy patches.
+2. Register the identity once in the existing catalogue manifest.
+3. If a screen differs, edit that screen's sparse overrides; no presentation copies in tenant.ts.
+4. Generate scope identity/backend policy outputs and verify inheritance, eligibility and exact-scope authorization. Parent relationship is not user access.
 
-Use ordinary React for local conditions. For a coordinated screen presentation change, declare a small local conditional rule against typed input/START data or current query facts. For navigation, use an ordered guard in the owning workflow and dispatch typed validated outcomes. Keep static hierarchy caches separate from live presentation; see [conditional screen flow](conditional-screen-flow.md).
+## 6. Add a numbered screen
 
-## Cleanup baseline
+Run `pnpm generate:screen A106 policy-details` using the next unused ID (A106 at this baseline). Inspect generated files; finish the local identity, metadata, executable component and mandatory START. Register small identity/metadata references in the owning assembly and wire the route or workflow, permission and applicable templates. Generation alone does not grant access or complete registration. Add [screen specification](screens/template.md), update its catalogue and relevant tests. Do not introduce global generated registries.
 
-Use `#workspace/screen-identities` for numbered screen references; obsolete forwarding modules were removed. The presentation resolver requires a screen ID, and new screen overrides must not recreate a global full-scope index. Shared state should be justified by actual consumers; use React state for local controls and TanStack Query for server data. See [cleanup audit](cleanup-audit.md).
+## 7. Add initial data, APIs or navigation
+
+| Need | Mechanism |
+| --- | --- |
+| Required initial read | Typed, replay-safe screen START; reuse scoped query |
+| Already prepared input | Explicit noInitialization |
+| Independent component operation | React hook / TanStack Query and typed service |
+| Coordinated screen action | Optional useScreenActions and appropriate loading region |
+| Change destination based on result | Typed outcome and guard in owning workflow |
+| Change UI after START or current query | Local ConditionalPresentation or ordinary React |
+
+See [screen actions](screen-actions.md) and [conditional flow](conditional-screen-flow.md). Do not perform irreversible writes in START; do not let dynamic UI bypass validation or authorization.
+
+## 8. Verification and PR
+
+```sh
+pnpm compile:config       # when configuration source changes
+pnpm verify:config
+pnpm verify:config-boundary
+pnpm verify:layout
+pnpm verify:docs
+pnpm lint
+pnpm typecheck
+pnpm test:core
+pnpm test
+pnpm build
+```
+
+Run relevant backend, E2E, Storybook and performance checks; full CI and owner review are required before merge. Commit generated files only when content changes. Document actual evidence and affected screen/product references. See [development workflow](development-workflow.md).
+
+For architecture improvement, measure authored production source fan-out, time and regression impact separately from docs/tests/generated outputs. Historical consolidation and removal evidence is in the [change journal](change-journal.md) and [cleanup audit](cleanup-audit.md); targets are not measured outcomes.

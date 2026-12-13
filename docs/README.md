@@ -1,38 +1,76 @@
-# V1 documentation hub
+# Enterprise UI Framework — documentation
 
-This is the entry point for the living documentation of the enterprise UI framework. V1 is under development; requirements, examples and contracts are not production-approved unless explicitly marked. Git is the source of change history. Update affected documentation in the same PR as the implementation.
+**Current baseline:** unreleased V1 development. Five implemented demo screens, four root tenants, 32 subtenants, two products. The source code and API schemas define actual behavior; demo business rules are not insurer-approved. Production readiness has not been established.
 
-| Area | Reference |
+## Start here
+
+| I want to… | Read |
 | --- | --- |
-| Setup and local execution | [Repository README](../README.md) |
-| Current status and open work | [Project status](project-status.md) |
-| **Phase 0 — System design methodology** | [Business and data-first decision sequence](system-design-methodology.md) |
-| **Architecture goals and five-year charter** | [Start here: architecture charter](architecture-charter.md) |
-| Architecture and technical design | [Architecture handbook](architecture.md) |
-| Ownership and directory boundaries | [Workspace/framework separation](workspace-framework.md) |
-| Runtime and request execution | [Runtime walkthrough](runtime-walkthrough.md) |
-| First-render performance | [Production rendering and budgets](first-render-performance.md) |
-| Tenant hierarchy and performance | [Hierarchical tenancy](hierarchical-performance.md) |
-| Configuration engine | [Component configuration](component-configuration.md) |
-| Stable component IDs and supported properties | [Component catalogue](component-catalogue.md) |
-| Screen-owned configuration | [Screen metadata and scoped overrides](screen-owned-configuration.md) |
-| Typed configuration and performance design | [Typed configuration](typed-configuration.md) |
-| Component-driven shared workflow and exceptional composition | [Screen composition](screen-composition.md) |
-| Scoped business screen templates | [Screen template contract](screen-templates.md) |
-| Mandatory START, screen actions and workflow navigation | [Action contract and developer guide](screen-actions.md) |
-| Conditional navigation and reactive presentation | [Conditional screen flow](conditional-screen-flow.md) |
-| UI principles and workflow | [UI workflow](ui-workflow.md) |
-| A101–A105 screen specifications | [Screen catalogue](screens/README.md) |
-| Life product fields and rules | [Life design specification](products/life.md) |
-| API contract | [OpenAPI source](../workspace/contracts/openapi.yaml) |
-| Typed configuration sources and backend export | [Source manifest](../workspace/tenants/catalogue/src/configuration/index.ts), [generated Java properties](../workspace/backend/generated/configuration.properties) |
-| Cleanup and remaining standards | [Repository cleanup audit](cleanup-audit.md) |
-| Future scope — engineering standards | [Deferred Phase 2 backlog](future-scope.md) |
-| Routine developer changes | [Change guide and baseline](developer-change-guide.md) |
-| Development, review and release | [Development workflow](development-workflow.md), [repository rules](../AGENTS.md) |
-| Architectural decisions | [ADR register](decisions/README.md) |
-| Development milestones | [Commit history](commit-history.md), [change journal](change-journal.md) |
-| Test evidence | [Verification report](../VERIFICATION.md) |
-| Documentation maintenance | [Documentation policy](documentation-policy.md) |
+| Run the application | [Local setup](../README.md) |
+| Understand the architecture and why modules exist | [Architecture](architecture.md), [ownership and boundaries](workspace-framework.md) |
+| Trace a screen from URL to browser | [Runtime overview](runtime-walkthrough.md), [A101 inputs and outputs](a101-execution-walkthrough.md) |
+| Modify or add a screen, tenant or product | [Developer change guide](developer-change-guide.md) |
+| Understand business requirements or prepare a screen specification | [Screen catalogue](screens/README.md), [Life](products/life.md) / [Health](products/health.md) specifications, [specification template](screens/template.md) |
+| Check what is implemented versus planned | [Project status](project-status.md), [future scope](future-scope.md) |
 
-The architecture charter sets the proposed engineering direction and acceptance criteria; current-state pages and code establish actual implementation. Current-state pages take precedence over older design notes when they conflict. Historical evidence must retain its original scope. Code, schemas and configuration are authoritative for actual behavior, not illustrative mockups.
+## 1. Architecture and design decisions
+
+| Document | Scope |
+| --- | --- |
+| [Architecture](architecture.md) | Current modules, dependency direction, execution, trust and resource boundaries |
+| [Architecture charter](architecture-charter.md) | Proposed five-year goals and acceptance targets |
+| [System design methodology](system-design-methodology.md) | Business/data-first design phases and deliverables |
+| [Decision register](decisions/README.md) | Historical ADRs, status and supersession |
+
+## 2. Development and runtime
+
+| Document | Scope |
+| --- | --- |
+| [Workspace/framework separation](workspace-framework.md) | Ownership and public boundaries |
+| [Developer change guide](developer-change-guide.md) | Concrete edit recipes and verification |
+| [Runtime walkthrough](runtime-walkthrough.md) | Application journey and HTTP execution |
+| [A101 detailed trace](a101-execution-walkthrough.md) | Actual source-derived inputs/outputs, breakpoints |
+| [Screen actions](screen-actions.md) | Mandatory START, local actions, loading, navigation |
+| [Conditional flow](conditional-screen-flow.md) | Prior-screen input and live response-driven rules |
+| [API contract](../workspace/contracts/openapi.yaml) | Transport schema; not an approved insurer model |
+
+## 3. Configuration and UI reference
+
+| Document | Scope |
+| --- | --- |
+| [Typed configuration](typed-configuration.md) | Source, resolver, snapshot, compiler and caches |
+| [Screen-owned metadata](screen-owned-configuration.md) | Where to author sparse presentation overrides |
+| [Screen composition](screen-composition.md) | Common panels, product capabilities and actual React renderers |
+| [Component configuration](component-configuration.md) | Property behavior and restrictions |
+| [Component catalogue](component-catalogue.md) | Supported stable component IDs and adapters |
+| [Screen templates](screen-templates.md) | Supported layouts and template contract |
+| [UI workflow](ui-workflow.md) | Current registration, review and completion UX |
+| [Source manifest](../workspace/tenants/catalogue/src/configuration/index.ts), [Java properties](../workspace/backend/generated/configuration.properties) | Authored catalogue and generated backend export |
+
+## 4. Business specifications
+
+| Screen | Purpose |
+| --- | --- |
+| [A101](screens/A101.md) | Information registration |
+| [A102](screens/A102.md) | Confirmation and read-only submitted details |
+| [A103](screens/A103.md) | Completion with receipt |
+| [A104](screens/A104.md) | Dashboard |
+| [A105](screens/A105.md) | Customer search |
+
+[Screen catalogue and specification template](screens/README.md) · [Life fields and rules](products/life.md) · [Health coverage and scope](products/health.md)
+
+## 5. Quality, operations and delivery
+
+| Document | Scope |
+| --- | --- |
+| [Hierarchical tenancy and load testing](hierarchical-performance.md) | Policy, isolation, concurrency and backend workload |
+| [First-render performance](first-render-performance.md) | Production browser measurement and budgets |
+| [Development workflow](development-workflow.md) | Branching, PR, review and release |
+| [Documentation policy](documentation-policy.md), [repository rules](../AGENTS.md) | Maintenance and contribution standards |
+| [Project status](project-status.md) | Current capability and open decisions |
+| [Future scope](future-scope.md) | Deferred engineering backlog |
+| [Cleanup audit](cleanup-audit.md), [change journal](change-journal.md), [commit history](commit-history.md), [verification report](../VERIFICATION.md) | Historical changes and evidence |
+
+## Reading and maintenance rules
+
+Current reference pages explain what exists now. Design proposals, ADRs and historical verification remain separate and may describe earlier implementations. Do not follow historical paths as current instructions. For implementation disputes use the actual source, tests and contracts; update the owning reference in the same PR. For production claims require evidence against the exact revision.

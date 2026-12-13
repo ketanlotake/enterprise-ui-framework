@@ -1,6 +1,6 @@
 # Screen-owned metadata and sparse hierarchical overrides
 
-Status: merged in PR #10; subsequent cleanup removes obsolete compatibility paths.
+Status: current V1 authoring contract. Historical introduction: PR #10; cleanup removed obsolete compatibility paths.
 
 ## Source ownership
 
@@ -53,13 +53,15 @@ The compiler checks registered identities, directory/descriptor consistency, dup
 
 ## Developer workflow
 
+For an existing screen, edit its matching override directly, then verify the selected and inherited scopes. For a new screen:
+
 1. Add the executable screen and mandatory START via the screen generator.
 2. Complete its local identity and metadata; choose compatible reusable templates and declare only configurable IDs.
 3. Register its small identity/metadata reference in the journey or standalone assembly. Wire executable lazy references in the owning workflow or authorized route. Discovery does not grant access.
 4. Add only required screen-specific overrides. Tenant/product policies remain in their existing definitions.
 5. Update numbered screen specs and tests. Run verify:config, verify:config-boundary, verify:layout, typecheck, test:core, test and production build.
 
-A new tenant or product still has a small explicit identity registration. API transport and Java DTO consolidation, generalized subflows, backend sparse policy redesign and template renderer API redesign are separate follow-up work. This increment does not replace the current stable application workflow, remove permission checks or introduce speculative generic engines.
+A new tenant or product still has a small explicit identity registration. API transport and Java DTO consolidation, generalized subflows, backend sparse policy redesign and template renderer API redesign are separate follow-up work. These items remain separate design work; do not extend the metadata contract speculatively.
 
 ## Evidence
 

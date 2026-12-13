@@ -1,21 +1,30 @@
 # A___ — Screen name
 
-Status: proposed / implemented / verified / approved (record evidence separately).
+**Status:** proposed / implemented / verified / approved (record evidence separately). **Owner:** team.  
+**Route/state:** URL or journey state; permission.
 
-## Purpose and scope
-Owner, work item, tenant/product applicability, route, permissions.
+## 1. Purpose and design
 
-## Design
-Layout and responsive behavior; link design asset or actual screenshot with provenance. Components and stable IDs.
+Business purpose, user, applicable scopes, layout, responsive behavior, design reference or actual screenshot with provenance.
 
-## Field and data contract
-Field ID, label, type, allowed values, default, required rule, validation, API mapping, data classification.
+## 2. Entry and inputs
 
-## Actions and states
-Initial/loading/empty/error/success states, conditional behavior, navigation, API calls, retry and rollback.
+Previous screen/workflow input, verified scope, START prerequisites, returned startData and failure handling.
 
-## Configuration and protected rules
-Default, inherited overrides, supported properties and prohibited overrides.
+| Field ID | Label/type | Default/allowed values | Required/validation | API mapping/classification |
+| --- | --- | --- | --- | --- |
 
-## Verification and open decisions
-Test cases and actual results, CI evidence, assumptions and remaining work.
+## 3. Actions, outputs and states
+
+| Action/state | Input | Behavior/API | Output/event | Error/retry |
+| --- | --- | --- | --- | --- |
+
+Include initial/loading/empty/error/success, edit/back, conditional display and navigation guards. Identify irreversible writes and reconciliation behavior.
+
+## 4. Configuration and implementation
+
+Local identity, metadata and executable source links; default template and sparse scoped overrides; stable IDs, supported/protected properties. Related API/product/specification links.
+
+## 5. Acceptance and open decisions
+
+Test cases, actual results and exact CI/commit evidence; business approval, assumptions and remaining work. Do not claim a mockup or source-derived example is an actual screenshot.
