@@ -66,7 +66,10 @@ type Journey = {
 /** Only the opaque ID goes into the URL. No customer data in browser storage. */
 function rememberWorkflowId(workspace: AppContext, id?: string) {
     const url = new URL(window.location.href);
-    if (url.pathname !== '/' + encodeURIComponent(workspace.tenantId) + '/' + workspace.productId + '/application')
+    if (
+        url.pathname !==
+        '/' + encodeURIComponent(workspace.tenantId) + '/' + workspace.productId + '/application'
+    )
         return;
     if (id) url.searchParams.set('workflow', id);
     else url.searchParams.delete('workflow');
@@ -74,9 +77,19 @@ function rememberWorkflowId(workspace: AppContext, id?: string) {
 }
 
 function initialJourney(view: ReactNode, resume?: WorkflowResume): Journey {
-    if (!resume) return { navigation: startApplication<ApplicationInput>(), screenId: SCREEN_IDS.registration, view };
+    if (!resume)
+        return {
+            navigation: startApplication<ApplicationInput>(),
+            screenId: SCREEN_IDS.registration,
+            view,
+        };
     if (resume.step === 'registration')
-        return { navigation: startApplication<ApplicationInput>(), screenId: resume.screenId, view, draft: resume.data };
+        return {
+            navigation: startApplication<ApplicationInput>(),
+            screenId: resume.screenId,
+            view,
+            draft: resume.data,
+        };
     const review = beginReview(resume.data);
     return {
         navigation: {
@@ -103,7 +116,9 @@ export function ApplicationWorkflow({
     const { navigation, screenId, view, draft, initialSection } = journey;
     const state = navigation.review;
     const [registrationPanels, rememberPanels] = useState<Record<Panel, boolean>>();
-    const checkpoint = useRef<{ id: string; version: number } | undefined>(resume ? { id: resume.workflowId, version: resume.version } : undefined);
+    const checkpoint = useRef<{ id: string; version: number } | undefined>(
+        resume ? { id: resume.workflowId, version: resume.version } : undefined,
+    );
     const pending = useRef<WorkflowTransition | undefined>(undefined);
     const retryOperation = useRef<(() => Promise<unknown>) | undefined>(undefined);
     const [uncertain, setUncertain] = useState(false);
@@ -126,7 +141,12 @@ export function ApplicationWorkflow({
             const exact = (pending.current ??= structuredClone(request));
             if (current.version === 0) rememberWorkflowId(workspace, current.id);
             const response = await transitionAction(exact);
-            if (response && typeof response === 'object' && 'rejected' in response && response.rejected === true) {
+            if (
+                response &&
+                typeof response === 'object' &&
+                'rejected' in response &&
+                response.rejected === true
+            ) {
                 if (!replay) {
                     pending.current = undefined;
                     retryOperation.current = undefined;
@@ -234,14 +254,29 @@ export function ApplicationWorkflow({
             }}
         >
             {uncertain && (
-                <Alert severity="warning" action={
-                    <Button color="inherit" disabled={retrying} onClick={async () => {
-                        setRetrying(true);
-                        try { await retryOperation.current?.(); } catch { /* preserve the original pending operation */ }
-                        finally { setRetrying(false); }
-                    }}>Retry saved operation</Button>
-                }>
-                    The previous operation may have been saved. Retry the original operation or reload this workflow to recover its last committed position.
+                <Alert
+                    severity="warning"
+                    action={
+                        <Button
+                            color="inherit"
+                            disabled={retrying}
+                            onClick={async () => {
+                                setRetrying(true);
+                                try {
+                                    await retryOperation.current?.();
+                                } catch {
+                                    /* preserve the original pending operation */
+                                } finally {
+                                    setRetrying(false);
+                                }
+                            }}
+                        >
+                            Retry saved operation
+                        </Button>
+                    }
+                >
+                    The previous operation may have been saved. Retry the original operation or
+                    reload this workflow to recover its last committed position.
                 </Alert>
             )}
             <Box inert={uncertain}>

@@ -103,7 +103,9 @@ test('production first-render and repeat-navigation budgets', async ({ browser }
     }
 });
 
-test('production committed transition latency, RSC response and network budget', async ({ browser }, testInfo) => {
+test('production committed transition latency, RSC response and network budget', async ({
+    browser,
+}, testInfo) => {
     test.setTimeout(120_000);
     const context = await browser.newContext({ viewport: { width: 1180, height: 820 } });
     try {
@@ -122,12 +124,19 @@ test('production committed transition latency, RSC response and network budget',
         page.on('request', (request) => {
             if (request.method() === 'POST' && request.headers()['next-action']) writes++;
         });
-        const results: { action: string; readyMs: number; decodedRscBytes: number; writes: number }[] = [];
+        const results: {
+            action: string;
+            readyMs: number;
+            decodedRscBytes: number;
+            writes: number;
+        }[] = [];
         async function transition(action: string, button: RegExp, destination: string) {
             const previous = writes;
             const start = Date.now();
-            const pending = page.waitForResponse((response) =>
-                response.request().method() === 'POST' && Boolean(response.request().headers()['next-action']),
+            const pending = page.waitForResponse(
+                (response) =>
+                    response.request().method() === 'POST' &&
+                    Boolean(response.request().headers()['next-action']),
             );
             await page.getByRole('button', { name: button }).click();
             const response = await pending;
@@ -146,7 +155,10 @@ test('production committed transition latency, RSC response and network budget',
         await transition('NEXT after edit', /Next: Confirmation/, 'Confirm Your Information');
         await page.getByRole('checkbox', { name: /I confirm/ }).check();
         await transition('SUBMIT', /Send for review/, 'Application confirmed.');
-        await testInfo.attach('transition-results', { body: JSON.stringify(results, null, 2), contentType: 'application/json' });
+        await testInfo.attach('transition-results', {
+            body: JSON.stringify(results, null, 2),
+            contentType: 'application/json',
+        });
         console.table(results);
     } finally {
         await context.close();

@@ -68,13 +68,40 @@ test('view response acknowledgement contains no standalone screen configuration'
 });
 test('resume contract rejects inconsistent committed position and receipt', () => {
     const checkpoint = {
-        workflowId: '36a18302-2be2-4d3e-99d3-7a0b62f07c15', version: 1,
-        screenId: 'A102', step: 'confirmation', receiptId: null,
-        data: { name: 'Sample', email: 'sample@example.test', address: 'Tokyo', insuredPersonName: 'Sample', agentCode: 'AG01', coverage: 'standard', payment: 'monthly' },
+        workflowId: '36a18302-2be2-4d3e-99d3-7a0b62f07c15',
+        version: 1,
+        screenId: 'A102',
+        step: 'confirmation',
+        receiptId: null,
+        data: {
+            name: 'Sample',
+            email: 'sample@example.test',
+            address: 'Tokyo',
+            insuredPersonName: 'Sample',
+            agentCode: 'AG01',
+            coverage: 'standard',
+            payment: 'monthly',
+        },
     };
     expect(workflowResumeSchema.safeParse(checkpoint).success).toBe(true);
     expect(workflowResumeSchema.safeParse({ ...checkpoint, screenId: 'A103' }).success).toBe(false);
-    expect(workflowResumeSchema.safeParse({ ...checkpoint, receiptId: 'receipt' }).success).toBe(false);
-    expect(workflowResumeSchema.safeParse({ ...checkpoint, screenId: 'A103', step: 'completion', receiptId: 'receipt' }).success).toBe(true);
-    expect(workflowResumeSchema.safeParse({ ...checkpoint, screenId: 'A102', step: 'details', receiptId: 'receipt' }).success).toBe(true);
+    expect(workflowResumeSchema.safeParse({ ...checkpoint, receiptId: 'receipt' }).success).toBe(
+        false,
+    );
+    expect(
+        workflowResumeSchema.safeParse({
+            ...checkpoint,
+            screenId: 'A103',
+            step: 'completion',
+            receiptId: 'receipt',
+        }).success,
+    ).toBe(true);
+    expect(
+        workflowResumeSchema.safeParse({
+            ...checkpoint,
+            screenId: 'A102',
+            step: 'details',
+            receiptId: 'receipt',
+        }).success,
+    ).toBe(true);
 });

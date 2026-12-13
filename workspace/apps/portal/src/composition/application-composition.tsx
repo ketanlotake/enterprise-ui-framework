@@ -25,7 +25,11 @@ export async function ApplicationComposition({
         <ProductUiProvider
             ctx={ctx}
             presentation={{ title, coverageOptions, employerRequired, submitLabel }}
-            initialView={composeApplicationScreen(configuration.screen, resume?.data.payment, resume?.receiptId)}
+            initialView={composeApplicationScreen(
+                configuration.screen,
+                resume?.data.payment,
+                resume?.receiptId,
+            )}
             resume={resume}
             transitionAction={advanceApplication.bind(null, ctx.tenantId, ctx.productId)}
         />

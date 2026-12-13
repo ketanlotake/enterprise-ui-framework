@@ -236,7 +236,9 @@ test(
             ).toBeVisible();
             expect(screen.getByRole('heading', { name: 'Information Registration' })).toBeVisible();
             expect(screen.getByLabelText(/Full name/)).toHaveValue('Customer A');
-            fireEvent.change(screen.getByLabelText(/Full name/), { target: { value: 'Changed after lost response' } });
+            fireEvent.change(screen.getByLabelText(/Full name/), {
+                target: { value: 'Changed after lost response' },
+            });
             fireEvent.click(screen.getByRole('button', { name: 'Retry saved operation' }));
             const heading = await screen.findByRole('heading', {
                 name: 'Confirm Your Information',

@@ -24,7 +24,8 @@ public class WorkflowController {
             @PathVariable UUID workflowId,
             @RequestHeader(value = "X-Demo-Secret", required = false) String secret,
             @RequestHeader(value = "X-Demo-User", required = false) String user) {
-        return workflows.resume(access.authorize(secret, user, tenant, product, "application:create"), workflowId);
+        return workflows.resume(
+                access.authorize(secret, user, tenant, product, "application:create"), workflowId);
     }
 
     @PostMapping

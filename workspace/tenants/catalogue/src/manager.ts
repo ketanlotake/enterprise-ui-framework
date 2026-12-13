@@ -56,7 +56,10 @@ export function resolveApplicationScreen(
 }
 
 /** Resolve shared context and registration only on first entry. */
-export function resolveApplicationEntry(scope: ConfigurationScope, screenId: ApplicationScreenId = APPLICATION_SCREEN_IDS[0]!): ApplicationEntryConfiguration {
+export function resolveApplicationEntry(
+    scope: ConfigurationScope,
+    screenId: ApplicationScreenId = APPLICATION_SCREEN_IDS[0]!,
+): ApplicationEntryConfiguration {
     const { tenantId, productId } = scope;
     const resolver = createScreenResolver(scope);
     return Object.freeze({

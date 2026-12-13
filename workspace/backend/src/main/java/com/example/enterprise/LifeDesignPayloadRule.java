@@ -63,13 +63,15 @@ public final class LifeDesignPayloadRule implements ProductPayloadRule {
         }
         if (!value.matches("[0-9]+(\\.[0-9]+)?")) throw invalid();
         var number = new BigDecimal(value);
-        if (number.signum() <= 0 ||
-                (integer && (number.stripTrailingZeros().scale() > 0 ||
-                number.compareTo(new BigDecimal("9007199254740991")) > 0)))
+        if (number.signum() <= 0
+                || (integer
+                        && (number.stripTrailingZeros().scale() > 0
+                                || number.compareTo(new BigDecimal("9007199254740991")) > 0)))
             throw invalid();
     }
 
     private static ResponseStatusException invalid() {
-        return new ResponseStatusException(HttpStatus.BAD_REQUEST, "Life product validation failed");
+        return new ResponseStatusException(
+                HttpStatus.BAD_REQUEST, "Life product validation failed");
     }
 }

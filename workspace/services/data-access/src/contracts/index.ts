@@ -39,16 +39,26 @@ export const workflowViewAcknowledgementSchema = workflowAcknowledgementSchema
     .strict();
 
 /** Authorized committed checkpoint, not a browser cache. */
-export const workflowResumeSchema = z.object({
-    workflowId: z.uuid(),
-    version: z.number().int().positive(),
-    screenId: z.enum(['A101', 'A102', 'A103']),
-    step: z.enum(['registration', 'confirmation', 'completion', 'details']),
-    receiptId: z.string().min(1).nullable(),
-    data: applicationSchema,
-}).strict().refine((checkpoint) => {
-    const completed = checkpoint.step === 'completion' || checkpoint.step === 'details';
-    return Boolean(checkpoint.receiptId) === completed &&
-        checkpoint.screenId === (checkpoint.step === 'registration' ? 'A101' : checkpoint.step === 'completion' ? 'A103' : 'A102');
-}, 'Inconsistent committed checkpoint');
+export const workflowResumeSchema = z
+    .object({
+        workflowId: z.uuid(),
+        version: z.number().int().positive(),
+        screenId: z.enum(['A101', 'A102', 'A103']),
+        step: z.enum(['registration', 'confirmation', 'completion', 'details']),
+        receiptId: z.string().min(1).nullable(),
+        data: applicationSchema,
+    })
+    .strict()
+    .refine((checkpoint) => {
+        const completed = checkpoint.step === 'completion' || checkpoint.step === 'details';
+        return (
+            Boolean(checkpoint.receiptId) === completed &&
+            checkpoint.screenId ===
+                (checkpoint.step === 'registration'
+                    ? 'A101'
+                    : checkpoint.step === 'completion'
+                      ? 'A103'
+                      : 'A102')
+        );
+    }, 'Inconsistent committed checkpoint');
 export type WorkflowResume = z.infer<typeof workflowResumeSchema>;

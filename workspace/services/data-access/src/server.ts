@@ -27,7 +27,13 @@ if (timeoutMs > 60_000) throw new Error('BACKEND_TIMEOUT_MS must not exceed 6000
 const upstream = createUpstreamClient(limits, timeoutMs);
 async function call<T>(
     scope: Scope,
-    endpoint: 'context' | 'customers' | 'customer-count' | 'applications' | 'workflow-transitions' | `workflow-transitions/${string}`,
+    endpoint:
+        | 'context'
+        | 'customers'
+        | 'customer-count'
+        | 'applications'
+        | 'workflow-transitions'
+        | `workflow-transitions/${string}`,
     schema: z.ZodType<T>,
     init?: RequestInit,
 ): Promise<T> {

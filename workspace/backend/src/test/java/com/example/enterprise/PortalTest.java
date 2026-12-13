@@ -224,11 +224,18 @@ class PortalTest {
                                 .contentType("application/json")
                                 .content(prefix + "1,\"action\":\"SUBMIT\"}"))
                 .andExpect(status().isConflict());
-        mvc.perform(get(path + "/" + id).header("X-Demo-Secret", SECRET).header("X-Demo-User", "alice"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.version").value(1))
+        mvc.perform(
+                        get(path + "/" + id)
+                                .header("X-Demo-Secret", SECRET)
+                                .header("X-Demo-User", "alice"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(1))
                 .andExpect(jsonPath("$.step").value("confirmation"))
                 .andExpect(jsonPath("$.data.lifeDesign.currency").value("JPY"));
-        mvc.perform(get("/api/v1/beta/life/workflow-transitions/" + id).header("X-Demo-Secret", SECRET).header("X-Demo-User", "alice"))
+        mvc.perform(
+                        get("/api/v1/beta/life/workflow-transitions/" + id)
+                                .header("X-Demo-Secret", SECRET)
+                                .header("X-Demo-User", "alice"))
                 .andExpect(status().isNotFound());
         String submit = prefix + "1,\"action\":\"SUBMIT\"}";
         String first =
@@ -252,22 +259,33 @@ class PortalTest {
                 .andExpect(status().isOk())
                 .andExpect(content().json(first));
     }
+
     @Test
     void lifeWorkflowRejectsInvalidProductData() throws Exception {
         String base = BODY.strip();
         String missing = base.substring(0, base.indexOf(",\"lifeDesign\"")) + "}";
-        for (String invalid : java.util.List.of(
-                missing, base.replace("2026-12-10", "2026-02-30"),
-                base.replace("\"1000\"", "\"-1\""),
-                base.replace("\"JPY\"", "\"USD\""),
-                base.replace("\"optional\"", "\"regular\""),
-                base.replace("\"direct\"", "\"desired\""),
-                base.replace("\"none\"", "\"bad\""))) {
-            String request = "{\"workflowId\":\"" + java.util.UUID.randomUUID() +
-                "\",\"version\":0,\"action\":\"NEXT\",\"data\":" + invalid + "}";
-            mvc.perform(post("/api/v1/alpha/life/workflow-transitions")
-                .header("X-Demo-Secret", SECRET).header("X-Demo-User", "alice")
-                .contentType("application/json").content(request)).andExpect(status().isBadRequest());
+        for (String invalid :
+                java.util.List.of(
+                        missing,
+                        base.replace("2026-12-10", "2026-02-30"),
+                        base.replace("\"1000\"", "\"-1\""),
+                        base.replace("\"JPY\"", "\"USD\""),
+                        base.replace("\"optional\"", "\"regular\""),
+                        base.replace("\"direct\"", "\"desired\""),
+                        base.replace("\"none\"", "\"bad\""))) {
+            String request =
+                    "{\"workflowId\":\""
+                            + java.util.UUID.randomUUID()
+                            + "\",\"version\":0,\"action\":\"NEXT\",\"data\":"
+                            + invalid
+                            + "}";
+            mvc.perform(
+                            post("/api/v1/alpha/life/workflow-transitions")
+                                    .header("X-Demo-Secret", SECRET)
+                                    .header("X-Demo-User", "alice")
+                                    .contentType("application/json")
+                                    .content(request))
+                    .andExpect(status().isBadRequest());
         }
     }
 }
