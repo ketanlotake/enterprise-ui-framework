@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 import { useState } from 'react';
 import {
@@ -60,5 +60,8 @@ test('an uncertain upload cannot be retried before service reconciliation', asyn
     ).toBeVisible();
     expect(screen.getByRole('button', { name: 'Upload', exact: true })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Reconcile upload' }));
-    expect(await screen.findByRole('button', { name: 'Upload', exact: true })).toBeDisabled();
+    await waitFor(() =>
+        expect(screen.queryByRole('button', { name: 'Reconcile upload' })).toBeNull(),
+    );
+    expect(screen.getByRole('button', { name: 'Upload', exact: true })).toBeDisabled();
 });

@@ -1223,6 +1223,7 @@ import {
     startScreenHistory,
     visitScreen,
     backScreen,
+    validateCommittedDestination,
 } from '../../framework/client/screen-engine/src/workflow-transition.ts';
 
 test('scoped UI transition rules choose the most specific matching route and preserve entry history', () => {
@@ -1294,5 +1295,48 @@ test('dynamic field constraints tighten static validation and revert with facts'
                 { ...spec, dynamicFields: [] },
             ),
         /not enabled/,
+    );
+});
+
+test('committed branching accepts only an allowed destination and exact acknowledgement', () => {
+    const acknowledgement = { workflowId: 'example', version: 3, screenId: 'extra' };
+    const expected = { workflowId: 'example', version: 2, targets: ['review', 'extra'] };
+    validateCommittedDestination(acknowledgement, expected);
+    assert.throws(
+        () => validateCommittedDestination(acknowledgement, { ...expected, targets: ['review'] }),
+        /Invalid workflow acknowledgement/,
+    );
+    assert.throws(
+        () => validateCommittedDestination(acknowledgement, { ...expected, version: 1 }),
+        /Invalid workflow acknowledgement/,
+    );
+    assert.throws(
+        () => validateCommittedDestination(acknowledgement, { ...expected, requireReceipt: true }),
+        /Invalid workflow acknowledgement/,
+    );
+});
+
+test('dynamic read-only policies tighten configured fields and revert to static presentation', () => {
+    const base = { 'Example.field.code': { readOnly: false } };
+    const scope = { tenantId: 'child', productId: 'plan' };
+    const spec = {
+        ids: ['field.code'],
+        dynamicFields: ['field.code'],
+        rules: [
+            {
+                when: (facts: { locked: boolean }) => facts.locked,
+                components: { 'field.code': { readOnly: true } },
+            },
+        ],
+    } satisfies ConditionalPresentationSpec<{ locked: boolean }>;
+    assert.equal(
+        resolveConditionalPresentation(base, 'Example', scope, ['child'], { locked: true }, spec)[
+            'Example.field.code'
+        ]?.readOnly,
+        true,
+    );
+    assert.deepEqual(
+        resolveConditionalPresentation(base, 'Example', scope, ['child'], { locked: false }, spec),
+        base,
     );
 });
