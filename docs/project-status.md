@@ -30,11 +30,11 @@ Implementation does not imply business approval. Historical test evidence: [veri
 | Identity/security | Real enterprise SSO/access, revocation, audit and deployment security |
 | Scale | Representative screens/products, measured developer change effort, workload forecast, performance SLOs and capacity |
 | UX | Actual iPad acceptance, accessibility, full localization, visual regression |
-| Engineering standards | Deferred ENG-01–10 in [future scope](future-scope.md) |
+| Engineering standards | Open engineering and architecture tasks in the [master backlog](future-scope.md) |
 | Delivery | Actual team handles, rulesets, approvals, reproducible artifacts and environments |
 
 ## Roadmaps
 
-[System design methodology](system-design-methodology.md) defines business/data-first phases. [Architecture charter](architecture-charter.md) defines proposed goals. The engineering cleanup roadmap's Phase 2 is a separate deferred backlog; it does not authorize implementation or select a database.
+[System design methodology](system-design-methodology.md) defines business/data-first phases. [Architecture charter](architecture-charter.md) defines proposed goals. The [master backlog](future-scope.md) consolidates architecture, engineering, business and operational follow-up; it does not authorize implementation or select a database.
 
 Historical changes: [cleanup audit](cleanup-audit.md), [change journal](change-journal.md), [ADRs](decisions/README.md). Keep this page factual; do not append feature-branch progress notes after a change merges.

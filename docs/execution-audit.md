@@ -21,3 +21,5 @@ Server-only authorized context is produced from the session and backend, then pr
 
 ## Remaining work
 Profile actual stage timings and compare the production benchmark; verify page navigation and error/loading appearance. Full enterprise identity, persistence and idempotency, formal supply-chain tooling, accessibility/visual regression, SLOs and compatibility checks remain documented production or engineering work. Do not force changes to all 11 areas where no material improvement is demonstrated.
+
+Track all follow-up work by stable task ID in the [master backlog](future-scope.md). Do not maintain a parallel checklist here.

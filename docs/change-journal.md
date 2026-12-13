@@ -83,3 +83,6 @@ Reviewed the merged PR #22 baseline against eleven execution and engineering are
 
 ### CI timing stabilization — ADR-016
 The PR verification run 49085311403 passed all stages (132 component/unit tests, nine Java tests, five E2E tests and the configured performance test). The concurrent push run 49085288659 exceeded Vitest's five-second whole-test timeout on the multi-screen registration review/edit test; the same test completed in 3.092 seconds in the passing run. Set a targeted 15-second whole-test budget for this scenario only; preserve assertions, individual UI waits and production performance thresholds. New revision CI pending; no runtime code change.
+
+### Master follow-up backlog
+Consolidated architecture recommendations, deferred ENG items, production prerequisites, operations and scale acceptance into docs/future-scope.md with stable IDs, suggested owner roles, priorities, dependencies and completion evidence. Recorded PR #23's passing 6250ad2 revision and its open merge status at time of recording. Linked existing references; documentation-only, no runtime changes or task implementation authorized. New revision verification pending.
