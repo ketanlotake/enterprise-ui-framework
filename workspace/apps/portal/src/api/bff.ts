@@ -2,7 +2,11 @@ import 'server-only';
 import { sameOrigin } from '../access/session';
 import { resolveAuthorizedContext, type AuthorizedContext } from '../access/context';
 import { ApiError } from '@company/data-access';
-import { createApiExecutor, type AccessAdapter, type RouteParams } from '@framework/request-pipeline';
+import {
+    createApiExecutor,
+    type AccessAdapter,
+    type RouteParams,
+} from '@framework/request-pipeline';
 // Production identity can replace the access adapter without changing endpoint contracts.
 const demoAccess: AccessAdapter<AuthorizedContext> = Object.freeze({
     resolve: (_request: Request, { tenant, product }: RouteParams, requestId: string) =>

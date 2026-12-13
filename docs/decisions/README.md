@@ -16,6 +16,7 @@
 | [ADR-012 — Screen-owned metadata and sparse overrides](ADR-012.md) | Merged in PR #10; full CI passed |
 | [ADR-013 — Response-driven navigation and conditional presentation](ADR-013.md) | Merged in PR #11; full CI passed |
 | [ADR-014 — Responsibility-based screen and workflow hierarchy](ADR-014.md) | Merged in PR #20; full CI passed for original revision; client naming refinement documented | 
-| [ADR-015 — Stateless execution and immutable configuration](ADR-015.md) | Implemented on task branch; verification pending |
+| [ADR-015 — Stateless execution and immutable configuration](ADR-015.md) | Merged in PR #22; full CI passed |
+| [ADR-016 — Authorized page ownership and execution simplification](ADR-016.md) | Implemented on task branch; verification pending |
 
 ADRs preserve the decision context at the time it was made. Current instructions are in [architecture](../architecture.md). Historical verification is not evidence of current CI. Use the [ADR template](template.md) for new material decisions.

@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, expect, test } from 'vitest';
 import { setupServer } from 'msw/node';
 import { http, HttpResponse } from 'msw';
-import { ApiError, readResponse, customersSchema } from '@company/data-access';
+import { readResponse, customersSchema } from '@company/data-access';
 const url = 'http://localhost/mock/customers';
 const server = setupServer(
     http.get(url, () =>
@@ -27,5 +27,5 @@ test('preserves HTTP error status without exposing the response body', async () 
     await expect(readResponse(response, customersSchema)).rejects.toMatchObject({
         status: 403,
         message: 'Request failed',
-    } satisfies Partial<ApiError>);
+    });
 });

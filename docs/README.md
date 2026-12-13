@@ -18,6 +18,7 @@
 | Document | Scope |
 | --- | --- |
 | [Architecture](architecture.md) | Current modules, dependency direction, execution, trust and resource boundaries |
+| [Execution audit](execution-audit.md) | Eleven-area review, concrete changes, retained design and remaining evidence |
 | [Responsibility hierarchy](responsibility-hierarchy.md) | AS-IS/TO-BE, ownership and implementation paths |
 | [Coding standards](coding-standards.md) | Industry principles, selected patterns, project-specific decisions and review checklist |
 | [Architecture charter](architecture-charter.md) | Proposed five-year goals and acceptance targets |
