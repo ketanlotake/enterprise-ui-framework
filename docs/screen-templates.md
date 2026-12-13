@@ -3,9 +3,22 @@
 Status: current V1 demo contract; configuration examples are provisional UI settings, not final business approval.
 
 ## Ownership
-Platform provides the generic scoped resolver (`framework/configuration/src/templates.ts`), rendering runtime, design system and generic FormSection/LoadingState/ErrorState primitives. Development owns all business templates in `workspace/screen-templates/src`: workflow header/progress/actions and policy card (WorkflowLayout.tsx), columns/tabs (layouts.tsx), dashboard/search/completion (pages.tsx), typed renderer registry (registry.tsx) and provider (context.tsx). The compatibility alias @company/screen-templates now points to workspace; new development can use @workspace/screen-templates. Framework must not import either workspace alias. @framework/screen-templates exports only generic primitives.
+Platform owns the generic scoped resolver (`framework/configuration/src/templates.ts`), rendering runtime, design system and application-independent layout and display primitives in `framework/screen-templates/src`. Development owns all 22 business template IDs, slot contracts, scoped configuration/provider and the renderer registry in `workspace/screen-templates/src`. The workspace adapters in layouts.tsx, pages.tsx, basic-pages.tsx and WorkflowLayout.tsx compose platform primitives; workflow-specific icons, section edit/expansion policy, policy card and summary mapping remain workspace-owned. The compatibility alias @company/screen-templates points to workspace; use @workspace/screen-templates for business templates and @framework/screen-templates for generic primitives. Framework must never import workspace.
 
 Template IDs and sparse scoped settings are authored in each screen's [local metadata](screen-owned-configuration.md). [template-configuration.ts](../workspace/tenants/catalogue/src/template-configuration.ts) resolves and caches the allowed IDs and properties. The workspace registry binds IDs to executable React renderers. Arbitrary executable configuration and unregistered IDs are rejected.
+
+## Platform primitive API
+
+| Primitive | Inputs / responsibility | Workspace consumer |
+| --- | --- | --- |
+| [SingleColumn, TwoColumn, SplitPanel](../framework/screen-templates/src/layouts.tsx) | main, aside, position, sideBySide, asideFirst, optional weight and gap; preserve keyed slots | Workflow, search and basic split patterns |
+| TabbedLayout | items, accessible label, initialId, deferInactive, revealAll; local tab state | Workflow tab adapter |
+| ResponsiveGrid, CenteredLayout, LayoutPanel | Responsive arrangement, width, density and overflow | Selection, reports, completion and basic panels |
+| [PageFrame, StepFrame, ActionBar](../framework/screen-templates/src/frames.tsx) | Caller-resolved title, layout values, steps, progress label and action content | All page and workflow frames |
+| [ComparisonTable, Timeline](../framework/screen-templates/src/display.tsx) | Caller-supplied rows/columns, labels or entries | Comparison and history templates |
+| [FormSection, LoadingState, ErrorState](../framework/screen-templates/src/index.tsx) | Generic section/status UI | Business screens |
+
+The platform does not resolve business template IDs, choose screens, read workspace metadata or infer whether a section/action is mandatory. Workspace computes slot order and reveal policy from the resolved scope configuration; platform only renders the supplied contract. No changes to the 22 IDs, screen metadata, generated configuration, actions or navigation.
 
 ## Resolution
 Base defaults → common configuration → product → parent tenant → parent+product → child tenant → child+product (repeat root-to-leaf). Later applicable explicit properties override earlier ones. Unknown scope, duplicate scope, invalid screen/renderer/property, duplicate or unknown section IDs and invalid width fail resolution. Cache key contains V1 catalogue label, tenant, product and screen ID. Metadata is immutable; each mounted tab/accordion/form state remains local. Version stays V1.
