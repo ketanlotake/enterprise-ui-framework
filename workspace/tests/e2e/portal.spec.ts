@@ -1,4 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { mainBrand } from '../../tenants/catalogue/src/configuration/main-brand';
+import delta12 from '../../tenants/catalogue/src/configuration/tenants/delta/sub-tenants/delta-12/tenant';
+
+function cssRgb(hex: string) {
+    const value = Number.parseInt(hex.slice(1), 16);
+    return `rgb(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255})`;
+}
 async function login(page: import('@playwright/test').Page, user: 'alice' | 'bob' = 'alice') {
     await page.goto('/login');
     await page.getByLabel('Demo user').selectOption(user);
@@ -93,6 +100,15 @@ test('scoped templates render on tablet and preserve mandatory coverage', async 
     await expect(page.locator('[data-screen-template="registration-single-column"]')).toBeVisible();
     await page.goto('/delta-12/life/application');
     await expect(page.locator('[data-screen-template="registration-tabbed"]')).toBeVisible();
+    await expect(page.getByRole('banner')).toHaveCSS('background-color', cssRgb(mainBrand.primary));
+    await expect(page.getByRole('contentinfo')).toHaveCSS(
+        'background-color',
+        cssRgb(mainBrand.primary),
+    );
+    await expect(page.getByRole('button', { name: 'Next: Confirmation' })).toHaveCSS(
+        'background-color',
+        cssRgb(delta12.brand.primary),
+    );
     await page.getByLabel(/Full name/).fill('Scoped draft');
     await page.getByRole('tab', { name: 'Policy Design' }).click();
     await expect(page.getByRole('radio', { name: 'Australian dollar (AUD)' })).toBeChecked();
