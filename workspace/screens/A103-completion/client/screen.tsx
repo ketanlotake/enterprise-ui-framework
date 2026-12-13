@@ -1,23 +1,13 @@
 'use client';
-import type { ApplicationInput } from '@company/data-access';
 import type { AppContext } from '@company/platform-context';
-import { defineScreen, useScreenActions, type ScreenProps } from '@company/screen-engine';
-import type { ApplicationVariant } from '@workspace/application-model';
+import { defineScreen, ScreenRuntime, useScreenActions, type ScreenProps } from '@company/screen-engine';
+import { useWorkflowScreen, type CompletionInput } from '@workspace/application-model';
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import { WorkflowFrame, PolicyCard, CompletionBody } from '@company/screen-templates';
 import { AppButton, useComponentPresentation } from '@company/design-system';
 import { Alert, Box, Typography, alpha } from '@mui/material';
-import {
-    APPLICATION_STEPS,
-    type ReviewState,
-    type ApplicationEvent,
-} from '@workspace/application-workflow';
-type Input = {
-    variant: ApplicationVariant;
-    state: Extract<ReviewState<ApplicationInput>, { step: 'completion' }>;
-    dispatch: (event: ApplicationEvent<ApplicationInput>) => Promise<void>;
-};
-export function CompletionScreen({ input }: ScreenProps<Input, AppContext>) {
+import { APPLICATION_STEPS } from '@workspace/application-workflow';
+export function CompletionScreen({ input }: ScreenProps<CompletionInput, AppContext>) {
     const { variant, state, dispatch } = input;
     const actions = useScreenActions({
         DETAILS: {
@@ -98,3 +88,9 @@ export const completionDefinition = defineScreen({
         if (!input.state.receiptId.trim()) throw Error('Receipt required');
     },
 });
+
+export function CompletionEntry() {
+    const current = useWorkflowScreen();
+    if (current.screenId !== SCREEN_IDS.completion) throw Error('Completion entry mismatch');
+    return <ScreenRuntime definition={completionDefinition} workspace={current.workspace} input={current.input} />;
+}

@@ -7,29 +7,24 @@ import {
     defineScreen,
     ActionRegion,
     useScreenActions,
+    ScreenRuntime,
     type ScreenProps,
 } from '@company/screen-engine';
-import type { ApplicationVariant } from '@workspace/application-model';
+import {
+    useWorkflowScreen,
+    type ConfirmationInput,
+    type ServerSections,
+} from '@workspace/application-model';
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import { WorkflowFrame, WorkflowColumns, WorkflowActions } from '@company/screen-templates';
 import { AppButton, useComponentPresentation } from '@company/design-system';
 import { Alert, Box, Checkbox, FormControlLabel, Typography } from '@mui/material';
-import { ConfirmationPolicy, reviewSectionItems } from './composition';
+import { ConfirmationPolicy, ReviewSectionProvider } from './composition';
 import { useConfirmationActions } from './actions';
-import {
-    APPLICATION_STEPS,
-    type ReviewState,
-    type ApplicationEvent,
-} from '@workspace/application-workflow';
-export type ConfirmationInput = {
-    variant: ApplicationVariant;
-    state: Exclude<ReviewState<ApplicationInput>, { step: 'registration' }>;
-    submissionUnconfirmed?: boolean;
-    dispatch: (event: ApplicationEvent<ApplicationInput>) => Promise<void>;
-    submit: () => Promise<{ id: string }>;
-};
+import { APPLICATION_STEPS } from '@workspace/application-workflow';
+export type { ConfirmationInput } from '@workspace/application-model';
 type StartData = { payment: ApplicationInput['payment'] };
-export function ConfirmationScreen({ input }: ScreenProps<ConfirmationInput, AppContext, StartData>) {
+export function ConfirmationScreen({ input }: ScreenProps<ConfirmationInput & { sections: ServerSections }, AppContext, StartData>) {
     const { variant, state, dispatch } = input;
     const [confirmed, setConfirmed] = useState(false);
     const { actions, pending, complete, edit, mutationError } = useConfirmationActions(
@@ -55,13 +50,9 @@ export function ConfirmationScreen({ input }: ScreenProps<ConfirmationInput, App
                         : 'Please review the details below before submitting your application.'
                 }
             >
+                <ReviewSectionProvider value={{ variant, data: state.snapshot, edit: complete ? undefined : edit, pending }}>
                 <WorkflowColumns
-                    sections={reviewSectionItems({
-                        variant,
-                        data: state.snapshot,
-                        edit: complete ? undefined : edit,
-                        pending,
-                    })}
+                    sections={input.sections}
                     aside={{
                         id: 'coverage',
                         label: 'Coverage',
@@ -75,6 +66,7 @@ export function ConfirmationScreen({ input }: ScreenProps<ConfirmationInput, App
                         ),
                     }}
                 />
+                </ReviewSectionProvider>
                 {detailsActions.state.status === 'error' && (
                     <Alert severity="error">Could not save the workflow position. Try again.</Alert>
                 )}
@@ -157,7 +149,7 @@ export const confirmationDefinition = defineScreen({
     Component: ConfirmationScreen,
     START: ({ input }) => {
         if (!input.state.snapshot) throw Error('Review snapshot required');
-        return { payment: input.state.snapshot.payment };
+        return { payment: input.serverPayment ?? input.state.snapshot.payment };
     },
     presentation: {
         ancestry: (workspace) => tenantPath(workspace.tenantId),
@@ -175,3 +167,23 @@ export const confirmationDefinition = defineScreen({
         ],
     },
 });
+
+export function ConfirmationEntry({
+    sections,
+    payment,
+}: {
+    sections: ServerSections;
+    payment: ApplicationInput['payment'];
+}) {
+    const current = useWorkflowScreen();
+    if (current.screenId !== SCREEN_IDS.confirmation) throw Error('Confirmation entry mismatch');
+    return (
+        <ScreenRuntime
+            definition={confirmationDefinition}
+            workspace={current.workspace}
+            input={{ ...current.input, sections, serverPayment: payment }}
+        />
+    );
+}
+
+export { ReviewPanel, ReviewDesign } from './composition';

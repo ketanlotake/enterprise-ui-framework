@@ -1,8 +1,9 @@
 'use client';
-import type { ComponentType } from 'react';
+import { createContext, useContext, type ComponentType, type ReactNode } from 'react';
 import { SCREEN_IDS } from '#workspace/screen-identities';
-import type { ApplicationComposition } from '@workspace/configuration-types';
-import { useFormContext, Controller } from 'react-hook-form';
+import type { AppContext } from '@workspace/scope';
+import type { ActiveScreenConfiguration, ApplicationComposition } from '@workspace/configuration-types';
+import { useFormContext, Controller, type UseFormReturn } from 'react-hook-form';
 import { MenuItem } from '@mui/material';
 import { AppField } from '@company/design-system';
 import {
@@ -12,6 +13,50 @@ import {
     type FieldIssue,
 } from '@framework/configuration';
 import { applicationSchema, type ApplicationInput } from '@company/data-access';
+import type { ApplicationEvent, ReviewState } from './workflow';
+import type { TemplateSection } from '@company/screen-templates';
+
+export type RegistrationInput = {
+    methods: UseFormReturn<ApplicationInput>;
+    variant: ApplicationVariant;
+    panels: Record<ApplicationPanel, boolean>;
+    invalid: boolean;
+    initialSection?: string;
+    dispatch: (event: ApplicationEvent<ApplicationInput>) => Promise<void>;
+    openPanel: (panel: ApplicationPanel) => void;
+    setInvalid: (value: boolean) => void;
+    setPanels: (value: Record<ApplicationPanel, boolean>) => void;
+};
+export type ConfirmationInput = {
+    variant: ApplicationVariant;
+    state: Exclude<ReviewState<ApplicationInput>, { step: 'registration' }>;
+    submissionUnconfirmed?: boolean;
+    dispatch: (event: ApplicationEvent<ApplicationInput>) => Promise<void>;
+    submit: () => Promise<{ id: string }>;
+    serverPayment?: ApplicationInput['payment'];
+};
+export type CompletionInput = {
+    variant: ApplicationVariant;
+    state: Extract<ReviewState<ApplicationInput>, { step: 'completion' }>;
+    dispatch: (event: ApplicationEvent<ApplicationInput>) => Promise<void>;
+};
+export type WorkflowScreenInput =
+    | { screenId: 'A101'; workspace: AppContext; input: RegistrationInput }
+    | { screenId: 'A102'; workspace: AppContext; input: ConfirmationInput }
+    | { screenId: 'A103'; workspace: AppContext; input: CompletionInput };
+const WorkflowScreenContext = createContext<WorkflowScreenInput | null>(null);
+export const WorkflowScreenProvider = WorkflowScreenContext.Provider;
+export function useWorkflowScreen() {
+    const input = useContext(WorkflowScreenContext);
+    if (!input) throw Error('Workflow screen provider required');
+    return input;
+}
+export type ComposedView = Readonly<{
+    screen: ActiveScreenConfiguration;
+    view: ReactNode;
+}>;
+export type ServerSections = readonly TemplateSection[];
+
 export type CoverageComponent = ComponentType<{ options: readonly string[] }>;
 export type RegistrationRenderer = Readonly<{
     label: string;

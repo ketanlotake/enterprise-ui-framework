@@ -176,9 +176,10 @@ components:
         data: { $ref: '#/components/schemas/ApplicationInput' }
     WorkflowAcknowledgement:
       type: object
-      required: [workflowId, version, screenId]
+      required: [workflowId, version, screenId, payment]
       properties:
         workflowId: { type: string, format: uuid }
         version: { type: integer, minimum: 1 }
         screenId: { type: string, enum: [A101, A102, A103] }
         receiptId: { type: string, nullable: true }
+        payment: { type: string, enum: [monthly, annual] }

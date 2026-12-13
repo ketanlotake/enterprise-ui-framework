@@ -52,6 +52,7 @@ export const workflowAcknowledgementSchema = z.object({
     version: z.number().int().positive(),
     screenId: z.enum(['A101', 'A102', 'A103']),
     receiptId: z.string().min(1).nullable().optional(),
+    payment: z.enum(['monthly', 'annual']),
 });
 /** Validate the BFF's data-only destination configuration; never accept executable code. */
 const componentPresentationSchema = z.object({

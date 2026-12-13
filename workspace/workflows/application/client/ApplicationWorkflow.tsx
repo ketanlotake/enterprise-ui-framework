@@ -1,9 +1,9 @@
 'use client';
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
-    transitionApplication,
+    workflowResponseSchema,
     type ApplicationInput,
     type WorkflowTransition,
 } from '@company/data-access';
@@ -12,30 +12,21 @@ import type { ActiveScreenConfiguration } from '@workspace/configuration-types';
 import { ScreenTemplateProvider } from '@workspace/screen-templates';
 import { ComponentConfigurationProvider } from '@framework/design-system';
 import {
-    ScreenRuntime,
-    lazyScreen,
-    preloadWhenIdle,
-    type ScreenDefinition,
-} from '@company/screen-engine';
-import {
     startApplication,
     applicationTransition,
     type ApplicationEvent,
 } from '@workspace/application-workflow';
 import { initialPanels, type Panel } from '@workspace/application-sections';
-import { applicationDefaults, type ApplicationVariant } from '@workspace/application-model';
-import { registrationDefinition } from '@workspace/screen-registration';
+import {
+    applicationDefaults,
+    WorkflowScreenProvider,
+    type ApplicationVariant,
+    type WorkflowScreenInput,
+    type ComposedView,
+} from '@workspace/application-model';
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import { LoadingState } from '@framework/screen-templates';
 import { restoreRegistration } from './workflow-actions';
-const confirmation = lazyScreen(SCREEN_IDS.confirmation, () =>
-    import('@workspace/screen-confirmation').then((m) => m.confirmationDefinition),
-);
-const completion = lazyScreen(SCREEN_IDS.completion, () =>
-    import('@workspace/screen-completion').then((m) => m.completionDefinition),
-);
-const confirmationDefinition = confirmation.definition,
-    completionDefinition = completion.definition;
 export {
     defineApplicationVariant,
     StandardCoverage,
@@ -48,18 +39,20 @@ export {
 } from '@workspace/application-model';
 export function ApplicationWorkflow({
     workspace,
-    initialScreen,
+    initialView,
+    transitionAction,
     resolveVariant,
 }: {
     workspace: AppContext;
-    initialScreen: ActiveScreenConfiguration;
+    initialView: ComposedView;
+    transitionAction: (input: WorkflowTransition) => Promise<unknown>;
     resolveVariant: (screen: ActiveScreenConfiguration) => ApplicationVariant;
 }) {
     const [journey, setJourney] = useState(() => ({
         navigation: startApplication<ApplicationInput>(),
-        screen: initialScreen,
+        ...initialView,
     }));
-    const { navigation, screen } = journey;
+    const { navigation, screen, view } = journey;
     const variant = useMemo(() => resolveVariant(screen), [resolveVariant, screen]);
     const methods = useForm<ApplicationInput>({
         resolver: zodResolver(variant.schema),
@@ -71,10 +64,6 @@ export function ApplicationWorkflow({
     const [panels, setPanels] = useState(() => initialPanels(variant));
     const [invalid, setInvalid] = useState(false);
     const [initialSection, setInitialSection] = useState<string | undefined>(undefined);
-    useEffect(() => {
-        if (state.step === 'registration') return preloadWhenIdle(confirmation.preload);
-        if (state.step === 'confirmation') return preloadWhenIdle(completion.preload);
-    }, [state.step]);
     const openPanel = (panel: Panel) => setPanels((old) => ({ ...old, [panel]: !old[panel] }));
     const checkpoint = useRef<{ id: string; version: number } | undefined>(undefined);
     const saving = useRef(false);
@@ -88,12 +77,15 @@ export function ApplicationWorkflow({
         saving.current = true;
         const current = (checkpoint.current ??= { id: crypto.randomUUID(), version: 0 });
         try {
-            const result = await transitionApplication(workspace, {
+            const response = await transitionAction({
                 workflowId: current.id,
                 version: current.version,
                 action,
                 data,
             });
+            if (!response || typeof response !== 'object' || !('view' in response) || !response.view)
+                throw Error('Missing server-composed view');
+            const result = workflowResponseSchema.parse(response);
             if (
                 result.workflowId !== current.id ||
                 result.version !== current.version + 1 ||
@@ -104,7 +96,7 @@ export function ApplicationWorkflow({
             // Validate the destination's registered renderers before advancing the checkpoint.
             resolveVariant(result.screen);
             checkpoint.current = { id: current.id, version: result.version };
-            return result;
+            return { ...result, view: response.view as ReactNode };
         } finally {
             saving.current = false;
         }
@@ -116,6 +108,7 @@ export function ApplicationWorkflow({
         const receipt = { id: result.receiptId! };
         setJourney((current) => ({
             screen: result.screen,
+            view: result.view,
             navigation: applicationTransition(current.navigation, {
                 type: 'SUBMISSION_RESULT',
                 result: { status: 'success', receipt },
@@ -126,20 +119,20 @@ export function ApplicationWorkflow({
     }
 
     async function dispatch(event: ApplicationEvent<ApplicationInput>) {
-        let destination = screen;
+        let destination: ComposedView = { screen, view };
         switch (event.type) {
             case 'REGISTRATION_COMPLETED':
-                destination = (await persist('NEXT', 'A102', event.data)).screen;
+                destination = await persist('NEXT', 'A102', event.data);
                 break;
             case 'BACK':
             case 'EDIT':
-                destination = (await persist('BACK', 'A101')).screen;
+                destination = await persist('BACK', 'A101');
                 break;
             case 'VIEW_RECEIPT_DETAILS':
-                destination = (await persist('VIEW_DETAILS', 'A102')).screen;
+                destination = await persist('VIEW_DETAILS', 'A102');
                 break;
             case 'BACK_TO_COMPLETION':
-                destination = (await persist('BACK_TO_COMPLETION', 'A103')).screen;
+                destination = await persist('BACK_TO_COMPLETION', 'A103');
                 break;
             case 'SUBMISSION_RESULT':
                 if (event.result.status === 'success') return; // submit() owns committed success.
@@ -158,83 +151,33 @@ export function ApplicationWorkflow({
             });
         }
         setJourney((current) => ({
-            screen: destination,
+            ...destination,
             navigation: applicationTransition(current.navigation, event),
         }));
     }
-    const configuration = screen.components;
-    if (state.step === 'registration')
-        return (
-            <WorkflowScreen
-                definition={registrationDefinition}
-                workspace={workspace}
-                configuration={configuration}
-                template={screen.template}
-                input={{
-                    methods,
-                    variant,
-                    panels,
-                    invalid,
-                    initialSection,
-                    dispatch,
-                    openPanel,
-                    setInvalid,
-                    setPanels,
-                }}
-            />
-        );
-    if (state.step === 'completion' && !navigation.showReceiptDetails)
-        return (
-            <WorkflowScreen
-                definition={completionDefinition}
-                workspace={workspace}
-                configuration={configuration}
-                template={screen.template}
-                input={{ variant, state, dispatch }}
-            />
-        );
+    let current: WorkflowScreenInput;
+    if (state.step === 'registration') {
+        current = {
+            screenId: SCREEN_IDS.registration,
+            workspace,
+            input: { methods, variant, panels, invalid, initialSection, dispatch, openPanel, setInvalid, setPanels },
+        };
+    } else if (state.step === 'completion' && !navigation.showReceiptDetails) {
+        current = { screenId: SCREEN_IDS.completion, workspace, input: { variant, state, dispatch } };
+    } else {
+        current = {
+            screenId: SCREEN_IDS.confirmation,
+            workspace,
+            input: { variant, state, dispatch, submissionUnconfirmed: navigation.submissionUnconfirmed, submit },
+        };
+    }
+    if (current.screenId !== screen.screenId) throw Error('Committed screen mismatch');
     return (
-        <WorkflowScreen
-            definition={confirmationDefinition}
-            workspace={workspace}
-            configuration={configuration}
-            template={screen.template}
-            input={{
-                variant,
-                state,
-                dispatch,
-                submissionUnconfirmed: navigation.submissionUnconfirmed,
-                submit,
-            }}
-        />
-    );
-}
-
-/** Shared provider composition; each screen retains its own typed input and START. */
-function WorkflowScreen<Input, Data>({
-    definition,
-    workspace,
-    configuration,
-    template,
-    input,
-}: {
-    definition: ScreenDefinition<Input, AppContext, Data>;
-    workspace: AppContext;
-    configuration: ActiveScreenConfiguration['components'];
-    template: ActiveScreenConfiguration['template'];
-    input: Input;
-}) {
-    return (
-        <ComponentConfigurationProvider screenId={definition.id} configuration={configuration}>
-            <ScreenTemplateProvider configuration={template}>
-                <Suspense fallback={<LoadingState />}>
-                    <ScreenRuntime
-                        key={definition.id}
-                        definition={definition}
-                        workspace={workspace}
-                        input={input}
-                    />
-                </Suspense>
+        <ComponentConfigurationProvider screenId={screen.screenId} configuration={screen.components}>
+            <ScreenTemplateProvider configuration={screen.template}>
+                <WorkflowScreenProvider value={current}>
+                    <Suspense fallback={<LoadingState />}>{view}</Suspense>
+                </WorkflowScreenProvider>
             </ScreenTemplateProvider>
         </ComponentConfigurationProvider>
     );

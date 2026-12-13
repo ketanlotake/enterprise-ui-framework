@@ -10,6 +10,8 @@ import {
     type ProductValidation,
 } from '@company/application';
 import { EmploymentSection } from '@company/tenants';
+import type { WorkflowTransition } from '@company/data-access';
+import type { ComposedView } from '@workspace/application-model';
 import { scopeKey, type AppContext, type ProductId, type TenantId } from '@workspace/scope';
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import type {
@@ -94,15 +96,20 @@ export function createProductHost(definition: ProductUiDefinition) {
     function ProductHost({
         ctx,
         configuration,
+        initialView,
+        transitionAction,
     }: {
         ctx: AppContext;
         configuration: ApplicationEntryConfiguration;
+        initialView: ComposedView;
+        transitionAction: (input: WorkflowTransition) => Promise<unknown>;
     }) {
         return (
             <ApplicationWorkflow
                 key={JSON.stringify(scopeKey(ctx))}
                 workspace={ctx}
-                initialScreen={configuration.screen}
+                initialView={initialView}
+                transitionAction={transitionAction}
                 resolveVariant={(screen) => resolveVariant(ctx, configuration, screen)}
             />
         );
