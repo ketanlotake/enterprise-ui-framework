@@ -1,0 +1,20 @@
+name: Lockfile bootstrap (temporary)
+on:
+  push:
+    branches: [build/dependencies/reproducible-install]
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: pnpm install --lockfile-only --no-frozen-lockfile
+      - name: Report generated lockfile chunks
+        run: |
+          node --input-type=module -e 'import {readFileSync} from "node:fs"; import {createHash} from "node:crypto"; const s=readFileSync("pnpm-lock.yaml","utf8"); console.log("LOCK_META "+JSON.stringify({length:s.length,sha256:createHash("sha256").update(s).digest("hex")})); for(let i=0;i<s.length;i+=4000) console.log("LOCK_CHUNK "+JSON.stringify({i,s:s.slice(i,i+4000)}));'
