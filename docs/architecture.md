@@ -23,7 +23,6 @@ Next.js handles authorized routes, server-rendered context/configuration and sam
 | `framework/core/contracts` | Platform | Generic typed contracts |
 | `framework/configuration` | Platform | Scope hierarchy, immutable merge, composition, templates |
 | `framework/client/screen-engine` | Platform | Screen entry, START, actions, transition guard helper |
-| `framework/client/runtime` | Platform | Workspace operation client |
 | `framework/design-system`, `framework/screen-templates` | Platform | Generic controls, providers, layout/frame/display primitives |
 | `framework/server/request-pipeline`, `framework/http-client` | Platform | Request context, safe execution and transport |
 | `workspace/apps/portal` | Development | Routes, session/access adapter, composition root and services |
@@ -43,13 +42,13 @@ Dependencies point from workspace toward framework. Framework must not import wo
 | --- | --- |
 | Frontend | Next.js 16, React 19, TypeScript strict, Nx 22, MUI 7 |
 | Forms and validation | React Hook Form and Zod 4 |
-| Server state | Local React screen state for reads; TanStack mutation coordination; no retained inactive results |
+| Server state | Local React screen state and screen action controller; workspace-owned query provider available for compatible consumers, no retained inactive results |
 | HTTP | Native fetch through scoped adapters and generic request pipeline |
 | Localization | next-intl 4, demo menu translations |
 | Backend | Spring Boot 3.5, Java 21, Maven |
 | Tests | Node core tests, Vitest, RTL, MSW, Storybook, Playwright, Spring tests |
 
-Version ranges are the V1 development baseline, not a security or support guarantee. Exact dependency reproducibility and production tooling are deferred in [future scope](future-scope.md). Technology alternatives and historical reasoning remain in ADRs and the archived revision below.
+Version ranges are the V1 development baseline, not a security or support guarantee. Frozen pnpm installation is enforced; production tooling is deferred in [future scope](future-scope.md). Technology alternatives and historical reasoning remain in ADRs and the archived revision below.
 
 ## 4. Screen construction
 

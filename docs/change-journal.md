@@ -109,3 +109,7 @@ Owner requested reverting PR #31 while retaining its merged PR status and histor
 ### UI-only governance remediation — ADR-019
 
 Owner narrowed PR #29 to frontend and Next BFF work. Removed all proposed Java/backend tests and API contract modifications, including the new persisted checkpoint read and its dependent UI refresh recovery. Preserve mounted exact-operation retry, definite-rejection correction, Life-owned presentation and transition performance checks. Existing backend replay/validation behavior remains unchanged. Full CI pending on the revised PR.
+
+### UI cleanup — ADR-020
+
+Consolidate Life/Health coverage fields, review rendering, visibility, indexed scope resolution, A102 action state, layout forwarding, branding and workspace query client ownership. Keep the existing service and API contracts, reusable framework primitives and RSC serialization boundary. Isolate dashboard count errors and update active execution walkthroughs. Verification pending in cleanup PR.
