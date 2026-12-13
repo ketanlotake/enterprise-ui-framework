@@ -7,13 +7,15 @@ import { BaseWorkflowFrame, BaseWorkflowActions } from './WorkflowLayout';
 import { TwoColumn, SingleColumn, Tabbed, type LayoutProps, type TemplateSection } from './layouts';
 import { StandardPage, CompactPage, StackedSearch, SideFilterSearch, CenteredCompletion, WideCompletion, type PageProps, type SearchProps, type CompletionProps } from './pages';
 import { useScreenTemplate } from './context';
+import { BasicPage, basicTemplateIds, type BasicTemplateProps } from './basic-pages';
 type FrameProps=ComponentProps<typeof BaseWorkflowFrame>;
 type ActionsProps=ComponentProps<typeof BaseWorkflowActions>;
 type WorkflowRegistration={kind:'workflow';Frame:ComponentType<FrameProps>;Columns:ComponentType<LayoutProps>;Actions:ComponentType<ActionsProps>;deferInactiveSections?:boolean};
 type CompletionRegistration={kind:'completion';Frame:ComponentType<FrameProps>;Body:ComponentType<CompletionProps>;Actions:ComponentType<ActionsProps>};
 type PageRegistration={kind:'page';Page:ComponentType<PageProps>};
 type SearchRegistration={kind:'search';Search:ComponentType<SearchProps>};
-type Registration=WorkflowRegistration|CompletionRegistration|PageRegistration|SearchRegistration;
+type BasicRegistration={kind:'basic';pattern:BasicTemplateProps['kind']};
+type Registration=WorkflowRegistration|CompletionRegistration|PageRegistration|SearchRegistration|BasicRegistration;
 const workflow=(Columns:ComponentType<LayoutProps>,deferInactiveSections=false):WorkflowRegistration=>Object.freeze({kind:'workflow',Frame:BaseWorkflowFrame,Columns,Actions:BaseWorkflowActions,deferInactiveSections});
 /** Workspace-owned typed renderer registry. New implementations can replace any compatible slot. */
 const registry:Readonly<Record<string,Registration>>=Object.freeze({
@@ -28,7 +30,13 @@ const registry:Readonly<Record<string,Registration>>=Object.freeze({
     'dashboard-standard':Object.freeze({kind:'page',Page:StandardPage}),
     'dashboard-compact':Object.freeze({kind:'page',Page:CompactPage}),
     'search-stacked':Object.freeze({kind:'search',Search:StackedSearch}),
-    'search-side-filter':Object.freeze({kind:'search',Search:SideFilterSearch})
+    'search-side-filter':Object.freeze({kind:'search',Search:SideFilterSearch}),
+    [basicTemplateIds.details]:Object.freeze({kind:'basic',pattern:'details'}),
+    [basicTemplateIds['master-detail']]:Object.freeze({kind:'basic',pattern:'master-detail'}),
+    [basicTemplateIds.selection]:Object.freeze({kind:'basic',pattern:'selection'}),
+    [basicTemplateIds.documents]:Object.freeze({kind:'basic',pattern:'documents'}),
+    [basicTemplateIds.decision]:Object.freeze({kind:'basic',pattern:'decision'}),
+    [basicTemplateIds['work-queue']]:Object.freeze({kind:'basic',pattern:'work-queue'})
 });
 export const registeredTemplateIds=Object.freeze(Object.keys(registry));
 function get(id:string,fallback:string){
@@ -71,4 +79,11 @@ export function CompletionBody(props:CompletionProps){
     const entry=get(useScreenTemplate().templateId,'completion-centered');
     if(entry.kind!=='completion')throw Error('Incompatible completion template');
     const Body=entry.Body;return <Body {...props}/>;
+}
+
+/** Select a compatible pattern through the existing scoped template registry. */
+export function BasicScreenTemplate(props:BasicTemplateProps){
+    const entry=get(useScreenTemplate().templateId,basicTemplateIds[props.kind]);
+    if(entry.kind!=='basic'||entry.pattern!==props.kind)throw Error('Incompatible basic screen template');
+    return <BasicPage {...props}/>;
 }
