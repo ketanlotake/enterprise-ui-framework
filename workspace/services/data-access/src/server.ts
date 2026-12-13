@@ -3,8 +3,6 @@ import { z } from 'zod';
 import {
     contextSchema,
     customersSchema,
-    customerPageSchema,
-    type CustomerSearch,
     receiptSchema,
     workflowAcknowledgementSchema,
     type ApplicationInput,
@@ -28,13 +26,7 @@ if (timeoutMs > 60_000) throw new Error('BACKEND_TIMEOUT_MS must not exceed 6000
 const upstream = createUpstreamClient(limits, timeoutMs);
 async function call<T>(
     scope: Scope,
-    endpoint:
-        | 'context'
-        | 'customers'
-        | 'customer-search'
-        | 'customer-count'
-        | 'applications'
-        | 'workflow-transitions',
+    endpoint: 'context' | 'customers' | 'customer-count' | 'applications' | 'workflow-transitions',
     schema: z.ZodType<T>,
     init?: RequestInit,
 ): Promise<T> {
@@ -72,9 +64,4 @@ export const transitionApplicationServer = (scope: Scope, body: WorkflowTransiti
     call(scope, 'workflow-transitions', workflowAcknowledgementSchema, {
         method: 'POST',
         body: JSON.stringify(body),
-    });
-export const searchCustomersServer = (scope: Scope, query: CustomerSearch) =>
-    call(scope, 'customer-search', customerPageSchema, {
-        method: 'POST',
-        body: JSON.stringify(query),
     });

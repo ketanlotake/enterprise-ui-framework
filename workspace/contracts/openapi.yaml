@@ -36,32 +36,6 @@ paths:
               },
           }
         '403': { description: Forbidden }
-  /api/v1/{tenant}/{product}/customer-search:
-    parameters:
-      - $ref: '#/components/parameters/Tenant'
-      - $ref: '#/components/parameters/Product'
-    post:
-      operationId: searchCustomers
-      description: Read one scoped page; search term in body, not URL. No mutation.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [query, offset, limit]
-              properties:
-                query: { type: string, maxLength: 200 }
-                offset: { type: integer, minimum: 0, maximum: 100000 }
-                limit: { type: integer, minimum: 1, maximum: 50 }
-      responses:
-        '200':
-          description: Customer page
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/CustomerPage' }
-        '400': { description: Invalid query }
-        '403': { description: Forbidden }
   /api/v1/{tenant}/{product}/customer-count:
     parameters:
       - $ref: '#/components/parameters/Tenant'
@@ -157,15 +131,6 @@ components:
         id: { type: string }
         name: { type: string }
         email: { type: string }
-    CustomerPage:
-      type: object
-      required: [items, total, totalCustomers, offset, limit]
-      properties:
-        items: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/Customer' } }
-        total: { type: integer, minimum: 0 }
-        totalCustomers: { type: integer, minimum: 0 }
-        offset: { type: integer, minimum: 0, maximum: 100000 }
-        limit: { type: integer, minimum: 1, maximum: 50 }
     ApplicationInput:
       type: object
       required: [name, email, address, insuredPersonName, agentCode, coverage, payment]

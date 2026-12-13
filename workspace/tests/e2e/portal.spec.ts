@@ -74,7 +74,6 @@ test('tablet registration, review, edit and actual submission', async ({ page })
     await expect(page.getByRole('heading', { name: 'Application Details' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Edit Contractor Information' })).toHaveCount(0);
     await page.goto('/beta/health/customers');
-    await page.getByLabel('Search customers').fill('Playwright Customer');
     await expect(page.getByText('Playwright Customer').first()).toBeVisible();
 });
 test('read-only user cannot bypass tenant authorization', async ({ page }) => {
