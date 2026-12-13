@@ -156,9 +156,9 @@ export function resolveConditionalPresentation<Facts, Id extends string>(
                     merged.minLength > merged.maxLength)
             )
                 throw Error('Conflicting dynamic constraints: ' + id);
+            if (staticValue?.visible === false) merged.visible = false;
             if (merged.required && merged.visible === false)
                 throw Error('Required field cannot be hidden: ' + id);
-            if (staticValue?.visible === false) merged.visible = false;
             if (staticValue?.disabled === true || staticValue?.readOnly === true)
                 merged.disabled = true;
             result[full] = Object.freeze(merged);

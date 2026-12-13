@@ -77,6 +77,7 @@ async function mockLookup(code: string) {
 export function DynamicInteractionExample() {
     const form = useForm<Values>({ defaultValues: defaults });
     const code = useWatch({ control: form.control, name: 'code' });
+    const choice = useWatch({ control: form.control, name: 'choice' });
     const [lookup, setLookup] = useState<Lookup>();
     const currentLookup = lookup?.code === code ? lookup : undefined;
     const [history, setHistory] = useState(() =>
@@ -206,7 +207,11 @@ export function DynamicInteractionExample() {
                         {unknownError && <Alert severity="error">Could not complete lookup.</Alert>}
                         <label>
                             Available choice{' '}
-                            <select {...form.register('choice')} disabled={!currentLookup}>
+                            <select
+                                {...form.register('choice')}
+                                disabled={!currentLookup}
+                                value={choice}
+                            >
                                 <option value="">Select</option>
                                 {currentLookup &&
                                     configuration['Example.field.choice']?.options?.map((value) => (
