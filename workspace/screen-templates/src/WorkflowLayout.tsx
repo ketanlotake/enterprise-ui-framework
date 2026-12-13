@@ -1,9 +1,10 @@
 "use client";
-import { useContext, useEffect, useId, useRef, type ReactNode } from 'react';
+import { useContext, useId, type ReactNode } from 'react';
 import { Box, Button, Paper, Stack, Typography, alpha } from '@mui/material';
 
 import { useComponentPresentation, useScreenConfiguration, AppButton } from '@framework/design-system';
 import { useScreenTemplate, SectionExpansionContext } from './context';
+import { StepFrame, ActionBar } from '@framework/screen-templates';
 
 // Static, translucent-looking surfaces: no live blur, animation or image assets.
 const surface = { borderRadius: 4, borderColor: '#e5e9f0', bgcolor: '#fff', boxShadow: '0 2px 8px rgba(30,45,70,.035)' };
@@ -24,20 +25,9 @@ export function WorkflowIcon({ icon }: { icon: SectionIcon }) {
 export function BaseWorkflowFrame({ step, steps, title, subtitle, children }: { step: WorkflowStep; steps:readonly string[]; title: string; subtitle: string; children: ReactNode }) {
     const config=useComponentPresentation('screen');
     const template=useScreenTemplate();
-    const heading = useRef<HTMLHeadingElement>(null);
-    useEffect(() => { heading.current?.focus(); }, [step]);
-    return <Box data-screen-template={template.templateId} sx={{ maxWidth: template.maxWidth, mx: 'auto', minWidth: 0 }}>
-        <Typography ref={heading} tabIndex={-1} component="h1" sx={{ textAlign:template.headerAlign==='center'?'center':'start', fontSize: { xs: 28, sm: 36 }, fontWeight: 750, letterSpacing: '-.035em', lineHeight: 1.2, outline: 'none' }}>{config?.label??title}</Typography>
-        {template.showSubtitle&&<Typography color="text.secondary" sx={{ textAlign:template.headerAlign==='center'?'center':'start', mt: .75, fontSize: { xs: 14, sm: 16 } }}>{config?.description??subtitle}</Typography>}
-        {template.showProgress&&<Box component="ol" aria-label="Application progress" sx={{ listStyle: 'none', px: 0, py: { xs: 2, sm: 3 }, m: 0, mb: 1.5, display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 2 } }}>
-            {steps.map((label, index) => <Box component="li" key={label} aria-current={step === index + 1 ? 'step' : undefined} sx={{ minWidth: 0, display: 'flex', alignItems: 'center', gap: { xs: .75, sm: 1.25 }, flex: index < steps.length-1 ? 1 : '0 1 auto' }}>
-                <Box component="span" aria-hidden="true" sx={{ display: 'grid', placeItems: 'center', width: 32, height: 32, flexShrink: 0, borderRadius: '50%', bgcolor: step >= index + 1 ? 'primary.main' : '#e9edf4', color: step >= index + 1 ? 'primary.contrastText' : 'text.secondary', fontWeight: 600 }}>{step > index + 1 ? '✓' : index + 1}</Box>
-                <Typography component="span" sx={{ color: step === index + 1 ? 'primary.main' : 'text.secondary', fontWeight: step === index + 1 ? 650 : 400, fontSize: { xs: 11, sm: 14 }, overflowWrap: 'anywhere' }}>{label}</Typography>
-                {index < steps.length-1 && <Box aria-hidden="true" sx={{ height: '1px', flex: 1, minWidth: 4, bgcolor: step > index + 1 ? 'primary.main' : '#dce3ef' }}/>}
-            </Box>)}
-        </Box>}
-        {children}
-    </Box>;
+    return <StepFrame step={step} steps={steps} title={config?.label??title} subtitle={config?.description??subtitle}
+        templateId={template.templateId} maxWidth={template.maxWidth} headerAlign={template.headerAlign}
+        showProgress={template.showProgress} showSubtitle={template.showSubtitle} progressLabel="Application progress">{children}</StepFrame>;
 }
 export function WorkflowSection({ title:baseTitle, configId, icon, children, open, onToggle, onEdit, disabled }: { configId?:string; title: string; icon: SectionIcon; children: ReactNode; open?: boolean; onToggle?: () => void; onEdit?: () => void; disabled?: boolean }) {
     const config=useComponentPresentation(configId);
@@ -74,5 +64,5 @@ export function SummaryRows({ rows }: { rows: readonly (readonly [string, string
 }
 export function BaseWorkflowActions({ children }: { children: ReactNode }) {
     const template=useScreenTemplate();
-    return <Box sx={{ position:template.stickyActions?'sticky':'static', bottom:0, zIndex:template.stickyActions?2:undefined, bgcolor:template.stickyActions?'background.default':undefined, pb:template.stickyActions?1:0, mt: 3, pt: 2, borderTop: '1px solid #e3e8ef', display: 'flex', flexWrap: 'wrap', justifyContent: template.actionAlign==='start'?'flex-start':template.actionAlign==='center'?'center':'flex-end', alignItems: 'center', gap: 1.5, '& .MuiButton-root': { minHeight: 46, borderRadius: 3, px: 3 } }}>{children}</Box>;
+    return <ActionBar sticky={template.stickyActions} align={template.actionAlign}>{children}</ActionBar>;
 }
