@@ -402,10 +402,15 @@ test('workflow owns typed navigation, ignores stale receipt and protects complet
     const review=applicationTransition(initial,{type:'REGISTRATION_COMPLETED',data:{name:'Example'}});
     assert.equal(review.review.step,'confirmation');
     if(review.review.step!=='confirmation')throw Error('Expected review');
-    const stale=applicationTransition(review,{type:'SUBMISSION_COMPLETED',receiptId:'receipt',snapshot:{name:'Example'}});
+    const stale=applicationTransition(review,{type:'SUBMISSION_RESULT',result:{status:'success',receipt:{id:'receipt'}},snapshot:{name:'Example'}});
     assert.equal(stale,review);
-    assert.equal(applicationTransition(review,{type:'SUBMISSION_COMPLETED',receiptId:'',snapshot:review.review.snapshot}),review);
-    const complete=applicationTransition(review,{type:'SUBMISSION_COMPLETED',receiptId:'receipt',snapshot:review.review.snapshot});
+    const invalid=applicationTransition(review,{type:'SUBMISSION_RESULT',result:{status:'success',receipt:{id:' '}},snapshot:review.review.snapshot});
+    assert.equal(invalid.review.step,'confirmation');
+    assert.equal(invalid.submissionUnconfirmed,true);
+    const failure=applicationTransition(review,{type:'SUBMISSION_RESULT',result:{status:'unconfirmed'},snapshot:review.review.snapshot});
+    assert.equal(failure.review,review.review);
+    assert.equal(failure.submissionUnconfirmed,true);
+    const complete=applicationTransition(failure,{type:'SUBMISSION_RESULT',result:{status:'success',receipt:{id:'receipt'}},snapshot:review.review.snapshot});
     assert.equal(complete.review.step,'completion');
     assert.equal(applicationTransition(complete,{type:'BACK'}),complete);
     const details=applicationTransition(complete,{type:'VIEW_RECEIPT_DETAILS'});
