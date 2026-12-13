@@ -3,9 +3,16 @@ import { SCREEN_IDS } from '#workspace/screen-identities';
 import {
     createApplicationServer,
     getCustomersServer,
+    searchCustomersServer,
     transitionApplicationServer,
 } from '@company/data-access/server';
-import type { ApplicationInput, Customer, WorkflowTransition } from '@company/data-access';
+import type {
+    ApplicationInput,
+    Customer,
+    CustomerPage,
+    CustomerSearch,
+    WorkflowTransition,
+} from '@company/data-access';
 import { resolvePresentation, type AppContext } from '@company/platform-context';
 import { configuredFieldIssues } from '@framework/configuration';
 import { RequestError } from '@framework/request-pipeline';
@@ -39,6 +46,10 @@ function createApplicationService(
         },
     };
 }
+export const customerSearchService: Service<CustomerSearch, CustomerPage, AppContext> =
+    Object.freeze({
+        executionDomain: searchCustomersServer,
+    });
 export const customerService = Object.freeze(createCustomerService(getCustomersServer));
 export const applicationService = Object.freeze(createApplicationService(createApplicationServer));
 

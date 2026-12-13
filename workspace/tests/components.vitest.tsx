@@ -463,16 +463,24 @@ test('customer START and real query refresh drive scoped UI without stale dynami
     } as const;
     const workspace = { ...ctx, permissions: [...ctx.permissions] };
     const query = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const row = { id: 'one', name: 'Refreshed customer', email: 'one@example.test' };
+    const page = (
+        items: (typeof row)[],
+        totalCustomers = items.length,
+        total = items.length,
+        offset = 0,
+    ) =>
+        new Response(JSON.stringify({ items, total, totalCustomers, offset, limit: 20 }), {
+            status: 200,
+        });
     const fetchSpy = vi
         .spyOn(globalThis, 'fetch')
-        .mockResolvedValueOnce(new Response(JSON.stringify([]), { status: 200 }))
+        .mockResolvedValueOnce(page([]))
+        .mockResolvedValueOnce(page([row]))
+        .mockResolvedValueOnce(page([], 1, 0))
+        .mockResolvedValueOnce(page([row], 21, 21))
         .mockResolvedValueOnce(
-            new Response(
-                JSON.stringify([
-                    { id: 'one', name: 'Refreshed customer', email: 'one@example.test' },
-                ]),
-                { status: 200 },
-            ),
+            page([{ ...row, id: 'two', name: 'Next page customer' }], 21, 21, 20),
         );
     try {
         render(
@@ -495,12 +503,27 @@ test('customer START and real query refresh drive scoped UI without stale dynami
             screen.queryByText('No policyholders are currently available. Refresh to check again.'),
         ).toBeNull();
         expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument();
-        fireEvent.change(filter, { target: { value: 'Refreshed' } });
-        expect(screen.getByRole('button', { name: 'Clear search' })).toBeVisible();
-        fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
+        fireEvent.change(filter, { target: { value: 'Unmatched' } });
+        expect(await screen.findByText('No customers found.')).toBeVisible();
+        expect(filter).toBeEnabled();
+        fireEvent.click(await screen.findByRole('button', { name: 'Clear search' }));
         expect(filter).toHaveValue('');
+        expect(await screen.findByText('Refreshed customer')).toBeVisible();
         expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument();
-        expect(fetchSpy).toHaveBeenCalledTimes(2);
+        fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
+        expect(await screen.findByText('Next page customer')).toBeVisible();
+        expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled();
+        expect(fetchSpy).toHaveBeenCalledTimes(5);
+        expect(JSON.parse(String(fetchSpy.mock.calls[2][1]?.body))).toEqual({
+            query: 'Unmatched',
+            offset: 0,
+            limit: 20,
+        });
+        expect(JSON.parse(String(fetchSpy.mock.calls[4][1]?.body))).toEqual({
+            query: '',
+            offset: 20,
+            limit: 20,
+        });
     } finally {
         fetchSpy.mockRestore();
         query.clear();
