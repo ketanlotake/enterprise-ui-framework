@@ -20,7 +20,7 @@ Base defaults → common configuration → product → parent tenant → parent+
 
 ## Reusable templates for future numbered screens
 
-The workspace also registers six additional patterns: details-standard, master-detail, selection-grid, documents-standard, decision-review and work-queue. They are available via BasicScreenTemplate with typed slots, but deliberately not assigned to any current numbered screen. See [basic enterprise templates](basic-screen-templates.md) for source paths, contract, responsive behavior and Storybook previews. When adding an actual screen, declare the compatible ID in its local metadata. No generated registry or placeholder route is required.
+The workspace also registers ten additional patterns: details-standard, master-detail, selection-grid, documents-standard, decision-review, work-queue, comparison-table, history-timeline, report-standard and administration-split. They are available via BasicScreenTemplate with typed slots, but deliberately not assigned to any current numbered screen. See the [common enterprise screen catalogue and UI guide](basic-screen-templates.md) for all 22 template IDs, source paths, input/output contracts, usage, controls and Storybook previews. Declare the compatible ID in the owning screen metadata when a real screen is added. No generated registry or placeholder route is required.
 
 ## Supported properties
 
