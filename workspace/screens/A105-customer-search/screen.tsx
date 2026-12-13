@@ -2,18 +2,28 @@
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { defineScreen, ScreenRuntime, type ScreenProps } from '@company/screen-engine';
 import { ScreenTemplateProvider } from '@workspace/screen-templates';
-import { CustomersScreen, customerListOptions } from '@company/customer';
+import { CustomersScreen, customerListOptions, type CustomerPresentationFacts } from '@company/customer';
 import { SCREEN_IDS } from '../catalogue';
 import { ComponentConfigurationProvider } from '@framework/design-system';
+import type { ConditionalPresentationSpec } from '@framework/configuration';
 import type { AppContext } from '@workspace/scope';
 import type { PageConfiguration } from '@workspace/configuration-types';
 type Input = {queryClient:QueryClient};
-function CustomerSearchContent({context}:ScreenProps<Input,AppContext>) {
-    return <CustomersScreen ctx={context.workspace}/>;
+type StartData={count:number};
+/** Local rules: recomputed when the scoped customer query refreshes, not cached globally. */
+export const customerSearchPresentation={
+    ids:['field.filter'],
+    rules:[
+        {when:({count,status})=>status!=='error'&&count===0,components:{'field.filter':{description:'No customers are currently available. Refresh to check again.',disabled:true}}},
+        {tenantId:'delta-12',productId:'life',when:({count,status})=>status!=='error'&&count===0,components:{'field.filter':{description:'No policyholders are currently available. Refresh to check again.'}}}
+    ]
+} as const satisfies ConditionalPresentationSpec<CustomerPresentationFacts>;
+function CustomerSearchContent({context,startData}:ScreenProps<Input,AppContext,StartData>) {
+    return <CustomersScreen ctx={context.workspace} initialCount={startData.count} presentation={customerSearchPresentation}/>;
 }
 export const customerSearchDefinition=defineScreen({
     id:SCREEN_IDS.customers,Component:CustomerSearchContent,
-    START:async ({input,workspace})=>{await input.queryClient.fetchQuery(customerListOptions(workspace));}
+    START:async ({input,workspace})=>{const customers=await input.queryClient.fetchQuery(customerListOptions(workspace));return {count:customers.length};}
 });
 export function CustomerSearchScreen({ctx,configuration}:{ctx:AppContext;configuration:PageConfiguration}) {
     const queryClient=useQueryClient();

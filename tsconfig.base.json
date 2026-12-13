@@ -100,6 +100,7 @@
       "@workspace/configuration-types": [
         "workspace/tenants/catalogue/src/snapshot.ts"
       ],
+      "#framework/workflow-transition": ["framework/client/screen-engine/src/workflow-transition.ts"],
       "#workspace/screen-identities": ["workspace/screens/metadata/identities.ts"],
       "#workspace/screen-metadata": ["workspace/screens/metadata/catalogue.server.ts"],
       "#workspace/screen-ids": [

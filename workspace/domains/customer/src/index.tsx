@@ -1,13 +1,14 @@
 "use client";
 import { useState } from 'react';
-import { queryOptions, useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useFormContext, useFormState } from 'react-hook-form';
 import { Table, TableBody, TableCell, TableHead, TableRow } from '@mui/material';
-import { AppField, AppButton, useScreenConfiguration } from '@company/design-system';
+import { AppField, AppButton, useScreenConfiguration, ConditionalPresentation } from '@company/design-system';
 import { ErrorState, LoadingState, SearchListTemplate } from '@company/screen-templates';
 import { ActionRegion } from '@company/screen-engine';
-import { scopeKey, type AppContext } from '@workspace/scope';
-import { getCustomers, type ApplicationInput } from '@company/data-access';
+import { scopeKey, tenantPath, type AppContext } from '@workspace/scope';
+import type { ConditionalPresentationSpec } from '@framework/configuration';
+import { getCustomers, type Customer, type ApplicationInput } from '@company/data-access';
 export function CustomerSection() {
     const { register, control } = useFormContext<ApplicationInput>();
     const { errors } = useFormState({ control, name: ['name', 'email'], exact: true });
@@ -25,13 +26,18 @@ export function AddressSection() {
 export function customerListOptions(ctx:AppContext) {
     return queryOptions({queryKey:['customers', ...scopeKey(ctx)], queryFn:({signal})=>getCustomers(ctx,signal), staleTime:30_000});
 }
-export function CustomersScreen({ ctx }: {
-    ctx: AppContext;
-}) {
-    const [filter, setFilter] = useState('');
+export type CustomerPresentationFacts=Readonly<{count:number|undefined;status:'pending'|'success'|'error'}>;
+export function CustomersScreen({ctx,initialCount,presentation}:{ctx:AppContext;initialCount?:number;presentation?:ConditionalPresentationSpec<CustomerPresentationFacts>}) {
+    const [filter,setFilter]=useState('');
+    const query=useQuery(customerListOptions(ctx));
+    const content=<CustomerResults query={query} filter={filter} setFilter={setFilter}/>;
+    if(!presentation)return content;
+    const facts:CustomerPresentationFacts={count:query.isError?undefined:query.data?.length??initialCount,status:query.status};
+    return <ConditionalPresentation scope={ctx} ancestry={tenantPath(ctx.tenantId)} facts={facts} spec={presentation}>{content}</ConditionalPresentation>;
+}
+function CustomerResults({query,filter,setFilter}:{query:UseQueryResult<Customer[],Error>;filter:string;setFilter:(value:string)=>void}){
     const {screenId,configuration}=useScreenConfiguration();
     const columns=[{id:'name' as const,label:'Name'},{id:'email' as const,label:'Email'}].map((col,index)=>({...col,index,config:configuration[screenId+'.column.'+col.id]})).filter(col=>col.id==='name'||col.config?.visible!==false).sort((a,b)=>(a.config?.order??a.index*10)-(b.config?.order??b.index*10));
-    const query = useQuery(customerListOptions(ctx));
     const rows = (query.data ?? []).filter(c => `${c.name} ${c.email}`.toLowerCase().includes(filter.toLowerCase()));
     return <SearchListTemplate title="Customers" filters={<><AppField configId="field.filter" label="Search customers" value={filter} onChange={e => setFilter(e.target.value)}/><AppButton variant="outlined" disabled={query.isFetching} onClick={() => void query.refetch({cancelRefetch:false})}>Refresh customers</AppButton></>}><ActionRegion busy={query.isFetching && !query.isPending} label="Refreshing customers…">{query.isPending ? <LoadingState /> : query.isError ? <ErrorState message="Could not load customers. Refresh to retry."/> : <Table aria-label="Customers"><TableHead><TableRow>{columns.map(col=><TableCell key={col.id}>{col.config?.label??col.label}</TableCell>)}</TableRow></TableHead><TableBody>{rows.map(c => <TableRow key={c.id}>{columns.map(col=><TableCell key={col.id}>{c[col.id]}</TableCell>)}</TableRow>)}{!rows.length && <TableRow><TableCell colSpan={columns.length}>No customers found.</TableCell></TableRow>}</TableBody></Table>}</ActionRegion></SearchListTemplate>;
 }

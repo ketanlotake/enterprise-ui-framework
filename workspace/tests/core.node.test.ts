@@ -402,14 +402,65 @@ test('workflow owns typed navigation, ignores stale receipt and protects complet
     const review=applicationTransition(initial,{type:'REGISTRATION_COMPLETED',data:{name:'Example'}});
     assert.equal(review.review.step,'confirmation');
     if(review.review.step!=='confirmation')throw Error('Expected review');
-    const stale=applicationTransition(review,{type:'SUBMISSION_COMPLETED',receiptId:'receipt',snapshot:{name:'Example'}});
+    const stale=applicationTransition(review,{type:'SUBMISSION_RESULT',result:{status:'success',receipt:{id:'receipt'}},snapshot:{name:'Example'}});
     assert.equal(stale,review);
-    assert.equal(applicationTransition(review,{type:'SUBMISSION_COMPLETED',receiptId:'',snapshot:review.review.snapshot}),review);
-    const complete=applicationTransition(review,{type:'SUBMISSION_COMPLETED',receiptId:'receipt',snapshot:review.review.snapshot});
+    const invalid=applicationTransition(review,{type:'SUBMISSION_RESULT',result:{status:'success',receipt:{id:' '}},snapshot:review.review.snapshot});
+    assert.equal(invalid.review.step,'confirmation');
+    assert.equal(invalid.submissionUnconfirmed,true);
+    const failure=applicationTransition(review,{type:'SUBMISSION_RESULT',result:{status:'unconfirmed'},snapshot:review.review.snapshot});
+    assert.equal(failure.review,review.review);
+    assert.equal(failure.submissionUnconfirmed,true);
+    const complete=applicationTransition(failure,{type:'SUBMISSION_RESULT',result:{status:'success',receipt:{id:'receipt'}},snapshot:review.review.snapshot});
     assert.equal(complete.review.step,'completion');
     assert.equal(applicationTransition(complete,{type:'BACK'}),complete);
     const details=applicationTransition(complete,{type:'VIEW_RECEIPT_DETAILS'});
     assert.equal(details.showReceiptDetails,true);
     assert.equal(applicationTransition(details,{type:'BACK_TO_COMPLETION'}).showReceiptDetails,false);
     assert.equal(applicationTransition(review,{type:'EDIT',sectionId:'section.example'}).review.step,'registration');
+});
+
+import { selectTransition } from '#framework/workflow-transition';
+import { resolveConditionalPresentation, type ConditionalPresentationSpec } from '../../framework/configuration/src/index.ts';
+test('ordered workflow guards choose a destination from validated response, or no match',()=>{
+    type Result={medical:boolean;manual:boolean;eligible:boolean};
+    const rules=[
+        {when:(r:Result)=>r.medical,target:'medical'},
+        {when:(r:Result)=>r.manual,target:'manual'},
+        {when:(r:Result)=>r.eligible,target:'review'}
+    ] as const;
+    assert.equal(selectTransition({medical:true,manual:true,eligible:true},rules),'medical');
+    assert.equal(selectTransition({medical:false,manual:true,eligible:true},rules),'manual');
+    assert.equal(selectTransition({medical:false,manual:false,eligible:true},rules),'review');
+    assert.equal(selectTransition({medical:false,manual:false,eligible:false},rules),undefined);
+});
+test('reactive presentation follows scope hierarchy, preserves static constraints and reverts',()=>{
+    const scope={tenantId:'child',productId:'plan'},ancestry=['root','child'];
+    const base=Object.freeze({'Screen.field.value':Object.freeze({label:'Static',required:true,readOnly:true,options:['allowed']})});
+    const spec:ConditionalPresentationSpec<{active:boolean}>={ids:['field.value','action.optional'],optionalVisibility:['action.optional'],rules:[
+        {tenantId:'child',productId:'plan',when:f=>f.active,components:{'field.value':{label:'Child product',disabled:false}}},
+        {tenantId:'root',when:f=>f.active,components:{'field.value':{label:'Root'}}},
+        {productId:'plan',when:f=>f.active,components:{'field.value':{label:'Product'}}},
+        {when:f=>f.active,components:{'field.value':{label:'Common'},'action.optional':{visible:false}}},
+        {tenantId:'unrelated',when:()=>{throw Error('Unrelated rule ran');},components:{'field.value':{label:'Wrong'}}}
+    ]};
+    const active=resolveConditionalPresentation(base,'Screen',scope,ancestry,{active:true},spec);
+    assert.deepEqual(active['Screen.field.value'],{label:'Child product',required:true,readOnly:true,options:['allowed'],disabled:true});
+    assert.equal(active['Screen.action.optional']?.visible,false);
+    assert.deepEqual(resolveConditionalPresentation(base,'Screen',scope,ancestry,{active:false},spec),base);
+    assert.equal(base['Screen.field.value'].label,'Static');
+    assert.deepEqual(resolveConditionalPresentation(base,'Screen',{tenantId:'root',productId:'plan'},['root'],{active:true},spec)['Screen.field.value']?.label,'Root');
+});
+test('dynamic rules reject unknown ids, hiding mandatory fields and changing business policy',()=>{
+    const scope={tenantId:'root',productId:'plan'},base={'Screen.field.value':{required:true}};
+    const evaluate=(components:Record<string,unknown>)=>resolveConditionalPresentation(base,'Screen',scope,['root'],{},{
+        ids:['field.value'],rules:[{when:()=>true,components:components as never}]
+    });
+    assert.throws(()=>evaluate({'field.unknown':{label:'X'}}),/Unknown dynamic/);
+    assert.throws(()=>evaluate({'field.value':{visible:false}}),/Visibility/);
+    assert.throws(()=>evaluate({'field.value':{required:false}}),/Unsupported/);
+    assert.throws(()=>evaluate({'field.value':{options:['forbidden']}}),/Unsupported/);
+    const hidden=resolveConditionalPresentation({'Screen.action.optional':{visible:false}},'Screen',scope,['root'],{},{
+        ids:['action.optional'],optionalVisibility:['action.optional'],rules:[{when:()=>true,components:{'action.optional':{visible:true}}}]
+    });
+    assert.equal(hidden['Screen.action.optional']?.visible,false);
 });

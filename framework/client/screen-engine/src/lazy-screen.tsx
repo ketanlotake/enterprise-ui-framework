@@ -1,6 +1,6 @@
 "use client";
 import { lazy, type ComponentType } from 'react';
-import { defineScreen, type ScreenDefinition, type ScreenProps } from './ScreenRuntime';
+import { defineScreen, ScreenContent, type ScreenDefinition, type ScreenProps } from './ScreenRuntime';
 import type { WorkspaceContext } from '@framework/contracts';
 /** Cache only immutable module definitions, never START data or execution context. */
 export function lazyScreen<Input,C extends WorkspaceContext,Data = void>(id:string,load:()=>Promise<ScreenDefinition<Input,C,Data>>){
@@ -12,7 +12,12 @@ export function lazyScreen<Input,C extends WorkspaceContext,Data = void>(id:stri
         }).catch(error=>{pending=undefined;throw error;});
         return pending;
     }
-    const Component=lazy(async ():Promise<{default:ComponentType<ScreenProps<Input,C,Data>>}>=>({default:(await preload()).Component}));
+    const Component=lazy(async ():Promise<{default:ComponentType<ScreenProps<Input,C,Data>>}>=>{
+        const definition=await preload();
+        // Wrap the real definition so its local presentation is not discarded by lazy loading.
+        function Loaded(props:ScreenProps<Input,C,Data>){return <ScreenContent definition={definition} {...props}/>;}
+        return {default:Loaded};
+    });
     return Object.freeze({definition:defineScreen<Input,C,Data>({
         id,Component,START:async context=>{
             const definition=await preload();

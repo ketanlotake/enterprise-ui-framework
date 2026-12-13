@@ -1,3 +1,4 @@
+import { selectTransition } from '#framework/workflow-transition';
 /** Immutable, per-workflow transition model. No API calls or global mutable state. */
 export type ReviewState<T> =
     | { readonly step: 'registration' }
@@ -30,13 +31,21 @@ export type ApplicationEvent<T> =
     | {type:'REGISTRATION_COMPLETED'; data:T}
     | {type:'EDIT'; sectionId?:string}
     | {type:'BACK'}
-    | {type:'SUBMISSION_COMPLETED'; receiptId:string; snapshot:Readonly<T>}
+    | {type:'SUBMISSION_RESULT'; result:SubmissionResult; snapshot:Readonly<T>}
     | {type:'VIEW_RECEIPT_DETAILS'}
     | {type:'BACK_TO_COMPLETION'};
+
+export type SubmissionResult=Readonly<{status:'success';receipt:{id:string}}|{status:'unconfirmed'}>;
+
+const submissionTransitions=[
+    {when:(result:Readonly<SubmissionResult>)=>result.status==='success'&&result.receipt.id.trim().length>0,target:'completion'},
+    {target:'confirmation'}
+] as const;
 
 export type ApplicationNavigation<T> = Readonly<{
     review:ReviewState<T>;
     showReceiptDetails:boolean;
+    submissionUnconfirmed?:boolean;
 }>;
 
 /** The workflow owns START, screen selection and every journey transition. */
@@ -51,10 +60,13 @@ export function applicationTransition<T extends object>(current:ApplicationNavig
         case 'EDIT':
         case 'BACK':
             return state.step==='confirmation'?{review:{step:'registration'},showReceiptDetails:false}:current;
-        case 'SUBMISSION_COMPLETED':
-            // Ignore events from a different or obsolete review instance.
-            return state.step==='confirmation'&&event.snapshot===state.snapshot&&event.receiptId.trim()
-                ?{review:finishReview(state,event.receiptId),showReceiptDetails:false}:current;
+        case 'SUBMISSION_RESULT': {
+            // Ignore results from a different or obsolete review instance.
+            if(state.step!=='confirmation'||event.snapshot!==state.snapshot)return current;
+            const target=selectTransition<SubmissionResult,'completion'|'confirmation'>(event.result,submissionTransitions);
+            if(target==='completion'&&event.result.status==='success')return {review:finishReview(state,event.result.receipt.id),showReceiptDetails:false};
+            return {...current,submissionUnconfirmed:true};
+        }
         case 'VIEW_RECEIPT_DETAILS':
             return state.step==='completion'&&!current.showReceiptDetails?{...current,showReceiptDetails:true}:current;
         case 'BACK_TO_COMPLETION':

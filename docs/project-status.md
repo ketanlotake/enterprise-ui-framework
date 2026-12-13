@@ -48,3 +48,7 @@ First-render work: production-mode browser benchmark, timing, idle screen preloa
 ## Screen-owned configuration increment
 
 The feature branch localizes the five screen metadata descriptors and their sparse tenant/product presentation overrides; page configuration resolves only the requested screen, with existing workflow and backend policy semantics. Existing generated scope and Java configuration outputs are retained; no generated screen or component registry is introduced. See [screen-owned configuration](screen-owned-configuration.md). Full CI and owner review remain required before merge.
+
+## Conditional screen flow
+
+PR #10 merged after all required CI passed. The subsequent feature branch adds typed guarded workflow result selection, entry presentation after START (A102), and live scoped query-driven presentation (A105). Dynamic patches are UI-only and instance-local; no new API or generated registry. See [conditional screen flow](conditional-screen-flow.md). Latest CI and owner review required.
