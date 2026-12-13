@@ -22,13 +22,13 @@ export function ConfirmationPolicy({
 }) {
     return (
         <PolicyCard
-        title={variant.title}
+            title={variant.title}
             subtitle={variant.coverageTitle}
             valueLabel="Selected coverage"
             value={variant.coverageLabel(data.coverage)}
         >
-        <SummaryRows
-            rows={[
+            <SummaryRows
+                rows={[
                     ['Payment frequency', paymentLabel(data.payment)],
                     ...(variant.employerRequired
                         ? [['Employer', data.employer ?? ''] as const]
@@ -37,11 +37,11 @@ export function ConfirmationPolicy({
             />
             {onEdit && (
                 <AppButton
-                configId="action.editProduct"
+                    configId="action.editProduct"
                     variant="text"
                     type="button"
                     onClick={onEdit}
-                disabled={disabled}
+                    disabled={disabled}
                     sx={{ minHeight: 44, mt: 1 }}
                 >
                     Edit product information
@@ -81,13 +81,13 @@ export function ReviewPanel({ panel }: { panel: Panel }) {
             {...panelTitles[panel]}
             onEdit={edit ? () => edit('section.' + panel) : undefined}
             disabled={pending}
-            >
+        >
             <SummaryRows
                 rows={[
-                        ...rows[panel],
-                        ...(variant.panelExtensions?.[panel]?.reviewRows(data) ?? []),
-                    ]}
-                />
+                    ...rows[panel],
+                    ...(variant.panelExtensions?.[panel]?.reviewRows(data) ?? []),
+                ]}
+            />
         </WorkflowSection>
     );
 }
@@ -102,7 +102,7 @@ export function ReviewDesign() {
             icon="shield"
             onEdit={edit ? () => edit('section.productFields') : undefined}
             disabled={pending}
-            >
+        >
             <SummaryRows rows={design.rows(data)} />
         </WorkflowSection>
     );

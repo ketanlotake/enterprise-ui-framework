@@ -51,15 +51,18 @@ export function resolveTemplateConfiguration(
     if (ancestry.at(-1) !== scope.tenantId || new Set(ancestry).size !== ancestry.length)
         throw Error('Invalid template ancestry');
     if (!allowedIds.includes(defaultId)) throw Error('Unregistered default template: ' + defaultId);
-    const registry = 'get' in layers ? layers : (() => {
-        const index = new Map<string, TemplateLayer>();
-        for (const layer of layers) {
-            const key = configurationKey(layer.tenantId, layer.productId);
-            if (index.has(key)) throw Error('Duplicate template scope: ' + key);
-            index.set(key, layer);
-        }
-        return index;
-    })();
+    const registry =
+        'get' in layers
+            ? layers
+            : (() => {
+                  const index = new Map<string, TemplateLayer>();
+                  for (const layer of layers) {
+                      const key = configurationKey(layer.tenantId, layer.productId);
+                      if (index.has(key)) throw Error('Duplicate template scope: ' + key);
+                      index.set(key, layer);
+                  }
+                  return index;
+              })();
     const selected = selectScopedLayers(registry, scope, ancestry);
     // Array callers retain validation of every supplied layer; indexed runtime validates active layers.
     for (const layer of 'get' in layers ? selected : layers) {

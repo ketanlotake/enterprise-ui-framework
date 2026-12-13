@@ -63,15 +63,18 @@ export function resolveComponentConfiguration(
 ): ComponentConfiguration {
     if (ancestry.at(-1) !== scope.tenantId || new Set(ancestry).size !== ancestry.length)
         throw new Error('Invalid component ancestry');
-    const registry = 'get' in layers ? layers : (() => {
-        const index = new Map<string, ComponentLayer>();
-        for (const layer of layers) {
-            const key = configurationKey(layer.tenantId, layer.productId);
-            if (index.has(key)) throw new Error('Duplicate component layer: ' + key);
-            index.set(key, layer);
-        }
-        return index;
-    })();
+    const registry =
+        'get' in layers
+            ? layers
+            : (() => {
+                  const index = new Map<string, ComponentLayer>();
+                  for (const layer of layers) {
+                      const key = configurationKey(layer.tenantId, layer.productId);
+                      if (index.has(key)) throw new Error('Duplicate component layer: ' + key);
+                      index.set(key, layer);
+                  }
+                  return index;
+              })();
     const result: Record<string, ComponentPresentation> = Object.create(null);
     for (const layer of selectScopedLayers(registry, scope, ancestry)) {
         for (const [id, patch] of Object.entries(layer?.components ?? {})) {

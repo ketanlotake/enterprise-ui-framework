@@ -21,6 +21,6 @@
 | [ADR-017 — Hybrid server/client architecture consolidation](ADR-017.md) | Merged in PR #27; full CI passed |
 | [ADR-018 — Architecture governance agent and evidence gate](ADR-018.md) | Merged in PR #28; UI-first scope in PR #33 |
 | [ADR-019 — UI-only uncertain-operation recovery and product presentation](ADR-019.md) | Merged in PR #29; main CI passed |
-| [ADR-020 — UI cleanup and existing abstraction consolidation](ADR-020.md) | Implemented on cleanup task branch; verification pending |
+| [ADR-021 — UI cleanup and existing abstraction consolidation](ADR-021.md) | Implemented on cleanup task branch; verification pending |
 
 ADRs preserve the decision context at the time it was made. Current instructions are in [architecture](../architecture.md). Historical verification is not evidence of current CI. Use the [ADR template](template.md) for new material decisions.

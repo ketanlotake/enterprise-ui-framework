@@ -1,6 +1,6 @@
 # A101 — current execution, inputs and outputs
 
-This walkthrough is source-derived for /alpha/life/application. Example values are illustrative, not logs. See [persistence-gated workflow](persistence-gated-workflow.md) and [ADR-017](decisions/ADR-017.md), [ADR-019](decisions/ADR-019.md), [ADR-020](decisions/ADR-020.md).
+This walkthrough is source-derived for /alpha/life/application. Example values are illustrative, not logs. See [persistence-gated workflow](persistence-gated-workflow.md) and [ADR-017](decisions/ADR-017.md), [ADR-019](decisions/ADR-019.md), [ADR-021](decisions/ADR-021.md).
 
 ## 1. Authorized entry and active configuration
 

@@ -169,12 +169,15 @@ export function PlatformProviders({
     brand: Brand;
     children: ReactNode;
 }) {
-    const [query] = useState(() => new QueryClient({
-        defaultOptions: {
-            queries: { staleTime: 0, gcTime: 0, retry: false },
-            mutations: { retry: false, gcTime: 0 },
-        },
-    }));
+    const [query] = useState(
+        () =>
+            new QueryClient({
+                defaultOptions: {
+                    queries: { staleTime: 0, gcTime: 0, retry: false },
+                    mutations: { retry: false, gcTime: 0 },
+                },
+            }),
+    );
     useEffect(
         () => () => {
             void query.cancelQueries();

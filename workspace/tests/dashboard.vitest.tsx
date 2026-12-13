@@ -7,8 +7,12 @@ import Dashboard from '../apps/portal/app/[tenant]/[product]/page';
 const mocks = vi.hoisted(() => ({ requireContext: vi.fn(), getCustomerCountServer: vi.fn() }));
 vi.mock('server-only', () => ({}));
 vi.mock('../apps/portal/src/access/context', () => ({ requireContext: mocks.requireContext }));
-vi.mock('@company/data-access/server', () => ({ getCustomerCountServer: mocks.getCustomerCountServer }));
-vi.mock('../apps/portal/src/composition/workspace-page', () => ({ WorkspacePage: ({ children }: { children: ReactNode }) => children }));
+vi.mock('@company/data-access/server', () => ({
+    getCustomerCountServer: mocks.getCustomerCountServer,
+}));
+vi.mock('../apps/portal/src/composition/workspace-page', () => ({
+    WorkspacePage: ({ children }: { children: ReactNode }) => children,
+}));
 const ctx: AppContext = {
     tenantId: 'alpha',
     productId: 'life',
@@ -22,7 +26,9 @@ beforeEach(() => {
 });
 
 async function dashboardCount() {
-    const page = (await Dashboard({ params: Promise.resolve({ tenant: 'alpha', product: 'life' }) })) as ReactElement<{
+    const page = (await Dashboard({
+        params: Promise.resolve({ tenant: 'alpha', product: 'life' }),
+    })) as ReactElement<{
         children: ReactElement<{ count: ReactElement<{ children: ReactElement }> }>;
     }>;
     const count = page.props.children.props.count;

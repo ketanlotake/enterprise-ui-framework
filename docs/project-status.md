@@ -43,4 +43,4 @@ Hybrid consolidation: [ADR-017](decisions/ADR-017.md); CI status in its implemen
 
 PR #29 is scoped to mounted UI retry, product-owned conditional presentation and transition performance regression tests (ADR-019). Backend implementation and refresh recovery remain unchanged and deferred; revised CI pending.
 
-UI cleanup task branch (ADR-020): consolidation and optional dashboard count error isolation; full CI pending. No Spring Boot or OpenAPI changes. Refresh recovery and localization remain deferred.
+UI cleanup task branch (ADR-021): consolidation and optional dashboard count error isolation; full CI pending. No Spring Boot or OpenAPI changes. Refresh recovery and localization remain deferred.

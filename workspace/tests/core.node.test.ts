@@ -1189,14 +1189,20 @@ test('indexed resolvers preserve scope order and standalone duplicate validation
     const ancestry = ['parent', 'child'];
     const layers = [
         { tenantId: 'child', components: { 'A101.field.name': { label: 'Child' } } },
-        { tenantId: 'parent', components: { 'A101.field.name': { required: true, label: 'Parent' } } },
+        {
+            tenantId: 'parent',
+            components: { 'A101.field.name': { required: true, label: 'Parent' } },
+        },
         { components: { 'A101.field.name': { label: 'Base' } } },
         { tenantId: 'other', components: { 'A101.field.name': { label: 'Other' } } },
     ];
     const result = resolveComponentConfiguration(indexScopedLayers(layers), scope, ancestry);
     assert.deepEqual(result, resolveComponentConfiguration(layers, scope, ancestry));
     assert.deepEqual(result['A101.field.name'], { label: 'Child', required: true });
-    assert.throws(() => resolveComponentConfiguration([...layers, layers[0]!], scope, ancestry), /Duplicate/);
+    assert.throws(
+        () => resolveComponentConfiguration([...layers, layers[0]!], scope, ancestry),
+        /Duplicate/,
+    );
     const templates = [
         { tenantId: 'child', screens: { A101: { density: 'compact' as const } } },
         { screens: { A101: { templateId: 'base' } } },
@@ -1206,5 +1212,8 @@ test('indexed resolvers preserve scope order and standalone duplicate validation
         resolveTemplateConfiguration(indexScopedLayers(templates), ...args),
         resolveTemplateConfiguration(templates, ...args),
     );
-    assert.throws(() => resolveTemplateConfiguration([...templates, templates[0]!], ...args), /Duplicate/);
+    assert.throws(
+        () => resolveTemplateConfiguration([...templates, templates[0]!], ...args),
+        /Duplicate/,
+    );
 });

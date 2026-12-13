@@ -95,8 +95,8 @@ Moved A101–A103 composition to screen-owned server modules; removed duplicate 
 ### Architecture governance agent — ADR-018 (2026-12-14 JST)
 Added read-only GitHub custom agent and Codex skill, canonical 16-category review guide, deterministic architecture evidence runner with tests, PR/main/manual/weekly workflow, and PR review fields. No runtime change or automatic AI approval. Full CI and semantic owner acceptance pending. See [governance](architecture-governance.md) and [ADR-018](decisions/ADR-018.md).
 
-### Bounded customer search — ADR-020 (2026-12-14 JST)
-A105 reads one scoped page, validates page/query bounds, debounces and cancels stale searches, and distinguishes unfiltered customer count from matching results. Existing GET customers remains compatible. See ADR-020; CI and production-volume validation pending.
+### Bounded customer search — ADR-021 (2026-12-14 JST)
+A105 reads one scoped page, validates page/query bounds, debounces and cancels stale searches, and distinguishes unfiltered customer count from matching results. Existing GET customers remains compatible. See ADR-021; CI and production-volume validation pending.
 
 ### UI-first governance scope — ADR-018 amendment (2026-12-14 JST)
 
@@ -104,12 +104,12 @@ Retain the governance agent and all non-localization changes. Focus the 16 revie
 
 ### Revert bounded customer search (PR #31)
 
-Owner requested reverting PR #31 while retaining its merged PR status and history. Restored the pre-PR #31 A105 client filtering, customer API, backend support, configuration, tests and active documentation. ADR-020 is withdrawn from the active decision register; the original decision remains available in PR #31 history. Bounded server-side search is deferred. The subsequent UI-first governance update (PR #33) and all unrelated work remain intact. Revert CI pending.
+Owner requested reverting PR #31 while retaining its merged PR status and history. Restored the pre-PR #31 A105 client filtering, customer API, backend support, configuration, tests and active documentation. ADR-021 is withdrawn from the active decision register; the original decision remains available in PR #31 history. Bounded server-side search is deferred. The subsequent UI-first governance update (PR #33) and all unrelated work remain intact. Revert CI pending.
 
 ### UI-only governance remediation — ADR-019
 
 Owner narrowed PR #29 to frontend and Next BFF work. Removed all proposed Java/backend tests and API contract modifications, including the new persisted checkpoint read and its dependent UI refresh recovery. Preserve mounted exact-operation retry, definite-rejection correction, Life-owned presentation and transition performance checks. Existing backend replay/validation behavior remains unchanged. Full CI pending on the revised PR.
 
-### UI cleanup — ADR-020
+### UI cleanup — ADR-021
 
 Consolidate Life/Health coverage fields, review rendering, visibility, indexed scope resolution, A102 action state, layout forwarding, branding and workspace query client ownership. Keep the existing service and API contracts, reusable framework primitives and RSC serialization boundary. Isolate dashboard count errors and update active execution walkthroughs. Verification pending in cleanup PR.
