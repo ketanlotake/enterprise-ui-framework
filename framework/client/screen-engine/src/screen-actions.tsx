@@ -58,6 +58,7 @@ export function useScreenActions<A extends Readonly<Record<string, ScreenAction>
     ): Promise<ActionResult<Awaited<ReturnType<A[Id]['execute']>>>> {
         if (!Object.hasOwn(actions, id)) throw Error('Unknown screen action: ' + id);
         const action = actions[id];
+        if (!action) throw Error('Unknown screen action: ' + id);
         const loading = action.loading ?? 'button';
         if (typeof loading === 'object' && !loading.target.trim())
             throw Error('Section loading target required');
