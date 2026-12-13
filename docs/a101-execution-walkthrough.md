@@ -1,6 +1,6 @@
 # A101 — sequence diagrams, inputs and outputs
 
-This is a source-derived walkthrough for `/alpha/life/application` (Alpha Life, demo user alice). Outputs are illustrative, not captured runtime logs. React controls actual render scheduling; route layout and page may run concurrently. See [responsibility hierarchy](responsibility-hierarchy.md) and [ADR-014](decisions/ADR-014.md).
+This is a source-derived walkthrough for `/alpha/life/application` (Alpha Life, demo user alice). Outputs are illustrative, not captured runtime logs. React controls actual render scheduling; the protected page owns its authorization and workspace providers. See [responsibility hierarchy](responsibility-hierarchy.md) and [ADR-014](decisions/ADR-014.md).
 
 ## 1. Authorized entry
 
@@ -13,7 +13,7 @@ sequenceDiagram
     participant B as Backend
     U->>P: /alpha/life/application
     P->>C: requirePermission(alpha, life, application:create)
-    C->>C: requireContext(alpha, life)
+    C->>C: requireContext -> resolveAuthorizedContext(alpha, life)
     C->>S: getUser()
     S-->>C: alice
     C->>B: getContext(scope, userId)
@@ -36,7 +36,7 @@ Input: URL params. Output:
 }
 ```
 
-Invalid session or scope stops authorization. The layout independently uses requireContext and supplies the scoped theme/providers. No registration form yet.
+Invalid session or scope stops authorization. The page projects the verified context through toBrowserContext, resolves the journey snapshot, then supplies the scoped theme and providers through composition/workspace-page.tsx. The application reuses snapshot.policy.brand, avoiding a separate policy resolution for branding. No registration form yet.
 
 ## 2. Resolve static configuration
 
@@ -231,7 +231,7 @@ Example valid event data (abbreviated): name John Tanaka, coverage 10m, payment 
 
 | Order | Breakpoint | Inspect |
 | --- | --- | --- |
-| 1 | access/context.ts requirePermission, requireContext | Verified scope |
+| 1 | access/context.ts requirePermission, resolveAuthorizedContext | Verified scope |
 | 2 | manager.ts resolveApplicationConfiguration | Fresh snapshot |
 | 3 | screen-resolver.ts createScreenResolver, resolve | Scoped components/template |
 | 4 | configuration/composition.ts resolveApplicationComposition | Section plan |
@@ -244,3 +244,5 @@ Example valid event data (abbreviated): name John Tanaka, coverage 10m, payment 
 | 11 | workflow.ts applicationTransition | Next state |
 
 React may re-render; each resolution performs the applicable merge. Use synthetic test data, not customer data, in debugging. See [runtime/API walkthrough](runtime-walkthrough.md) for the protected submission sequence.
+
+The common WorkflowScreen component inside ApplicationWorkflow owns component/template provider composition and Suspense for every journey step; the generic ScreenRuntime still owns START, cancellation and screen entry. The page-owned provider is recreated when leaving the route; form state remains mounted while moving between A101–A103.

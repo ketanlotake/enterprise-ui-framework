@@ -29,12 +29,23 @@ export function eligibleProducts(tenant: string): readonly ProductId[] {
 export const tenantPath = hierarchy.path;
 export const rootTenant = hierarchy.root;
 export type Permission = 'customer:read' | 'application:create';
+/** Browser-visible workspace identity and UI capabilities; never proof of authorization. */
 export interface AppContext extends WorkspaceContext {
     tenantId: TenantId;
     productId: ProductId;
     userId: string;
     permissions: Permission[];
     locale: 'en' | 'ja';
+}
+/** Explicit allowlist at the server-to-browser boundary; never spread a server context. */
+export function toBrowserContext(ctx: AppContext): AppContext {
+    return {
+        tenantId: ctx.tenantId,
+        productId: ctx.productId,
+        userId: ctx.userId,
+        locale: ctx.locale,
+        permissions: [...ctx.permissions],
+    };
 }
 export function can(ctx: AppContext, permission: Permission) {
     return ctx.permissions.includes(permission);

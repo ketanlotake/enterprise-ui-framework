@@ -1,12 +1,13 @@
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import { Suspense } from 'react';
 import { resolvePageConfiguration } from '../../../src/composition/configuration';
-import { requireContext } from '../../../src/access/context';
+import { requireContext, type AuthorizedContext } from '../../../src/access/context';
+import { WorkspacePage } from '../../../src/composition/workspace-page';
 import { getCustomerCountServer } from '@company/data-access/server';
 import { DashboardScreen } from '@workspace/dashboard';
-import { can, type AppContext } from '@workspace/scope';
+import { can, toBrowserContext } from '@workspace/scope';
 import { measureServerStage } from '@framework/request-pipeline';
-async function CustomerCount({ ctx }: { ctx: AppContext }) {
+async function CustomerCount({ ctx }: { ctx: AuthorizedContext }) {
     const count = await measureServerStage('backend-customer-count', () =>
         getCustomerCountServer(ctx),
     );
@@ -18,19 +19,22 @@ export default async function Dashboard({
     params: Promise<{ tenant: string; product: string }>;
 }) {
     const { tenant, product } = await params;
-    const ctx = await requireContext(tenant, product);
-    const count = can(ctx, 'customer:read') ? (
+    const authorized = await requireContext(tenant, product);
+    const ctx = toBrowserContext(authorized);
+    const count = can(authorized, 'customer:read') ? (
         <Suspense fallback={<span role="status">Loading…</span>}>
-            <CustomerCount ctx={ctx} />
+            <CustomerCount ctx={authorized} />
         </Suspense>
     ) : (
         0
     );
     return (
-        <DashboardScreen
-            ctx={ctx}
-            count={count}
-            configuration={resolvePageConfiguration(ctx, SCREEN_IDS.dashboard)}
-        />
+        <WorkspacePage ctx={ctx}>
+            <DashboardScreen
+                ctx={ctx}
+                count={count}
+                configuration={resolvePageConfiguration(authorized, SCREEN_IDS.dashboard)}
+            />
+        </WorkspacePage>
     );
 }
