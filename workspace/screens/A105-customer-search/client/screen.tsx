@@ -1,41 +1,16 @@
 'use client';
 import { defineScreen, ScreenRuntime, type ScreenProps } from '@company/screen-engine';
 import { ScreenTemplateProvider } from '@workspace/screen-templates';
-import { CustomersScreen, type CustomerPresentationFacts } from '@company/customer';
+import { CustomersScreen } from '@company/customer';
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import { ComponentConfigurationProvider } from '@framework/design-system';
-import type { ConditionalPresentationSpec } from '@framework/configuration';
 import type { AppContext } from '@workspace/scope';
 import type { PageConfiguration } from '@workspace/configuration-types';
 import { getCustomers, type Customer } from '@company/data-access';
 type Input = undefined;
 type StartData = { customers: Customer[] };
-/** Local rules: recomputed when the screen-owned customer data refreshes. */
-export const customerSearchPresentation = {
-    ids: ['field.filter'],
-    rules: [
-        {
-            when: ({ count, status }) => status !== 'error' && count === 0,
-            components: {
-                'field.filter': {
-                    description: 'No customers are currently available. Refresh to check again.',
-                    disabled: true,
-                },
-            },
-        },
-        {
-            tenantId: 'delta-12',
-            productId: 'life',
-            when: ({ count, status }) => status !== 'error' && count === 0,
-            components: {
-                'field.filter': {
-                    description:
-                        'No policyholders are currently available. Refresh to check again.',
-                },
-            },
-        },
-    ],
-} as const satisfies ConditionalPresentationSpec<CustomerPresentationFacts>;
+import { customerSearchPresentation } from './presentation';
+export { customerSearchPresentation } from './presentation';
 function CustomerSearchContent({ context, startData }: ScreenProps<Input, AppContext, StartData>) {
     return (
         <CustomersScreen

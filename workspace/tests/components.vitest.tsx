@@ -3,8 +3,8 @@ import { isValidElement, type ReactElement } from 'react';
 import { render, screen, within, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AppButton } from '@company/design-system';
-import { lifeHost } from '../apps/portal/src/composition/products/life';
-import { healthHost } from '../apps/portal/src/composition/products/health';
+import { lifeUi } from '../apps/portal/src/composition/products/life';
+import { healthUi } from '../apps/portal/src/composition/products/health';
 import { composeApplicationScreen } from '../apps/portal/src/composition/compose-application-screen';
 import type { ApplicationEntryConfiguration } from '@workspace/configuration-types';
 import type { WorkflowTransition } from '@company/data-access';
@@ -39,7 +39,7 @@ test('accessible design-system button', () => {
 for (const tenantId of TENANTS)
     for (const productId of PRODUCTS) {
         test(`${tenantId}/${productId} component and schema resolve together`, () => {
-            const host = productId === 'life' ? lifeHost : healthHost;
+            const host = productId === 'life' ? lifeUi : healthUi;
             const ctx = { tenantId, productId };
             const config = resolveApplicationConfiguration(ctx);
             const variant = host.resolveVariant(ctx, config);
@@ -87,7 +87,7 @@ for (const tenantId of TENANTS)
     }
 
 test('two mounted screens do not share mutable form state', () => {
-    const Host = lifeHost.ProductHost;
+    const Host = lifeUi.ProductUiProvider;
     const ctx = {
         tenantId: 'alpha',
         productId: 'life',
@@ -116,23 +116,23 @@ test('two mounted screens do not share mutable form state', () => {
 
 test('equivalent branch variants are independent; specific component override remains distinct', () => {
     expect(
-        lifeHost.resolveVariant(
+        lifeUi.resolveVariant(
             { tenantId: 'delta-01', productId: 'life' },
             resolveApplicationConfiguration({ tenantId: 'delta-01', productId: 'life' }),
         ),
     ).not.toBe(
-        lifeHost.resolveVariant(
+        lifeUi.resolveVariant(
             { tenantId: 'delta-02', productId: 'life' },
             resolveApplicationConfiguration({ tenantId: 'delta-02', productId: 'life' }),
         ),
     );
     expect(
-        healthHost.resolveVariant(
+        healthUi.resolveVariant(
             { tenantId: 'delta-20', productId: 'health' },
             resolveApplicationConfiguration({ tenantId: 'delta-20', productId: 'health' }),
         ).Coverage,
     ).not.toBe(
-        healthHost.resolveVariant(
+        healthUi.resolveVariant(
             { tenantId: 'delta-21', productId: 'health' },
             resolveApplicationConfiguration({ tenantId: 'delta-21', productId: 'health' }),
         ).Coverage,
@@ -144,7 +144,7 @@ test(
     'review/edit waits for persistence and retains draft without final submission',
     { timeout: 15_000 },
     async () => {
-        const Host = lifeHost.ProductHost;
+        const Host = lifeUi.ProductUiProvider;
         const query = new QueryClient({
             defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
         });
@@ -241,7 +241,7 @@ test(
 );
 
 test('sub-tenant renders registered currency radio and inherited agent label', () => {
-    const Host = lifeHost.ProductHost;
+    const Host = lifeUi.ProductUiProvider;
     const query = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
         <QueryClientProvider client={query}>
@@ -267,12 +267,17 @@ test('sub-tenant renders registered currency radio and inherited agent label', (
     fireEvent.click(screen.getByRole('tab', { name: 'Policy Design' }));
     expect(screen.getByRole('heading', { name: 'Policy Design' })).toBeVisible();
     expect(screen.getByRole('radio', { name: 'Australian dollar (AUD)' })).toBeChecked();
+    expect(screen.getByLabelText(/Cross rate \(1 AUD/)).toBeVisible();
+    fireEvent.click(screen.getByRole('radio', { name: 'Japanese yen (JPY)' }));
+    expect(screen.queryByLabelText(/Cross rate \(1 AUD/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'Australian dollar (AUD)' }));
+    expect(screen.getByLabelText(/Cross rate \(1 AUD/)).toBeVisible();
     fireEvent.click(screen.getByRole('tab', { name: 'Agent Information' }));
     expect(screen.getByLabelText(/Advisor code/)).toBeVisible();
 });
 
 test('tabbed template preserves inputs and reveals mandatory coverage on invalid review', async () => {
-    const Host = lifeHost.ProductHost;
+    const Host = lifeUi.ProductUiProvider;
     const query = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
         <QueryClientProvider client={query}>
@@ -331,7 +336,7 @@ test('lazy screen preload shares one module promise and validates screen ID', as
 });
 
 test('reference Life design uses scoped radio choices and contextual monetary controls', () => {
-    const Host = lifeHost.ProductHost;
+    const Host = lifeUi.ProductUiProvider;
     const query = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const ctx = {
         tenantId: 'alpha',
@@ -360,7 +365,7 @@ test('reference Life design uses scoped radio choices and contextual monetary co
     fireEvent.click(screen.getByRole('radio', { name: 'Enter premium directly', exact: true }));
     expect(screen.getByLabelText(/Single-payment premium/)).toBeEnabled();
     expect(screen.getByLabelText(/Foreign exchange rate/)).toBeEnabled();
-    expect(screen.getByLabelText(/Cross rate \(1 AUD/)).toBeDisabled();
+    expect(screen.queryByLabelText(/Cross rate \(1 AUD/)).not.toBeInTheDocument();
     expect(screen.getByText(/USD 400,000/)).toBeVisible();
     expect(screen.getByLabelText(/Number of receipt installments/)).toBeEnabled();
     fireEvent.click(screen.getByRole('radio', { name: 'Japanese yen (JPY)', exact: true }));
@@ -377,11 +382,11 @@ test('reference Life design uses scoped radio choices and contextual monetary co
     expect(screen.getByRole('button', { name: 'Calculate premium', exact: true })).toBeDisabled();
 });
 
-import { createProductHost } from '../apps/portal/src/composition/products/product-host';
+import { createProductUiProvider } from '../apps/portal/src/composition/products/product-ui-provider';
 import { reviewSectionItems } from '../screens/A102-confirmation/client/composition';
 import { defaults } from '../workflows/application/model';
 test('a common panel can receive paired input and review extensions without replacing its fields', () => {
-    const host = createProductHost({
+    const host = createProductUiProvider({
         id: 'health',
         title: 'Example',
         coverageTitle: 'Coverage',
@@ -402,7 +407,7 @@ test('a common panel can receive paired input and review extensions without repl
     } as const;
     const configuration = resolveApplicationConfiguration(ctx);
     const variant = host.resolveVariant(ctx, configuration);
-    const Host = host.ProductHost;
+    const Host = host.ProductUiProvider;
     const query = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const result = render(
         <QueryClientProvider client={query}>
@@ -479,6 +484,12 @@ test('customer START and real query refresh drive scoped UI without stale dynami
         expect(
             screen.queryByText('No policyholders are currently available. Refresh to check again.'),
         ).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument();
+        fireEvent.change(filter, { target: { value: 'Refreshed' } });
+        expect(screen.getByRole('button', { name: 'Clear search' })).toBeVisible();
+        fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
+        expect(filter).toHaveValue('');
+        expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument();
         expect(fetchSpy).toHaveBeenCalledTimes(2);
     } finally {
         fetchSpy.mockRestore();

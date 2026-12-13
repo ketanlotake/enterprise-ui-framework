@@ -31,7 +31,7 @@ export interface ProductUiDefinition {
     readonly defaults?: ApplicationVariant['productDefaults'];
     readonly validate?: ProductValidation;
 }
-export function createProductHost(definition: ProductUiDefinition) {
+export function createProductUiProvider(definition: ProductUiDefinition) {
     const DefaultCoverage: CoverageComponent = ({ options }) => (
         <StandardCoverage options={options} label={definition.coverageLabel} />
     );
@@ -78,7 +78,7 @@ export function createProductHost(definition: ProductUiDefinition) {
             snapshot.scope.tenantId !== scope.tenantId ||
             snapshot.scope.productId !== scope.productId
         )
-            throw Error('Product host scope mismatch');
+            throw Error('Product UI provider scope mismatch');
         const registration = snapshot.composition[SCREEN_IDS.registration];
         const confirmation = snapshot.composition[SCREEN_IDS.confirmation];
         if (
@@ -96,7 +96,7 @@ export function createProductHost(definition: ProductUiDefinition) {
         );
     }
 
-    function ProductHost({
+    function ProductUiProvider({
         ctx,
         presentation,
         initialView,
@@ -112,7 +112,7 @@ export function createProductHost(definition: ProductUiDefinition) {
                 bindVariant(presentation, configuration, renderer),
             [presentation],
         );
-        if (ctx.productId !== definition.id) throw Error('Product host scope mismatch');
+        if (ctx.productId !== definition.id) throw Error('Product UI provider scope mismatch');
         return (
             <ProductBindingProvider value={bind}>
                 <ApplicationWorkflow
@@ -124,5 +124,5 @@ export function createProductHost(definition: ProductUiDefinition) {
             </ProductBindingProvider>
         );
     }
-    return Object.freeze({ ProductHost, resolveVariant });
+    return Object.freeze({ ProductUiProvider, resolveVariant });
 }

@@ -6,9 +6,9 @@ The standard insurance application is one shared A101 registration, A102 confirm
 
 `design:true` opts into a mandatory paired product design input and review section. The standard section plan derives its stable IDs and renderer names from the registered product ID; product UI supplies the executable components. `componentIds` is optional and is needed only for extra configurable controls. Presentation settings remain scoped, declarative and typed; the compiler validates exact IDs and allowed values.
 
-The lazy product host uses `createProductHost` with title, coverage title/labels, optional Coverage component, optional paired design input and review projection, optional paired common-panel extensions, defaults and validation. If Coverage is omitted, the standard coverage select is reused. Common components are not copied. A103 needs no product-specific configuration.
+The lazy product UI provider uses `createProductUiProvider` with title, coverage title/labels, optional Coverage component, optional paired design input and review projection, optional paired common-panel extensions, defaults and validation. If Coverage is omitted, the standard coverage select is reused. Common components are not copied. A103 needs no product-specific configuration.
 
-Request flow: authenticate and authorize supported tenant/product → resolve policy/presentation/templates and the standard section plan plus exceptional scope overrides → cache immutable authorized snapshot → lazy-load selected product host → render shared sections with selected React extensions. No additional configuration HTTP request. The generic plan/materializer remains for deterministic ordering, existing exceptional replacement and required-section checks, not as the normal developer authoring model.
+Request flow: authenticate and authorize supported tenant/product → resolve policy/presentation/templates and the standard section plan plus exceptional scope overrides → cache immutable authorized snapshot → lazy-load selected product UI provider → render shared sections with selected React extensions. No additional configuration HTTP request. The generic plan/materializer remains for deterministic ordering, existing exceptional replacement and required-section checks, not as the normal developer authoring model.
 
 ## Customization order
 
@@ -28,17 +28,17 @@ export default {
 } as const satisfies ProductDefinition;
 ```
 
-Example product host with no custom UI:
+Example product UI provider with no custom UI:
 ```tsx
 "use client";
-import { createProductHost } from './shared';
+import { createProductUiProvider } from './shared';
 
-export default createProductHost({
+export default createProductUiProvider({
     id:'travel',
     title:'Travel insurance application',
     coverageTitle:'Travel insurance coverage',
     coverageLabel:value=>({domestic:'Domestic',international:'International'} as Record<string,string>)[value]??value
-}).ProductHost;
+}).ProductUiProvider;
 ```
 Register metadata in product-registry.ts, lazy host in application-composition.tsx, update the explicit API product enum and affected tests; regenerate configuration. Tenant business title overrides go in tenant.ts; screen layout overrides go in the owning screen metadata. Only create a separate product Nx library and alias when actual custom React implementation requires it. New business fields also require approved data/transport contracts, authoritative backend validation, defaults and confirmation rendering.
 

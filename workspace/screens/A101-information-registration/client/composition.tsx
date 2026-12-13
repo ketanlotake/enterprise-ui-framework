@@ -1,5 +1,8 @@
 'use client';
-import { useWatch, type Control } from 'react-hook-form';
+import { useFormContext, useWatch, type Control } from 'react-hook-form';
+import { ConditionalPresentation } from '@company/design-system';
+import { tenantPath } from '@workspace/scope';
+import { registrationPresentation } from './presentation';
 import { Box, Stack } from '@mui/material';
 import { WorkflowSection, PolicyCard } from '@company/screen-templates';
 import {
@@ -58,7 +61,32 @@ export function RegistrationDesign() {
     if (current.screenId !== 'A101') throw Error('Registration design mismatch');
     const design = current.input.variant.design?.input;
     if (!design) throw Error('Product design required');
-    return <design.Component />;
+    return (
+        <RegistrationDesignPresentation scope={current.workspace}>
+            <design.Component />
+        </RegistrationDesignPresentation>
+    );
+}
+
+function RegistrationDesignPresentation({
+    scope,
+    children,
+}: {
+    scope: import('@workspace/scope').AppContext;
+    children: import('react').ReactNode;
+}) {
+    const { control } = useFormContext<ApplicationInput>();
+    const currency = useWatch({ control, name: 'lifeDesign.currency' });
+    return (
+        <ConditionalPresentation
+            scope={scope}
+            ancestry={tenantPath(scope.tenantId)}
+            facts={{ form: { currency }, backend: {} }}
+            spec={registrationPresentation}
+        >
+            {children}
+        </ConditionalPresentation>
+    );
 }
 
 /** Only this card subscribes to the coverage field; typing in other sections does not update it. */
