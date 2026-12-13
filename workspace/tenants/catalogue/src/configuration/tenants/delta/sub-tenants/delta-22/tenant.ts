@@ -1,7 +1,7 @@
 import type { TenantDefinition } from '../../../../contracts.ts';
 export default {
-    "parentId": "delta",
-    "brand": {
-        "name": "Delta Branch 22"
-    }
+    parentId: 'delta',
+    brand: {
+        name: 'Delta Branch 22',
+    },
 } as const satisfies TenantDefinition;

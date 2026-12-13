@@ -2,11 +2,7 @@
   "name": "framework-client-runtime",
   "projectType": "library",
   "sourceRoot": "framework/client/runtime/src",
-  "tags": [
-    "scope:platform",
-    "type:foundation",
-    "owner:platform"
-  ],
+  "tags": ["scope:platform", "type:foundation", "owner:platform"],
   "targets": {
     "lint": {
       "executor": "nx:run-commands",

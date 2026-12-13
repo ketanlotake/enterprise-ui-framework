@@ -1,11 +1,7 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": [
-      "dom",
-      "dom.iterable",
-      "es2022"
-    ],
+    "lib": ["dom", "dom.iterable", "es2022"],
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "noEmit": true,
@@ -19,88 +15,36 @@
     "allowImportingTsExtensions": true,
     "baseUrl": ".",
     "paths": {
-      "@company/platform-context": [
-        "workspace/tenants/catalogue/src/index.ts"
+      "@company/platform-context": ["workspace/tenants/catalogue/src/index.ts"],
+      "@company/screen-engine": ["framework/client/screen-engine/src/index.ts"],
+      "@company/platform-shell": ["workspace/shell/src/index.tsx"],
+      "@company/design-system": ["framework/design-system/src/index.tsx"],
+      "@company/screen-templates": ["workspace/screen-templates/src/index.tsx"],
+      "@company/data-access": ["workspace/services/data-access/src/index.ts"],
+      "@company/customer": ["workspace/domains/customer/src/index.tsx"],
+      "@company/application": ["workspace/screens/application-workflow/src/index.tsx"],
+      "@company/life": ["workspace/products/life/src/index.tsx"],
+      "@company/health": ["workspace/products/health/src/index.tsx"],
+      "@company/tenants": ["workspace/tenants/extensions/src/index.tsx"],
+      "@company/data-access/server": ["workspace/services/data-access/src/server.ts"],
+      "@company/tenants/brands": ["workspace/tenants/extensions/src/brands.ts"],
+      "@framework/contracts": ["framework/core/contracts/src/index.ts"],
+      "@framework/configuration": ["framework/configuration/src/index.ts"],
+      "@framework/request-pipeline": ["framework/server/request-pipeline/src/index.ts"],
+      "@framework/http-client": ["framework/server/http-client/src/index.ts"],
+      "@framework/runtime": ["framework/client/runtime/src/index.ts"],
+      "@workspace/dashboard": ["workspace/screens/A104-dashboard/screen.tsx"],
+      "@workspace/customer-search": ["workspace/screens/A105-customer-search/screen.tsx"],
+      "#framework/configuration": ["framework/configuration/src/index.ts"],
+      "@framework/screen-engine": ["framework/client/screen-engine/src/index.ts"],
+      "@framework/design-system": ["framework/design-system/src/index.tsx"],
+      "@framework/screen-templates": ["framework/screen-templates/src/index.tsx"],
+      "@workspace/screen-templates": ["workspace/screen-templates/src/index.tsx"],
+      "@workspace/scope": ["workspace/tenants/catalogue/src/scope.ts"],
+      "@workspace/configuration-types": ["workspace/tenants/catalogue/src/snapshot.ts"],
+      "#framework/workflow-transition": [
+        "framework/client/screen-engine/src/workflow-transition.ts"
       ],
-      "@company/screen-engine": [
-        "framework/client/screen-engine/src/index.ts"
-      ],
-      "@company/platform-shell": [
-        "workspace/shell/src/index.tsx"
-      ],
-      "@company/design-system": [
-        "framework/design-system/src/index.tsx"
-      ],
-      "@company/screen-templates": [
-        "workspace/screen-templates/src/index.tsx"
-      ],
-      "@company/data-access": [
-        "workspace/services/data-access/src/index.ts"
-      ],
-      "@company/customer": [
-        "workspace/domains/customer/src/index.tsx"
-      ],
-      "@company/application": [
-        "workspace/screens/application-workflow/src/index.tsx"
-      ],
-      "@company/life": [
-        "workspace/products/life/src/index.tsx"
-      ],
-      "@company/health": [
-        "workspace/products/health/src/index.tsx"
-      ],
-      "@company/tenants": [
-        "workspace/tenants/extensions/src/index.tsx"
-      ],
-      "@company/data-access/server": [
-        "workspace/services/data-access/src/server.ts"
-      ],
-      "@company/tenants/brands": [
-        "workspace/tenants/extensions/src/brands.ts"
-      ],
-      "@framework/contracts": [
-        "framework/core/contracts/src/index.ts"
-      ],
-      "@framework/configuration": [
-        "framework/configuration/src/index.ts"
-      ],
-      "@framework/request-pipeline": [
-        "framework/server/request-pipeline/src/index.ts"
-      ],
-      "@framework/http-client": [
-        "framework/server/http-client/src/index.ts"
-      ],
-      "@framework/runtime": [
-        "framework/client/runtime/src/index.ts"
-      ],
-      "@workspace/dashboard": [
-        "workspace/screens/A104-dashboard/screen.tsx"
-      ],
-      "@workspace/customer-search": [
-        "workspace/screens/A105-customer-search/screen.tsx"
-      ],
-      "#framework/configuration": [
-        "framework/configuration/src/index.ts"
-      ],
-      "@framework/screen-engine": [
-        "framework/client/screen-engine/src/index.ts"
-      ],
-      "@framework/design-system": [
-        "framework/design-system/src/index.tsx"
-      ],
-      "@framework/screen-templates": [
-        "framework/screen-templates/src/index.tsx"
-      ],
-      "@workspace/screen-templates": [
-        "workspace/screen-templates/src/index.tsx"
-      ],
-      "@workspace/scope": [
-        "workspace/tenants/catalogue/src/scope.ts"
-      ],
-      "@workspace/configuration-types": [
-        "workspace/tenants/catalogue/src/snapshot.ts"
-      ],
-      "#framework/workflow-transition": ["framework/client/screen-engine/src/workflow-transition.ts"],
       "#workspace/screen-identities": ["workspace/screens/metadata/identities.ts"],
       "#workspace/screen-metadata": ["workspace/screens/metadata/catalogue.server.ts"]
     }

@@ -1,5 +1,5 @@
 openapi: 3.0.3
-info: {title: Enterprise demo API, version: 1.0.0-dev}
+info: { title: Enterprise demo API, version: 1.0.0-dev }
 servers:
   - url: http://localhost:8080
 security:
@@ -13,8 +13,12 @@ paths:
     get:
       operationId: getContext
       responses:
-        '200': {description: Context, content: {application/json: {schema: {$ref: '#/components/schemas/Context'}}}}
-        '403': {description: Forbidden}
+        '200':
+          {
+            description: Context,
+            content: { application/json: { schema: { $ref: '#/components/schemas/Context' } } },
+          }
+        '403': { description: Forbidden }
   /api/v1/{tenant}/{product}/customers:
     parameters:
       - $ref: '#/components/parameters/Tenant'
@@ -22,8 +26,16 @@ paths:
     get:
       operationId: listCustomers
       responses:
-        '200': {description: Customers, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Customer'}}}}}
-        '403': {description: Forbidden}
+        '200':
+          {
+            description: Customers,
+            content:
+              {
+                application/json:
+                  { schema: { type: array, items: { $ref: '#/components/schemas/Customer' } } },
+              },
+          }
+        '403': { description: Forbidden }
   /api/v1/{tenant}/{product}/customer-count:
     parameters:
       - $ref: '#/components/parameters/Tenant'
@@ -31,8 +43,23 @@ paths:
     get:
       operationId: countCustomers
       responses:
-        '200': {description: Count, content: {application/json: {schema: {type: object, required: [count], properties: {count: {type: integer, minimum: 0}}}}}}
-        '403': {description: Forbidden}
+        '200':
+          {
+            description: Count,
+            content:
+              {
+                application/json:
+                  {
+                    schema:
+                      {
+                        type: object,
+                        required: [count],
+                        properties: { count: { type: integer, minimum: 0 } },
+                      },
+                  },
+              },
+          }
+        '403': { description: Forbidden }
   /api/v1/{tenant}/{product}/applications:
     parameters:
       - $ref: '#/components/parameters/Tenant'
@@ -41,67 +68,81 @@ paths:
       operationId: createApplication
       requestBody:
         required: true
-        content: {application/json: {schema: {$ref: '#/components/schemas/ApplicationInput'}}}
+        content: { application/json: { schema: { $ref: '#/components/schemas/ApplicationInput' } } }
       responses:
-        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/Receipt'}}}}
-        '400': {description: Validation failed}
-        '403': {description: Forbidden}
+        '201':
+          {
+            description: Created,
+            content: { application/json: { schema: { $ref: '#/components/schemas/Receipt' } } },
+          }
+        '400': { description: Validation failed }
+        '403': { description: Forbidden }
 components:
   securitySchemes:
-    DemoSecret: {type: apiKey, in: header, name: X-Demo-Secret}
-    DemoUser: {type: apiKey, in: header, name: X-Demo-User}
+    DemoSecret: { type: apiKey, in: header, name: X-Demo-Secret }
+    DemoUser: { type: apiKey, in: header, name: X-Demo-User }
   parameters:
-    Tenant: {name: tenant, in: path, required: true, schema: {type: string, pattern: "^(alpha|beta|gamma|delta|delta-(0[1-9]|[12][0-9]|3[0-2]))$"}}
-    Product: {name: product, in: path, required: true, schema: {type: string, enum: [life, health]}}
+    Tenant:
+      {
+        name: tenant,
+        in: path,
+        required: true,
+        schema:
+          { type: string, pattern: '^(alpha|beta|gamma|delta|delta-(0[1-9]|[12][0-9]|3[0-2]))$' },
+      }
+    Product:
+      { name: product, in: path, required: true, schema: { type: string, enum: [life, health] } }
   schemas:
     Context:
       type: object
       required: [tenantId, productId, userId, permissions, locale]
       properties:
-        tenantId: {type: string, pattern: "^(alpha|beta|gamma|delta|delta-(0[1-9]|[12][0-9]|3[0-2]))$"}
-        productId: {type: string, enum: [life, health]}
-        userId: {type: string}
-        permissions: {type: array, items: {type: string, enum: ['customer:read', 'application:create']}}
-        locale: {type: string, enum: [en, ja]}
+        tenantId:
+          { type: string, pattern: '^(alpha|beta|gamma|delta|delta-(0[1-9]|[12][0-9]|3[0-2]))$' }
+        productId: { type: string, enum: [life, health] }
+        userId: { type: string }
+        permissions:
+          { type: array, items: { type: string, enum: ['customer:read', 'application:create'] } }
+        locale: { type: string, enum: [en, ja] }
     Customer:
       type: object
       required: [id, name, email]
       properties:
-        id: {type: string}
-        name: {type: string}
-        email: {type: string}
+        id: { type: string }
+        name: { type: string }
+        email: { type: string }
     ApplicationInput:
       type: object
       required: [name, email, address, insuredPersonName, agentCode, coverage, payment]
       properties:
-        name: {type: string, minLength: 1, maxLength: 100}
-        email: {type: string, format: email, maxLength: 254}
-        address: {type: string, minLength: 1, maxLength: 200}
-        insuredPersonName: {type: string, minLength: 1, maxLength: 100}
-        agentCode: {type: string, minLength: 1, maxLength: 100}
-        coverage: {type: string}
-        employer: {type: string, maxLength: 100}
-        payment: {type: string, enum: [monthly, annual]}
-        lifeDesign: {$ref: '#/components/schemas/LifeDesign'}
+        name: { type: string, minLength: 1, maxLength: 100 }
+        email: { type: string, format: email, maxLength: 254 }
+        address: { type: string, minLength: 1, maxLength: 200 }
+        insuredPersonName: { type: string, minLength: 1, maxLength: 100 }
+        agentCode: { type: string, minLength: 1, maxLength: 100 }
+        coverage: { type: string }
+        employer: { type: string, maxLength: 100 }
+        payment: { type: string, enum: [monthly, annual] }
+        lifeDesign: { $ref: '#/components/schemas/LifeDesign' }
     LifeDesign:
       type: object
       required: [referenceDate, course, currency, guaranteePeriod, rider, premiumMethod]
       properties:
-        referenceDate: {type: string, format: date}
-        course: {type: string, enum: [regular, optional, accumulation]}
-        currency: {type: string, enum: [USD, AUD, JPY]}
-        guaranteePeriod: {type: string, enum: ['5', '10', '20', lifetime]}
-        rider: {type: string, enum: [none, yen, foreign]}
-        premiumMethod: {type: string, enum: [direct, desired]}
-        accumulationRate: {type: string}
-        singlePremium: {type: string}
-        exchangeRate: {type: string}
-        crossRate: {type: string}
-        receiptCurrency: {type: string, enum: [JPY, foreign, '']}
-        installments: {type: string}
-        desiredPayment: {type: string}
+        referenceDate: { type: string, format: date }
+        course: { type: string, enum: [regular, optional, accumulation] }
+        currency: { type: string, enum: [USD, AUD, JPY] }
+        guaranteePeriod: { type: string, enum: ['5', '10', '20', lifetime] }
+        rider: { type: string, enum: [none, yen, foreign] }
+        premiumMethod: { type: string, enum: [direct, desired] }
+        accumulationRate: { type: string }
+        singlePremium: { type: string }
+        exchangeRate: { type: string }
+        crossRate: { type: string }
+        receiptCurrency: { type: string, enum: [JPY, foreign, ''] }
+        installments: { type: string }
+        desiredPayment: { type: string }
     Receipt:
       type: object
       required: [id]
       properties:
-        id: {type: string}
+        id: { type: string }

@@ -2,11 +2,7 @@
   "name": "workspace-screen-templates",
   "sourceRoot": "workspace/screen-templates/src",
   "projectType": "library",
-  "tags": [
-    "scope:shared",
-    "type:ui",
-    "owner:development"
-  ],
+  "tags": ["scope:shared", "type:ui", "owner:development"],
   "targets": {
     "lint": {
       "executor": "nx:run-commands",

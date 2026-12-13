@@ -2,11 +2,7 @@
   "name": "tenants",
   "sourceRoot": "workspace/tenants/extensions/src",
   "projectType": "library",
-  "tags": [
-    "scope:tenant",
-    "type:extension",
-    "owner:development"
-  ],
+  "tags": ["scope:tenant", "type:extension", "owner:development"],
   "targets": {
     "lint": {
       "executor": "nx:run-commands",

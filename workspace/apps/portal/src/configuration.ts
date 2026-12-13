@@ -1,5 +1,12 @@
 import 'server-only';
-import { resolveApplicationConfiguration as application, resolvePageConfiguration as page } from '@company/platform-context';
+import {
+    resolveApplicationConfiguration as application,
+    resolvePageConfiguration as page,
+} from '@company/platform-context';
 import { measureServerStageSync } from '@framework/request-pipeline';
-export function resolveApplicationConfiguration(...args:Parameters<typeof application>){return measureServerStageSync('configuration-workflow',()=>application(...args));}
-export function resolvePageConfiguration(...args:Parameters<typeof page>){return measureServerStageSync('configuration-page',()=>page(...args));}
+export function resolveApplicationConfiguration(...args: Parameters<typeof application>) {
+    return measureServerStageSync('configuration-workflow', () => application(...args));
+}
+export function resolvePageConfiguration(...args: Parameters<typeof page>) {
+    return measureServerStageSync('configuration-page', () => page(...args));
+}

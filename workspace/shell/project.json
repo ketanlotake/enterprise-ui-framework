@@ -2,11 +2,7 @@
   "name": "platform-shell",
   "sourceRoot": "workspace/shell/src",
   "projectType": "library",
-  "tags": [
-    "scope:app",
-    "type:shell",
-    "owner:development"
-  ],
+  "tags": ["scope:app", "type:shell", "owner:development"],
   "targets": {
     "lint": {
       "executor": "nx:run-commands",

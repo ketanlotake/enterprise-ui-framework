@@ -5,6 +5,18 @@ import type { TemplateScreenId } from './configuration/contracts.ts';
 import type { ApplicationScreenId } from '#workspace/screen-identities';
 import type { ApplicationComposition } from './configuration/composition-contracts.ts';
 export type { ApplicationComposition } from './configuration/composition-contracts.ts';
-export type ConfigurationScope=Readonly<{tenantId:TenantId;productId:ProductId}>;
-export type PageConfiguration=Readonly<{scope:ConfigurationScope;screenId:TemplateScreenId;components:ComponentConfiguration;template:ResolvedTemplate}>;
-export type ApplicationConfiguration=Readonly<{scope:ConfigurationScope;ancestry:readonly string[];policy:EffectivePolicy;composition:ApplicationComposition;components:ComponentConfiguration;templates:Readonly<Record<ApplicationScreenId,ResolvedTemplate>>}>;
+export type ConfigurationScope = Readonly<{ tenantId: TenantId; productId: ProductId }>;
+export type PageConfiguration = Readonly<{
+    scope: ConfigurationScope;
+    screenId: TemplateScreenId;
+    components: ComponentConfiguration;
+    template: ResolvedTemplate;
+}>;
+export type ApplicationConfiguration = Readonly<{
+    scope: ConfigurationScope;
+    ancestry: readonly string[];
+    policy: EffectivePolicy;
+    composition: ApplicationComposition;
+    components: ComponentConfiguration;
+    templates: Readonly<Record<ApplicationScreenId, ResolvedTemplate>>;
+}>;

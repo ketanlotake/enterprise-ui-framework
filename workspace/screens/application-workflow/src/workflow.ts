@@ -16,60 +16,93 @@ export function beginReview<T extends object>(data: T): ReviewState<T> {
     return { step: 'confirmation', snapshot };
 }
 export function finishReview<T>(state: ReviewState<T>, receiptId: string): ReviewState<T> {
-    if (state.step !== 'confirmation' || !receiptId.trim()) throw new Error('Valid confirmation and receipt required');
+    if (state.step !== 'confirmation' || !receiptId.trim())
+        throw new Error('Valid confirmation and receipt required');
     return { step: 'completion', snapshot: state.snapshot, receiptId };
 }
-export function canSubmit<T>(state: ReviewState<T>, confirmed: boolean, pending: boolean): state is Extract<ReviewState<T>, { step: 'confirmation' }> {
+export function canSubmit<T>(
+    state: ReviewState<T>,
+    confirmed: boolean,
+    pending: boolean,
+): state is Extract<ReviewState<T>, { step: 'confirmation' }> {
     return state.step === 'confirmation' && confirmed && !pending;
 }
 
 /** Business workflow owns its progress labels; templates accept any number of steps. */
-export const APPLICATION_STEPS=Object.freeze(['Information Registration','Confirmation','Completion'] as const);
+export const APPLICATION_STEPS = Object.freeze([
+    'Information Registration',
+    'Confirmation',
+    'Completion',
+] as const);
 
 /** Typed screen outcomes. Screens do not select destination IDs. */
 export type ApplicationEvent<T> =
-    | {type:'REGISTRATION_COMPLETED'; data:T}
-    | {type:'EDIT'; sectionId?:string}
-    | {type:'BACK'}
-    | {type:'SUBMISSION_RESULT'; result:SubmissionResult; snapshot:Readonly<T>}
-    | {type:'VIEW_RECEIPT_DETAILS'}
-    | {type:'BACK_TO_COMPLETION'};
+    | { type: 'REGISTRATION_COMPLETED'; data: T }
+    | { type: 'EDIT'; sectionId?: string }
+    | { type: 'BACK' }
+    | { type: 'SUBMISSION_RESULT'; result: SubmissionResult; snapshot: Readonly<T> }
+    | { type: 'VIEW_RECEIPT_DETAILS' }
+    | { type: 'BACK_TO_COMPLETION' };
 
-export type SubmissionResult=Readonly<{status:'success';receipt:{id:string}}|{status:'unconfirmed'}>;
+export type SubmissionResult = Readonly<
+    { status: 'success'; receipt: { id: string } } | { status: 'unconfirmed' }
+>;
 
-const submissionTransitions=[
-    {when:(result:Readonly<SubmissionResult>)=>result.status==='success'&&result.receipt.id.trim().length>0,target:'completion'},
-    {target:'confirmation'}
+const submissionTransitions = [
+    {
+        when: (result: Readonly<SubmissionResult>) =>
+            result.status === 'success' && result.receipt.id.trim().length > 0,
+        target: 'completion',
+    },
+    { target: 'confirmation' },
 ] as const;
 
 export type ApplicationNavigation<T> = Readonly<{
-    review:ReviewState<T>;
-    showReceiptDetails:boolean;
-    submissionUnconfirmed?:boolean;
+    review: ReviewState<T>;
+    showReceiptDetails: boolean;
+    submissionUnconfirmed?: boolean;
 }>;
 
 /** The workflow owns START, screen selection and every journey transition. */
-export function startApplication<T>():ApplicationNavigation<T> {
-    return {review:{step:'registration'},showReceiptDetails:false};
+export function startApplication<T>(): ApplicationNavigation<T> {
+    return { review: { step: 'registration' }, showReceiptDetails: false };
 }
-export function applicationTransition<T extends object>(current:ApplicationNavigation<T>,event:ApplicationEvent<T>):ApplicationNavigation<T> {
-    const state=current.review;
-    switch(event.type) {
+export function applicationTransition<T extends object>(
+    current: ApplicationNavigation<T>,
+    event: ApplicationEvent<T>,
+): ApplicationNavigation<T> {
+    const state = current.review;
+    switch (event.type) {
         case 'REGISTRATION_COMPLETED':
-            return state.step==='registration'?{review:beginReview(event.data),showReceiptDetails:false}:current;
+            return state.step === 'registration'
+                ? { review: beginReview(event.data), showReceiptDetails: false }
+                : current;
         case 'EDIT':
         case 'BACK':
-            return state.step==='confirmation'?{review:{step:'registration'},showReceiptDetails:false}:current;
+            return state.step === 'confirmation'
+                ? { review: { step: 'registration' }, showReceiptDetails: false }
+                : current;
         case 'SUBMISSION_RESULT': {
             // Ignore results from a different or obsolete review instance.
-            if(state.step!=='confirmation'||event.snapshot!==state.snapshot)return current;
-            const target=selectTransition<SubmissionResult,'completion'|'confirmation'>(event.result,submissionTransitions);
-            if(target==='completion'&&event.result.status==='success')return {review:finishReview(state,event.result.receipt.id),showReceiptDetails:false};
-            return {...current,submissionUnconfirmed:true};
+            if (state.step !== 'confirmation' || event.snapshot !== state.snapshot) return current;
+            const target = selectTransition<SubmissionResult, 'completion' | 'confirmation'>(
+                event.result,
+                submissionTransitions,
+            );
+            if (target === 'completion' && event.result.status === 'success')
+                return {
+                    review: finishReview(state, event.result.receipt.id),
+                    showReceiptDetails: false,
+                };
+            return { ...current, submissionUnconfirmed: true };
         }
         case 'VIEW_RECEIPT_DETAILS':
-            return state.step==='completion'&&!current.showReceiptDetails?{...current,showReceiptDetails:true}:current;
+            return state.step === 'completion' && !current.showReceiptDetails
+                ? { ...current, showReceiptDetails: true }
+                : current;
         case 'BACK_TO_COMPLETION':
-            return state.step==='completion'&&current.showReceiptDetails?{...current,showReceiptDetails:false}:current;
+            return state.step === 'completion' && current.showReceiptDetails
+                ? { ...current, showReceiptDetails: false }
+                : current;
     }
 }
