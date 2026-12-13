@@ -3,7 +3,7 @@ import type { ApplicationInput } from '@company/data-access';
 import type { AppContext } from '@company/platform-context';
 import { defineScreen, noInitialization, useScreenActions, type ScreenProps } from '@company/screen-engine';
 import type { ApplicationVariant } from '../application-workflow/src/model';
-import { SCREEN_IDS } from '../catalogue';
+import { SCREEN_IDS } from '#workspace/screen-identities';
 import { APPLICATION_STEPS, type ApplicationEvent } from '../application-workflow/src/workflow';
 import { FormProvider, type UseFormReturn } from 'react-hook-form';
 import type { ReactNode } from 'react';

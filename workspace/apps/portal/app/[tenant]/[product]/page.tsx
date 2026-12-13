@@ -1,4 +1,4 @@
-import { SCREEN_IDS } from '#workspace/screen-ids';
+import { SCREEN_IDS } from '#workspace/screen-identities';
 import { Suspense } from 'react';
 import { resolvePageConfiguration } from '../../../src/configuration';
 import { requireContext } from '../../../src/context';

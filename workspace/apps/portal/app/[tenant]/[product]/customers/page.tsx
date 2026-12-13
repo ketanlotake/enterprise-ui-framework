@@ -1,4 +1,4 @@
-import { SCREEN_IDS } from '#workspace/screen-ids';
+import { SCREEN_IDS } from '#workspace/screen-identities';
 import { resolvePageConfiguration } from '../../../../src/configuration';
 import { requirePermission } from '../../../../src/context';
 import { CustomerSearchScreen } from '@workspace/customer-search';
