@@ -11,6 +11,7 @@ This is the entry point for the living documentation of the enterprise UI framew
 | Architecture and technical design | [Architecture handbook](architecture.md) |
 | Ownership and directory boundaries | [Workspace/framework separation](workspace-framework.md) |
 | Runtime and request execution | [Runtime walkthrough](runtime-walkthrough.md) |
+| A101 developer onboarding and debugging | [File-by-file execution with inputs and outputs](a101-execution-walkthrough.md) |
 | First-render performance | [Production rendering and budgets](first-render-performance.md) |
 | Tenant hierarchy and performance | [Hierarchical tenancy](hierarchical-performance.md) |
 | Configuration engine | [Component configuration](component-configuration.md) |
