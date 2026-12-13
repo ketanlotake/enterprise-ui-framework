@@ -36,7 +36,11 @@ const registry:Readonly<Record<string,Registration>>=Object.freeze({
     [basicTemplateIds.selection]:Object.freeze({kind:'basic',pattern:'selection'}),
     [basicTemplateIds.documents]:Object.freeze({kind:'basic',pattern:'documents'}),
     [basicTemplateIds.decision]:Object.freeze({kind:'basic',pattern:'decision'}),
-    [basicTemplateIds['work-queue']]:Object.freeze({kind:'basic',pattern:'work-queue'})
+    [basicTemplateIds['work-queue']]:Object.freeze({kind:'basic',pattern:'work-queue'}),
+    [basicTemplateIds.comparison]:Object.freeze({kind:'basic',pattern:'comparison'}),
+    [basicTemplateIds.history]:Object.freeze({kind:'basic',pattern:'history'}),
+    [basicTemplateIds.report]:Object.freeze({kind:'basic',pattern:'report'}),
+    [basicTemplateIds.administration]:Object.freeze({kind:'basic',pattern:'administration'})
 });
 export const registeredTemplateIds=Object.freeze(Object.keys(registry));
 function get(id:string,fallback:string){
