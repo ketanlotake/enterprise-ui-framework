@@ -111,7 +111,12 @@ test('production committed transition latency, RSC response and network budget',
     try {
         await login(context);
         const page = await context.newPage();
+        page.setDefaultTimeout(15_000);
         await page.goto('/beta/health/application');
+        await page.getByRole('button', { name: /Next: Confirmation/ }).click();
+        await expect(
+            page.getByText('Please complete or correct the required fields before continuing.'),
+        ).toBeVisible();
         await page.getByLabel(/Full name/).fill('Performance sample');
         await page.getByLabel(/Email/).fill('performance@example.test');
         await page.getByLabel(/Address/).fill('Tokyo');
