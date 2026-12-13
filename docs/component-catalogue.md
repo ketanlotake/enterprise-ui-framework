@@ -1,6 +1,6 @@
 # Configurable component catalogue
 
-The configuration source is [typed configuration manifest](../workspace/tenants/catalogue/src/configuration/index.ts). The typed component ID registry is `configuration/component-ids.ts`; common IDs and product-owned IDs are combined from the metadata manifest; unknown IDs fail compilation rather than silently doing nothing. The resolver accepts data only. A property is effective only when the corresponding renderer or validation adapter implements it. Raw MUI children do not automatically become configurable.
+The source of configurable IDs is the owning screen's metadata under `workspace/screens/metadata/`. `configuration/component-ids.ts` derives IDs from local descriptors and validates them. IDs below are fully qualified for resolved configuration; author local IDs in screen overrides. A property is effective only when its renderer or validation adapter supports it. Raw MUI children do not automatically become configurable.
 
 | Component ID or pattern | Current adapter |
 | --- | --- |
@@ -33,6 +33,3 @@ When introducing a new ID or property, update the catalogue, implementation and 
 
 Screen-wide layout configuration is independent of component configuration: see [workspace screen templates](screen-templates.md). The legacy A101/A102 layout.columns=1 still maps the two-column renderer to stacked content.
 
-## Current component registration
-
-The authoritative configurable IDs are the local screen metadata descriptors under `workspace/screens/metadata/`. Common party and Life design field names are shared where reused. `component-ids.ts` derives the TypeScript type and validates a requested ID against its owning descriptor; it is no longer a manually maintained global list. Only actual configurable IDs are declared. See [screen-owned configuration](screen-owned-configuration.md).
