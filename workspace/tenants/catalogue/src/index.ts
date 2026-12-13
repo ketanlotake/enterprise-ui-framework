@@ -11,5 +11,7 @@ export {
     type EffectivePolicy,
     resolvePageConfiguration,
     resolveApplicationConfiguration,
+    resolveApplicationEntry,
+    resolveApplicationScreen,
 } from './manager.ts';
 export { mainBrand } from './configuration/main-brand.ts';

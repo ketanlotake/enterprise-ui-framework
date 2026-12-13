@@ -31,6 +31,7 @@
 | --- | --- |
 | [Workspace/framework separation](workspace-framework.md) | Ownership and public boundaries |
 | [Developer change guide](developer-change-guide.md) | Concrete edit recipes and verification |
+| [Persistence-gated workflow](persistence-gated-workflow.md) | Committed screen transitions, contract, limits and follow-up |
 | [Runtime walkthrough](runtime-walkthrough.md) | Application journey and HTTP execution |
 | [A101 detailed trace](a101-execution-walkthrough.md) | Actual source-derived inputs/outputs, breakpoints |
 | [Screen actions](screen-actions.md) | Mandatory START, local actions, loading, navigation |

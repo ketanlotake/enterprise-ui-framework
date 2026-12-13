@@ -1,7 +1,8 @@
 import { afterAll, afterEach, beforeAll, expect, test } from 'vitest';
 import { setupServer } from 'msw/node';
 import { http, HttpResponse } from 'msw';
-import { readResponse, customersSchema } from '@company/data-access';
+import { readResponse, customersSchema, workflowResponseSchema } from '@company/data-access';
+import { resolveApplicationScreen } from '@company/platform-context';
 const url = 'http://localhost/mock/customers';
 const server = setupServer(
     http.get(url, () =>
@@ -28,4 +29,30 @@ test('preserves HTTP error status without exposing the response body', async () 
         status: 403,
         message: 'Request failed',
     });
+});
+
+test('workflow response requires the matching destination configuration', () => {
+    const acknowledgement = {
+        workflowId: '36a18302-2be2-4d3e-99d3-7a0b62f07c15',
+        version: 1,
+        screenId: 'A102',
+        receiptId: null,
+        payment: 'monthly',
+    };
+    const scope = { tenantId: 'beta', productId: 'life' } as const;
+    const screen = resolveApplicationScreen(scope, 'A102');
+    expect(workflowResponseSchema.safeParse({ ...acknowledgement, screen }).success).toBe(true);
+    expect(workflowResponseSchema.safeParse(acknowledgement).success).toBe(false);
+    expect(
+        workflowResponseSchema.safeParse({
+            ...acknowledgement,
+            screen: resolveApplicationScreen(scope, 'A101'),
+        }).success,
+    ).toBe(false);
+    expect(
+        workflowResponseSchema.safeParse({
+            ...acknowledgement,
+            screen: { ...screen, components: { 'A101.field.name': { label: 'Wrong screen' } } },
+        }).success,
+    ).toBe(false);
 });

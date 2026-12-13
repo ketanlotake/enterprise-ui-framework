@@ -4,12 +4,31 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AppButton } from '@company/design-system';
 import { lifeHost } from '../apps/portal/src/composition/products/life';
 import { healthHost } from '../apps/portal/src/composition/products/health';
+import { composeApplicationScreen } from '../apps/portal/src/composition/compose-application-screen';
+import type { ApplicationEntryConfiguration } from '@workspace/configuration-types';
+import type { WorkflowTransition } from '@company/data-access';
 import {
     TENANTS,
     PRODUCTS,
     resolveTenantPolicy,
     resolveApplicationConfiguration,
+    resolveApplicationEntry,
+    resolveApplicationScreen,
 } from '@company/platform-context';
+vi.mock('server-only', () => ({}));
+
+function composedProps(configuration: ApplicationEntryConfiguration) {
+    return {
+        configuration,
+        initialView: {
+            screen: configuration.screen,
+            view: composeApplicationScreen(configuration.screen),
+        },
+        transitionAction: async (_input: WorkflowTransition): Promise<unknown> => {
+            throw Error('Unexpected transition');
+        },
+    };
+}
 test('accessible design-system button', () => {
     render(<AppButton>Continue</AppButton>);
     expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
@@ -78,10 +97,10 @@ test('two mounted screens do not share mutable form state', () => {
     render(
         <QueryClientProvider client={query}>
             <div data-testid="a">
-                <Host ctx={workspace} configuration={resolveApplicationConfiguration(workspace)} />
+                <Host ctx={workspace} {...composedProps(resolveApplicationEntry(workspace))} />
             </div>
             <div data-testid="b">
-                <Host ctx={workspace} configuration={resolveApplicationConfiguration(workspace)} />
+                <Host ctx={workspace} {...composedProps(resolveApplicationEntry(workspace))} />
             </div>
         </QueryClientProvider>,
     );
@@ -118,72 +137,105 @@ test('equivalent branch variants are independent; specific component override re
 });
 
 // Full multi-screen interaction test; allow for shared CI runner contention.
-test('review/edit retains draft without submitting', { timeout: 15_000 }, async () => {
-    const Host = lifeHost.ProductHost;
-    const query = new QueryClient({
-        defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-    });
-    const ctx = {
-        tenantId: 'alpha',
-        productId: 'life',
-        userId: 'alice',
-        locale: 'en',
-        permissions: ['application:create'],
-    } as const;
-    const fetchSpy = vi.spyOn(globalThis, 'fetch');
-    try {
-        render(
-            <QueryClientProvider client={query}>
-                <Host
-                    ctx={{ ...ctx, permissions: [...ctx.permissions] }}
-                    configuration={resolveApplicationConfiguration(ctx)}
-                />
-            </QueryClientProvider>,
-        );
-        expect(
-            screen
-                .getByRole('heading', { name: 'Information Registration' })
-                .closest('[data-screen-id]'),
-        ).toHaveAttribute('data-screen-id', 'A101');
-        fireEvent.change(screen.getByLabelText(/Full name/), { target: { value: 'Customer A' } });
-        fireEvent.change(screen.getByLabelText(/Email/), { target: { value: 'a@example.test' } });
-        fireEvent.change(screen.getByLabelText(/Address/), { target: { value: 'Tokyo' } });
-        fireEvent.click(screen.getByRole('button', { name: 'Insured Person Information' }));
-        fireEvent.change(screen.getByLabelText(/Insured person name/), {
-            target: { value: 'Insured A' },
+test(
+    'review/edit waits for persistence and retains draft without final submission',
+    { timeout: 15_000 },
+    async () => {
+        const Host = lifeHost.ProductHost;
+        const query = new QueryClient({
+            defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
         });
-        fireEvent.click(screen.getByRole('button', { name: 'Agent Information' }));
-        fireEvent.change(screen.getByLabelText(/Agent code/), { target: { value: 'AG01' } });
-        fireEvent.mouseDown(screen.getByRole('combobox', { name: /Coverage/ }));
-        fireEvent.click(await screen.findByRole('option', { name: '¥20 million' }));
-        fireEvent.change(screen.getByLabelText(/Premium effective date/), {
-            target: { value: '2026-12-10' },
-        });
-        for (const option of [
-            'Optional receipt course',
-            'Japanese yen (JPY)',
-            '10 years — rate reset',
-            'No rider — selected currency',
-            'Enter premium directly',
-        ]) {
-            fireEvent.click(screen.getByRole('radio', { name: option, exact: true }));
+        const ctx = {
+            tenantId: 'alpha',
+            productId: 'life',
+            userId: 'alice',
+            locale: 'en',
+            permissions: ['application:create'],
+        } as const;
+        const transitionAction = vi
+            .fn<(input: WorkflowTransition) => Promise<unknown>>()
+            .mockRejectedValueOnce(Error('Persistence failed'))
+            .mockImplementation(async (request) => {
+                const screenId = request.action === 'BACK' ? 'A101' : 'A102';
+                const destination = resolveApplicationScreen(ctx, screenId);
+                return {
+                    workflowId: request.workflowId,
+                    version: request.version + 1,
+                    screenId,
+                    payment: 'monthly',
+                    screen: destination,
+                    view: composeApplicationScreen(destination, 'monthly'),
+                };
+            });
+        try {
+            render(
+                <QueryClientProvider client={query}>
+                    <Host
+                        ctx={{ ...ctx, permissions: [...ctx.permissions] }}
+                        {...composedProps(resolveApplicationEntry(ctx))}
+                        transitionAction={transitionAction}
+                    />
+                </QueryClientProvider>,
+            );
+            expect(
+                screen
+                    .getByRole('heading', { name: 'Information Registration' })
+                    .closest('[data-screen-id]'),
+            ).toHaveAttribute('data-screen-id', 'A101');
+            fireEvent.change(screen.getByLabelText(/Full name/), {
+                target: { value: 'Customer A' },
+            });
+            fireEvent.change(screen.getByLabelText(/Email/), {
+                target: { value: 'a@example.test' },
+            });
+            fireEvent.change(screen.getByLabelText(/Address/), { target: { value: 'Tokyo' } });
+            fireEvent.click(screen.getByRole('button', { name: 'Insured Person Information' }));
+            fireEvent.change(screen.getByLabelText(/Insured person name/), {
+                target: { value: 'Insured A' },
+            });
+            fireEvent.click(screen.getByRole('button', { name: 'Agent Information' }));
+            fireEvent.change(screen.getByLabelText(/Agent code/), { target: { value: 'AG01' } });
+            fireEvent.mouseDown(screen.getByRole('combobox', { name: /Coverage/ }));
+            fireEvent.click(await screen.findByRole('option', { name: '¥20 million' }));
+            fireEvent.change(screen.getByLabelText(/Premium effective date/), {
+                target: { value: '2026-12-10' },
+            });
+            for (const option of [
+                'Optional receipt course',
+                'Japanese yen (JPY)',
+                '10 years — rate reset',
+                'No rider — selected currency',
+                'Enter premium directly',
+            ]) {
+                fireEvent.click(screen.getByRole('radio', { name: option, exact: true }));
+            }
+            fireEvent.change(screen.getByLabelText(/Single-payment premium/), {
+                target: { value: '1000000' },
+            });
+            fireEvent.click(screen.getByRole('button', { name: /Next: Confirmation/ }));
+            expect(
+                await screen.findByText('Could not complete the action. Please try again.'),
+            ).toBeVisible();
+            expect(screen.getByRole('heading', { name: 'Information Registration' })).toBeVisible();
+            expect(screen.getByLabelText(/Full name/)).toHaveValue('Customer A');
+            fireEvent.click(screen.getByRole('button', { name: /Next: Confirmation/ }));
+            const heading = await screen.findByRole('heading', {
+                name: 'Confirm Your Information',
+            });
+            expect(heading.closest('[data-screen-id]')).toHaveAttribute('data-screen-id', 'A102');
+            expect(screen.getByText('1000000 JPY')).toBeVisible();
+            expect(screen.getByRole('button', { name: 'Submit application' })).toBeDisabled();
+            expect(transitionAction).toHaveBeenCalledTimes(2);
+            fireEvent.click(screen.getByRole('button', { name: 'Edit Contractor Information' }));
+            await waitFor(() =>
+                expect(screen.getByLabelText(/Full name/)).toHaveValue('Customer A'),
+            );
+            expect(transitionAction).toHaveBeenCalledTimes(3);
+        } finally {
+            query.clear();
         }
-        fireEvent.change(screen.getByLabelText(/Single-payment premium/), {
-            target: { value: '1000000' },
-        });
-        fireEvent.click(screen.getByRole('button', { name: /Next: Confirmation/ }));
-        const heading = await screen.findByRole('heading', { name: 'Confirm Your Information' });
-        expect(heading.closest('[data-screen-id]')).toHaveAttribute('data-screen-id', 'A102');
-        expect(screen.getByText('1000000 JPY')).toBeVisible();
-        expect(screen.getByRole('button', { name: 'Submit application' })).toBeDisabled();
-        expect(fetchSpy).not.toHaveBeenCalled();
-        fireEvent.click(screen.getByRole('button', { name: 'Edit Contractor Information' }));
-        await waitFor(() => expect(screen.getByLabelText(/Full name/)).toHaveValue('Customer A'));
-        expect(fetchSpy).not.toHaveBeenCalled();
-    } finally {
-        fetchSpy.mockRestore();
-    }
-});
+    },
+);
 
 test('sub-tenant renders registered currency radio and inherited agent label', () => {
     const Host = lifeHost.ProductHost;
@@ -198,10 +250,12 @@ test('sub-tenant renders registered currency radio and inherited agent label', (
                     locale: 'en',
                     permissions: ['application:create'],
                 }}
-                configuration={resolveApplicationConfiguration({
-                    tenantId: 'delta-12',
-                    productId: 'life',
-                })}
+                {...composedProps(
+                    resolveApplicationEntry({
+                        tenantId: 'delta-12',
+                        productId: 'life',
+                    }),
+                )}
             />
         </QueryClientProvider>,
     );
@@ -227,10 +281,12 @@ test('tabbed template preserves inputs and reveals mandatory coverage on invalid
                     locale: 'en',
                     permissions: ['application:create'],
                 }}
-                configuration={resolveApplicationConfiguration({
-                    tenantId: 'delta-12',
-                    productId: 'life',
-                })}
+                {...composedProps(
+                    resolveApplicationEntry({
+                        tenantId: 'delta-12',
+                        productId: 'life',
+                    }),
+                )}
             />
         </QueryClientProvider>,
     );
@@ -285,7 +341,7 @@ test('reference Life design uses scoped radio choices and contextual monetary co
         <QueryClientProvider client={query}>
             <Host
                 ctx={{ ...ctx, permissions: [...ctx.permissions] }}
-                configuration={resolveApplicationConfiguration(ctx)}
+                {...composedProps(resolveApplicationEntry(ctx))}
             />
         </QueryClientProvider>,
     );
@@ -349,7 +405,7 @@ test('a common panel can receive paired input and review extensions without repl
         <QueryClientProvider client={query}>
             <Host
                 ctx={{ ...ctx, permissions: [...ctx.permissions] }}
-                configuration={configuration}
+                {...composedProps(resolveApplicationEntry(ctx))}
             />
         </QueryClientProvider>,
     );

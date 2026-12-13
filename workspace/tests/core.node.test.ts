@@ -456,6 +456,8 @@ test('template patches use closest scope, validate IDs and never remove required
 import { selectScopedLayers, configurationKey } from '../../framework/configuration/src/index.ts';
 import {
     resolveApplicationConfiguration,
+    resolveApplicationEntry,
+    resolveApplicationScreen,
     resolvePageConfiguration,
     resolvePresentation,
 } from '../tenants/catalogue/src/index.ts';
@@ -1137,4 +1139,33 @@ test('browser context projection drops server metadata and owns permissions', ()
     });
     browser.permissions.push('application:create');
     assert.deepEqual(server.permissions, ['customer:read']);
+});
+
+test('journey entry and transitions resolve only one screen and preserve scoped parity', () => {
+    const scope = { tenantId: 'delta-12', productId: 'life' } as const;
+    const entry = resolveApplicationEntry(scope);
+    const full = resolveApplicationConfiguration(scope);
+    assert.deepEqual(Object.keys(entry).sort(), ['ancestry', 'policy', 'scope', 'screen']);
+    assert.equal(entry.screen.screenId, 'A101');
+    assert.deepEqual(entry.screen, resolveApplicationScreen(scope, 'A101'));
+    assert.deepEqual(entry.screen.composition, full.composition.A101);
+    assert.deepEqual(entry.screen.template, full.templates.A101);
+    for (const screenId of ['A101', 'A102', 'A103'] as const) {
+        const screen = resolveApplicationScreen(scope, screenId);
+        assert.deepEqual(Object.keys(screen).sort(), [
+            'components',
+            'composition',
+            'screenId',
+            'template',
+        ]);
+        assert.ok(Object.keys(screen.components).every((id) => id.startsWith(screenId + '.')));
+        assert.deepEqual(screen.template, full.templates[screenId]);
+        assert.deepEqual(
+            screen.components,
+            Object.fromEntries(
+                Object.entries(full.components).filter(([id]) => id.startsWith(screenId + '.')),
+            ),
+        );
+    }
+    assert.deepEqual(resolveApplicationScreen(scope, 'A103').composition, []);
 });

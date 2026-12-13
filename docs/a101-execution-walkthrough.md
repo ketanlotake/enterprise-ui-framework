@@ -1,5 +1,7 @@
 # A101 — sequence diagrams, inputs and outputs
 
+For current single-screen configuration resolution and the updated NEXT and BACK persistence gate, see [persistence-gated workflow](persistence-gated-workflow.md); the snapshot and action/navigation diagrams below describe the former eager/local-only flow.
+
 This is a source-derived walkthrough for `/alpha/life/application` (Alpha Life, demo user alice). Outputs are illustrative, not captured runtime logs. React controls actual render scheduling; the protected page owns its authorization and workspace providers. See [responsibility hierarchy](responsibility-hierarchy.md) and [ADR-014](decisions/ADR-014.md).
 
 ## 1. Authorized entry

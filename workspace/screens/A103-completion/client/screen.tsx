@@ -1,24 +1,25 @@
 'use client';
-import type { ApplicationInput } from '@company/data-access';
 import type { AppContext } from '@company/platform-context';
-import { defineScreen, type ScreenProps } from '@company/screen-engine';
-import type { ApplicationVariant } from '@workspace/application-model';
+import {
+    defineScreen,
+    ScreenRuntime,
+    useScreenActions,
+    type ScreenProps,
+} from '@company/screen-engine';
+import { useWorkflowScreen, type CompletionInput } from '@workspace/application-model';
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import { WorkflowFrame, PolicyCard, CompletionBody } from '@company/screen-templates';
 import { AppButton, useComponentPresentation } from '@company/design-system';
-import { Box, Typography, alpha } from '@mui/material';
-import {
-    APPLICATION_STEPS,
-    type ReviewState,
-    type ApplicationEvent,
-} from '@workspace/application-workflow';
-type Input = {
-    variant: ApplicationVariant;
-    state: Extract<ReviewState<ApplicationInput>, { step: 'completion' }>;
-    dispatch: (event: ApplicationEvent<ApplicationInput>) => void;
-};
-export function CompletionScreen({ input }: ScreenProps<Input, AppContext>) {
+import { Alert, Box, Typography, alpha } from '@mui/material';
+import { APPLICATION_STEPS } from '@workspace/application-workflow';
+export function CompletionScreen({ input }: ScreenProps<CompletionInput, AppContext>) {
     const { variant, state, dispatch } = input;
+    const actions = useScreenActions({
+        DETAILS: {
+            loading: 'button',
+            execute: () => dispatch({ type: 'VIEW_RECEIPT_DETAILS' }),
+        },
+    });
     const message = useComponentPresentation('message.success');
     return (
         <WorkflowFrame
@@ -70,9 +71,13 @@ export function CompletionScreen({ input }: ScreenProps<Input, AppContext>) {
                 <Typography color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
                     Application saved: {state.receiptId}
                 </Typography>
+                {actions.state.status === 'error' && (
+                    <Alert severity="error">Could not save the workflow position. Try again.</Alert>
+                )}
                 <AppButton
                     configId="action.details"
-                    onClick={() => dispatch({ type: 'VIEW_RECEIPT_DETAILS' })}
+                    disabled={actions.busy}
+                    onClick={() => void actions.run('DETAILS')}
                     sx={{ px: 4 }}
                 >
                     View application details →
@@ -88,3 +93,15 @@ export const completionDefinition = defineScreen({
         if (!input.state.receiptId.trim()) throw Error('Receipt required');
     },
 });
+
+export function CompletionEntry() {
+    const current = useWorkflowScreen();
+    if (current.screenId !== SCREEN_IDS.completion) throw Error('Completion entry mismatch');
+    return (
+        <ScreenRuntime
+            definition={completionDefinition}
+            workspace={current.workspace}
+            input={current.input}
+        />
+    );
+}
