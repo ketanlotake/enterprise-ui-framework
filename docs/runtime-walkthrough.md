@@ -9,11 +9,11 @@ This is a source-derived guide for the authorized demo, not captured runtime log
 | Authorized route | portal app/[tenant]/[product]/application/page.tsx, src/access/context.ts | Verified workspace |
 | Server configuration | catalogue/src/manager.ts | Immutable scope-specific snapshot |
 | Product host | portal/src/composition/application-composition.tsx, products | Executable variant |
-| Workflow | workflows/application/runtime/ApplicationWorkflow.tsx, workflow.ts | Local form, navigation and selected screen |
+| Workflow | workflows/application/client/ApplicationWorkflow.tsx, workflow.ts | Local form, navigation and selected screen |
 | A101 START | ScreenRuntime, A101 screen | Ready; prepared draft, no additional initialization read |
-| A101 Next | A101/view/actions.ts | Validated REGISTRATION_COMPLETED event or local errors |
+| A101 Next | A101/client/actions.ts | Validated REGISTRATION_COMPLETED event or local errors |
 | A102 START | Confirmation definition | Payment fact derived from frozen review snapshot |
-| A102 Submit | A102/view/actions.ts | Valid receipt or unconfirmed submission outcome |
+| A102 Submit | A102/client/actions.ts | Valid receipt or unconfirmed submission outcome |
 | A103 START | Completion definition | Ready only with receipt ID |
 
 A101–A103 share a single route. See [screen actions](screen-actions.md), [UI workflow](ui-workflow.md) and [screen catalogue](screens/README.md). A104/A105 receive only their page snapshot. A104 streams server count; A105 START and component use the same scoped query.
@@ -24,7 +24,7 @@ Assume valid reviewed Alpha Life data, acknowledgement checked and no active sub
 
 ### Step 1 — Browser data adapter
 
-Source: [A102 actions](../workspace/screens/A102-confirmation/view/actions.ts), [data access](../workspace/services/data-access/src/index.ts).
+Source: [A102 actions](../workspace/screens/A102-confirmation/client/actions.ts), [data access](../workspace/services/data-access/src/index.ts).
 
 Input: verified workspace plus reviewed snapshot. Output: HTTP POST /api/alpha/life/applications, Content-Type application/json, body = reviewed ApplicationInput. The browser does not send authoritative permissions as request-body fields.
 

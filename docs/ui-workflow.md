@@ -32,9 +32,9 @@ The Life product adds 13 design/premium/payout fields and scoped presentation; s
 | --- | --- |
 | workspace/shell/src/index.tsx | Application header and providers |
 | workspace/workflows/application | Form and typed navigation |
-| workspace/screens/A101-information-registration/view/ | Registration, composition and actions |
-| workspace/screens/A102-confirmation/view/ | Confirmation, composition, acknowledgement and mutation |
-| workspace/screens/A103-completion/view/screen.tsx | Receipt-guarded completion |
+| workspace/screens/A101-information-registration/client/ | Registration, composition and actions |
+| workspace/screens/A102-confirmation/client/ | Confirmation, composition, acknowledgement and mutation |
+| workspace/screens/A103-completion/client/screen.tsx | Receipt-guarded completion |
 | workspace/screen-templates/src | Frames, progress, layouts, sections and actions |
 | workspace/screens/registry | Scoped presentation and template choice |
 

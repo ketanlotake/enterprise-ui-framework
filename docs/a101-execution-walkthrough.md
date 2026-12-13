@@ -153,7 +153,7 @@ sequenceDiagram
     R-->>W: RegistrationScreen element
 ```
 
-Sources: [ApplicationWorkflow](../workspace/workflows/application/runtime/ApplicationWorkflow.tsx), [model](../workspace/workflows/application/model.tsx), [workflow](../workspace/workflows/application/workflow.ts), [panel state](../workspace/workflows/application/sections.ts), [ScreenRuntime](../framework/client/screen-engine/src/ScreenRuntime.tsx).
+Sources: [ApplicationWorkflow](../workspace/workflows/application/client/ApplicationWorkflow.tsx), [model](../workspace/workflows/application/model.tsx), [workflow](../workspace/workflows/application/workflow.ts), [panel state](../workspace/workflows/application/sections.ts), [ScreenRuntime](../framework/client/screen-engine/src/ScreenRuntime.tsx).
 
 Initial form: empty party and Life design fields, coverage empty, payment monthly. Alpha has no currency default. Navigation output: `{ review: { step: 'registration' }, showReceiptDetails: false }`. Panels: contractor true, insured/agent/payment false. A101 START is explicitly noInitialization: no extra initial-data backend request.
 
@@ -164,9 +164,9 @@ Output: screen input = form methods, variant, panels, invalid flag, initialSecti
 ```mermaid
 sequenceDiagram
     participant R as ScreenRuntime
-    participant S as view/screen.tsx
-    participant A as view/actions.ts
-    participant C as view/composition.tsx
+    participant S as client/screen.tsx
+    participant A as client/actions.ts
+    participant C as client/composition.tsx
     participant T as Template registry
     participant D as Design system
     R->>S: RegistrationScreen(input)
@@ -181,7 +181,7 @@ sequenceDiagram
     D-->>T: TextField / RadioGroup
 ```
 
-Sources: [screen](../workspace/screens/A101-information-registration/view/screen.tsx), [actions](../workspace/screens/A101-information-registration/view/actions.ts), [composition](../workspace/screens/A101-information-registration/view/composition.tsx), [generic materializer](../framework/configuration/src/composition.ts), [template registry](../workspace/screen-templates/src/registry.tsx), [layouts](../workspace/screen-templates/src/layouts.tsx), [design system](../framework/design-system/src/index.tsx).
+Sources: [screen](../workspace/screens/A101-information-registration/client/screen.tsx), [actions](../workspace/screens/A101-information-registration/client/actions.ts), [composition](../workspace/screens/A101-information-registration/client/composition.tsx), [generic materializer](../framework/configuration/src/composition.ts), [template registry](../workspace/screen-templates/src/registry.tsx), [layouts](../workspace/screen-templates/src/layouts.tsx), [design system](../framework/design-system/src/index.tsx).
 
 Composition maps contractor to CustomerSection + AddressSection; insured, agent and payment to their shared components; product fields to LifeProductDesign. RegistrationPolicy is the separate coverage aside. Templates determine placement/order; AppField uses scoped component presentation (currency becomes radio). The selected layout may stack at narrow widths.
 
@@ -227,9 +227,9 @@ sequenceDiagram
     end
 ```
 
-Sources: [A101 actions](../workspace/screens/A101-information-registration/view/actions.ts), [action engine](../framework/client/screen-engine/src/screen-actions.tsx), [workflow](../workspace/workflows/application/workflow.ts), [runtime](../workspace/workflows/application/runtime/ApplicationWorkflow.tsx), [A102 view](../workspace/screens/A102-confirmation/view/screen.tsx).
+Sources: [A101 actions](../workspace/screens/A101-information-registration/client/actions.ts), [action engine](../framework/client/screen-engine/src/screen-actions.tsx), [workflow](../workspace/workflows/application/workflow.ts), [runtime](../workspace/workflows/application/client/ApplicationWorkflow.tsx), [A102 view](../workspace/screens/A102-confirmation/client/screen.tsx).
 
-Example valid event data (abbreviated): name John Tanaka, coverage 10m, payment annual, plus all required party and Life fields. Workflow creates a structured clone and recursively freezes it. Output: `{ review: { step: 'confirmation', snapshot: validatedData }, showReceiptDetails: false }`. The URL does not change. A102 START returns payment annual; the annual-payment conditional presentation applies. A101 does not submit an application. A102's own [actions](../workspace/screens/A102-confirmation/view/actions.ts) own the submission. BACK/EDIT invokes [restoreRegistration](../workspace/workflows/application/runtime/workflow-actions.ts) before the pure transition. CLEAR resets current registration values, not the whole application route.
+Example valid event data (abbreviated): name John Tanaka, coverage 10m, payment annual, plus all required party and Life fields. Workflow creates a structured clone and recursively freezes it. Output: `{ review: { step: 'confirmation', snapshot: validatedData }, showReceiptDetails: false }`. The URL does not change. A102 START returns payment annual; the annual-payment conditional presentation applies. A101 does not submit an application. A102's own [actions](../workspace/screens/A102-confirmation/client/actions.ts) own the submission. BACK/EDIT invokes [restoreRegistration](../workspace/workflows/application/client/workflow-actions.ts) before the pure transition. CLEAR resets current registration values, not the whole application route.
 
 ## Debugger checkpoints
 
@@ -242,9 +242,9 @@ Example valid event data (abbreviated): name John Tanaka, coverage 10m, payment 
 | 5 | product-host.tsx resolveVariant | Executable variant |
 | 6 | ApplicationWorkflow.tsx | Form and navigation |
 | 7 | ScreenRuntime.tsx ScreenEntry | START output and ready state |
-| 8 | A101/view/screen.tsx RegistrationScreen | Screen input |
-| 9 | A101/view/composition.tsx createRegistrationSections | Materialized elements |
-| 10 | A101/view/actions.ts useRegistrationActions | Validation callback / event |
+| 8 | A101/client/screen.tsx RegistrationScreen | Screen input |
+| 9 | A101/client/composition.tsx createRegistrationSections | Materialized elements |
+| 10 | A101/client/actions.ts useRegistrationActions | Validation callback / event |
 | 11 | workflow.ts applicationTransition | Next state |
 
 Cache hits may bypass inner resolver breakpoints; React may re-render. Use synthetic test data, not customer data, in debugging. See [runtime/API walkthrough](runtime-walkthrough.md) for the protected submission sequence.
