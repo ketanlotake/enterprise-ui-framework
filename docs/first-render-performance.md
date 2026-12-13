@@ -8,11 +8,11 @@ Development mode compiles routes on demand; measure production output instead. R
 
 - Authentication and exact scope authorization remain request-bound; each protected page resolves access once and owns its scoped providers. Protected APIs authorize independently without React cache. Application branding uses the resolved policy snapshot. No skipped permission checks or speculative customer reads. Compare stage timings and browser benchmarks before claiming a latency improvement.
 - Dashboard shell and scope metadata render after authorization; the independent customer count is streamed inside Suspense with a loading fallback, still separately authorized by the backend.
-- Next.js product hosts retain separate Life/Health chunks. A101 remains eager inside the chosen product; A102/A103 are separate lazy screen definitions with one shared import promise per module. Preload A102 after initial registration render and A103 after confirmation render during idle time (bounded timer fallback). Only code is preloaded, not API data. Suspense preserves the parent form/review state while a chunk loads.
+- Next.js product UI providers retain separate Life/Health chunks. The server composes only the active screen. Native React/Next loading replaces the legacy client preload wrapper.
 - Workspace chooser links disable automatic bulk prefetch and request route prefetch only on pointer hover or keyboard focus, throttled per link for 30 seconds. No blanket prefetch of the tenant/product matrix.
-- Registration tabbed layouts initially mount only the active tab body, keep visited bodies mounted, and reveal all on invalid review. React Hook Form defaults and Zod validation remain parent-owned; ordinary accordion input mounting is unchanged for safety.
+- Registration tabbed layouts initially mount only the active tab body, keep visited bodies mounted, and reveal all on invalid review. React Hook Form defaults and Zod validation remain A101-owned; ordinary accordion input mounting is unchanged for safety.
 - Life design condition rendering subscribes only to course, currency, premium method and receipt currency instead of all fields. UI appearance unchanged.
-- Framework owns generic lazy screen helper, idle scheduling and request timing. Workspace owns which workflow steps/tabs are deferred. Static TypeScript snapshots are resolved before rendering.
+- Framework owns screen lifecycle and request timing. Workspace owns screen composers and tab mounting. Static TypeScript snapshots are resolved before rendering.
 
 ## Measurements and budgets
 
@@ -25,3 +25,5 @@ CI initially uses conservative smoke budgets (PERF_FORM_READY_MS=5000, PERF_TTFB
 ## Safety and limitations
 
 Do not eagerly preload every tenant, persist customer data globally, defer mandatory validation, or share mutable form state. Hidden normal accordion inputs remain mounted; full template registry is unchanged pending chunk evidence. Actual deployed device/network latency is not measured by this implementation. On chunk failure, route error UI is used; never automatically retry a submission. No new dependency, version bump or configuration format.
+
+The committed transition benchmark drives NEXT, BACK, NEXT after edit and SUBMIT in a production-build Health journey. It records browser click-to-destination-ready time, decoded RSC response bytes and browser Server Action POST count, requiring one POST per transition. Conservative smoke limits PERF_TRANSITION_READY_MS=5000 and PERF_TRANSITION_RSC_BYTES=1000000 are regression guards only. These are not upstream API counts, wire bytes, p95 latency, or production capacity results. Measure against comparable pre-change builds before claiming improvement.

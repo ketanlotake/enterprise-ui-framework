@@ -17,6 +17,11 @@ jobs:
         with: { distribution: temurin, java-version: '21', cache: maven }
       - run: pnpm install --no-frozen-lockfile
       - run: pnpm format:check
+      - name: Report formatter fixes for failing branch
+        if: failure()
+        run: |
+          pnpm format
+          node --input-type=module -e 'import {execSync} from "node:child_process"; import {readFileSync} from "node:fs"; for (const path of execSync("git diff --name-only -z").toString().split("\0").filter(Boolean)) console.log("FORMAT_FIX "+JSON.stringify({path,content:readFileSync(path,"utf8")}));'
       - run: cp workspace/apps/portal/.env.example workspace/apps/portal/.env.local
       - run: node --test tools/verify-pr-policy.test.mjs
       - run: pnpm verify:config

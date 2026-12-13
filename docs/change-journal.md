@@ -94,3 +94,6 @@ Moved A101–A103 composition to screen-owned server modules; removed duplicate 
 
 ### Architecture governance agent — ADR-018 (2026-12-14 JST)
 Added read-only GitHub custom agent and Codex skill, canonical 16-category review guide, deterministic architecture evidence runner with tests, PR/main/manual/weekly workflow, and PR review fields. No runtime change or automatic AI approval. Full CI and semantic owner acceptance pending. See [governance](architecture-governance.md) and [ADR-018](decisions/ADR-018.md).
+
+### Governance audit remediation — ADR-019 (2026-12-14 JST)
+PRs #27 and #28 integrated after checks. Implemented backend demo Life validation, exact pending-operation retry, scoped workflow checkpoint retrieval, Life-owned reactive presentation, transition performance smoke coverage and legacy API deprecation. See ADR-019, persistence-gated workflow and future scope; full CI pending, no production performance or security claim.
