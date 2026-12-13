@@ -11,6 +11,32 @@ export const contextSchema = z.object({
 export const customerSchema = z.object({ id: z.string(), name: z.string(), email: z.string() });
 export const customersSchema = z.array(customerSchema);
 export type Customer = z.infer<typeof customerSchema>;
+export const customerSearchSchema = z
+    .object({
+        query: z.string().max(200),
+        offset: z.number().int().min(0).max(100000),
+        limit: z.number().int().min(1).max(50),
+    })
+    .strict();
+export type CustomerSearch = z.infer<typeof customerSearchSchema>;
+export const customerPageSchema = z
+    .object({
+        items: customersSchema,
+        total: z.number().int().nonnegative(),
+        totalCustomers: z.number().int().nonnegative(),
+        offset: z.number().int().min(0).max(100000),
+        limit: z.number().int().min(1).max(50),
+    })
+    .strict()
+    .refine(
+        (p) =>
+            p.total <= p.totalCustomers &&
+            p.items.length <= p.limit &&
+            p.items.length <= Math.max(0, p.total - p.offset),
+        'Invalid customer page',
+    );
+export type CustomerPage = z.infer<typeof customerPageSchema>;
+export const CUSTOMER_PAGE_SIZE = 20;
 import { applicationSchema } from './application';
 export * from './application';
 export const receiptSchema = z.object({

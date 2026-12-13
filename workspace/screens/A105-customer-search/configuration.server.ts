@@ -8,6 +8,8 @@ export default defineScreenMetadata({
         'screen',
         'field.filter',
         'action.clearFilter',
+        'action.previousPage',
+        'action.nextPage',
         'column.name',
         'column.email',
     ] as const,

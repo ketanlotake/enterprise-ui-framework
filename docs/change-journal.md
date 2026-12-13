@@ -95,6 +95,9 @@ Moved A101–A103 composition to screen-owned server modules; removed duplicate 
 ### Architecture governance agent — ADR-018 (2026-12-14 JST)
 Added read-only GitHub custom agent and Codex skill, canonical 16-category review guide, deterministic architecture evidence runner with tests, PR/main/manual/weekly workflow, and PR review fields. No runtime change or automatic AI approval. Full CI and semantic owner acceptance pending. See [governance](architecture-governance.md) and [ADR-018](decisions/ADR-018.md).
 
+### Bounded customer search — ADR-020 (2026-12-14 JST)
+A105 reads one scoped page, validates page/query bounds, debounces and cancels stale searches, and distinguishes unfiltered customer count from matching results. Existing GET customers remains compatible. See ADR-020; CI and production-volume validation pending.
+
 ### UI-first governance scope — ADR-018 amendment (2026-12-14 JST)
 
 Retain the governance agent and all non-localization changes. Focus the 16 review categories on frontend architecture, customization, UX and resilience to unavailable/slow/rejected backend responses. Defer backend design recommendations and localization. PR #32 closed without merge. Existing safety and CI gates unchanged. No runtime change; verification tracked in the amendment PR.
