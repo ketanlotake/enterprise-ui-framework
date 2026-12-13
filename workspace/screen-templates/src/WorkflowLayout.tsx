@@ -12,10 +12,10 @@ import { StepFrame, ActionBar } from '@framework/screen-templates';
 
 // Static, translucent-looking surfaces: no live blur, animation or image assets.
 const surface = {
-    borderRadius: 4,
-    borderColor: '#e5e9f0',
-    bgcolor: '#fff',
-    boxShadow: '0 2px 8px rgba(30,45,70,.035)',
+    borderRadius: 1,
+    borderColor: 'divider',
+    bgcolor: 'background.paper',
+    boxShadow: 1,
 };
 export type WorkflowStep = number;
 export type SectionIcon = 'person' | 'people' | 'agent' | 'payment' | 'shield';
@@ -62,7 +62,7 @@ export function WorkflowIcon({ icon }: { icon: SectionIcon }) {
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                borderRadius: 2.5,
+                borderRadius: 1,
                 bgcolor: alpha(theme.palette.primary.main, 0.08),
                 color: 'primary.main',
             })}
@@ -161,7 +161,6 @@ export function WorkflowSection({
                             color: 'text.primary',
                             gap: 1.5,
                             p: 0,
-                            minHeight: 44,
                         }}
                     >
                         <WorkflowIcon icon={icon} />
@@ -203,8 +202,7 @@ export function WorkflowSection({
                                 aria-label={`Edit ${title}`}
                                 disabled={disabled}
                                 onClick={onEdit}
-                                sx={{ minHeight: 44 }}
-                            >
+                                >
                                 Edit
                             </AppButton>
                         )}
@@ -274,7 +272,7 @@ export function PolicyCard({
                     </Box>
                     <WorkflowIcon icon="shield" />
                 </Stack>
-                <Box sx={{ borderRadius: 3, p: 2, bgcolor: 'rgba(255,255,255,.68)' }}>
+                <Box sx={{ borderRadius: 1, p: 2, bgcolor: 'background.paper' }}>
                     <Typography color="text.secondary" variant="body2">
                         {valueLabel}
                     </Typography>
@@ -296,7 +294,7 @@ export function PolicyCard({
             </Stack>
             {children && (
                 <Box
-                    sx={{ bgcolor: 'rgba(255,255,255,.86)', borderRadius: '16px 16px 0 0', p: 2.5 }}
+                    sx={{ bgcolor: 'background.paper', p: 2.5 }}
                 >
                     {children}
                 </Box>
@@ -327,7 +325,8 @@ export function SummaryRows({ rows }: { rows: readonly (readonly [string, string
                         gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.6fr)',
                         gap: 1.5,
                         py: 1,
-                        borderBottom: i < rows.length - 1 ? '1px solid #e8ecf2' : 'none',
+                        borderBottom: i < rows.length - 1 ? 1 : 0,
+                        borderColor: 'divider',
                     }}
                 >
                     <Typography component="dt" color="text.secondary" variant="body2">

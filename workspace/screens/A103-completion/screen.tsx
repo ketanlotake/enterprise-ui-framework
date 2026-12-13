@@ -6,7 +6,7 @@ import type { ApplicationVariant } from '../application-workflow/src/model';
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import { WorkflowFrame, PolicyCard, CompletionBody } from '@company/screen-templates';
 import { AppButton, useComponentPresentation } from '@company/design-system';
-import { Box, Typography } from '@mui/material';
+import { Box, Typography, alpha } from '@mui/material';
 import {
     APPLICATION_STEPS,
     type ReviewState,
@@ -30,16 +30,16 @@ export function CompletionScreen({ input }: ScreenProps<Input, AppContext>) {
             <CompletionBody>
                 <Box
                     aria-hidden="true"
-                    sx={{
+                    sx={(theme) => ({
                         width: 72,
                         height: 72,
-                        borderRadius: 4,
+                        borderRadius: 1,
                         display: 'grid',
                         placeItems: 'center',
-                        bgcolor: '#eaf2ff',
+                        bgcolor: alpha(theme.palette.primary.main, 0.08),
                         color: 'primary.main',
                         fontSize: 42,
-                    }}
+                    })}
                 >
                     ✓
                 </Box>
@@ -73,7 +73,7 @@ export function CompletionScreen({ input }: ScreenProps<Input, AppContext>) {
                 <AppButton
                     configId="action.details"
                     onClick={() => dispatch({ type: 'VIEW_RECEIPT_DETAILS' })}
-                    sx={{ minHeight: 48, px: 4, borderRadius: 3 }}
+                    sx={{ px: 4 }}
                 >
                     View application details →
                 </AppButton>

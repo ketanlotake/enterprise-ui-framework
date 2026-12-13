@@ -132,7 +132,7 @@ export function StepFrame({
                                     height: 32,
                                     flexShrink: 0,
                                     borderRadius: '50%',
-                                    bgcolor: step >= index + 1 ? 'primary.main' : '#e9edf4',
+                                    bgcolor: step >= index + 1 ? 'primary.main' : 'action.disabledBackground',
                                     color:
                                         step >= index + 1
                                             ? 'primary.contrastText'
@@ -160,7 +160,7 @@ export function StepFrame({
                                         height: '1px',
                                         flex: 1,
                                         minWidth: 4,
-                                        bgcolor: step > index + 1 ? 'primary.main' : '#dce3ef',
+                                        bgcolor: step > index + 1 ? 'primary.main' : 'divider',
                                     }}
                                 />
                             )}
@@ -191,14 +191,15 @@ export function ActionBar({
                 pb: sticky ? 1 : 0,
                 mt: 3,
                 pt: 2,
-                borderTop: '1px solid #e3e8ef',
+                borderTop: 1,
+                borderColor: 'divider',
                 display: 'flex',
                 flexWrap: 'wrap',
                 justifyContent:
                     align === 'start' ? 'flex-start' : align === 'center' ? 'center' : 'flex-end',
                 alignItems: 'center',
                 gap: 1.5,
-                '& .MuiButton-root': { minHeight: 46, borderRadius: 3, px: 3 },
+                '& .MuiButton-root': { px: 3 },
             }}
         >
             {children}

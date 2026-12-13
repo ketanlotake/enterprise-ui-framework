@@ -24,7 +24,7 @@ function Navigation({
     const pathname = usePathname();
     if (pathname === `${base}/application`)
         return (
-            <Box sx={{ flex: 1, bgcolor: 'background.default', color: 'text.primary' }}>
+            <Box sx={{ flex: 1, bgcolor: 'background.default', color: 'text.primary', fontFamily: 'fontFamily' }}>
                 <Box
                     sx={{
                         bgcolor: 'background.paper',
@@ -82,7 +82,7 @@ function Navigation({
             </Box>
         );
     return (
-        <Box sx={{ flex: 1, bgcolor: 'background.default', color: 'text.primary' }}>
+        <Box sx={{ flex: 1, bgcolor: 'background.default', color: 'text.primary', fontFamily: 'fontFamily' }}>
             <Box sx={{ bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider' }}>
                 <Toolbar sx={{ gap: 2, flexWrap: 'wrap' }}>
                     <Button
