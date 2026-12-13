@@ -8,14 +8,11 @@ import { DashboardScreen } from '@workspace/dashboard';
 import { can, toBrowserContext } from '@workspace/scope';
 import { measureServerStage } from '@framework/request-pipeline';
 async function CustomerCount({ ctx }: { ctx: AuthorizedContext }) {
-    try {
-        const count = await measureServerStage('backend-customer-count', () =>
-            getCustomerCountServer(ctx),
-        );
-        return <>{count.count}</>;
-    } catch {
-        return <span role="status">Unavailable — reload to retry.</span>;
-    }
+    const count = await measureServerStage('backend-customer-count', () =>
+        getCustomerCountServer(ctx),
+    ).catch(() => undefined);
+    if (!count) return <span role="status">Unavailable — reload to retry.</span>;
+    return <>{count.count}</>;
 }
 export default async function Dashboard({
     params,
