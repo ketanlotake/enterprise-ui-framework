@@ -6,7 +6,8 @@ import { identity as customers } from './A105-customer-search/identity.ts';
 // Compatibility view, derived from local identities; no repeated IDs.
 export const applicationScreens=Object.freeze([registration,confirmation,completion] as const);
 export const screenIdentities=Object.freeze([...applicationScreens,dashboard,customers] as const);
-export const SCREEN_IDS=Object.freeze({registration:registration.id,confirmation:confirmation.id,completion:completion.id,dashboard:dashboard.id,customers:customers.id});
+type Identity=(typeof screenIdentities)[number];
+export const SCREEN_IDS=Object.freeze(Object.fromEntries(screenIdentities.map(identity=>[identity.key,identity.id]))) as {readonly [I in Identity as I['key']]:I['id']};
 export const APPLICATION_SCREEN_IDS=Object.freeze([registration.id,confirmation.id,completion.id] as const);
 export type ApplicationScreenId=(typeof APPLICATION_SCREEN_IDS)[number];
 export type ScreenId=(typeof screenIdentities)[number]['id'];

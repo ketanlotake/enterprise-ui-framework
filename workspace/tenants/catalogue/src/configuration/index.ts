@@ -91,7 +91,11 @@ function getLayer(tenantId?:string,productId?:ProductId){
 const common=getLayer();
 for(const [id,screen] of Object.entries(screenMetadata)){
     common.templates[id]={templateId:screen.templates[0]};
+    const seen=new Set<string>();
     for(const patch of screen.overrides as readonly ScreenOverride[]){
+        const scopeKey=configurationKey(patch.tenantId,patch.productId);
+        if(seen.has(scopeKey))throw Error('Duplicate screen override: '+id+'/'+scopeKey);
+        seen.add(scopeKey);
         const layer=getLayer(patch.tenantId,patch.productId as ProductId|undefined);
         if(patch.template)layer.templates[id]=patch.template;
         if(patch.components)for(const [local,value] of Object.entries(patch.components))if(value)layer.components[id+'.'+local]=value;

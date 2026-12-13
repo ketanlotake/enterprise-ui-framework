@@ -15,10 +15,9 @@ function measure<T>(kind:keyof typeof payloadMetrics,value:T):T{
     metric.count++;metric.totalBytes+=bytes;metric.maxBytes=Math.max(metric.maxBytes,bytes);return value;
 }
 function validate(scope:ConfigurationScope){if(!supportsScope(scope.tenantId,scope.productId))throw Error('Unknown configuration scope');}
-function scopedComponents(scope:ConfigurationScope,ids:readonly string[]):ComponentConfiguration{
-    // Plain objects (not null-prototype records) are safe for Next RSC serialization.
-    const components=resolvePresentation(scope.tenantId,scope.productId);
-    return Object.freeze(Object.fromEntries(Object.entries(components).filter(([id])=>ids.includes(id.split('.')[0]!))));
+function scopedComponents(scope:ConfigurationScope,ids:readonly TemplateScreenId[]):ComponentConfiguration{
+    // Plain objects for RSC; merge only the requested screens.
+    return Object.freeze(Object.assign({},...ids.map(id=>resolvePresentation(scope.tenantId,scope.productId,id))));
 }
 export function resolvePageConfiguration(scope:ConfigurationScope,screenId:TemplateScreenId){
     validate(scope);if(!Object.hasOwn(templateDefinitions,screenId))throw Error('Unknown screen');
