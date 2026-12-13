@@ -59,16 +59,19 @@ export function resolvePageConfiguration(scope: ConfigurationScope, screenId: Te
     validate(scope);
     if (!Object.hasOwn(templateDefinitions, screenId)) throw Error('Unknown screen');
     const { tenantId, productId } = scope;
-    return pages(configurationKey(CONFIGURATION_VERSION, tenantId, productId, screenId), () =>
-        measure(
+    return pages(configurationKey(CONFIGURATION_VERSION, tenantId, productId, screenId), () => {
+        const { components, template } = createScreenResolver(scope).resolve(screenId);
+        return measure(
             'pages',
             Object.freeze({
                 scope: Object.freeze({ tenantId, productId }),
                 screenId,
-                ...createScreenResolver(scope).resolve(screenId),
+                // RSC props require a plain object, not the resolver's null-prototype map.
+                components: Object.freeze({ ...components }),
+                template,
             }),
-        ),
-    );
+        );
+    });
 }
 function resolveWorkflowScreens(resolver: ReturnType<typeof createScreenResolver>) {
     const components: Record<string, ComponentConfiguration[string]> = {};
