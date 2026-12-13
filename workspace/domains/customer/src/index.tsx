@@ -13,7 +13,12 @@ import { ErrorState, SearchListTemplate } from '@company/screen-templates';
 import { ActionRegion } from '@company/screen-engine';
 import { tenantPath, type AppContext } from '@workspace/scope';
 import type { ConditionalPresentationSpec, ScreenFacts } from '@framework/configuration';
-import { searchCustomers, CUSTOMER_PAGE_SIZE, type CustomerPage, type ApplicationInput } from '@company/data-access';
+import {
+    searchCustomers,
+    CUSTOMER_PAGE_SIZE,
+    type CustomerPage,
+    type ApplicationInput,
+} from '@company/data-access';
 export function CustomerSection() {
     const { register, control } = useFormContext<ApplicationInput>();
     const { errors } = useFormState({ control, name: ['name', 'email'], exact: true });
@@ -75,10 +80,13 @@ export function CustomersScreen({
     const [isFetching, setFetching] = useState(false);
     const active = useRef<AbortController | null>(null);
     const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-    useEffect(() => () => {
-        clearTimeout(timer.current);
-        active.current?.abort();
-    }, []);
+    useEffect(
+        () => () => {
+            clearTimeout(timer.current);
+            active.current?.abort();
+        },
+        [],
+    );
     function cancel() {
         clearTimeout(timer.current);
         active.current?.abort();
@@ -90,7 +98,11 @@ export function CustomersScreen({
         active.current = controller;
         setFetching(true);
         try {
-            const page = await searchCustomers(ctx, { query, offset, limit: CUSTOMER_PAGE_SIZE }, controller.signal);
+            const page = await searchCustomers(
+                ctx,
+                { query, offset, limit: CUSTOMER_PAGE_SIZE },
+                controller.signal,
+            );
             if (!controller.signal.aborted) {
                 setData(page);
                 setStatus('success');
@@ -207,38 +219,64 @@ function CustomerResults({
                     <ErrorState message="Could not load customers. Refresh to retry." />
                 ) : (
                     <Stack spacing={1}>
-                    <Table aria-label="Customers">
-                        <TableHead>
-                            <TableRow>
-                                {columns.map((col) => (
-                                    <TableCell key={col.id}>
-                                        {col.config?.label ?? col.label}
-                                    </TableCell>
-                                ))}
-                            </TableRow>
-                        </TableHead>
-                        <TableBody>
-                            {rows.map((c) => (
-                                <TableRow key={c.id}>
+                        <Table aria-label="Customers">
+                            <TableHead>
+                                <TableRow>
                                     {columns.map((col) => (
-                                        <TableCell key={col.id}>{c[col.id]}</TableCell>
+                                        <TableCell key={col.id}>
+                                            {col.config?.label ?? col.label}
+                                        </TableCell>
                                     ))}
                                 </TableRow>
-                            ))}
-                            {!rows.length && (
-                                <TableRow>
-                                    <TableCell colSpan={columns.length}>
-                                        No customers found.
-                                    </TableCell>
-                                </TableRow>
-                            )}
-                        </TableBody>
-                    </Table>
-                    <Stack direction="row" spacing={1} alignItems="center" justifyContent="flex-end">
-                        <Typography role="status" variant="body2">{data.total ? Math.min(data.offset + 1, data.total) : 0}–{Math.min(data.offset + rows.length, data.total)} of {data.total}</Typography>
-                        <AppButton configId="action.previousPage" variant="outlined" disabled={isFetching || data.offset === 0} onClick={() => void onPage(Math.max(0, data.offset - data.limit))}>Previous page</AppButton>
-                        <AppButton configId="action.nextPage" variant="outlined" disabled={isFetching || data.offset + data.limit >= data.total || data.offset + data.limit > 100000} onClick={() => void onPage(data.offset + data.limit)}>Next page</AppButton>
-                    </Stack>
+                            </TableHead>
+                            <TableBody>
+                                {rows.map((c) => (
+                                    <TableRow key={c.id}>
+                                        {columns.map((col) => (
+                                            <TableCell key={col.id}>{c[col.id]}</TableCell>
+                                        ))}
+                                    </TableRow>
+                                ))}
+                                {!rows.length && (
+                                    <TableRow>
+                                        <TableCell colSpan={columns.length}>
+                                            No customers found.
+                                        </TableCell>
+                                    </TableRow>
+                                )}
+                            </TableBody>
+                        </Table>
+                        <Stack
+                            direction="row"
+                            spacing={1}
+                            alignItems="center"
+                            justifyContent="flex-end"
+                        >
+                            <Typography role="status" variant="body2">
+                                {data.total ? Math.min(data.offset + 1, data.total) : 0}–
+                                {Math.min(data.offset + rows.length, data.total)} of {data.total}
+                            </Typography>
+                            <AppButton
+                                configId="action.previousPage"
+                                variant="outlined"
+                                disabled={isFetching || data.offset === 0}
+                                onClick={() => void onPage(Math.max(0, data.offset - data.limit))}
+                            >
+                                Previous page
+                            </AppButton>
+                            <AppButton
+                                configId="action.nextPage"
+                                variant="outlined"
+                                disabled={
+                                    isFetching ||
+                                    data.offset + data.limit >= data.total ||
+                                    data.offset + data.limit > 100000
+                                }
+                                onClick={() => void onPage(data.offset + data.limit)}
+                            >
+                                Next page
+                            </AppButton>
+                        </Stack>
                     </Stack>
                 )}
             </ActionRegion>

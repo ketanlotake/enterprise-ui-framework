@@ -40,7 +40,10 @@ public class PortalController {
         return customers.list(access.authorize(secret, user, tenant, product, "customer:read"));
     }
 
-    public record SearchRequest(@NotNull @Size(max = 200) String query, @Min(0) @Max(100000) int offset, @Min(1) @Max(50) int limit) {}
+    public record SearchRequest(
+            @NotNull @Size(max = 200) String query,
+            @Min(0) @Max(100000) int offset,
+            @Min(1) @Max(50) int limit) {}
 
     /** A read operation using a body so names/email search terms do not enter URL access logs. */
     @PostMapping("/customer-search")

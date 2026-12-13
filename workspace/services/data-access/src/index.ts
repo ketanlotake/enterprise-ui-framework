@@ -11,6 +11,11 @@ export function searchCustomers(ctx: BrowserApiScope, query: CustomerSearch, sig
     return browserApi.request(
         `/api/${encodeURIComponent(ctx.tenantId)}/${ctx.productId}/customer-search`,
         customerPageSchema,
-        { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(query), signal },
+        {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(query),
+            signal,
+        },
     );
 }

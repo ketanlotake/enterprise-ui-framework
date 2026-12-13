@@ -464,14 +464,24 @@ test('customer START and real query refresh drive scoped UI without stale dynami
     const workspace = { ...ctx, permissions: [...ctx.permissions] };
     const query = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const row = { id: 'one', name: 'Refreshed customer', email: 'one@example.test' };
-    const page = (items: typeof row[], totalCustomers = items.length, total = items.length, offset = 0) =>
-        new Response(JSON.stringify({ items, total, totalCustomers, offset, limit: 20 }), { status: 200 });
-    const fetchSpy = vi.spyOn(globalThis, 'fetch')
+    const page = (
+        items: (typeof row)[],
+        totalCustomers = items.length,
+        total = items.length,
+        offset = 0,
+    ) =>
+        new Response(JSON.stringify({ items, total, totalCustomers, offset, limit: 20 }), {
+            status: 200,
+        });
+    const fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
         .mockResolvedValueOnce(page([]))
         .mockResolvedValueOnce(page([row]))
         .mockResolvedValueOnce(page([], 1, 0))
         .mockResolvedValueOnce(page([row], 21, 21))
-        .mockResolvedValueOnce(page([{ ...row, id: 'two', name: 'Next page customer' }], 21, 21, 20));
+        .mockResolvedValueOnce(
+            page([{ ...row, id: 'two', name: 'Next page customer' }], 21, 21, 20),
+        );
     try {
         render(
             <QueryClientProvider client={query}>
@@ -504,8 +514,16 @@ test('customer START and real query refresh drive scoped UI without stale dynami
         expect(await screen.findByText('Next page customer')).toBeVisible();
         expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled();
         expect(fetchSpy).toHaveBeenCalledTimes(5);
-        expect(JSON.parse(String(fetchSpy.mock.calls[2][1]?.body))).toEqual({ query: 'Unmatched', offset: 0, limit: 20 });
-        expect(JSON.parse(String(fetchSpy.mock.calls[4][1]?.body))).toEqual({ query: '', offset: 20, limit: 20 });
+        expect(JSON.parse(String(fetchSpy.mock.calls[2][1]?.body))).toEqual({
+            query: 'Unmatched',
+            offset: 0,
+            limit: 20,
+        });
+        expect(JSON.parse(String(fetchSpy.mock.calls[4][1]?.body))).toEqual({
+            query: '',
+            offset: 20,
+            limit: 20,
+        });
     } finally {
         fetchSpy.mockRestore();
         query.clear();

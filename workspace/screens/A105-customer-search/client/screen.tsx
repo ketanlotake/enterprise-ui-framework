@@ -24,7 +24,11 @@ export const customerSearchDefinition = defineScreen({
     id: SCREEN_IDS.customers,
     Component: CustomerSearchContent,
     START: async ({ workspace, signal }) => ({
-        page: await searchCustomers(workspace, { query: '', offset: 0, limit: CUSTOMER_PAGE_SIZE }, signal),
+        page: await searchCustomers(
+            workspace,
+            { query: '', offset: 0, limit: CUSTOMER_PAGE_SIZE },
+            signal,
+        ),
     }),
 });
 export function CustomerSearchScreen({

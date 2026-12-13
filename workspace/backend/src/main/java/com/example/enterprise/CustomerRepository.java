@@ -46,7 +46,8 @@ public class CustomerRepository {
         }
     }
 
-    public record CustomerPage(List<Customer> items, int total, int totalCustomers, int offset, int limit) {}
+    public record CustomerPage(
+            List<Customer> items, int total, int totalCustomers, int offset, int limit) {}
 
     /** Bound the durable query; preserve the small legacy demo list until that API is retired. */
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
@@ -57,30 +58,63 @@ public class CustomerRepository {
         int legacyTotal;
         synchronized (legacy) {
             legacyTotal = legacy.size();
-            matches = legacy.stream()
-                    .filter(c -> (c.name() + " " + c.email()).toLowerCase(Locale.ROOT).contains(term))
-                    .toList();
+            matches =
+                    legacy.stream()
+                            .filter(
+                                    c ->
+                                            (c.name() + " " + c.email())
+                                                    .toLowerCase(Locale.ROOT)
+                                                    .contains(term))
+                            .toList();
         }
-        String scope = " from application_workflow where tenant_id=? and product_id=? and receipt_id is not null";
+        String scope =
+                " from application_workflow where tenant_id=? and product_id=? and receipt_id is not null";
         String condition = " and locate(?, lower(customer_name || ' ' || customer_email)) > 0";
-        int durableTotal = jdbc.queryForObject("select count(*)" + scope, Integer.class, ctx.tenantId(), ctx.productId());
-        int durableMatches = term.isEmpty() ? durableTotal : jdbc.queryForObject(
-                "select count(*)" + scope + condition, Integer.class, ctx.tenantId(), ctx.productId(), term);
-        var result = new ArrayList<>(matches.subList(Math.min(offset, matches.size()), Math.min(offset + limit, matches.size())));
+        int durableTotal =
+                jdbc.queryForObject(
+                        "select count(*)" + scope, Integer.class, ctx.tenantId(), ctx.productId());
+        int durableMatches =
+                term.isEmpty()
+                        ? durableTotal
+                        : jdbc.queryForObject(
+                                "select count(*)" + scope + condition,
+                                Integer.class,
+                                ctx.tenantId(),
+                                ctx.productId(),
+                                term);
+        var result =
+                new ArrayList<>(
+                        matches.subList(
+                                Math.min(offset, matches.size()),
+                                Math.min(offset + limit, matches.size())));
         int remaining = limit - result.size();
         if (remaining > 0 && durableMatches > 0) {
             int durableOffset = Math.max(0, offset - matches.size());
             if (durableOffset < durableMatches) {
-                String sql = "select receipt_id, customer_name, customer_email" + scope
-                        + (term.isEmpty() ? "" : condition) + " order by receipt_id limit ? offset ?";
+                String sql =
+                        "select receipt_id, customer_name, customer_email"
+                                + scope
+                                + (term.isEmpty() ? "" : condition)
+                                + " order by receipt_id limit ? offset ?";
                 var params = new ArrayList<Object>(List.of(ctx.tenantId(), ctx.productId()));
                 if (!term.isEmpty()) params.add(term);
                 params.add(remaining);
                 params.add(durableOffset);
-                result.addAll(jdbc.query(sql, (rs, n) -> new Customer(rs.getString(1), rs.getString(2), rs.getString(3)), params.toArray()));
+                result.addAll(
+                        jdbc.query(
+                                sql,
+                                (rs, n) ->
+                                        new Customer(
+                                                rs.getString(1), rs.getString(2), rs.getString(3)),
+                                params.toArray()));
             }
         }
-        return new CustomerPage(List.copyOf(result), matches.size() + durableMatches, legacyTotal + durableTotal, offset, limit);
+        return new CustomerPage(
+                List.copyOf(result),
+                matches.size() + durableMatches,
+                legacyTotal + durableTotal,
+                offset,
+                limit);
     }
 
     public int count(Context ctx) {
