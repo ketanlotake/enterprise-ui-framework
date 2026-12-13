@@ -454,7 +454,7 @@ export function LocalImagePreview({ file, alt }: { file: File; alt: string }) {
     );
 }
 
-/** Browser reload/close guard only; in-app navigation must use a caller-owned confirmation. */
+/** Guard browser unload and same-tab anchor navigation while the mounted form is dirty. */
 export function useUnsavedChangesWarning(dirty: boolean) {
     useEffect(() => {
         if (!dirty) return;
@@ -462,8 +462,39 @@ export function useUnsavedChangesWarning(dirty: boolean) {
             event.preventDefault();
             event.returnValue = '';
         }
+        function beforeLeave(event: MouseEvent) {
+            if (
+                event.defaultPrevented ||
+                event.button !== 0 ||
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.altKey
+            )
+                return;
+            const anchor =
+                event.target instanceof Element ? event.target.closest('a[href]') : null;
+            if (!(anchor instanceof HTMLAnchorElement)) return;
+            if ((anchor.target && anchor.target !== '_self') || anchor.hasAttribute('download'))
+                return;
+            const destination = new URL(anchor.href, window.location.href);
+            if (
+                destination.origin !== window.location.origin ||
+                (destination.pathname === window.location.pathname &&
+                    destination.search === window.location.search)
+            )
+                return;
+            if (!window.confirm('Leave this screen and discard unsaved changes?')) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+        }
         window.addEventListener('beforeunload', warn);
-        return () => window.removeEventListener('beforeunload', warn);
+        document.addEventListener('click', beforeLeave, true);
+        return () => {
+            window.removeEventListener('beforeunload', warn);
+            document.removeEventListener('click', beforeLeave, true);
+        };
     }, [dirty]);
 }
 

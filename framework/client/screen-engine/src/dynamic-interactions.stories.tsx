@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { Alert, Button, Stack } from '@mui/material';
 import { z } from 'zod';
 import {
@@ -11,7 +11,7 @@ import {
 } from '@framework/configuration';
 import { ConfirmationDialog } from '@framework/design-system';
 import { ActionRegion, resultAction, useScreenActions } from './screen-actions';
-import { applyFieldErrors, applyFormResponse } from './form-response';
+import { applyFieldDefault, applyFieldErrors, applyFormResponse } from './form-response';
 import {
     backScreen,
     selectScopedTransition,
@@ -275,3 +275,77 @@ export function DynamicInteractionExample() {
     );
 }
 export const ResponseDriven: Story = { render: () => <DynamicInteractionExample /> };
+
+type Rows = { entries: { label: string }[] };
+
+/** Reuse independent controllers: no parallel mutation or new action engine. */
+export function IndependentSectionsExample() {
+    const form = useForm<Rows>({ defaultValues: { entries: [{ label: '' }] } });
+    const rows = useFieldArray({ control: form.control, name: 'entries' });
+    const [summary, setSummary] = useState('Not loaded');
+    const [details, setDetails] = useState('Not loaded');
+    const summaryActions = useScreenActions({
+        REFRESH: resultAction({
+            mode: 'latest-read',
+            loading: { type: 'section', target: 'summary' },
+            execute: async () => {
+                await mockLookup('normal');
+                return 'Summary refreshed';
+            },
+            apply: setSummary,
+        }),
+    });
+    const detailActions = useScreenActions({
+        REFRESH: resultAction({
+            mode: 'latest-read',
+            loading: { type: 'section', target: 'details' },
+            execute: async () => {
+                await mockLookup('normal');
+                return 'Details refreshed';
+            },
+            apply: setDetails,
+        }),
+    });
+    return (
+        <Stack spacing={2}>
+            <ActionRegion busy={summaryActions.busy} label="Refreshing summary">
+                <p>{summary}</p>
+                <Button onClick={() => void summaryActions.run('REFRESH')}>
+                    Refresh summary
+                </Button>
+            </ActionRegion>
+            <ActionRegion busy={detailActions.busy} label="Refreshing details">
+                <p>{details}</p>
+                <Button onClick={() => void detailActions.run('REFRESH')}>
+                    Refresh details
+                </Button>
+            </ActionRegion>
+            <form>
+                {rows.fields.map((field, index) => (
+                    <div key={field.id}>
+                        <label>
+                            Entry {index + 1}
+                            <input {...form.register(`entries.${index}.label`)} />
+                        </label>
+                        <Button type="button" onClick={() => rows.remove(index)}>
+                            Remove entry {index + 1}
+                        </Button>
+                    </div>
+                ))}
+                <Button type="button" onClick={() => rows.append({ label: '' })}>
+                    Add entry
+                </Button>
+                <Button
+                    type="button"
+                    disabled={!rows.fields.length}
+                    onClick={() => {
+                        applyFieldDefault(form, 'entries.0.label', 'Suggested', (v) => v === '');
+                    }}
+                >
+                    Suggest first entry
+                </Button>
+            </form>
+        </Stack>
+    );
+}
+export const IndependentSections: Story = { render: () => <IndependentSectionsExample /> };

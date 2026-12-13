@@ -1,6 +1,9 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, test } from 'vitest';
-import { DynamicInteractionExample } from './dynamic-interactions.stories';
+import {
+    DynamicInteractionExample,
+    IndependentSectionsExample,
+} from './dynamic-interactions.stories';
 
 test('validated lookup updates field options and branches through an optional local screen', async () => {
     render(<DynamicInteractionExample />);
@@ -33,4 +36,23 @@ test('changing dependencies invalidates results; mapped errors and unavailable r
     fireEvent.click(screen.getByRole('button', { name: 'Run lookup' }));
     expect(await screen.findByText('Lookup unavailable. Retry.')).toBeVisible();
     expect(code).toBeEnabled();
+});
+
+test('independent reads overlap and repeatable fields remain editable', async () => {
+    render(<IndependentSectionsExample />);
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh summary' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh details' }));
+    expect(screen.getByText('Refreshing summary')).toBeVisible();
+    expect(screen.getByText('Refreshing details')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
+    fireEvent.change(screen.getByLabelText('Entry 2'), { target: { value: 'Second' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Suggest first entry' }));
+    expect(screen.getByLabelText('Entry 1')).toHaveValue('Suggested');
+    fireEvent.change(screen.getByLabelText('Entry 1'), { target: { value: 'Manual' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Suggest first entry' }));
+    expect(screen.getByLabelText('Entry 1')).toHaveValue('Manual');
+    fireEvent.click(screen.getByRole('button', { name: 'Remove entry 1' }));
+    expect(screen.getByLabelText('Entry 1')).toHaveValue('Second');
+    expect(await screen.findByText('Summary refreshed')).toBeVisible();
+    expect(await screen.findByText('Details refreshed')).toBeVisible();
 });

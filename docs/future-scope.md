@@ -113,3 +113,15 @@ The earlier cleanup roadmap's Phase 2 referred to engineering standards, not the
 - Implemented on task branch: scoped UI-only transition selection, skip/repeat/back history, explicit screen entry key, typed action results, latest read cancellation, opt-in dynamic constraints and computed response-derived presentation, typed form response and recognized error mapping, browser dirty warning. Verification pending. Existing RHF field/section trigger/reset/useFieldArray and controlled dialog/table components remain the preferred implementation patterns.
 - Use the mocked interaction story to verify dependent field updates, stale result invalidation and local branching without a supporting service. Do not enable real premium/rate actions without approved contracts.
 - Still open: production workflow-specific branching with matching committed destinations, nested persisted workflows, route-wide leave guard including browser back, async section refresh/parallel operation conventions beyond independent controllers, API error code integration once real contracts exist, app-wide session/offline handling, repeatable business sections, actual file upload/download/document preview and table editing/async lookup use cases. Add only for concrete screens. Refresh recovery remains OPS-09. No backend or localization work in this phase.
+
+### UI capability completion follow-up
+
+Owner direction: reusable UI capabilities may be demonstrated with synthetic, independently tested
+fixtures without waiting for production business requirements. Keep existing backend contracts.
+
+- PR #37 extension: same-tab anchor guard on the dirty A101 form, workspace connectivity warning,
+  dynamic read-only tightening, pristine-field default helper, repeatable-field and parallel-read fixture.
+  Tests and full CI pending. Browser back and programmatic navigation, session-expiration integration,
+  nested workflows, dynamic template/section runtime replacement and document transfer remain open.
+- Actual persisted branching remains dependent on a matching committed destination contract.
+- Fixture coverage is not production integration. Do not mark the above as complete until verified.

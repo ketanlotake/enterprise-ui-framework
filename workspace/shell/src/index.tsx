@@ -2,7 +2,7 @@
 import { useState, useEffect, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider, useTranslations } from 'next-intl';
-import { Box, Button, Container, Stack, Toolbar, Typography } from '@mui/material';
+import { Alert, Box, Button, Container, Stack, Toolbar, Typography } from '@mui/material';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { DesignProvider, type Brand } from '@company/design-system';
@@ -25,6 +25,22 @@ function Navigation({
     children: ReactNode;
 }) {
     const [navOpen, setNavOpen] = useState(true);
+    const [offline, setOffline] = useState(false);
+    useEffect(() => {
+        const update = () => setOffline(!navigator.onLine);
+        update();
+        window.addEventListener('online', update);
+        window.addEventListener('offline', update);
+        return () => {
+            window.removeEventListener('online', update);
+            window.removeEventListener('offline', update);
+        };
+    }, []);
+    const connectivityNotice = offline && (
+        <Alert severity="warning">
+            You are offline. Keep this page open and retry failed operations when connected.
+        </Alert>
+    );
     const toggle = () => setNavOpen((open) => !open);
     const t = useTranslations('nav');
     const base = `/${ctx.tenantId}/${ctx.productId}`;
@@ -84,6 +100,7 @@ function Navigation({
                     maxWidth="xl"
                     sx={{ py: { xs: 3, sm: 4 }, px: { xs: 2, sm: 4, lg: 6 } }}
                 >
+                    {connectivityNotice}
                     {children}
                 </Container>
             </Box>
@@ -133,7 +150,10 @@ function Navigation({
                         )}
                     </Stack>
                 )}
-                <Box component="main">{children}</Box>
+                <Box component="main">
+                    {connectivityNotice}
+                    {children}
+                </Box>
             </Container>
         </Box>
     );

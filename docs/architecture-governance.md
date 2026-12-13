@@ -41,7 +41,7 @@ Default to PR mode when a diff is supplied, otherwise the requested mode. Record
 | C | Hybrid rendering and lifecycle | Trace URL → Next access → active-screen resolution → server composition → RSC → hydration → START. Check serialization, server/client component placement, no duplicate rendering or whole-journey configuration, Suspense/error boundaries, hydration consistency and first-interaction readiness. |
 | D | Screen structure and change locality | Each numbered screen owns identity, metadata, client entry, substantial composition/actions and server composer where justified. Check file/folder responsibilities, redundant wrappers, dead code, import fan-out, predictable names, input/output readability and consumer-safe cleanup. |
 | E | Customization and extensibility | Verify base/product/tenant/subtenant precedence, sparse overrides, section operations, template slots, component properties, central main-brand chrome and scoped theme, shared components, product providers, paired input/review extensions. Demonstrate adding a screen, product and tenant override without editing framework internals. |
-| F | Screen workflow and navigation | Mandatory START, typed outcomes, screen-local actions, one active screen, loading targets, transition ordering, BACK/EDIT, preserved draft, receipt/version/acknowledgement guards, no duplicate submit, refresh/retry/recovery and safe exit. Keep fixed routes unless approved UI requirements justify branching. |
+| F | Screen workflow and navigation | Mandatory START, typed outcomes, screen-local actions, one active screen, loading targets, transition ordering, BACK/EDIT, preserved draft, receipt/version/acknowledgement guards, no duplicate submit, refresh/retry/recovery and safe exit. Support generic branching and nested UI workflows independently; preserve fixed persisted routes until an approved acknowledgement contract supports a different destination. |
 | G | Client state and React correctness | Ownership/lifetime of form, facts, navigation, providers, query state and per-request context; immutable snapshots, hook dependencies, cleanup, narrow subscriptions, stale closures, race conditions, cancellation, no global business cache or browser storage, independent scopes and tabs. |
 | H | Conditional UI and form validation | Form/START/action response facts, pure local rules, tenant/product precedence, optional visibility, non-overridable guards, required/disabled/read-only semantics, hidden values and error clearing, field/form validation, dynamic section layout, dependent inputs, default restoration, invalid/pending/unknown facts. |
 | I | API integration and UI resilience | Typed/runtime-validated requests and responses, scope, existing BFF/data-access adapters, loading granularity, timeouts, cancellation, error mapping, retry safety, partial responses, empty states, unavailable backend, independent section reads and recovery. Do not inspect or prescribe backend internals. |
@@ -71,6 +71,21 @@ For every relevant screen/action, trace state before the request, while pending,
 | Backend unavailable during frontend development | Existing mocked/fixture-based component and screen tests remain usable independently; identify unavailable real integration evidence separately. |
 
 A full UI audit must include a **UI dependency resilience matrix** with screen/action, backend dependency, pending/error behavior, what stays interactive, recovery path, test evidence and status. Prioritize actual UI freezes, lost drafts, inaccessible errors, unauthorized data, duplicate writes and misleading results. Do not turn every deferred backend feature into a recommendation.
+
+## Required framework capability completeness
+
+For each capability (branching, nested workflows, route leave, independent refresh and parallel reads,
+dynamic sections/templates, repeatable forms, document transfer, session/offline recovery and dynamic
+read-only/default policies), report separately:
+
+- Runtime integration and consumer path, including a mock-driven example when real services are absent.
+- Scoped configuration, state ownership and negative/race/failure tests.
+- Status: integrated, fixture-only, missing, or blocked by a specific authoritative service contract.
+- Evidence at the reviewed SHA. A type, unused utility, story alone or CI success is not proof of application integration.
+
+No concrete business use case is required to validate a reusable capability in a synthetic fixture.
+Do not invent production rules or bypass committed navigation. Do not count fixture-only work as
+production integration.
 
 ## Customization decision ladder
 

@@ -11,6 +11,7 @@ export type DynamicPresentationPatch = Readonly<
         | 'variant'
         | 'visible'
         | 'disabled'
+        | 'readOnly'
         | 'required'
         | 'options'
         | 'min'
@@ -97,6 +98,7 @@ export function resolveConditionalPresentation<Facts, Id extends string>(
             for (const [key, v] of Object.entries(value)) {
                 const fieldProperty = [
                     'required',
+                    'readOnly',
                     'options',
                     'min',
                     'max',
@@ -113,7 +115,7 @@ export function resolveConditionalPresentation<Facts, Id extends string>(
                     (key === 'columns' && (v === 1 || v === 2)) ||
                     (key === 'variant' && ['text', 'outlined', 'contained'].includes(String(v))) ||
                     ((key === 'visible' || key === 'disabled') && typeof v === 'boolean') ||
-                    (key === 'required' && v === true) ||
+                    ((key === 'required' || key === 'readOnly') && v === true) ||
                     (key === 'options' &&
                         Array.isArray(v) &&
                         v.every((item) => typeof item === 'string') &&
@@ -135,6 +137,7 @@ export function resolveConditionalPresentation<Facts, Id extends string>(
             // Dynamic rules cannot reveal statically hidden controls or enable a statically disabled one.
             const merged = { ...prior, ...value };
             if (prior?.required) merged.required = true;
+            if (prior?.readOnly) merged.readOnly = true;
             if (value.options)
                 merged.options = Object.freeze(
                     value.options.filter(

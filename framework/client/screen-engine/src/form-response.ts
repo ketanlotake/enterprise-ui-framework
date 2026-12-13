@@ -34,3 +34,16 @@ export function applyFieldErrors<T extends FieldValues>(
     }
     return allMapped;
 }
+
+/** Defaults apply only to registered, untouched, pristine fields with eligible current values. */
+export function applyFieldDefault<T extends FieldValues, Name extends FieldPath<T>>(
+    form: Pick<UseFormReturn<T>, 'getFieldState' | 'getValues' | 'resetField'>,
+    name: Name,
+    value: FieldPathValue<T, Name>,
+    eligible: (current: FieldPathValue<T, Name>) => boolean,
+): boolean {
+    const state = form.getFieldState(name);
+    if (state.isDirty || state.isTouched || !eligible(form.getValues(name))) return false;
+    form.resetField(name, { defaultValue: value });
+    return true;
+}
