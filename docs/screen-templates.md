@@ -1,6 +1,6 @@
 # Workspace-owned screen templates — V1
 
-Status: template implementation merged in PR #1; typed configuration delivery follows ADR-006. See PR CI for verification. Configuration examples are provisional UI settings, not final business approval.
+Status: current V1 demo contract; configuration examples are provisional UI settings, not final business approval.
 
 ## Ownership
 Platform provides the generic scoped resolver (`framework/configuration/src/templates.ts`), rendering runtime, design system and generic FormSection/LoadingState/ErrorState primitives. Development owns all business templates in `workspace/screen-templates/src`: workflow header/progress/actions and policy card (WorkflowLayout.tsx), columns/tabs (layouts.tsx), dashboard/search/completion (pages.tsx), typed renderer registry (registry.tsx) and provider (context.tsx). The compatibility alias @company/screen-templates now points to workspace; new development can use @workspace/screen-templates. Framework must not import either workspace alias. @framework/screen-templates exports only generic primitives.
@@ -34,7 +34,7 @@ Base defaults → common configuration → product → parent tenant → parent+
 | density | comfortable / compact | Workflow sections, completion and dashboard/search spacing |
 | maxWidth | Integer 320–1920 CSS pixels; 1360 default | All screen frames; centered completion also caps at 660 |
 
-No config can remove a required field or action. Sidebar contains coverage/employer inputs in registration; hiding the *separate sidebar* moves content into an inline panel or Coverage tab, never discards it. Tabbed registration replaces accordion toggles within the active panel. Tab panels remain mounted; invalid review expands every panel and common accordion in applicable layouts; edit returns to the corresponding registration section (including Coverage). The confirmation checkbox, immutable review snapshot, server permissions, tenant constraints and submission guard are unchanged. Responsive layouts stack on narrow screens. Template order is independent of existing field/row component configuration; it does not reorder individual fields inside a group.
+No config can remove a required field or action. Sidebar contains coverage/employer inputs in registration; hiding the *separate sidebar* moves content into an inline panel or Coverage tab, never discards it. Tabbed registration replaces accordion toggles within the active panel. Visited tab panels remain mounted; unvisited registration tabs may defer mounting until selected; invalid review expands every panel and common accordion in applicable layouts; edit returns to the corresponding registration section (including Coverage). The confirmation checkbox, immutable review snapshot, server permissions, tenant constraints and submission guard are unchanged. Responsive layouts stack on narrow screens. Template order is independent of existing field/row component configuration; it does not reorder individual fields inside a group.
 
 ## Current demonstration
 
@@ -68,7 +68,7 @@ A101 order keys: section.contractor, section.insured, section.agent, section.pay
 3. Update screen and template specs, ADR if needed, change journal and test evidence. Use feature/templates/<task> or the appropriate scope, PR, required CI and owner review. Do not change version.
 4. For new screens, add template definition, catalogue entry, authorized route, and numbered spec.
 
-Tests: core resolution across 36 tenants × 2 products × 5 screens (360 combinations), precedence, invalid IDs, duplicate scopes and mandatory slot ordering; React tests for registered ID agreement, scoped radio, tab-state preservation and invalid coverage visibility; Playwright tablet/phone test across Alpha, Delta-13 and Delta-12 and tabbed Life review/edit/submit-once flow. Exact results belong in CI/VERIFICATION.md. This is not a production insurer workflow or visual acceptance signoff.
+Tests: core resolution across 36 tenants × 2 products × 5 screens (360 combinations), precedence, invalid IDs, duplicate scopes and mandatory slot ordering; React tests for registered ID agreement, scoped radio, tab-state preservation and invalid coverage visibility; Playwright tablet/phone test across Alpha, Delta-13 and Delta-12 and tabbed Life review/edit/submit-once flow. Exact results belong in the revision's CI and [verification report](../VERIFICATION.md). This is not a production insurer workflow or visual acceptance signoff.
 
 Configuration source of truth is now modular TypeScript, with direct in-memory indexes. See [typed configuration and design flow](typed-configuration.md). Template resolution occurs on the server and route-specific snapshots are passed into client screens.
 
