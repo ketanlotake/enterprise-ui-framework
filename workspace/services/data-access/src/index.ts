@@ -53,10 +53,57 @@ export const workflowAcknowledgementSchema = z.object({
     screenId: z.enum(['A101', 'A102', 'A103']),
     receiptId: z.string().min(1).nullable().optional(),
 });
+/** Validate the BFF's data-only destination configuration; never accept executable code. */
+const componentPresentationSchema = z.object({
+    label: z.string().optional(),
+    description: z.string().optional(),
+    visible: z.boolean().optional(),
+    disabled: z.boolean().optional(),
+    order: z.number().optional(),
+    columns: z.union([z.literal(1), z.literal(2)]).optional(),
+    component: z.enum(['select', 'radio']).optional(),
+    variant: z.enum(['text', 'outlined', 'contained']).optional(),
+    options: z.array(z.string()).optional(),
+    defaultValue: z.string().optional(),
+    required: z.boolean().optional(),
+    readOnly: z.boolean().optional(),
+    minLength: z.number().int().nonnegative().optional(),
+    maxLength: z.number().int().nonnegative().optional(),
+    min: z.number().optional(),
+    max: z.number().optional(),
+    precision: z.number().int().nonnegative().optional(),
+    expanded: z.boolean().optional(),
+    validationMessage: z.string().optional(),
+});
+export const activeScreenConfigurationSchema = z.object({
+    screenId: workflowAcknowledgementSchema.shape.screenId,
+    components: z.record(z.string(), componentPresentationSchema),
+    template: z.object({
+        templateId: z.string().min(1),
+        showProgress: z.boolean(),
+        showSubtitle: z.boolean(),
+        sidebarVisible: z.boolean(),
+        sidebarPosition: z.enum(['left', 'right', 'top', 'bottom']),
+        headerAlign: z.enum(['start', 'center']),
+        actionAlign: z.enum(['start', 'center', 'end']),
+        stickyActions: z.boolean(),
+        density: z.enum(['comfortable', 'compact']),
+        maxWidth: z.number().int().min(320).max(1920),
+        sectionOrder: z.array(z.string()),
+    }),
+    composition: z.array(z.object({ id: z.string().min(1), renderer: z.string().min(1) })),
+}).refine(
+    (screen) => Object.keys(screen.components).every((id) => id.startsWith(screen.screenId + '.')),
+    'Component scope mismatch',
+);
+export const workflowResponseSchema = workflowAcknowledgementSchema.extend({
+    screen: activeScreenConfigurationSchema,
+}).refine((response) => response.screenId === response.screen.screenId, 'Screen mismatch');
+
 export function transitionApplication(ctx: BrowserApiScope, input: WorkflowTransition) {
     return browserApi.request(
         `/api/${encodeURIComponent(ctx.tenantId)}/${ctx.productId}/workflow-transitions`,
-        workflowAcknowledgementSchema,
+        workflowResponseSchema,
         {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },

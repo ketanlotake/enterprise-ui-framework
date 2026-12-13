@@ -39,10 +39,11 @@ export function createRegistrationSections({
             ),
         };
     };
+    const plan = variant.composition[SCREEN_IDS.registration] ?? [];
     const design = variant.design?.input;
     const productRenderers = design
         ? {
-              [variant.composition[SCREEN_IDS.registration].find(
+              [plan.find(
                   (section) => section.id === 'section.productFields',
               )!.renderer]: () => ({
                   label: design.label,
@@ -52,7 +53,7 @@ export function createRegistrationSections({
           }
         : {};
     return materializeComposition(
-        variant.composition[SCREEN_IDS.registration].filter((section) => section.id !== 'coverage'),
+        plan.filter((section) => section.id !== 'coverage'),
         {
             ...productRenderers,
             contractor: () =>

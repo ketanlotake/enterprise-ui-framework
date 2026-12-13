@@ -1,5 +1,5 @@
 'use client';
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -8,7 +8,7 @@ import {
     type WorkflowTransition,
 } from '@company/data-access';
 import type { AppContext } from '@workspace/scope';
-import type { ApplicationConfiguration } from '@workspace/configuration-types';
+import type { ActiveScreenConfiguration } from '@workspace/configuration-types';
 import { ScreenTemplateProvider } from '@workspace/screen-templates';
 import { ComponentConfigurationProvider } from '@framework/design-system';
 import {
@@ -48,20 +48,25 @@ export {
 } from '@workspace/application-model';
 export function ApplicationWorkflow({
     workspace,
-    variant,
-    templates,
+    initialScreen,
+    resolveVariant,
 }: {
     workspace: AppContext;
-    variant: ApplicationVariant;
-    templates: ApplicationConfiguration['templates'];
+    initialScreen: ActiveScreenConfiguration;
+    resolveVariant: (screen: ActiveScreenConfiguration) => ApplicationVariant;
 }) {
+    const [journey, setJourney] = useState(() => ({
+        navigation: startApplication<ApplicationInput>(),
+        screen: initialScreen,
+    }));
+    const { navigation, screen } = journey;
+    const variant = useMemo(() => resolveVariant(screen), [resolveVariant, screen]);
     const methods = useForm<ApplicationInput>({
         resolver: zodResolver(variant.schema),
         defaultValues: applicationDefaults(variant),
         shouldUnregister: false,
         shouldFocusError: false,
     });
-    const [navigation, setNavigation] = useState(() => startApplication<ApplicationInput>());
     const state = navigation.review;
     const [panels, setPanels] = useState(() => initialPanels(variant));
     const [invalid, setInvalid] = useState(false);
@@ -96,6 +101,8 @@ export function ApplicationWorkflow({
                 (action === 'SUBMIT' && !result.receiptId)
             )
                 throw Error('Invalid workflow acknowledgement');
+            // Validate the destination's registered renderers before advancing the checkpoint.
+            resolveVariant(result.screen);
             checkpoint.current = { id: current.id, version: result.version };
             return result;
         } finally {
@@ -104,27 +111,39 @@ export function ApplicationWorkflow({
     }
 
     async function submit() {
+        if (state.step !== 'confirmation') throw Error('Confirmation required');
         const result = await persist('SUBMIT', 'A103');
-        return { id: result.receiptId! };
+        const receipt = { id: result.receiptId! };
+        setJourney((current) => ({
+            screen: result.screen,
+            navigation: applicationTransition(current.navigation, {
+                type: 'SUBMISSION_RESULT',
+                result: { status: 'success', receipt },
+                snapshot: state.snapshot,
+            }),
+        }));
+        return receipt;
     }
 
     async function dispatch(event: ApplicationEvent<ApplicationInput>) {
+        let destination = screen;
         switch (event.type) {
             case 'REGISTRATION_COMPLETED':
-                await persist('NEXT', 'A102', event.data);
+                destination = (await persist('NEXT', 'A102', event.data)).screen;
                 break;
             case 'BACK':
             case 'EDIT':
-                await persist('BACK', 'A101');
+                destination = (await persist('BACK', 'A101')).screen;
                 break;
             case 'VIEW_RECEIPT_DETAILS':
-                await persist('VIEW_DETAILS', 'A102');
+                destination = (await persist('VIEW_DETAILS', 'A102')).screen;
                 break;
             case 'BACK_TO_COMPLETION':
-                await persist('BACK_TO_COMPLETION', 'A103');
+                destination = (await persist('BACK_TO_COMPLETION', 'A103')).screen;
                 break;
             case 'SUBMISSION_RESULT':
-                break; // SUBMIT already passed the persistence gate.
+                if (event.result.status === 'success') return; // submit() owns committed success.
+                break;
         }
         // Navigation side effects are owned here; the transition itself is pure.
         if ((event.type === 'EDIT' || event.type === 'BACK') && state.step === 'confirmation') {
@@ -138,16 +157,19 @@ export function ApplicationWorkflow({
                 setPanels,
             });
         }
-        setNavigation((current) => applicationTransition(current, event));
+        setJourney((current) => ({
+            screen: destination,
+            navigation: applicationTransition(current.navigation, event),
+        }));
     }
-    const configuration = variant.configuration ?? {};
+    const configuration = screen.components;
     if (state.step === 'registration')
         return (
             <WorkflowScreen
                 definition={registrationDefinition}
                 workspace={workspace}
                 configuration={configuration}
-                template={templates[SCREEN_IDS.registration]}
+                template={screen.template}
                 input={{
                     methods,
                     variant,
@@ -167,7 +189,7 @@ export function ApplicationWorkflow({
                 definition={completionDefinition}
                 workspace={workspace}
                 configuration={configuration}
-                template={templates[SCREEN_IDS.completion]}
+                template={screen.template}
                 input={{ variant, state, dispatch }}
             />
         );
@@ -176,7 +198,7 @@ export function ApplicationWorkflow({
             definition={confirmationDefinition}
             workspace={workspace}
             configuration={configuration}
-            template={templates[SCREEN_IDS.confirmation]}
+            template={screen.template}
             input={{
                 variant,
                 state,
@@ -198,8 +220,8 @@ function WorkflowScreen<Input, Data>({
 }: {
     definition: ScreenDefinition<Input, AppContext, Data>;
     workspace: AppContext;
-    configuration: ApplicationConfiguration['components'];
-    template: ApplicationConfiguration['templates'][keyof ApplicationConfiguration['templates']];
+    configuration: ActiveScreenConfiguration['components'];
+    template: ActiveScreenConfiguration['template'];
     input: Input;
 }) {
     return (

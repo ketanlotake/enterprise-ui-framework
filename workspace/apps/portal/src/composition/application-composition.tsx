@@ -1,8 +1,8 @@
 'use client';
 import dynamic from 'next/dynamic';
 import type { AppContext, ProductId } from '@workspace/scope';
-import type { ApplicationConfiguration } from '@workspace/configuration-types';
-type Props = { ctx: AppContext; configuration: ApplicationConfiguration };
+import type { ApplicationEntryConfiguration } from '@workspace/configuration-types';
+type Props = { ctx: AppContext; configuration: ApplicationEntryConfiguration };
 // Static import specifiers let Next create separate product chunks.
 const Life = dynamic<Props>(() => import('./products/life'));
 const Health = dynamic<Props>(() => import('./products/health'));

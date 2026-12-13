@@ -31,7 +31,7 @@ export type PanelExtension = Readonly<{ Fields: ComponentType; reviewRows: Revie
 export type PanelExtensions = Readonly<Partial<Record<ApplicationPanel, PanelExtension>>>;
 export type ProductValidation = (data: Readonly<ApplicationInput>) => readonly FieldIssue[];
 export interface ApplicationVariantOptions {
-    readonly composition: ApplicationComposition;
+    readonly composition: Partial<ApplicationComposition>;
     readonly title: string;
     readonly submitLabel: string;
     readonly coverageTitle: string;

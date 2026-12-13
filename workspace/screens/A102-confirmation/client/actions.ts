@@ -30,13 +30,7 @@ export function useConfirmationActions(
                 if (!canSubmit(state, confirmed, mutation.isPending)) return;
                 const snapshot = state.snapshot;
                 try {
-                    const receipt = await mutation.mutateAsync();
-                    if (!signal.aborted)
-                        await dispatch({
-                            type: 'SUBMISSION_RESULT',
-                            result: { status: 'success', receipt },
-                            snapshot,
-                        });
+                    await mutation.mutateAsync(); // Runtime installs committed screen and receipt together.
                 } catch (error) {
                     if (!signal.aborted)
                         await dispatch({

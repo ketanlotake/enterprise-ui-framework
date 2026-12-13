@@ -62,6 +62,7 @@ Do not choose an identity provider, database or retention policy before the rele
 
 | ID | Task | Priority | Suggested owner | Acceptance criteria |
 | --- | --- | --- | --- | --- |
+| [ ] OPS-09 | Resume persisted workflow after browser refresh | P1 | Workspace / backend | Keep only opaque workflow ID in URL; authorize and retrieve committed data/version/current screen on entry; resolve only that screen and run START; handle missing, expired and unauthorized workflows; verify refresh, browser reopen and lost-response recovery without browser business-data storage. Deferred explicitly from PR #24. |
 | [ ] OPS-01 | Structured observability | P1 | Platform / DevOps | Correlated sanitized logs, metrics and distributed traces; no customer payloads or credentials in telemetry. |
 | [ ] OPS-02 | Health, readiness and failure recovery | P1 | Backend / DevOps | Dependency health and readiness, recovery/failure drills, timeouts and degraded paths; circuit breakers only if justified. |
 | [ ] OPS-03 | Load, memory and fault-isolation verification | P0 | Platform / DevOps | Representative tenant and product workload, concurrent requests, memory stabilization, p95/p99 latency, overload and noisy-neighbor tests; evaluate deployment-wide admission if needed. Depends on ARCH-03 and production topology. |

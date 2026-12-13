@@ -6,7 +6,7 @@ import {
     transitionApplicationServer,
 } from '@company/data-access/server';
 import type { ApplicationInput, Customer, WorkflowTransition } from '@company/data-access';
-import { resolvePresentation, type AppContext } from '@company/platform-context';
+import { resolveApplicationScreen, resolvePresentation, type AppContext } from '@company/platform-context';
 import { configuredFieldIssues } from '@framework/configuration';
 import { RequestError } from '@framework/request-pipeline';
 import type { Service } from '@framework/request-pipeline';
@@ -43,7 +43,7 @@ export const customerService = Object.freeze(createCustomerService(getCustomersS
 export const applicationService = Object.freeze(createApplicationService(createApplicationServer));
 
 export const workflowService = Object.freeze({
-    executionDomain(context: AppContext, input: WorkflowTransition) {
+    async executionDomain(context: AppContext, input: WorkflowTransition) {
         if (
             input.data &&
             configuredFieldIssues(
@@ -53,6 +53,11 @@ export const workflowService = Object.freeze({
             ).length
         )
             throw new RequestError(400);
-        return transitionApplicationServer(context, input);
+        const acknowledgement = await transitionApplicationServer(context, input);
+        // The backend transaction has committed; no configuration HTTP request is needed.
+        return {
+            ...acknowledgement,
+            screen: resolveApplicationScreen(context, acknowledgement.screenId),
+        };
     },
 });

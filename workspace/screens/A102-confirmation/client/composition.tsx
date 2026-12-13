@@ -96,10 +96,11 @@ export function reviewSectionItems({
             </WorkflowSection>
         ),
     });
+    const plan = variant.composition[SCREEN_IDS.confirmation] ?? [];
     const design = variant.design?.review;
     const productRenderers = design
         ? {
-              [variant.composition[SCREEN_IDS.confirmation].find(
+              [plan.find(
                   (section) => section.id === 'section.productDesign',
               )!.renderer]: () => ({
                   label: design.label,
@@ -118,7 +119,7 @@ export function reviewSectionItems({
           }
         : {};
     return materializeComposition(
-        variant.composition[SCREEN_IDS.confirmation].filter((section) => section.id !== 'coverage'),
+        plan.filter((section) => section.id !== 'coverage'),
         {
             ...productRenderers,
             contractor: () => renderPanel('contractor'),

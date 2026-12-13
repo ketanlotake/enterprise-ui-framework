@@ -48,23 +48,30 @@ export function standardProductComposition(
     return { registry, base: sections, requiredSections: required };
 }
 
-/** Standard workflow plus explicit exceptional scope overrides. */
+/** Resolve only the requested screen; screens without composition use an empty plan. */
+export function resolveScreenComposition(
+    scope: { tenantId: string; productId: string },
+    ancestry: readonly string[],
+    screen: string,
+): readonly ComposedSection[] {
+    if (!Object.hasOwn(compositionDefinitions, screen)) return Object.freeze([]);
+    const id = screen as CompositionScreenId;
+    const def = standardProductComposition(scope.productId, getProductDefinition(scope.productId), id);
+    const overrides = selectScopedLayers(
+        configurationForScreen(id).composition,
+        scope,
+        ancestry,
+    ).flatMap<CompositionOperation>((layer) => layer.operations);
+    return resolveComposition(def.registry, def.base, overrides, def.requiredSections);
+}
+
+/** Whole-catalogue verification helper; not used during journey execution. */
 export function resolveApplicationComposition(
     scope: { tenantId: string; productId: string },
     ancestry: readonly string[],
 ): ApplicationComposition {
-    const product = getProductDefinition(scope.productId);
-    function resolve(screen: CompositionScreenId) {
-        const def = standardProductComposition(scope.productId, product, screen);
-        const overrides = selectScopedLayers(
-            configurationForScreen(screen).composition,
-            scope,
-            ancestry,
-        ).flatMap<CompositionOperation>((layer) => layer.operations);
-        return resolveComposition(def.registry, def.base, overrides, def.requiredSections);
-    }
-    const result = {} as Record<CompositionScreenId, ReturnType<typeof resolve>>;
+    const result = {} as Record<CompositionScreenId, readonly ComposedSection[]>;
     for (const screen of Object.keys(compositionDefinitions) as CompositionScreenId[])
-        result[screen] = resolve(screen);
+        result[screen] = resolveScreenComposition(scope, ancestry, screen);
     return Object.freeze(result);
 }
