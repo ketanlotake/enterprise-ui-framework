@@ -1,27 +1,37 @@
-# V1 development — framework and workspace ownership
+# Ownership and dependency boundaries
 
-Platform owns framework/core/contracts, framework/configuration, framework/client/screen-engine, framework/client/runtime, framework/server/request-pipeline, framework/server/http-client, framework/design-system and generic primitives in framework/screen-templates. Development owns workspace/apps/portal, workspace/screen-templates, workspace/screens, workspace/domains, workspace/products, workspace/tenants (catalogue and extensions), workspace/services, workspace/contracts and workspace/backend. Generic hierarchy/cache logic, HTTP transport, admission and request execution are framework-owned; actual business policy merge rules, API adapters and access integration remain workspace-owned. The HTTP transport module is runtime-neutral; the workspace server adapter retains the server-only boundary. The framework does not import workspace business data. Nx owner tags enforce the intended direction; example CODEOWNERS entries require real organization team handles and activation.
+Platform and application development have different responsibilities. See [architecture](architecture.md) for the system map and [developer guide](developer-change-guide.md) for concrete edit recipes.
 
-| ID | Screen | URL |
+| Owner | Source | Responsibility |
 | --- | --- | --- |
-| A101 | Information Registration | /:tenant/:product/application |
-| A102 | Confirmation | same route, workflow state |
-| A103 | Completion | same route, backend receipt |
-| A104 | Dashboard | /:tenant/:product |
-| A105 | Customer Search | /:tenant/:product/customers |
+| Platform | framework/core, configuration, client, server, design-system, screen-templates | Generic contracts, scope/cache/merge, START/actions, query runtime, request execution, HTTP transport and UI primitives |
+| Development | workspace/apps/portal, shell, screens, screen-templates, domains, products, tenants | Business routes, session/access integration, screen metadata, workflow, components, layouts, policy and product extensions |
+| Shared frontend/backend | workspace/services/data-access, workspace/contracts | Transport, schema and API contract |
+| Backend | workspace/backend | Java service and independent authorization, validation and persistence semantics |
+| Release/QA | tools, workspace/tests, CI | Verification and delivery; feature owners maintain tests |
 
-IDs are global, stable and independent of tenant/product. A101–A103 have separate source files and definitions while one mounted ApplicationWorkflow owns the form and submission guard. A104 and A105 are numbered route views. Receipt details reuse the confirmation layout. Existing registration design and API contract remain unchanged. Do not generate placeholder screens for the remaining planned catalogue; allocate new IDs beginning A106 when developing them.
+## Allowed direction
 
-Development adds an authorized route, a catalogue entry, and a numbered folder (generator: pnpm generate:screen A106 policy-details). All numbered screens currently share one Nx project to allow internal workflow composition. Existing @company aliases remain compatible. The demo still does not implement production identity or persistence.
-
-Run from repository root:
-```sh
-cp workspace/apps/portal/.env.example workspace/apps/portal/.env.local
-pnpm install
-pnpm test:core
-mvn -f workspace/backend/pom.xml spring-boot:run
-# separate terminal
-pnpm dev
+```text
+workspace application / screens / product code
+                    ↓
+workspace shared business modules
+                    ↓
+framework generic APIs
 ```
 
-Business screen templates and policy cards are workspace-owned. The generic framework resolver handles scope inheritance and never imports registered workspace renderers. See [screen templates](screen-templates.md) and [ADR-005](decisions/ADR-005.md).
+Framework never imports workspace business IDs or components. The runtime-neutral HTTP transport has a server-only adapter in workspace. Nx/ESLint and layout checks enforce declared boundaries. CODEOWNERS is interim; real team handles and required reviews are repository-administrator work.
+
+## Screen ownership
+
+A101–A103 have separate definitions and one mounted application workflow. A104 and A105 are standalone route views. IDs are globally stable across tenants/products; see [catalogue](screens/README.md). Executable screens share an Nx project; data-only metadata is a nested foundation project to avoid cycles. Business templates live in workspace; platform supplies only generic primitives. Use `#workspace/screen-identities` for stable IDs. Existing @company aliases remain compatible; consult tsconfig.base.json for actual mappings.
+
+## When adding functionality
+
+- Existing screen presentation: edit local metadata.
+- New business logic: change owning screen, product, domain or workflow.
+- Generic capability: platform review, demonstrate repeated use or mandatory safety need.
+- API fields: agree both sides; keep server validation authoritative.
+- New screen: allocate next unused ID, run generator, register explicit references, authorize, specify and test. Do not scaffold placeholders for all planned screens.
+
+See [setup](../README.md), [template contract](screen-templates.md), [metadata ownership](screen-owned-configuration.md) and [PR rules](development-workflow.md).
