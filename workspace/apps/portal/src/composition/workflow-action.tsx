@@ -13,8 +13,14 @@ export async function advanceApplication(tenant: string, product: string, input:
         throw Error('Invalid request origin');
     const parsed = workflowTransitionSchema.safeParse(input);
     if (!parsed.success) throw Error('Invalid workflow request');
-    const context = await resolveAuthorizedContext(tenant, product, crypto.randomUUID());
-    if (!can(context, 'application:create')) throw Error('Permission denied');
+    const requestId = crypto.randomUUID();
+    const authorized = await resolveAuthorizedContext(tenant, product, requestId);
+    if (!can(authorized, 'application:create')) throw Error('Permission denied');
+    const context = Object.freeze({
+        ...authorized,
+        permissions: Object.freeze([...authorized.permissions]),
+        requestId,
+    });
     const result = await workflowService.executionDomain(context, parsed.data);
     return {
         ...result,

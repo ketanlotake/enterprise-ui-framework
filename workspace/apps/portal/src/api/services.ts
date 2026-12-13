@@ -13,7 +13,7 @@ import {
 } from '@company/platform-context';
 import { configuredFieldIssues } from '@framework/configuration';
 import { RequestError } from '@framework/request-pipeline';
-import type { Service } from '@framework/request-pipeline';
+import type { RequestContext, Service } from '@framework/request-pipeline';
 // Dependencies are assembled once; every invocation owns its context and input.
 function createCustomerService(
     load: typeof getCustomersServer,
@@ -47,7 +47,7 @@ export const customerService = Object.freeze(createCustomerService(getCustomersS
 export const applicationService = Object.freeze(createApplicationService(createApplicationServer));
 
 export const workflowService = Object.freeze({
-    async executionDomain(context: AppContext, input: WorkflowTransition) {
+    async executionDomain(context: RequestContext<AppContext>, input: WorkflowTransition) {
         if (
             input.data &&
             configuredFieldIssues(
