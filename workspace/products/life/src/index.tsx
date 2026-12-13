@@ -9,9 +9,12 @@ import {
     useComponentPresentation,
     ConfiguredOrder,
     ConditionalComponent,
+    ConditionalPresentation,
 } from '@company/design-system';
 import { WorkflowSection } from '@company/screen-templates';
 import { configuredDefaults, type FieldIssue } from '@framework/configuration';
+import { tenantPath, type AppContext } from '@workspace/scope';
+import { lifeDesignPresentation } from './presentation';
 import type { ApplicationInput, LifeDesign } from '@company/data-access';
 export const lifeCoverageOptions = ['10m', '20m'] as const;
 const labels: Readonly<Record<string, string>> = Object.freeze({
@@ -213,7 +216,7 @@ function FieldAction({ children, action }: { children: ReactNode; action: ReactN
         </Box>
     );
 }
-export function LifeProductDesign() {
+export function LifeProductDesign({ workspace }: { workspace: AppContext }) {
     const { control, setValue } = useFormContext<ApplicationInput>();
     const { configuration, screenId } = useScreenConfiguration();
     const [course, currency, premiumMethod, receiptCurrency] = useWatch({
@@ -237,6 +240,7 @@ export function LifeProductDesign() {
             : value !== 'AUD' || currency === 'AUD',
     );
     return (
+        <ConditionalPresentation scope={workspace} ancestry={tenantPath(workspace.tenantId)} facts={{ form: { currency }, backend: {} }} spec={lifeDesignPresentation}>
         <Stack spacing={1.5}>
             <ConfiguredOrder
                 items={[
@@ -467,6 +471,7 @@ export function LifeProductDesign() {
                 ]}
             />
         </Stack>
+        </ConditionalPresentation>
     );
 }
 export function lifeDesignSummary(

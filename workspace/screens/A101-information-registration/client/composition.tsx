@@ -1,9 +1,7 @@
 'use client';
-import { useFormContext, useWatch, type Control } from 'react-hook-form';
-import { ConditionalPresentation } from '@company/design-system';
-import { createContext, useContext, type ReactNode } from 'react';
-import { tenantPath, type AppContext } from '@workspace/scope';
-import { registrationPresentation } from './presentation';
+import { useWatch, type Control } from 'react-hook-form';
+import { createContext, useContext } from 'react';
+import { type AppContext } from '@workspace/scope';
 import { Box, Stack } from '@mui/material';
 import { WorkflowSection, PolicyCard } from '@company/screen-templates';
 import {
@@ -71,32 +69,7 @@ export function RegistrationDesign() {
     const current = useRegistration();
     const design = current.input.variant.design?.input;
     if (!design) throw Error('Product design required');
-    return (
-        <RegistrationDesignPresentation scope={current.workspace}>
-            <design.Component />
-        </RegistrationDesignPresentation>
-    );
-}
-
-function RegistrationDesignPresentation({
-    scope,
-    children,
-}: {
-    scope: AppContext;
-    children: ReactNode;
-}) {
-    const { control } = useFormContext<ApplicationInput>();
-    const currency = useWatch({ control, name: 'lifeDesign.currency' });
-    return (
-        <ConditionalPresentation
-            scope={scope}
-            ancestry={tenantPath(scope.tenantId)}
-            facts={{ form: { currency }, backend: {} }}
-            spec={registrationPresentation}
-        >
-            {children}
-        </ConditionalPresentation>
-    );
+    return <design.Component workspace={current.workspace} />;
 }
 
 /** Only this card subscribes to the coverage field; typing in other sections does not update it. */

@@ -41,7 +41,7 @@ class PortalTest {
     static final String SECRET = "local-backend-secret-change-before-use";
     static final String BODY =
             """
-        {"name":"New Alpha","email":"new@example.test","address":"Tokyo","insuredPersonName":"Sample Insured","agentCode":"AG001","coverage":"10m","payment":"monthly"}
+        {"name":"New Alpha","email":"new@example.test","address":"Tokyo","insuredPersonName":"Sample Insured","agentCode":"AG001","coverage":"10m","payment":"monthly","lifeDesign":{"referenceDate":"2026-12-10","course":"optional","currency":"JPY","guaranteePeriod":"10","rider":"none","premiumMethod":"direct","singlePremium":"1000"}}
         """;
 
     @Test
@@ -157,9 +157,7 @@ class PortalTest {
                 BODY.strip()
                         .replace("\"10m\"", "\"20m\"")
                         .replace("\"payment\"", "\"employer\":\"Example\",\"payment\"");
-        invalid =
-                invalid.substring(0, invalid.length() - 1)
-                        + ",\"lifeDesign\":{\"referenceDate\":\"2026-12-10\",\"course\":\"optional\",\"currency\":\"CAD\",\"guaranteePeriod\":\"10\",\"rider\":\"none\",\"premiumMethod\":\"direct\",\"singlePremium\":\"1000\"}}";
+        invalid = invalid.replace("\"JPY\"", "\"CAD\"");
         mvc.perform(
                         post("/api/v1/delta-12/life/applications")
                                 .header("X-Demo-Secret", SECRET)
@@ -172,9 +170,6 @@ class PortalTest {
     @Test
     void registeredProductPayloadCannotBeSubmittedToAnotherProduct() throws Exception {
         String valid = BODY.strip().replace("\"10m\"", "\"standard\"");
-        valid =
-                valid.substring(0, valid.length() - 1)
-                        + ",\"lifeDesign\":{\"referenceDate\":\"2026-12-10\",\"course\":\"optional\",\"currency\":\"JPY\",\"guaranteePeriod\":\"10\",\"rider\":\"none\",\"premiumMethod\":\"direct\",\"singlePremium\":\"1000\"}}";
         mvc.perform(
                         post("/api/v1/alpha/health/applications")
                                 .header("X-Demo-Secret", SECRET)
@@ -229,6 +224,12 @@ class PortalTest {
                                 .contentType("application/json")
                                 .content(prefix + "1,\"action\":\"SUBMIT\"}"))
                 .andExpect(status().isConflict());
+        mvc.perform(get(path + "/" + id).header("X-Demo-Secret", SECRET).header("X-Demo-User", "alice"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.version").value(1))
+                .andExpect(jsonPath("$.step").value("confirmation"))
+                .andExpect(jsonPath("$.data.lifeDesign.currency").value("JPY"));
+        mvc.perform(get("/api/v1/beta/life/workflow-transitions/" + id).header("X-Demo-Secret", SECRET).header("X-Demo-User", "alice"))
+                .andExpect(status().isNotFound());
         String submit = prefix + "1,\"action\":\"SUBMIT\"}";
         String first =
                 mvc.perform(
@@ -250,5 +251,23 @@ class PortalTest {
                                 .content(submit))
                 .andExpect(status().isOk())
                 .andExpect(content().json(first));
+    }
+    @Test
+    void lifeWorkflowRejectsInvalidProductData() throws Exception {
+        String base = BODY.strip();
+        String missing = base.substring(0, base.indexOf(",\"lifeDesign\"")) + "}";
+        for (String invalid : java.util.List.of(
+                missing, base.replace("2026-12-10", "2026-02-30"),
+                base.replace("\"1000\"", "\"-1\""),
+                base.replace("\"JPY\"", "\"USD\""),
+                base.replace("\"optional\"", "\"regular\""),
+                base.replace("\"direct\"", "\"desired\""),
+                base.replace("\"none\"", "\"bad\""))) {
+            String request = "{\"workflowId\":\"" + java.util.UUID.randomUUID() +
+                "\",\"version\":0,\"action\":\"NEXT\",\"data\":" + invalid + "}";
+            mvc.perform(post("/api/v1/alpha/life/workflow-transitions")
+                .header("X-Demo-Secret", SECRET).header("X-Demo-User", "alice")
+                .contentType("application/json").content(request)).andExpect(status().isBadRequest());
+        }
     }
 }

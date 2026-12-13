@@ -1,13 +1,13 @@
 import type { ConditionalPresentationSpec, ScreenFacts } from '@framework/configuration';
 import type { LifeDesign } from '@company/data-access';
 
-export type RegistrationDesignFacts = ScreenFacts<
+export type LifeDesignFacts = ScreenFacts<
     { currency: LifeDesign['currency'] | undefined },
     Record<string, never>
 >;
 
-/** A101 product-specific UI rules; no calls or form mutation inside predicates. */
-export const registrationPresentation = {
+/** Life-owned A101 UI rules; no calls or form mutation inside predicates. */
+export const lifeDesignPresentation = {
     ids: ['field.lifeDesign.crossRate'],
     optionalVisibility: ['field.lifeDesign.crossRate'],
     rules: [
