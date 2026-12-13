@@ -1,10 +1,7 @@
 'use client';
 import { defineScreen, ScreenRuntime, type ScreenProps } from '@company/screen-engine';
 import { ScreenTemplateProvider } from '@workspace/screen-templates';
-import {
-    CustomersScreen,
-    type CustomerPresentationFacts,
-} from '@company/customer';
+import { CustomersScreen, type CustomerPresentationFacts } from '@company/customer';
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import { ComponentConfigurationProvider } from '@framework/design-system';
 import type { ConditionalPresentationSpec } from '@framework/configuration';

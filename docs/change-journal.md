@@ -74,3 +74,6 @@ Removed bounded runtime configuration/variant caches and cache-specific tests/me
 
 ### ADR-015 principles refinement
 Owner requested broader industry principle coverage and clarification of implementation rules. Added full SOLID, DRY, cohesion, loose coupling, resilience, accessibility, testability and related practices to coding standards; distinguished industry principles from project decisions. Functions and classes are both supported, with no mandatory functional-first preference. No business caches or browser business-data persistence remain project-specific restrictions. Documentation-only refinement; no source rewrite or new runtime abstractions.
+
+### Architecture compliance follow-up
+Investigated PR #22 CI: formatting failed before typecheck or tests. Adjusted reported source formatting, encapsulated static layer lookup behind a frozen get-only interface with immutable cloned values, added regression coverage and browser-storage lint restrictions. Expanded standards with information hiding, contract design, state ownership, compatibility, durable idempotency, integrity, supply chain and fitness functions. Production capabilities remain explicitly deferred pending approved requirements. CI verification pending.

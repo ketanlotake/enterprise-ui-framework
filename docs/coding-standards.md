@@ -71,3 +71,19 @@ These choices align with useful Clean Architecture, Hexagonal Architecture and T
 - Are current documentation, ADR and change journal updated when impacted?
 
 Synchronous configuration merging still consumes event-loop CPU. No cache is an owner requirement, not a claim of improved latency. Keep independent access checks and measure duplicate reads before redesigning route ownership. Existing code need not be rewritten merely to use a different programming paradigm.
+
+## 5. Additional engineering principles and acceptance gates
+
+| Principle | Required implementation or evidence |
+| --- | --- |
+| Information hiding / Law of Demeter | Use supported entry points and narrow contracts; no unnecessary knowledge of internal structures. |
+| Design by Contract | Validate untrusted inputs and upstream outputs; document preconditions, postconditions, invariants and error semantics; test adapter substitution. |
+| Single Source of Truth | Authored catalogue owns policy; screen metadata owns presentation; workflow owns draft/review; backend owns committed records. Verify generated export parity. |
+| Explicit state ownership | Identify owner, mutation authority, lifetime and cleanup for each stateful resource. |
+| Idempotency and integrity | Production writes require durable atomic operation identity, scope binding, payload consistency and reconciliation; never substitute an in-memory key map. |
+| Compatibility | Review OpenAPI and validation changes for compatibility; require explicit migration and deployment strategy for breaking changes. |
+| Fault isolation and graceful degradation | Bound concurrency, timeout and input size; isolate noncritical failures, test recovery and preserve authoritative write semantics. |
+| Reproducibility and supply chain | Commit reviewed dependency lockfiles; frozen install, dependency and secret scanning, pinned build environments and remediation ownership. |
+| Architecture fitness functions | Enforce dependency direction, client/server separation, no browser storage, no business cache and scoped invariants in CI where mechanically verifiable. |
+
+Production identity, data integrity, persistence, retention, audit, compatibility and operational acceptance require approved contracts and measured evidence; do not mark them complete merely because a principle is documented.

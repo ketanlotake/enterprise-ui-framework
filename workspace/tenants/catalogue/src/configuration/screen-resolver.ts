@@ -3,12 +3,7 @@ import {
     resolveTemplateConfiguration,
     selectScopedLayers,
 } from '#framework/configuration';
-import {
-    tenantPath,
-    supportsScope,
-    type TenantId,
-    type ProductId,
-} from '../scope.ts';
+import { tenantPath, supportsScope, type TenantId, type ProductId } from '../scope.ts';
 import { templateDefinitions, type TemplateScreenId } from './contracts.ts';
 import { configurationForScreen } from './layers.ts';
 export { templateDefinitions, type TemplateScreenId };

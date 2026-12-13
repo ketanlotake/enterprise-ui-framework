@@ -7,18 +7,26 @@ import { configuredFieldIssues } from '@framework/configuration';
 import { RequestError } from '@framework/request-pipeline';
 import type { Service } from '@framework/request-pipeline';
 // Dependencies are assembled once; every invocation owns its context and input.
-function createCustomerService(load: typeof getCustomersServer): Service<undefined, Customer[], AppContext> {
+function createCustomerService(
+    load: typeof getCustomersServer,
+): Service<undefined, Customer[], AppContext> {
     return {
         executionDomain: (context) => load(context),
     };
 }
-function createApplicationService(save: typeof createApplicationServer): Service<ApplicationInput, { id: string }, AppContext> {
+function createApplicationService(
+    save: typeof createApplicationServer,
+): Service<ApplicationInput, { id: string }, AppContext> {
     return {
         executionDomain(context, input) {
             if (
                 configuredFieldIssues(
                     input,
-                    resolvePresentation(context.tenantId, context.productId, SCREEN_IDS.registration),
+                    resolvePresentation(
+                        context.tenantId,
+                        context.productId,
+                        SCREEN_IDS.registration,
+                    ),
                     SCREEN_IDS.registration,
                 ).length
             )

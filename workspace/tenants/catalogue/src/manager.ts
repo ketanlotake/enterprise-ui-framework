@@ -6,7 +6,11 @@ import { createScreenResolver, templateDefinitions } from './configuration/scree
 import { resolveApplicationComposition } from './configuration/composition.ts';
 import type { TemplateScreenId } from './configuration/contracts.ts';
 import { APPLICATION_SCREEN_IDS, type ApplicationScreenId } from '#workspace/screen-identities';
-import type { ApplicationConfiguration, ConfigurationScope, PageConfiguration } from './snapshot.ts';
+import type {
+    ApplicationConfiguration,
+    ConfigurationScope,
+    PageConfiguration,
+} from './snapshot.ts';
 export type { EffectivePolicy };
 
 export function resolveTenantPolicy(tenantId: TenantId, productId: ProductId) {
@@ -17,7 +21,10 @@ function validate(scope: ConfigurationScope) {
     if (!supportsScope(scope.tenantId, scope.productId)) throw Error('Unknown configuration scope');
 }
 /** Resolve only the requested page; never retain the result across requests. */
-export function resolvePageConfiguration(scope: ConfigurationScope, screenId: TemplateScreenId): PageConfiguration {
+export function resolvePageConfiguration(
+    scope: ConfigurationScope,
+    screenId: TemplateScreenId,
+): PageConfiguration {
     validate(scope);
     if (!Object.hasOwn(templateDefinitions, screenId)) throw Error('Unknown screen');
     const { tenantId, productId } = scope;

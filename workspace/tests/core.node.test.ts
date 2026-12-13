@@ -545,10 +545,7 @@ test('indexed lookup handles thousands of independent layers without scanning un
     for (let t = 0; t < 500; t++)
         for (let p = 0; p < 20; p++) {
             const scope = { tenantId: 't' + t, productId: 'p' + p };
-            assert.deepEqual(
-                selectScopedLayers(index, scope, [scope.tenantId]),
-                [t * 20 + p],
-            );
+            assert.deepEqual(selectScopedLayers(index, scope, [scope.tenantId]), [t * 20 + p]);
         }
     console.log('Synthetic 10,000-layer/lookup test ms:', (performance.now() - started).toFixed(2));
 });
@@ -1079,7 +1076,7 @@ test('main brand defaults and tenant overrides inherit without leaking across sc
     assert.equal(mainBrand.primary, alpha.primary);
 });
 
-test('combined screen resolution preserves independent scoped results and fresh results', () => {
+test('combined screen resolution preserves independent fresh scoped results', () => {
     const scope = { tenantId: 'delta-12', productId: 'life' } as const;
     const resolver = createScreenResolver(scope);
     assert.deepEqual(resolver.ancestry, ['delta', 'delta-12']);
@@ -1093,4 +1090,16 @@ test('combined screen resolution preserves independent scoped results and fresh 
     assert.ok(Object.isFrozen(screen.components));
     assert.ok(Object.keys(screen.components).every((key) => key.startsWith('A101.')));
     assert.throws(() => createScreenResolver({ ...scope, tenantId: 'unknown' }), /Unknown/);
+});
+
+import { indexScopedLayers } from '../../framework/configuration/src/keys.ts';
+test('static index hides mutation and owns immutable copies of authored layers', () => {
+    const original = { tenantId: 'child', nested: { options: ['one'] } };
+    const index = indexScopedLayers([original]);
+    const layer = index.get(configurationKey('child'))!;
+    assert.ok(Object.isFrozen(index));
+    assert.ok(Object.isFrozen(layer.nested.options));
+    assert.equal('set' in index, false);
+    original.nested.options.push('two');
+    assert.deepEqual(layer.nested.options, ['one']);
 });

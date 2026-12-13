@@ -86,7 +86,10 @@ export function CustomersScreen({
                 setStatus('success');
             }
         } catch {
-            if (!controller.signal.aborted) setStatus('error');
+            if (!controller.signal.aborted) {
+                setData([]);
+                setStatus('error');
+            }
         } finally {
             if (active.current === controller) active.current = null;
             if (!controller.signal.aborted) setFetching(false);
@@ -115,7 +118,12 @@ function CustomerResults({
     filter,
     setFilter,
 }: {
-    query: { data: Customer[]; isFetching: boolean; isError: boolean; refetch: () => Promise<void> };
+    query: {
+        data: Customer[];
+        isFetching: boolean;
+        isError: boolean;
+        refetch: () => Promise<void>;
+    };
     filter: string;
     setFilter: (value: string) => void;
 }) {
@@ -131,7 +139,7 @@ function CustomerResults({
         }))
         .filter((col) => col.id === 'name' || col.config?.visible !== false)
         .sort((a, b) => (a.config?.order ?? a.index * 10) - (b.config?.order ?? b.index * 10));
-    const rows = (query.data ?? []).filter((c) =>
+    const rows = query.data.filter((c) =>
         `${c.name} ${c.email}`.toLowerCase().includes(filter.toLowerCase()),
     );
     return (

@@ -30,7 +30,7 @@ import { configurationKey } from './keys.ts';
 export * from './keys.ts';
 /** Select only applicable indexed layers in deterministic root-to-leaf order. */
 export function selectScopedLayers<T>(
-    index: ReadonlyMap<string, T>,
+    index: Pick<ReadonlyMap<string, T>, 'get'>,
     scope: { tenantId: string; productId: string },
     ancestry: readonly string[],
 ): T[] {
