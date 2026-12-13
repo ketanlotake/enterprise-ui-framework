@@ -1,40 +1,19 @@
 'use client';
 import type { ApplicationInput } from '@company/data-access';
 import type { AppContext } from '@company/platform-context';
-import {
-    defineScreen,
-    noInitialization,
-    useScreenActions,
-    type ScreenProps,
-} from '@company/screen-engine';
-import type { ApplicationVariant } from '../application-workflow/src/model';
+import { defineScreen, noInitialization, type ScreenProps } from '@company/screen-engine';
+import type { ApplicationVariant } from '@workspace/application-model';
 import { SCREEN_IDS } from '#workspace/screen-identities';
-import { APPLICATION_STEPS, type ApplicationEvent } from '../application-workflow/src/workflow';
+import { APPLICATION_STEPS, type ApplicationEvent } from '@workspace/application-workflow';
 import { FormProvider, type UseFormReturn } from 'react-hook-form';
-import type { ReactNode } from 'react';
-import { materializeComposition } from '@framework/configuration';
-import {
-    WorkflowFrame,
-    WorkflowColumns,
-    WorkflowSection,
-    WorkflowActions,
-} from '@company/screen-templates';
+import { WorkflowFrame, WorkflowColumns, WorkflowActions } from '@company/screen-templates';
 import { AppButton } from '@company/design-system';
 import { Alert, Box } from '@mui/material';
-import {
-    CustomerSection,
-    AddressSection,
-    InsuredPersonInformation,
-    AgentInformation,
-} from '@company/customer';
-import { PaymentSection, applicationDefaults } from '../application-workflow/src/model';
-import {
-    RegistrationPolicy,
-    panelTitles,
-    initialPanels,
-    type Panel,
-} from '../application-workflow/src/sections';
-type Input = {
+import type { Panel } from '@workspace/application-sections';
+import { useRegistrationActions } from './actions';
+import { createRegistrationSections, RegistrationPolicy } from './composition';
+
+export type RegistrationInput = {
     methods: UseFormReturn<ApplicationInput>;
     variant: ApplicationVariant;
     panels: Record<Panel, boolean>;
@@ -45,92 +24,10 @@ type Input = {
     setInvalid: (value: boolean) => void;
     setPanels: (value: Record<Panel, boolean>) => void;
 };
-export function RegistrationScreen({ input }: ScreenProps<Input, AppContext>) {
-    const {
-        methods,
-        variant,
-        panels,
-        invalid,
-        initialSection,
-        dispatch,
-        openPanel,
-        setInvalid,
-        setPanels,
-    } = input;
-    const review = methods.handleSubmit(
-        (data) => {
-            setInvalid(false);
-            dispatch({ type: 'REGISTRATION_COMPLETED', data });
-        },
-        () => {
-            setPanels({ contractor: true, insured: true, agent: true, payment: true });
-            setInvalid(true);
-        },
-    );
-    const actions = useScreenActions({
-        NEXT: { execute: () => review(), loading: 'button' },
-        CLEAR: {
-            execute: () => {
-                methods.reset(applicationDefaults(variant));
-                setInvalid(false);
-                setPanels(initialPanels(variant));
-            },
-            loading: 'none',
-        },
-    });
-    const renderPanel = (panel: Panel, node: ReactNode) => {
-        const Fields = variant.panelExtensions?.[panel]?.Fields;
-        return {
-            label: panelTitles[panel].title,
-            node: (
-                <WorkflowSection
-                    configId={'section.' + panel}
-                    {...panelTitles[panel]}
-                    open={panels[panel]}
-                    onToggle={() => openPanel(panel)}
-                >
-                    {node}
-                    {Fields && <Fields />}
-                </WorkflowSection>
-            ),
-        };
-    };
-    const design = variant.design?.input;
-    const productRenderers = design
-        ? {
-              [variant.composition[SCREEN_IDS.registration].find(
-                  (section) => section.id === 'section.productFields',
-              )!.renderer]: () => ({
-                  label: design.label,
-                  labelConfigId: design.labelConfigId,
-                  node: <design.Component />,
-              }),
-          }
-        : {};
-    const sections = materializeComposition(
-        variant.composition[SCREEN_IDS.registration].filter((section) => section.id !== 'coverage'),
-        {
-            ...productRenderers,
-            contractor: () =>
-                renderPanel(
-                    'contractor',
-                    <Box
-                        sx={{
-                            display: 'grid',
-                            gridTemplateColumns: { xs: '1fr', sm: 'minmax(0,1fr) minmax(0,1fr)' },
-                            gap: 2,
-                            '& > :first-of-type': { gridColumn: '1 / -1' },
-                        }}
-                    >
-                        <CustomerSection />
-                        <AddressSection />
-                    </Box>,
-                ),
-            insured: () => renderPanel('insured', <InsuredPersonInformation />),
-            agent: () => renderPanel('agent', <AgentInformation />),
-            payment: () => renderPanel('payment', <PaymentSection />),
-        } satisfies Record<string, () => { label: string; node: ReactNode }>,
-    );
+export function RegistrationScreen({ input }: ScreenProps<RegistrationInput, AppContext>) {
+    const { methods, variant, invalid, initialSection } = input;
+    const actions = useRegistrationActions(input);
+    const sections = createRegistrationSections(input);
     return (
         <WorkflowFrame
             step={1}

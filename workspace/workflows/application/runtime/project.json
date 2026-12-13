@@ -1,0 +1,6 @@
+{
+  "name": "application",
+  "sourceRoot": "workspace/workflows/application/runtime",
+  "projectType": "library",
+  "tags": ["scope:domain", "type:feature", "owner:development"]
+}

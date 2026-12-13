@@ -1,78 +1,36 @@
 'use client';
-import { createApplication, type ApplicationInput } from '@company/data-access';
+import type { ApplicationInput } from '@company/data-access';
 import { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { scopeKey, tenantPath } from '@workspace/scope';
+import { tenantPath } from '@workspace/scope';
 import type { AppContext } from '@company/platform-context';
-import {
-    defineScreen,
-    useScreenActions,
-    ActionRegion,
-    type ScreenProps,
-} from '@company/screen-engine';
-import type { ApplicationVariant } from '../application-workflow/src/model';
+import { defineScreen, ActionRegion, type ScreenProps } from '@company/screen-engine';
+import type { ApplicationVariant } from '@workspace/application-model';
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import { WorkflowFrame, WorkflowColumns, WorkflowActions } from '@company/screen-templates';
 import { AppButton, useComponentPresentation } from '@company/design-system';
 import { Alert, Box, Checkbox, FormControlLabel, Typography } from '@mui/material';
-import { ConfirmationPolicy, reviewSectionItems } from '../application-workflow/src/sections';
+import { ConfirmationPolicy, reviewSectionItems } from './composition';
+import { useConfirmationActions } from './actions';
 import {
     APPLICATION_STEPS,
-    canSubmit,
     type ReviewState,
     type ApplicationEvent,
-} from '../application-workflow/src/workflow';
-type Input = {
+} from '@workspace/application-workflow';
+export type ConfirmationInput = {
     variant: ApplicationVariant;
     state: Exclude<ReviewState<ApplicationInput>, { step: 'registration' }>;
     submissionUnconfirmed?: boolean;
     dispatch: (event: ApplicationEvent<ApplicationInput>) => void;
 };
 type StartData = { payment: ApplicationInput['payment'] };
-export function ConfirmationScreen({ context, input }: ScreenProps<Input, AppContext, StartData>) {
+export function ConfirmationScreen({ context, input }: ScreenProps<ConfirmationInput, AppContext, StartData>) {
     const { variant, state, dispatch } = input;
     const [confirmed, setConfirmed] = useState(false);
-    const workspace = context.workspace;
-    const cache = useQueryClient();
-    const mutation = useMutation({
-        mutationFn: (data: ApplicationInput) => createApplication(workspace, data),
-        retry: false,
-        onSuccess: () => {
-            void cache.invalidateQueries({ queryKey: ['customers', ...scopeKey(workspace)] });
-        },
-    });
-    const actions = useScreenActions({
-        SUBMIT: {
-            loading: 'screen',
-            execute: async (signal) => {
-                if (!canSubmit(state, confirmed, mutation.isPending)) return;
-                const snapshot = state.snapshot;
-                try {
-                    const receipt = await mutation.mutateAsync({ ...snapshot });
-                    if (!signal.aborted)
-                        dispatch({
-                            type: 'SUBMISSION_RESULT',
-                            result: { status: 'success', receipt },
-                            snapshot,
-                        });
-                } catch (error) {
-                    if (!signal.aborted)
-                        dispatch({
-                            type: 'SUBMISSION_RESULT',
-                            result: { status: 'unconfirmed' },
-                            snapshot,
-                        });
-                    throw error;
-                }
-            },
-        },
-    });
-    const pending = mutation.isPending || actions.busy;
-    const complete = state.step === 'completion';
-    function edit(sectionId?: string) {
-        if (complete || pending || actions.isExecuting()) return;
-        dispatch(sectionId ? { type: 'EDIT', sectionId } : { type: 'BACK' });
-    }
+    const { actions, pending, complete, edit, mutationError } = useConfirmationActions(
+        context.workspace,
+        input,
+        confirmed,
+    );
     const confirmConfig = useComponentPresentation('field.confirmed');
     return (
         <ActionRegion busy={pending} label="Submitting application…">
@@ -119,7 +77,7 @@ export function ConfirmationScreen({ context, input }: ScreenProps<Input, AppCon
                 ) : (
                     <>
                         {(input.submissionUnconfirmed ||
-                            mutation.isError ||
+                            mutationError ||
                             actions.state.status === 'error') && (
                             <Alert severity="error" sx={{ mt: 2 }}>
                                 Submission could not be confirmed. Check whether the application was

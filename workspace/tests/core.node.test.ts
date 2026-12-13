@@ -250,7 +250,7 @@ import {
     canSubmit,
     finishReview,
     type ReviewState,
-} from '../screens/application-workflow/src/workflow.ts';
+} from '../workflows/application/workflow.ts';
 test('review snapshots are independent and only confirmed non-pending drafts can submit', () => {
     const source = { name: 'First', coverage: '20m' };
     const first = beginReview(source);
@@ -274,7 +274,7 @@ test('review snapshots are independent and only confirmed non-pending drafts can
     assert.throws(() => finishReview(first, ''));
 });
 
-import { screenIdentities as SCREEN_CATALOGUE } from '../screens/metadata/identities.ts';
+import { screenIdentities as SCREEN_CATALOGUE } from '../screens/registry/identities.ts';
 import {
     createHierarchy,
     createConfigurationCache,
@@ -466,7 +466,7 @@ import {
     configurationStats,
     resolvePresentation,
 } from '../tenants/catalogue/src/index.ts';
-import { screenMetadata, type ScreenOverride } from '../screens/metadata/catalogue.server.ts';
+import { screenMetadata, type ScreenOverride } from '../screens/registry/catalogue.server.ts';
 test('screen indexes match independent unindexed descriptor resolution for every scope', () => {
     for (const screen of Object.keys(templateDefinitions) as TemplateScreenId[]) {
         const def = templateDefinitions[screen];
@@ -920,7 +920,7 @@ test('restricted product availability is exact, validated and defaults to existi
 import {
     startApplication,
     applicationTransition,
-} from '../screens/application-workflow/src/workflow.ts';
+} from '../workflows/application/workflow.ts';
 test('workflow owns typed navigation, ignores stale receipt and protects completed review', () => {
     const initial = startApplication<{ name: string }>();
     assert.equal(applicationTransition(initial, { type: 'VIEW_RECEIPT_DETAILS' }), initial);

@@ -260,7 +260,7 @@ test('every scoped template has a workspace renderer and only intentionally reus
 });
 
 import { lazyScreen } from '@framework/screen-engine';
-import { registrationDefinition } from '../screens/A101-information-registration/screen';
+import { registrationDefinition } from '../screens/A101-information-registration/view/screen';
 test('lazy screen preload shares one module promise and validates screen ID', async () => {
     const load = vi.fn(async () => registrationDefinition);
     const lazy = lazyScreen('A101', load);
@@ -318,8 +318,8 @@ test('reference Life design uses scoped radio choices and contextual monetary co
 });
 
 import { createProductHost } from '../apps/portal/src/variants/shared';
-import { reviewSectionItems } from '../screens/application-workflow/src/sections';
-import { defaults } from '../screens/application-workflow/src/model';
+import { reviewSectionItems } from '../screens/A102-confirmation/view/composition';
+import { defaults } from '../workflows/application/model';
 test('a common panel can receive paired input and review extensions without replacing its fields', () => {
     const host = createProductHost({
         id: 'health',
@@ -369,8 +369,8 @@ test('a common panel can receive paired input and review extensions without repl
 import {
     CustomerSearchScreen,
     customerSearchPresentation,
-} from '../screens/A105-customer-search/screen';
-import { confirmationDefinition } from '../screens/A102-confirmation/screen';
+} from '../screens/A105-customer-search/view/screen';
+import { confirmationDefinition } from '../screens/A102-confirmation/view/screen';
 import { resolvePageConfiguration } from '@company/platform-context';
 import { assertComponentId } from '../tenants/catalogue/src/configuration/component-ids';
 test('dynamic presentation targets declared screen-local component ids', () => {

@@ -2,7 +2,7 @@
 import type { ApplicationInput } from '@company/data-access';
 import type { AppContext } from '@company/platform-context';
 import { defineScreen, type ScreenProps } from '@company/screen-engine';
-import type { ApplicationVariant } from '../application-workflow/src/model';
+import type { ApplicationVariant } from '@workspace/application-model';
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import { WorkflowFrame, PolicyCard, CompletionBody } from '@company/screen-templates';
 import { AppButton, useComponentPresentation } from '@company/design-system';
@@ -11,7 +11,7 @@ import {
     APPLICATION_STEPS,
     type ReviewState,
     type ApplicationEvent,
-} from '../application-workflow/src/workflow';
+} from '@workspace/application-workflow';
 type Input = {
     variant: ApplicationVariant;
     state: Extract<ReviewState<ApplicationInput>, { step: 'completion' }>;

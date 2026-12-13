@@ -8,17 +8,18 @@ import type { ApplicationConfiguration } from '@workspace/configuration-types';
 import { ScreenTemplateProvider } from '@workspace/screen-templates';
 import { ComponentConfigurationProvider } from '@framework/design-system';
 import { ScreenRuntime, lazyScreen, preloadWhenIdle } from '@company/screen-engine';
-import { startApplication, applicationTransition, type ApplicationEvent } from './workflow';
-import { initialPanels, type Panel } from './sections';
-import { applicationDefaults, type ApplicationVariant } from './model';
-import { registrationDefinition } from '../../A101-information-registration/screen';
+import { startApplication, applicationTransition, type ApplicationEvent } from '@workspace/application-workflow';
+import { initialPanels, type Panel } from '@workspace/application-sections';
+import { applicationDefaults, type ApplicationVariant } from '@workspace/application-model';
+import { registrationDefinition } from '@workspace/screen-registration';
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import { LoadingState } from '@framework/screen-templates';
+import { restoreRegistration } from './workflow-actions';
 const confirmation = lazyScreen(SCREEN_IDS.confirmation, () =>
-    import('../../A102-confirmation/screen').then((m) => m.confirmationDefinition),
+    import('@workspace/screen-confirmation').then((m) => m.confirmationDefinition),
 );
 const completion = lazyScreen(SCREEN_IDS.completion, () =>
-    import('../../A103-completion/screen').then((m) => m.completionDefinition),
+    import('@workspace/screen-completion').then((m) => m.completionDefinition),
 );
 const confirmationDefinition = confirmation.definition,
     completionDefinition = completion.definition;
@@ -31,7 +32,7 @@ export {
     type PanelExtensions,
     type PanelExtension,
     type ProductValidation,
-} from './model';
+} from '@workspace/application-model';
 export function ApplicationWorkflow({
     workspace,
     variant,
@@ -61,14 +62,13 @@ export function ApplicationWorkflow({
         // Navigation side effects are owned here; the transition itself is pure.
         if ((event.type === 'EDIT' || event.type === 'BACK') && state.step === 'confirmation') {
             const sectionId = event.type === 'EDIT' ? event.sectionId : undefined;
-            methods.reset(structuredClone(state.snapshot));
-            setInvalid(false);
-            setInitialSection(sectionId);
-            setPanels((old) => {
-                const panel = (Object.keys(old) as Panel[]).find(
-                    (key) => 'section.' + key === sectionId,
-                );
-                return panel ? { ...old, [panel]: true } : old;
+            restoreRegistration({
+                snapshot: state.snapshot,
+                sectionId,
+                methods,
+                setInvalid,
+                setInitialSection,
+                setPanels,
             });
         }
         setNavigation((current) => applicationTransition(current, event));
