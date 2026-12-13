@@ -1,6 +1,6 @@
 # Screen-owned metadata and sparse hierarchical overrides
 
-Status: implementation on feature branch; latest CI and review required.
+Status: merged in PR #10; subsequent cleanup removes obsolete compatibility paths.
 
 ## Source ownership
 
@@ -24,7 +24,7 @@ workspace/screens/
     catalogue.server.ts
 ```
 
-The data-only metadata is in a single nested Nx foundation project under screens. This avoids a dependency cycle between executable screens and the existing server configuration catalogue. It does not require an Nx project per screen. Client-safe identity files declare each screen ID once. The compatibility identity exports and catalogue are derived from these descriptors. The small server assembly groups actual application and standalone screen references; there is no generated global registry or runtime folder scanning.
+The data-only metadata is in a single nested Nx foundation project under screens. This avoids a dependency cycle between executable screens and the existing server configuration catalogue. It does not require an Nx project per screen. Client-safe identity files declare each screen ID once. The single client-safe identity assembly (`metadata/identities.ts`) derives IDs from these descriptors; consumers import it directly. The small server assembly groups actual application and standalone screen references; there is no generated global registry or runtime folder scanning.
 
 Each descriptor owns the default/supported templates, configurable local IDs, required composition slots, optional product-specific IDs and sparse scoped patches. The first template in its supported list is the default. Shared party and product field names can be reused. No separate central list of thousands of component IDs or screen-specific conditional contract is authored. Generic contracts describe the shape of metadata, not enumerated business screens.
 
@@ -47,7 +47,7 @@ This excerpt omits other properties in the actual patch. Add an override only wh
 
 ## Runtime and validation
 
-The existing generic hierarchy selects common, product, root tenant, root tenant-product and subsequent descendant layers. Screen-specific indexes are built lazily in memory and cached by screen; ordinary page snapshots do not merge unrelated screens' patches. The application snapshot still resolves its three registered screens together for the shared form/review workflow. The compatibility full-scope view is derived in memory for diagnostics and backend compilation. Existing route authorization, effective scope cache, required section and renderer validation, START, workflow outcomes and component-owned API calls are retained.
+The existing generic hierarchy selects common, product, root tenant, root tenant-product and subsequent descendant layers. Screen-specific indexes are built lazily in memory and cached by screen; ordinary page snapshots do not merge unrelated screens' patches. The application snapshot still resolves its three registered screens together for the shared form/review workflow. No full-scope compatibility index is constructed. The compiler checks each screen's local descriptors and uses the same indexed layer selection; backend export retains registration field constraints only. Existing route authorization, effective scope cache, required section and renderer validation, START, workflow outcomes and component-owned API calls are retained.
 
 The compiler checks registered identities, directory/descriptor consistency, duplicate scope entries, component IDs, compatible templates, composition and eligible policy scopes. It does not generate new screen, workflow, template or component registry files. Existing scope-index.ts and backend configuration.properties remain required for client-safe identity and server-side authoritative validation. The existing flat backend export and application field-to-API mapping are deliberately unchanged, pending a separate contract/backend design review.
 
@@ -63,4 +63,4 @@ A new tenant or product still has a small explicit identity registration. API tr
 
 ## Evidence
 
-Existing scope/renderer tests and added all-scope screen-local versus full-view parity tests protect behavior. CI must also verify existing generated artifacts and production performance. No local full build/browser measurements are claimed.
+Existing scope/renderer tests and all-scope screen-local versus independently assembled unindexed descriptor parity tests protect behavior. CI must also verify existing generated artifacts and production performance. No local full build/browser measurements are claimed.

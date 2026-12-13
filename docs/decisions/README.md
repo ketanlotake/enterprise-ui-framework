@@ -18,9 +18,9 @@
 | [ADR-009 — Localize scope configuration](ADR-009.md) | Adopted in merged PR #7 |
 | [ADR-010 — Component-driven shared workflow and product eligibility](ADR-010.md) | Proposed in refactoring PR; verification pending |
 
-| [ADR-011 — Mandatory screen START and workflow-owned navigation](ADR-011.md) | Implemented in feature branch; CI and owner review pending |
+| [ADR-011 — Mandatory screen START and workflow-owned navigation](ADR-011.md) | Merged in PR #9 |
 
 These records capture implemented decisions and explicitly marked proposals, not final production approval. Use the [ADR template](template.md) for material new decisions.
 
 | [ADR-012 — Screen-owned metadata and sparse overrides](ADR-012.md) | Merged in PR #10; full CI passed |
-| [ADR-013 — Response-driven navigation and conditional presentation](ADR-013.md) | Implemented on feature branch; CI and review required |
+| [ADR-013 — Response-driven navigation and conditional presentation](ADR-013.md) | Merged in PR #11; full CI passed |

@@ -38,3 +38,6 @@ Every numbered screen declares START through defineScreen and renders through Sc
 
 ## Conditional screen flow
 Use typed screen outcomes and pure ordered guards in the owning workflow. Conditional screen presentation is optional, local executable TypeScript; evaluate after START or from live component query/form facts. Never store user-specific presentation in a shared configuration cache, import server metadata into the client, or bypass business validation/authorization through UI patches. Use explicit optional-visibility IDs and allowlisted UI properties. Do not register arbitrary component APIs or introduce a rule DSL. See docs/conditional-screen-flow.md and ADR-013.
+
+## Cleanup baseline
+Use the single `#workspace/screen-identities` assembly rather than identity forwarding modules. Do not restore full-scope configuration aggregation: component resolution requires a screen ID; compiler validation must cover all authored overrides and preserve existing backend export parity. Keep local interaction state in React unless a demonstrated shared-state requirement warrants a store. Preserve active tests, security boundaries and intentionally documented reusable contracts. See docs/cleanup-audit.md.

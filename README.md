@@ -57,7 +57,7 @@ Application submissions require insuredPersonName and agentCode in addition to t
 - `workspace/apps/portal/src/application-composition.tsx`: application composition root, lazy product hosts and coverage renderer registrations.
 - `framework/configuration/src/composition.ts`: generic immutable structural resolver and renderer materialization; `framework/client/screen-engine/src/ScreenRuntime.tsx`: scoped execution.
 - `workspace/tenants/catalogue/src/configuration/composition-contracts.ts`: common section/renderer IDs; `product-registry.ts` derives product metadata from independently authored definitions; scoped composition modules select tenant variations.
-- `workspace/shell`: theme, navigation, tenant context, per-scope TanStack Query and Zustand providers, next-intl menu translations.
+- `workspace/shell`: theme, navigation, tenant context, per-scope TanStack Query provider and local React navigation state, next-intl menu translations.
 - `framework/design-system`: MUI wrapper components and theme tokens.
 - `framework/screen-templates`: generic form section, loading and error primitives.
 - `workspace/screen-templates`: development-owned registration, confirmation, completion, dashboard and search templates; scoped renderer registry. See [template contract](docs/screen-templates.md).
@@ -93,7 +93,7 @@ pnpm exec nx graph          # inspect module relationships
 
 ## Framework choices and limitations
 
-Next.js 16, React 19, Nx 22, MUI 7, TanStack Query 5, React Hook Form, Zod 4, Zustand 5, next-intl 4, Storybook 9, Vitest 3 and Spring Boot 3.5 / Java 21. These are baseline version ranges, not claims of the latest secure versions. Review security updates and create a lockfile before using this as a company baseline. Nx tasks use explicit `nx:run-commands` targets and project tags, not inferred Next.js plugin targets. The V1 development baseline uses dynamic product-host imports; actual production bundle splitting and performance must be measured. The first shared UI patterns are implemented; dashboard charts, complex wizards and master-detail templates are candidates for later extensions. Full application copy is English; the menu demonstrates localization. Observability, real identity federation, persistent tenant isolation and visual regression infrastructure are not implemented. See `docs/architecture.md` for the production migration checklist and conventions.
+Next.js 16, React 19, Nx 22, MUI 7, TanStack Query 5, React Hook Form, Zod 4, next-intl 4, Storybook 9, Vitest 3 and Spring Boot 3.5 / Java 21. These are baseline version ranges, not claims of the latest secure versions. Review security updates and create a lockfile before using this as a company baseline. Nx tasks use explicit `nx:run-commands` targets and project tags, not inferred Next.js plugin targets. The V1 development baseline uses dynamic product-host imports; actual production bundle splitting and performance must be measured. The first shared UI patterns are implemented; dashboard charts, complex wizards and master-detail templates are candidates for later extensions. Full application copy is English; the menu demonstrates localization. Observability, real identity federation, persistent tenant isolation and visual regression infrastructure are not implemented. See `docs/architecture.md` for the production migration checklist and conventions.
 
 ## Verification
 
