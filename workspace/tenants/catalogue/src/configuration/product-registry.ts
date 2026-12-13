@@ -5,8 +5,6 @@ import type { ProductDefinition } from './product-contract.ts';
 export const productRegistrations=Object.freeze({life,health} as const satisfies Record<string,ProductDefinition>);
 export type ProductId=keyof typeof productRegistrations;
 type RegisteredProduct=(typeof productRegistrations)[ProductId];
-type RegisteredComponentId<T>=T extends {readonly componentIds:readonly (infer I extends string)[]}?I:never;
-export type ProductComponentId=RegisteredComponentId<RegisteredProduct>;
 export type ProductCoverageVariant<T=RegisteredProduct>=T extends {readonly coverageVariants:readonly (infer I extends string)[]}?I:never;
 // Enumerating every registered key establishes a complete policy record without a narrowing cast from fromEntries.
 const policies={} as Record<ProductId,ProductDefinition['businessRules']>;

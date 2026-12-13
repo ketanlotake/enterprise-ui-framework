@@ -61,3 +61,7 @@ Product metadata may declare optional allowedTenants (exact tenant IDs, no impli
 ## Verification and limits
 
 Core regressions cover standard-plan derivation from minimal metadata, required design slots, scope precedence, alternate coverage, eligibility helper and existing 72-scope/360-screen combinations. Component regressions cover partial input and review extension with common fields retained, existing draft/review isolation and Life/Health layouts. Run pnpm compile:config, pnpm verify:config, pnpm verify:config-boundary, pnpm typecheck, pnpm test:core and full CI. No production latency claim. No real new product or insurer rules introduced; Travel is an illustrative configuration only. Existing generic structural resolver is retained for compatibility; reassess after evidence from additional products. See [ADR-010](decisions/ADR-010.md).
+
+## Current composition ownership
+
+[Screen-owned metadata](screen-owned-configuration.md) defines each screen's base slots, required sections and optional product capabilities. The generic standard composition adapter derives product renderers from the local descriptor rather than branching on numbered screen IDs. Exceptional scope operations now live in the owning screen descriptor; the resolver continues to validate required slots and compatible renderers. Existing UI host bindings remain executable and lazy.

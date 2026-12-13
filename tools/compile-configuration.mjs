@@ -1,6 +1,21 @@
 import {readFileSync,writeFileSync,existsSync,readdirSync,mkdirSync} from 'node:fs';
 import {SCREEN_IDS} from '../workspace/tenants/catalogue/src/screen-ids.ts';
 const fieldPrefix=SCREEN_IDS.registration+'.field.';
+import {screenMetadata,screenIdentities} from '../workspace/screens/metadata/catalogue.server.ts';
+// Discovery validates author-owned descriptors; it does not generate registries.
+const screenRoot=new URL('../workspace/screens/',import.meta.url);
+const metadataRoot=new URL('./metadata/',screenRoot);
+const folders=readdirSync(screenRoot,{withFileTypes:true}).filter(e=>e.isDirectory()&&/^A\d+-/.test(e.name)).map(e=>e.name).sort();
+const descriptors=readdirSync(metadataRoot,{withFileTypes:true}).filter(e=>e.isDirectory()&&/^A\d+-/.test(e.name)).map(e=>e.name).sort();
+const identities=screenIdentities.map(x=>x.folder).sort();
+if(JSON.stringify(folders)!==JSON.stringify(descriptors)||JSON.stringify(folders)!==JSON.stringify(identities))throw Error('Screen folders, identities and metadata must match');
+if(new Set(screenIdentities.map(x=>x.id)).size!==screenIdentities.length||new Set(screenIdentities.map(x=>x.key)).size!==screenIdentities.length)throw Error('Duplicate screen identity');
+for(const identity of screenIdentities){
+    if(!identity.folder.startsWith(identity.id+'-')||screenMetadata[identity.id]?.identity!==identity)throw Error('Screen metadata mismatch: '+identity.id);
+    const descriptor=screenMetadata[identity.id];
+    const ids=[...descriptor.componentIds,...Object.values(descriptor.productComponents).flat()];
+    if(new Set(ids).size!==ids.length||!descriptor.templates.length||new Set(descriptor.templates).size!==descriptor.templates.length)throw Error('Invalid screen descriptor: '+identity.id);
+}
 import {productRegistrations} from '../workspace/tenants/catalogue/src/configuration/product-registry.ts';
 import {buildProductTenantRestrictions,productAllowsTenant} from '../workspace/tenants/catalogue/src/eligibility.ts';
 import {tenantCatalogue,configurationLayers} from '../workspace/tenants/catalogue/src/configuration/index.ts';
