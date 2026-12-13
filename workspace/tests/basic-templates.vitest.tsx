@@ -9,7 +9,11 @@ const examples:readonly {props:BasicTemplateProps;slots:readonly string[]}[]=[
     {props:{kind:'selection',title:'Selection',filters:<p>Filter slot</p>,items:[{id:'one',node:<p>First choice</p>},{id:'two',node:<p>Second choice</p>}]},slots:['Filter slot','First choice','Second choice']},
     {props:{kind:'documents',title:'Documents',documents:<p>Document list slot</p>,upload:<p>Upload slot</p>},slots:['Document list slot','Upload slot']},
     {props:{kind:'decision',title:'Decision',review:<p>Review slot</p>,decision:<p>Decision slot</p>},slots:['Review slot','Decision slot']},
-    {props:{kind:'work-queue',title:'Work queue',filters:<p>Queue filters</p>,results:<p>Queue results</p>,bulkActions:<p>Bulk slot</p>},slots:['Queue filters','Queue results','Bulk slot']}
+    {props:{kind:'work-queue',title:'Work queue',filters:<p>Queue filters</p>,results:<p>Queue results</p>,bulkActions:<p>Bulk slot</p>},slots:['Queue filters','Queue results','Bulk slot']},
+    {props:{kind:'comparison',title:'Comparison',columns:[{id:'a',label:'Option A'}],rows:[{id:'cost',label:'Cost',cells:{a:'Example amount'}}],filters:<p>Comparison filter</p>},slots:['Option A','Cost','Example amount','Comparison filter']},
+    {props:{kind:'history',title:'History',entries:[{id:'one',title:'Event title',time:'Example date',description:'Event details'}],filters:<p>History filter</p>},slots:['Event title','Example date','Event details','History filter']},
+    {props:{kind:'report',title:'Report',filters:<p>Report filter</p>,metrics:[{id:'one',node:<p>Metric slot</p>}],content:<p>Report content</p>},slots:['Report filter','Metric slot','Report content']},
+    {props:{kind:'administration',title:'Administration',settings:<p>Settings slot</p>,navigation:<p>Navigation slot</p>},slots:['Settings slot','Navigation slot']}
 ];
 
 for(const {props,slots} of examples){
@@ -69,4 +73,18 @@ test('scoped configuration supports reusable IDs without a placeholder screen',(
 test('incompatible template ID cannot silently omit required slots',()=>{
     const config={...templateDefaults,templateId:basicTemplateIds.details};
     expect(()=>render(<ScreenTemplateProvider configuration={config}><BasicScreenTemplate kind="decision" title="Decision" review={<p>Review</p>} decision={<p>Decision</p>}/></ScreenTemplateProvider>)).toThrow('Incompatible basic screen template');
+});
+
+test('comparison exposes accessible row and column headers and aligns cells by stable column ID',()=>{
+    render(<BasicScreenTemplate kind="comparison" title="Compare" columns={[{id:'b',label:'B'},{id:'a',label:'A'}]}
+        rows={[{id:'r',label:'Cost',cells:{a:'100',b:'200'}},{id:'other',label:'Other',cells:{a:'Included'}}]}/>);
+    expect(screen.getByRole('table',{name:'Compare'})).toBeVisible();
+    expect(screen.getAllByRole('columnheader').map(n=>n.textContent)).toEqual(['Attribute','B','A']);
+    expect(screen.getAllByRole('cell').map(n=>n.textContent)).toEqual(['200','100','—','Included']);
+});
+test('history uses caller order and supports empty state',()=>{
+    const view=render(<BasicScreenTemplate kind="history" title="History" entries={[]} empty={<p>No events</p>}/>);
+    expect(screen.getByText('No events')).toBeVisible();
+    view.rerender(<BasicScreenTemplate kind="history" title="History" entries={[{id:'2',title:'Second'},{id:'1',title:'First'}]}/>);
+    expect(screen.getAllByRole('listitem').map(n=>n.textContent)).toEqual(['Second','First']);
 });
