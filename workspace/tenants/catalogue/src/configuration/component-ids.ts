@@ -1,26 +1,10 @@
-/** Stable presentation IDs currently implemented by common and registered product adapters. */
-import { productRegistrations, type ProductComponentId } from './product-registry.ts';
-function ids<S extends string,P extends string,K extends string>(screen:S,prefix:P,names:readonly K[]):readonly `${S}.${P}.${K}`[]{
-    return names.map(name=>`${screen}.${prefix}.${name}` as const);
-}
-const partyFields=['name','email','address','insuredPersonName','agentCode','payment'] as const;
-const partySections=['contractor','insured','agent','payment'] as const;
-export const componentIds=Object.freeze([
-    'A101.screen','A102.screen','A103.screen','A104.screen','A105.screen',
-    'A101.layout','A102.layout','A101.card.policy','A102.card.policy','A103.card.policy',
-    ...ids('A101','section',partySections),
-    ...ids('A102','section',partySections),
-    ...ids('A102','section',['contractor.edit','insured.edit','agent.edit','payment.edit']),
-    ...ids('A101','field',[...partyFields,'coverage','employer']),
-    ...ids('A102','row',partyFields),
-    ...ids('A101','action',['clear','next']),
-    ...ids('A102','action',['back','submit','editProduct','backToCompletion']),
-    'A102.field.confirmed','A103.message.success','A103.action.details','A104.section.workspace',
-    'A105.field.filter','A105.column.name','A105.column.email',
-    ...Object.values(productRegistrations).flatMap<ProductComponentId>(product=>'componentIds' in product?product.componentIds:[])
-] as const);
-export type ComponentId=(typeof componentIds)[number];
-const registry:ReadonlySet<string>=new Set(componentIds);
+import { screenMetadata } from '#workspace/screen-metadata';
+type Metadata=typeof screenMetadata;
+type LocalId<M extends Metadata[keyof Metadata]>=M['componentIds'][number] | M['productComponents'][keyof M['productComponents']][number & keyof M['productComponents'][keyof M['productComponents']]];
+// Public compatibility type: local IDs are derived from the owning descriptor.
+export type ComponentId={ [S in keyof Metadata]: `${S}.${LocalId<Metadata[S]> & string}` }[keyof Metadata];
 export function assertComponentId(id:string):asserts id is ComponentId{
-    if(!registry.has(id))throw Error('Unknown component ID: '+id);
+    const dot=id.indexOf('.'),screenId=id.slice(0,dot),local=id.slice(dot+1);
+    const screen=Object.hasOwn(screenMetadata,screenId)?screenMetadata[screenId as keyof Metadata]:undefined;
+    if(!screen||dot<0||![...screen.componentIds,...Object.values(screen.productComponents).flat()].includes(local as never))throw Error('Unknown component ID: '+id);
 }

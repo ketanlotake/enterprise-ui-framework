@@ -1,23 +1,18 @@
-import type { ComponentPresentation, TemplatePatch } from '#framework/configuration';
-import { compositionSectionIds, type CompositionSettings } from './composition-contracts.ts';
+import type { ComponentPresentation, TemplatePatch, CompositionOperation } from '#framework/configuration';
+import { screenMetadata } from '#workspace/screen-metadata';
 import type { ComponentId } from './component-ids.ts';
-export const templateDefinitions={
-    A101:{ids:['registration-two-column','registration-single-column','registration-tabbed'],sections:compositionSectionIds('A101')},
-    A102:{ids:['confirmation-two-column','confirmation-single-column','confirmation-tabbed'],sections:compositionSectionIds('A102')},
-    A103:{ids:['completion-centered','completion-wide'],sections:[]},
-    A104:{ids:['dashboard-standard','dashboard-compact'],sections:[]},
-    A105:{ids:['search-stacked','search-side-filter'],sections:[]}
-} as const;
-export type TemplateScreenId=keyof typeof templateDefinitions;
-
 import type { ProductId } from './product-registry.ts';
-export type { ProductId } from './product-registry.ts';
+export type {ProductId} from './product-registry.ts';
+type Metadata=typeof screenMetadata;
+export type TemplateScreenId=keyof Metadata;
+type Templates={readonly [S in TemplateScreenId]:{readonly ids:Metadata[S]['templates'];readonly sections:Metadata[S]['sections']}};
+export const templateDefinitions=Object.freeze(Object.fromEntries(Object.entries(screenMetadata).map(([id,screen])=>[id,{ids:screen.templates,sections:screen.sections}]))) as Templates;
 export type Brand={name:string;primary:string;radius:number};
 export type PolicyPatch={coverageOptions?:readonly string[];employerRequired?:boolean;submitLabel?:string;title?:string;brand?:Partial<Brand>};
-export type TenantProductSettings=PolicyPatch & {readonly presentation?:ScopeSettings};
-export type TenantDefinition={parentId?:string;brand?:Partial<Brand>;settings?:PolicyPatch;presentation?:ScopeSettings;products?:Partial<Record<ProductId,TenantProductSettings>>};
+export type TenantProductSettings=PolicyPatch;
+export type TenantDefinition={parentId?:string;brand?:Partial<Brand>;settings?:PolicyPatch;products?:Partial<Record<ProductId,TenantProductSettings>>};
 export type TenantCatalogue={version:'v1';products:Record<ProductId,{coverageOptions:readonly string[]}>;tenants:Readonly<Record<string,TenantDefinition>>};
-export type TemplateSettings={readonly [S in TemplateScreenId]?: Omit<TemplatePatch,'templateId'|'sectionOrder'> & {readonly templateId?:(typeof templateDefinitions)[S]['ids'][number];readonly sectionOrder?:readonly ((typeof templateDefinitions)[S]['sections'][number])[]}};
+export type TemplateSettings={readonly [S in TemplateScreenId]?: Omit<TemplatePatch,'templateId'|'sectionOrder'> & {readonly templateId?:Templates[S]['ids'][number];readonly sectionOrder?:readonly Templates[S]['sections'][number][]}};
 export type ComponentSettings=Readonly<Partial<Record<ComponentId,ComponentPresentation>>>;
-export type ScopeSettings={readonly templates?:TemplateSettings;readonly components?:ComponentSettings;readonly composition?:CompositionSettings};
+export type ScopeSettings={readonly templates?:TemplateSettings;readonly components?:ComponentSettings;readonly composition?:Readonly<Partial<Record<TemplateScreenId,readonly CompositionOperation[]>>>};
 export type ConfigurationLayer=ScopeSettings & {readonly tenantId?:string;readonly productId?:ProductId};

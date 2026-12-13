@@ -1,5 +1,5 @@
-import type { TenantCatalogue, ConfigurationLayer, ProductId, TenantDefinition } from './contracts.ts';
-import { productPolicies, productRegistrations } from './product-registry.ts';
+import type { TenantCatalogue, ConfigurationLayer, ProductId } from './contracts.ts';
+import { productPolicies } from './product-registry.ts';
 import alpha from './tenants/alpha/tenant.ts';
 import beta from './tenants/beta/tenant.ts';
 import gamma from './tenants/gamma/tenant.ts';
@@ -36,7 +36,9 @@ import delta29 from './tenants/delta/sub-tenants/delta-29/tenant.ts';
 import delta30 from './tenants/delta/sub-tenants/delta-30/tenant.ts';
 import delta31 from './tenants/delta/sub-tenants/delta-31/tenant.ts';
 import delta32 from './tenants/delta/sub-tenants/delta-32/tenant.ts';
-import commonTemplates from './common/templates.ts';
+import {screenMetadata, type ScreenOverride} from '#workspace/screen-metadata';
+import {configurationKey} from '#framework/configuration';
+import type {TemplatePatch,ComponentPresentation,CompositionOperation} from '#framework/configuration';
 
 export const tenantCatalogue={version:'v1',products:productPolicies,tenants:{
         "alpha":alpha,
@@ -77,15 +79,23 @@ export const tenantCatalogue={version:'v1',products:productPolicies,tenants:{
         "delta-32":delta32
     }} as const satisfies TenantCatalogue;
 
-/** Scope layers come from their owning product and tenant definitions. No override registration per file. */
-const layers:ConfigurationLayer[]=[{templates:commonTemplates}];
-for(const [productId,definition] of Object.entries(productRegistrations)){
-    if('presentation' in definition)layers.push({productId:productId as ProductId,...definition.presentation});
+/** Derived compatibility view for compiler/diagnostics; author patches only in owning screen metadata. */
+type Layer={tenantId?:string;productId?:ProductId;templates:Record<string,TemplatePatch>;components:Record<string,ComponentPresentation>;composition:Record<string,readonly CompositionOperation[]>};
+const layers=new Map<string,Layer>();
+function getLayer(tenantId?:string,productId?:ProductId){
+    const key=configurationKey(tenantId,productId);
+    let layer=layers.get(key);
+    if(!layer){layer={...(tenantId?{tenantId}:{}),...(productId?{productId}:{}),templates:{},components:{},composition:{}};layers.set(key,layer);}
+    return layer;
 }
-for(const [tenantId,tenant] of Object.entries<TenantDefinition>(tenantCatalogue.tenants)){
-    if(tenant.presentation)layers.push({tenantId,...tenant.presentation});
-    for(const [productId,settings] of Object.entries(tenant.products??{})){
-        if(settings?.presentation)layers.push({tenantId,productId:productId as ProductId,...settings.presentation});
+const common=getLayer();
+for(const [id,screen] of Object.entries(screenMetadata)){
+    common.templates[id]={templateId:screen.templates[0]};
+    for(const patch of screen.overrides as readonly ScreenOverride[]){
+        const layer=getLayer(patch.tenantId,patch.productId as ProductId|undefined);
+        if(patch.template)layer.templates[id]=patch.template;
+        if(patch.components)for(const [local,value] of Object.entries(patch.components))if(value)layer.components[id+'.'+local]=value;
+        if(patch.composition)layer.composition[id]=patch.composition;
     }
 }
-export const configurationLayers:readonly ConfigurationLayer[]=Object.freeze(layers);
+export const configurationLayers=Object.freeze([...layers.values()].map(layer=>Object.freeze(layer))) as readonly ConfigurationLayer[];
