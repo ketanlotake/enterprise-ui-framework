@@ -3,7 +3,12 @@ import { applicationMetadata, type ScreenComposition } from '#workspace/screen-m
 import type { ProductDefinition } from './product-contract.ts';
 type Metadata=typeof applicationMetadata;
 export type CompositionScreenId={ [S in keyof Metadata]: NonNullable<Metadata[S]['composition']> extends never?never:S }[keyof Metadata];
-export const compositionDefinitions=Object.freeze(Object.fromEntries(Object.entries(applicationMetadata).filter(([,m])=>m.composition!==undefined).map(([id,m])=>[id,m.composition]))) as Readonly<Record<CompositionScreenId,ScreenComposition>>;
+const definitions={} as Record<CompositionScreenId,ScreenComposition>;
+for(const id of Object.keys(applicationMetadata) as (keyof Metadata)[]){
+    const composition=applicationMetadata[id].composition;
+    if(composition!==undefined)definitions[id as CompositionScreenId]=composition;
+}
+export const compositionDefinitions=Object.freeze(definitions);
 export type CompositionSettings=Readonly<Partial<Record<CompositionScreenId,readonly CompositionOperation[]>>>;
 export type ApplicationComposition=Readonly<Record<CompositionScreenId,readonly ComposedSection[]>>;
 /** Product capabilities fill only slots declared by the owning screen. */

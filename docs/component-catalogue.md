@@ -32,3 +32,7 @@ Example Delta-12 Life uses radio currency with AUD default and Contract currency
 When introducing a new ID or property, update the catalogue, implementation and relevant tests together.
 
 Screen-wide layout configuration is independent of component configuration: see [workspace screen templates](screen-templates.md). The legacy A101/A102 layout.columns=1 still maps the two-column renderer to stacked content.
+
+## Current component registration
+
+The authoritative configurable IDs are the local screen metadata descriptors under `workspace/screens/metadata/`. Common party and Life design field names are shared where reused. `component-ids.ts` derives the TypeScript type and validates a requested ID against its owning descriptor; it is no longer a manually maintained global list. Only actual configurable IDs are declared. See [screen-owned configuration](screen-owned-configuration.md).

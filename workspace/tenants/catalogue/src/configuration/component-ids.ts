@@ -1,6 +1,6 @@
 import { screenMetadata } from '#workspace/screen-metadata';
 type Metadata=typeof screenMetadata;
-type ProductIds<P>=P[keyof P] extends readonly (infer I extends string)[]?I:never;
+type ProductIds<P>={ [K in keyof P]: P[K] extends readonly (infer I extends string)[]?I:never }[keyof P];
 type LocalId<M extends Metadata[keyof Metadata]>=M['componentIds'][number] | ProductIds<M['productComponents']>;
 // Public compatibility type: local IDs are derived from the owning descriptor.
 export type ComponentId={ [S in keyof Metadata]: `${S}.${LocalId<Metadata[S]> & string}` }[keyof Metadata];

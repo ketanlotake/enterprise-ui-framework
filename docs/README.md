@@ -15,6 +15,7 @@ This is the entry point for the living documentation of the enterprise UI framew
 | Tenant hierarchy and performance | [Hierarchical tenancy](hierarchical-performance.md) |
 | Configuration engine | [Component configuration](component-configuration.md) |
 | Stable component IDs and supported properties | [Component catalogue](component-catalogue.md) |
+| Screen-owned configuration | [Screen metadata and scoped overrides](screen-owned-configuration.md) |
 | Typed configuration and performance design | [Typed configuration](typed-configuration.md) |
 | Component-driven shared workflow and exceptional composition | [Screen composition](screen-composition.md) |
 | Scoped business screen templates | [Screen template contract](screen-templates.md) |
