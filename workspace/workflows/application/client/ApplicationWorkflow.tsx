@@ -110,7 +110,8 @@ export function ApplicationWorkflow({
     async function submit() {
         if (state.step !== 'confirmation') throw Error('Confirmation required');
         const result = await persist('SUBMIT', 'A103');
-        const receipt = { id: result.receiptId! };
+        if (!result.receiptId) throw Error('Committed receipt required');
+        const receipt = { id: result.receiptId };
         setJourney((current) => ({
             screen: result.screen,
             view: result.view,
@@ -162,6 +163,7 @@ export function ApplicationWorkflow({
     }
     let current: WorkflowScreenInput;
     if (state.step === 'registration') {
+        if (screen.screenId !== SCREEN_IDS.registration) throw Error('Committed screen mismatch');
         current = {
             screenId: SCREEN_IDS.registration,
             workspace,
@@ -178,12 +180,14 @@ export function ApplicationWorkflow({
             },
         };
     } else if (state.step === 'completion' && !navigation.showReceiptDetails) {
+        if (screen.screenId !== SCREEN_IDS.completion) throw Error('Committed screen mismatch');
         current = {
             screenId: SCREEN_IDS.completion,
             workspace,
             input: { variant, state, dispatch },
         };
     } else {
+        if (screen.screenId !== SCREEN_IDS.confirmation) throw Error('Committed screen mismatch');
         current = {
             screenId: SCREEN_IDS.confirmation,
             workspace,
@@ -196,7 +200,6 @@ export function ApplicationWorkflow({
             },
         };
     }
-    if (current.screenId !== screen.screenId) throw Error('Committed screen mismatch');
     return (
         <ComponentConfigurationProvider
             screenId={screen.screenId}
