@@ -1,0 +1,6 @@
+{
+  "name": "screen-a101",
+  "sourceRoot": "workspace/screens/A101-information-registration/view",
+  "projectType": "library",
+  "tags": ["scope:domain", "type:feature", "owner:development"]
+}

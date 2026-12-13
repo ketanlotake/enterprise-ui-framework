@@ -1,6 +1,0 @@
-{
-  "name": "screen-metadata",
-  "sourceRoot": "workspace/screens/metadata",
-  "projectType": "library",
-  "tags": ["scope:shared", "type:foundation", "owner:development"]
-}

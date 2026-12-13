@@ -1,8 +1,8 @@
 {
-  "name": "application",
+  "name": "screen-metadata",
   "sourceRoot": "workspace/screens",
   "projectType": "library",
-  "tags": ["scope:domain", "type:feature", "owner:development"],
+  "tags": ["scope:shared", "type:foundation", "owner:development"],
   "targets": {
     "lint": {
       "executor": "nx:run-commands",

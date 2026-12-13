@@ -1,0 +1,6 @@
+{
+  "name": "screen-a105",
+  "sourceRoot": "workspace/screens/A105-customer-search/view",
+  "projectType": "library",
+  "tags": ["scope:domain", "type:feature", "owner:development"]
+}

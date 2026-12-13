@@ -1,0 +1,6 @@
+{
+  "name": "screen-a103",
+  "sourceRoot": "workspace/screens/A103-completion/view",
+  "projectType": "library",
+  "tags": ["scope:domain", "type:feature", "owner:development"]
+}

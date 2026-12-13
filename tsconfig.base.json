@@ -33,8 +33,8 @@
       "@framework/request-pipeline": ["framework/server/request-pipeline/src/index.ts"],
       "@framework/http-client": ["framework/server/http-client/src/index.ts"],
       "@framework/runtime": ["framework/client/runtime/src/index.ts"],
-      "@workspace/dashboard": ["workspace/screens/A104-dashboard/screen.tsx"],
-      "@workspace/customer-search": ["workspace/screens/A105-customer-search/screen.tsx"],
+      "@workspace/dashboard": ["workspace/screens/A104-dashboard/view/screen.tsx"],
+      "@workspace/customer-search": ["workspace/screens/A105-customer-search/view/screen.tsx"],
       "#framework/configuration": ["framework/configuration/src/index.ts"],
       "@framework/screen-engine": ["framework/client/screen-engine/src/index.ts"],
       "@framework/design-system": ["framework/design-system/src/index.tsx"],
@@ -45,8 +45,8 @@
       "#framework/workflow-transition": [
         "framework/client/screen-engine/src/workflow-transition.ts"
       ],
-      "#workspace/screen-identities": ["workspace/screens/metadata/identities.ts"],
-      "#workspace/screen-metadata": ["workspace/screens/metadata/catalogue.server.ts"],
+      "#workspace/screen-identities": ["workspace/screens/registry/identities.ts"],
+      "#workspace/screen-metadata": ["workspace/screens/registry/catalogue.server.ts"],
       "@workspace/main-brand": ["workspace/tenants/catalogue/src/configuration/main-brand.ts"]
     }
   }

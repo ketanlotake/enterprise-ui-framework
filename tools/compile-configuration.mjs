@@ -1,27 +1,29 @@
 import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync } from 'node:fs';
-import { SCREEN_IDS } from '../workspace/screens/metadata/identities.ts';
+import { SCREEN_IDS } from '../workspace/screens/registry/identities.ts';
 const fieldPrefix = SCREEN_IDS.registration + '.field.';
 import {
     screenMetadata,
     screenIdentities,
-} from '../workspace/screens/metadata/catalogue.server.ts';
+} from '../workspace/screens/registry/catalogue.server.ts';
 // Discovery validates author-owned descriptors; it does not generate registries.
 const screenRoot = new URL('../workspace/screens/', import.meta.url);
-const metadataRoot = new URL('./metadata/', screenRoot);
 const folders = readdirSync(screenRoot, { withFileTypes: true })
     .filter((e) => e.isDirectory() && /^A\d+-/.test(e.name))
     .map((e) => e.name)
     .sort();
-const descriptors = readdirSync(metadataRoot, { withFileTypes: true })
-    .filter((e) => e.isDirectory() && /^A\d+-/.test(e.name))
-    .map((e) => e.name)
-    .sort();
 const identities = screenIdentities.map((x) => x.folder).sort();
-if (
-    JSON.stringify(folders) !== JSON.stringify(descriptors) ||
-    JSON.stringify(folders) !== JSON.stringify(identities)
-)
+if (JSON.stringify(folders) !== JSON.stringify(identities))
     throw Error('Screen folders, identities and metadata must match');
+for (const folder of folders) {
+    for (const file of [
+        'identity.ts',
+        'configuration.server.ts',
+        'view/screen.tsx',
+        'view/project.json',
+    ])
+        if (!existsSync(new URL(folder + '/' + file, screenRoot)))
+            throw Error('Missing screen-owned file: ' + folder + '/' + file);
+}
 if (
     new Set(screenIdentities.map((x) => x.id)).size !== screenIdentities.length ||
     new Set(screenIdentities.map((x) => x.key)).size !== screenIdentities.length

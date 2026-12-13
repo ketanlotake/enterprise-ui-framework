@@ -1,8 +1,8 @@
-import { identity as registration } from './A101-information-registration/identity.ts';
-import { identity as confirmation } from './A102-confirmation/identity.ts';
-import { identity as completion } from './A103-completion/identity.ts';
-import { identity as dashboard } from './A104-dashboard/identity.ts';
-import { identity as customers } from './A105-customer-search/identity.ts';
+import { identity as registration } from '../A101-information-registration/identity.ts';
+import { identity as confirmation } from '../A102-confirmation/identity.ts';
+import { identity as completion } from '../A103-completion/identity.ts';
+import { identity as dashboard } from '../A104-dashboard/identity.ts';
+import { identity as customers } from '../A105-customer-search/identity.ts';
 // Identity assembly derived from local descriptors; no repeated IDs.
 const applicationScreens = Object.freeze([registration, confirmation, completion] as const);
 export const screenIdentities = Object.freeze([

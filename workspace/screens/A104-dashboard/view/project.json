@@ -1,0 +1,6 @@
+{
+  "name": "screen-a104",
+  "sourceRoot": "workspace/screens/A104-dashboard/view",
+  "projectType": "library",
+  "tags": ["scope:domain", "type:feature", "owner:development"]
+}

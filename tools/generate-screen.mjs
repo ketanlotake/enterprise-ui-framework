@@ -24,26 +24,35 @@ const key = name.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase());
 const dir = join(root, id + '-' + name);
 if (existsSync(dir)) process.exit(1);
 mkdirSync(dir);
+const viewDir = join(dir, 'view');
+mkdirSync(viewDir);
 await writeFormatted(
-    join(dir, 'screen.tsx'),
+    join(viewDir, 'screen.tsx'),
     `"use client";\nimport { defineScreen, noInitialization, type ScreenProps } from '@company/screen-engine';\nimport { PageTemplate } from '@workspace/screen-templates';\nimport { SCREEN_IDS } from '#workspace/screen-identities';\nfunction Screen({}: ScreenProps<undefined>) { return <PageTemplate title="${name}"><p>Implement business screen here.</p></PageTemplate>; }\nexport const definition=defineScreen({id:SCREEN_IDS.${key},Component:Screen,START:noInitialization});\n`,
 );
-const metadataDir = join(root, 'metadata', id + '-' + name);
-mkdirSync(metadataDir, { recursive: true });
+await writeFormatted(
+    join(viewDir, 'project.json'),
+    JSON.stringify({
+        name: 'screen-' + id.toLowerCase(),
+        sourceRoot: 'workspace/screens/' + id + '-' + name + '/view',
+        projectType: 'library',
+        tags: ['scope:domain', 'type:feature', 'owner:development'],
+    }),
+);
 const title = name
     .split('-')
     .map((part) => part[0].toUpperCase() + part.slice(1))
     .join(' ');
 await writeFormatted(
-    join(metadataDir, 'identity.ts'),
+    join(dir, 'identity.ts'),
     `export const identity={id:'${id}',key:'${key}',name:'${title}',folder:'${id}-${name}'} as const;\n`,
 );
 await writeFormatted(
-    join(metadataDir, 'metadata.server.ts'),
-    `import {identity} from './identity.ts';\nimport {defineScreenMetadata} from '../contracts.ts';\nexport default defineScreenMetadata({identity,templates:['dashboard-standard','dashboard-compact'] as const,sections:[] as const,componentIds:['screen'] as const,productComponents:{},overrides:[]});\n`,
+    join(dir, 'configuration.server.ts'),
+    `import {identity} from './identity.ts';\nimport {defineScreenMetadata} from '../registry/contracts.ts';\nexport default defineScreenMetadata({identity,templates:['dashboard-standard','dashboard-compact'] as const,sections:[] as const,componentIds:['screen'] as const,productComponents:{},overrides:[]});\n`,
 );
 console.log(
     'Created ' +
         dir +
-        ' and local metadata. Add the identity and metadata reference to the owning journey/route assembly, choose the correct template, authorize the route and document the screen.',
+        ' with local configuration. Add the identity and metadata reference to the owning journey/route assembly, choose the correct template, authorize the route and document the screen.',
 );

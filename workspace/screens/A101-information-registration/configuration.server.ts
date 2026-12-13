@@ -1,5 +1,5 @@
 import { identity } from './identity.ts';
-import { defineScreenMetadata, prefixedIds } from '../contracts.ts';
+import { defineScreenMetadata, prefixedIds } from '../registry/contracts.ts';
 import {
     partySections,
     partyFields,
@@ -8,7 +8,7 @@ import {
     requiredSections,
     sectionIds,
     lifeDesignFields,
-} from '../application-common.ts';
+} from '../registry/application-common.ts';
 const componentIds = [
     'screen',
     'layout',
