@@ -93,3 +93,8 @@ Do not choose an identity provider, database or retention policy before the rele
 [Execution audit](execution-audit.md) · [Coding standards](coding-standards.md) · [Architecture charter](architecture-charter.md) · [System design methodology](system-design-methodology.md) · [Project status](project-status.md) · [ADR register](decisions/README.md).
 
 The earlier cleanup roadmap's Phase 2 referred to engineering standards, not the system-design methodology's physical data-model phase. This backlog consolidates both architecture recommendations and deferred engineering/production tasks without changing that methodology. No rewrite or speculative new architecture is proposed.
+
+### Hybrid architecture follow-up (ADR-017)
+- [ ] ARCH-17A: Inventory external consumers and obtain explicit approval before retiring the legacy JSON write routes and in-memory direct submission; update OpenAPI and backend tests together.
+- [ ] ARCH-17B: Compare like-for-like production-build measurements against the pre-consolidation baseline; evaluate further layout/provider projection and server START placement only with evidence.
+- Refresh recovery remains OPS-09; dynamic backend branching remains a separate business workflow requirement.

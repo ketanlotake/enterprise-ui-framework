@@ -1,17 +1,10 @@
 'use client';
 import { AppButton } from '@company/design-system';
-import {
-    WorkflowSection,
-    PolicyCard,
-    SummaryRows,
-    type TemplateSection,
-} from '@company/screen-templates';
+import { WorkflowSection, PolicyCard, SummaryRows } from '@company/screen-templates';
 import type { ApplicationInput } from '@company/data-access';
-import { SCREEN_IDS } from '#workspace/screen-identities';
 import type { ApplicationVariant } from '@workspace/application-model';
 import { panelTitles, type Panel } from '@workspace/application-sections';
-import { materializeComposition } from '@framework/configuration';
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, useContext } from 'react';
 
 const paymentLabel = (value: ApplicationInput['payment']) =>
     value === 'annual' ? 'Annual' : 'Monthly';
@@ -123,27 +116,4 @@ export function ReviewPanel({ panel }: { panel: Panel }) {
 }
 export function ReviewDesign() {
     return reviewDesign(useReviewSections()).node;
-}
-
-/** Direct composition helper for renderer parity tests. Runtime receives server-built slots. */
-export function reviewSectionItems(input: ReviewSectionInput): TemplateSection[] {
-    const { variant } = input;
-    const plan = variant.composition[SCREEN_IDS.confirmation] ?? [];
-    const design = variant.design?.review;
-    const productRenderers = design
-        ? {
-              [plan.find((section) => section.id === 'section.productDesign')!.renderer]: () =>
-                  reviewDesign(input),
-          }
-        : {};
-    return materializeComposition(
-        plan.filter((section) => section.id !== 'coverage'),
-        {
-            ...productRenderers,
-            contractor: () => reviewPanel('contractor', input),
-            insured: () => reviewPanel('insured', input),
-            agent: () => reviewPanel('agent', input),
-            payment: () => reviewPanel('payment', input),
-        } satisfies Record<string, () => { label: string; node: ReactNode }>,
-    );
 }

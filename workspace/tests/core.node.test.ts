@@ -1,9 +1,7 @@
 import test from 'node:test';
+import { resolveApplicationConfiguration } from './configuration-fixture.ts';
 import assert from 'node:assert/strict';
-import {
-    resolveComposition,
-    materializeComposition,
-} from '../../framework/configuration/src/composition.ts';
+import { resolveComposition } from '../../framework/configuration/src/composition.ts';
 import {
     scopeKey,
     can,
@@ -169,10 +167,7 @@ import {
     tenantPath,
     rootTenant,
 } from '../tenants/catalogue/src/index.ts';
-import {
-    createAdmissionGate,
-    AdmissionError,
-} from '../../framework/server/http-client/src/admission.ts';
+import { createAdmissionGate, AdmissionError } from '../../framework/http-client/src/admission.ts';
 test('four roots and 32 children, 72 combinations resolve deterministically', () => {
     assert.equal(TENANTS.length, 36);
     assert.equal(TENANTS.filter((t) => tenantPath(t).length === 1).length, 4);
@@ -455,7 +450,6 @@ test('template patches use closest scope, validate IDs and never remove required
 
 import { selectScopedLayers, configurationKey } from '../../framework/configuration/src/index.ts';
 import {
-    resolveApplicationConfiguration,
     resolveApplicationEntry,
     resolveApplicationScreen,
     resolvePageConfiguration,
@@ -611,20 +605,6 @@ test('structural composition adds, replaces, moves and removes optional sections
     ]);
     assert.ok(Object.isFrozen(result));
     assert.ok(Object.isFrozen(result[0]));
-    assert.deepEqual(
-        materializeComposition(result, {
-            extra: () => ({ label: 'Extra' }),
-            variant: () => ({ label: 'Variant' }),
-        }),
-        [
-            { id: 'extra', label: 'Extra' },
-            { id: 'party', label: 'Variant' },
-        ],
-    );
-    assert.throws(
-        () => materializeComposition(result, { extra: () => ({ label: 'Extra' }) }),
-        /renderer/i,
-    );
 });
 test('structural composition rejects missing required sections, unknown IDs, incompatible renderers, anchors and duplicates', () => {
     const base = [{ id: 'party', renderer: 'common' }] as const;

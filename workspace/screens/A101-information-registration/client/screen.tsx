@@ -7,18 +7,24 @@ import {
     type ScreenProps,
 } from '@company/screen-engine';
 import {
-    useWorkflowScreen,
+    useWorkflowSession,
+    useApplicationVariant,
+    applicationDefaults,
     type RegistrationInput,
     type ServerSections,
 } from '@workspace/application-model';
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import { APPLICATION_STEPS } from '@workspace/application-workflow';
-import { FormProvider } from 'react-hook-form';
+import { FormProvider, useForm } from 'react-hook-form';
+import { useState } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import type { ApplicationInput } from '@company/data-access';
+import { initialPanels, type Panel } from '@workspace/application-sections';
 import { WorkflowFrame, WorkflowColumns, WorkflowActions } from '@company/screen-templates';
 import { AppButton } from '@company/design-system';
 import { Alert, Box } from '@mui/material';
 import { useRegistrationActions } from './actions';
-import { RegistrationPolicy } from './composition';
+import { RegistrationPolicy, RegistrationProvider } from './composition';
 
 export type { RegistrationInput } from '@workspace/application-model';
 export function RegistrationScreen({
@@ -44,7 +50,6 @@ export function RegistrationScreen({
                     }}
                 >
                     <WorkflowColumns
-                        prepared
                         revealAll={invalid}
                         initialSection={initialSection}
                         sections={sections}
@@ -94,14 +99,48 @@ export const registrationDefinition = defineScreen({
 
 /** The server selects this interactive entry and supplies its composed section slots. */
 export function RegistrationEntry({ sections }: { sections: ServerSections }) {
-    const current = useWorkflowScreen();
-    if (current.screenId !== SCREEN_IDS.registration) throw Error('Registration entry mismatch');
+    const session = useWorkflowSession(SCREEN_IDS.registration);
+    const variant = useApplicationVariant();
+    const methods = useForm<ApplicationInput>({
+        resolver: zodResolver(variant.schema),
+        defaultValues: session.draft
+            ? structuredClone(session.draft)
+            : applicationDefaults(variant),
+        shouldUnregister: false,
+        shouldFocusError: false,
+    });
+    const [panels, setPanels] = useState(() => {
+        const previous = session.registrationPanels ?? initialPanels(variant);
+        const panel = (Object.keys(previous) as Panel[]).find(
+            (key) => 'section.' + key === session.initialSection,
+        );
+        return panel ? { ...previous, [panel]: true } : { ...previous };
+    });
+    const [invalid, setInvalid] = useState(false);
+    if (session.navigation.review.step !== 'registration')
+        throw Error('Registration state mismatch');
+    const input: RegistrationInput = {
+        methods,
+        variant,
+        panels,
+        invalid,
+        initialSection: session.initialSection,
+        dispatch: async (event) => {
+            if (event.type === 'REGISTRATION_COMPLETED') session.rememberPanels(panels);
+            await session.dispatch(event);
+        },
+        openPanel: (panel) => setPanels((old) => ({ ...old, [panel]: !old[panel] })),
+        setInvalid,
+        setPanels,
+    };
     return (
-        <ScreenRuntime
-            definition={registrationDefinition}
-            workspace={current.workspace}
-            input={{ ...current.input, sections }}
-        />
+        <RegistrationProvider value={{ workspace: session.workspace, input }}>
+            <ScreenRuntime
+                definition={registrationDefinition}
+                workspace={session.workspace}
+                input={{ ...input, sections }}
+            />
+        </RegistrationProvider>
     );
 }
 

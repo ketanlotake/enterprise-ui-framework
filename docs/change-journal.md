@@ -89,5 +89,8 @@ Consolidated architecture recommendations, deferred ENG items, production prereq
 
 - PR #26 — Conditional presentation standardization: typed form/backend facts, denial-only guards and optional component wrapper; A101 currency visibility, A105 combined search/API facts, and Product UI Provider naming. Verification in PR checks; insurer APIs remain unconnected. See [conditional screen flow](conditional-screen-flow.md).
 
+### Hybrid architecture consolidation — ADR-017
+Moved A101–A103 composition to screen-owned server modules; removed duplicate client materialization, test-only production aggregation and unused client transition/preload adapters. A101 owns interactive form state; shared workflow retains the committed checkpoint and review snapshot. Split HTTP transport by execution boundary within one framework library. Compatibility JSON routes retained pending consumer inventory. Full CI and comparative performance evidence pending; see [ADR-017](decisions/ADR-017.md).
+
 ### Architecture governance agent — ADR-018 (2026-12-14 JST)
 Added read-only GitHub custom agent and Codex skill, canonical 16-category review guide, deterministic architecture evidence runner with tests, PR/main/manual/weekly workflow, and PR review fields. No runtime change or automatic AI approval. Full CI and semantic owner acceptance pending. See [governance](architecture-governance.md) and [ADR-018](decisions/ADR-018.md).

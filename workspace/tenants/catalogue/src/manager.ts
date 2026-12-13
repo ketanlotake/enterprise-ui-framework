@@ -1,16 +1,11 @@
-import type { ComponentConfiguration } from '#framework/configuration';
 import { tenantPath, supportsScope, type TenantId, type ProductId } from './scope.ts';
 import { tenantCatalogue } from './configuration/index.ts';
 import { resolvePolicy, type EffectivePolicy } from './configuration/policy.ts';
 import { createScreenResolver, templateDefinitions } from './configuration/screen-resolver.ts';
-import {
-    resolveApplicationComposition,
-    resolveScreenComposition,
-} from './configuration/composition.ts';
+import { resolveScreenComposition } from './configuration/composition.ts';
 import type { TemplateScreenId } from './configuration/contracts.ts';
 import { APPLICATION_SCREEN_IDS, type ApplicationScreenId } from '#workspace/screen-identities';
 import type {
-    ApplicationConfiguration,
     ApplicationEntryConfiguration,
     ActiveScreenConfiguration,
     ConfigurationScope,
@@ -38,35 +33,6 @@ export function resolvePageConfiguration(
         template,
     });
 }
-function resolveWorkflowScreens(resolver: ReturnType<typeof createScreenResolver>) {
-    const components: Record<string, ComponentConfiguration[string]> = {};
-    const templates = {} as Record<ApplicationScreenId, ReturnType<typeof resolver.template>>;
-    for (const screenId of APPLICATION_SCREEN_IDS) {
-        const screen = resolver.resolve(screenId);
-        Object.assign(components, screen.components);
-        templates[screenId] = screen.template;
-    }
-    return { components: Object.freeze(components), templates: Object.freeze(templates) };
-}
-/** Whole-journey verification helper; runtime uses the single-screen entry points below. */
-export function resolveApplicationConfiguration(
-    scope: ConfigurationScope,
-): ApplicationConfiguration {
-    const { tenantId, productId } = scope;
-    const resolver = createScreenResolver(scope);
-    const ancestry = resolver.ancestry;
-    const policy = resolvePolicy(tenantCatalogue, tenantId, productId, ancestry);
-    const { components, templates } = resolveWorkflowScreens(resolver);
-    return Object.freeze({
-        scope: Object.freeze({ tenantId, productId }),
-        ancestry,
-        policy,
-        components,
-        composition: resolveApplicationComposition(scope, ancestry),
-        templates,
-    });
-}
-
 function activeScreen(
     scope: ConfigurationScope,
     resolver: ReturnType<typeof createScreenResolver>,
