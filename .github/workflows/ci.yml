@@ -15,7 +15,7 @@ jobs:
         with: { node-version: '22' }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '21', cache: maven }
-      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
       - run: cp workspace/apps/portal/.env.example workspace/apps/portal/.env.local
       - run: node --test tools/verify-pr-policy.test.mjs
