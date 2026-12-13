@@ -141,3 +141,5 @@ The previous 23-chapter architecture handbook mixed the original starter, techno
 
 ## Stateless execution
 See [ADR-015](decisions/ADR-015.md) and [coding standards](coding-standards.md). Configuration results are independently resolved; immutable source indexes are shared. Server access checks remain independent at route boundaries. No application-managed cache of completed business results; browser state lives only with its mounted screen/journey.
+
+Functions, classes and factory-created services are valid implementations under the same statelessness and explicit dependency rules. No functional-first mandate. Business data, context, credentials and drafts must not be persisted in browser localStorage or sessionStorage. See the coding standards for industry principles versus project decisions.

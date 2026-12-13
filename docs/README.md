@@ -19,7 +19,7 @@
 | --- | --- |
 | [Architecture](architecture.md) | Current modules, dependency direction, execution, trust and resource boundaries |
 | [Responsibility hierarchy](responsibility-hierarchy.md) | AS-IS/TO-BE, ownership and implementation paths |
-| [Coding standards](coding-standards.md) | Stateless execution, no-cache policy and implementation rules |
+| [Coding standards](coding-standards.md) | Industry principles, selected patterns, project-specific decisions and review checklist |
 | [Architecture charter](architecture-charter.md) | Proposed five-year goals and acceptance targets |
 | [System design methodology](system-design-methodology.md) | Business/data-first design phases and deliverables |
 | [Decision register](decisions/README.md) | Historical ADRs, status and supersession |

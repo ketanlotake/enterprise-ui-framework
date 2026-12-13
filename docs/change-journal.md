@@ -71,3 +71,6 @@ For future entries include work-item/PR link, changed behavior, affected documen
 
 ## Stateless execution simplification — ADR-015
 Removed bounded runtime configuration/variant caches and cache-specific tests/metrics; static indexes are built before requests. Removed React access memoization, moved customer rows into mounted screen state, and simplified services to native factory injection. Retained independent authorization and request pipeline. Rationale and trade-offs: [ADR-015](decisions/ADR-015.md). CI and comparative performance evidence pending; no speedup claimed.
+
+### ADR-015 principles refinement
+Owner requested broader industry principle coverage and clarification of implementation rules. Added full SOLID, DRY, cohesion, loose coupling, resilience, accessibility, testability and related practices to coding standards; distinguished industry principles from project decisions. Functions and classes are both supported, with no mandatory functional-first preference. No business caches or browser business-data persistence remain project-specific restrictions. Documentation-only refinement; no source rewrite or new runtime abstractions.

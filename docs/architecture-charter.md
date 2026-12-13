@@ -136,3 +136,6 @@ For every PR, describe what changes and why, expected versus actual change fan-o
 Phases are review milestones, not a waterfall. The Phase 0 document is a methodology, not an assertion that all detailed design outputs have been delivered. The initial reference implementation remains a demo.
 
 Track follow-up work in [project status](project-status.md), [architecture handbook](architecture.md), [development workflow](development-workflow.md) and the ADR register. Existing implementation and CI evidence are documented separately. This charter does not change runtime, approved product rules, V1 version, production targets agreed with stakeholders, or release status.
+
+## Engineering principles and project rules
+The [coding standards](coding-standards.md) distinguish industry-established principles, selected architectural patterns and mandatory project choices. Apply all SOLID principles, KISS, YAGNI, DRY, cohesion, loose coupling, composition, explicit dependencies, immutability, security, accessibility, testability and evidence-led optimization where relevant. Functions and classes are both valid; no forced programming paradigm. Retain the owner-directed no-business-cache and no-browser-storage rules in ADR-015. Do not add layers merely to demonstrate compliance.
