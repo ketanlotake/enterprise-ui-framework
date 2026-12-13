@@ -49,7 +49,7 @@ import {
 } from '../workspace/tenants/catalogue/src/eligibility.ts';
 import { tenantCatalogue } from '../workspace/tenants/catalogue/src/configuration/index.ts';
 import { assertComponentId } from '../workspace/tenants/catalogue/src/configuration/component-ids.ts';
-import { compositionDefinitions } from '../workspace/tenants/catalogue/src/configuration/composition-contracts.ts';
+import { compositionDefinitions } from '../workspace/tenants/catalogue/src/configuration/composition.ts';
 import { resolveApplicationComposition } from '../workspace/tenants/catalogue/src/configuration/composition.ts';
 import { templateDefinitions } from '../workspace/tenants/catalogue/src/configuration/contracts.ts';
 import { resolvePolicy } from '../workspace/tenants/catalogue/src/configuration/policy.ts';

@@ -373,7 +373,7 @@ import {
     resolveScreenTemplate,
     templateDefinitions,
     type TemplateScreenId,
-} from '../tenants/catalogue/src/template-configuration.ts';
+} from '../tenants/catalogue/src/configuration/screen-resolver.ts';
 test('template inheritance across all scopes and screens is immutable and cached', () => {
     for (const tenant of TENANTS)
         for (const product of PRODUCTS)
@@ -760,7 +760,7 @@ import {
     getProductDefinition,
     productRegistrations,
 } from '../tenants/catalogue/src/configuration/product-registry.ts';
-import { standardProductComposition } from '../tenants/catalogue/src/configuration/composition-contracts.ts';
+import { standardProductComposition } from '../tenants/catalogue/src/configuration/composition.ts';
 import { assertComponentId } from '../tenants/catalogue/src/configuration/component-ids.ts';
 test('registered product metadata owns compatibility, required sections and presentation IDs', () => {
     assert.deepEqual(Object.keys(productRegistrations), PRODUCTS);

@@ -54,7 +54,7 @@ function visit(path, chain = []) {
     const rel = relative(root, path);
     if (
         rel.endsWith('.server.ts') ||
-        /workspace\/tenants\/catalogue\/src\/(?:configuration\/|index\.ts$|hierarchy\.ts$|manager\.ts$|component-configuration\.ts$|template-configuration\.ts$)/.test(
+        /workspace\/tenants\/catalogue\/src\/(?:configuration\/|index\.ts$|manager\.ts$)/.test(
             rel,
         )
     )

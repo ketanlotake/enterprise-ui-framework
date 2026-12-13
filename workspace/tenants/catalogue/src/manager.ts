@@ -3,14 +3,21 @@ import {
     configurationKey,
     type ComponentConfiguration,
 } from '#framework/configuration';
-import { tenantPath, CONFIGURATION_VERSION, supportsScope } from './scope.ts';
-import { resolveTenantPolicy, policyCacheStats } from './hierarchy.ts';
-import { resolvePresentation, componentCacheStats } from './component-configuration.ts';
 import {
-    resolveScreenTemplate,
+    tenantPath,
+    CONFIGURATION_VERSION,
+    supportsScope,
+    type TenantId,
+    type ProductId,
+} from './scope.ts';
+import { tenantCatalogue } from './configuration/index.ts';
+import { resolvePolicy, type EffectivePolicy } from './configuration/policy.ts';
+import {
+    createScreenResolver,
+    componentCacheStats,
     templateCacheStats,
     templateDefinitions,
-} from './template-configuration.ts';
+} from './configuration/screen-resolver.ts';
 import { resolveApplicationComposition } from './configuration/composition.ts';
 import type { TemplateScreenId } from './configuration/contracts.ts';
 import { APPLICATION_SCREEN_IDS, type ApplicationScreenId } from '#workspace/screen-identities';
@@ -19,6 +26,18 @@ import type {
     ConfigurationScope,
     PageConfiguration,
 } from './snapshot.ts';
+export type { EffectivePolicy };
+const policies = createConfigurationCache<EffectivePolicy>(() => true, 128);
+export const policyCacheStats = policies.stats;
+function policyForScope(tenantId: TenantId, productId: ProductId, ancestry: readonly string[]) {
+    return policies(configurationKey(CONFIGURATION_VERSION, tenantId, productId), () =>
+        resolvePolicy(tenantCatalogue, tenantId, productId, ancestry),
+    );
+}
+export function resolveTenantPolicy(tenantId: TenantId, productId: ProductId) {
+    if (!supportsScope(tenantId, productId)) throw Error('Unknown tenant or product');
+    return policyForScope(tenantId, productId, tenantPath(tenantId));
+}
 const pages = createConfigurationCache<PageConfiguration>(() => true, 512);
 const applications = createConfigurationCache<ApplicationConfiguration>(() => true, 128);
 const payloadMetrics = {
@@ -36,18 +55,6 @@ function measure<T>(kind: keyof typeof payloadMetrics, value: T): T {
 function validate(scope: ConfigurationScope) {
     if (!supportsScope(scope.tenantId, scope.productId)) throw Error('Unknown configuration scope');
 }
-function scopedComponents(
-    scope: ConfigurationScope,
-    ids: readonly TemplateScreenId[],
-): ComponentConfiguration {
-    // Plain objects for RSC; merge only the requested screens.
-    return Object.freeze(
-        Object.assign(
-            {},
-            ...ids.map((id) => resolvePresentation(scope.tenantId, scope.productId, id)),
-        ),
-    );
-}
 export function resolvePageConfiguration(scope: ConfigurationScope, screenId: TemplateScreenId) {
     validate(scope);
     if (!Object.hasOwn(templateDefinitions, screenId)) throw Error('Unknown screen');
@@ -58,32 +65,36 @@ export function resolvePageConfiguration(scope: ConfigurationScope, screenId: Te
             Object.freeze({
                 scope: Object.freeze({ tenantId, productId }),
                 screenId,
-                components: scopedComponents(scope, [screenId]),
-                template: resolveScreenTemplate(tenantId, productId, screenId),
+                ...createScreenResolver(scope).resolve(screenId),
             }),
         ),
     );
 }
-function resolveWorkflowTemplates(
-    tenantId: ConfigurationScope['tenantId'],
-    productId: ConfigurationScope['productId'],
-) {
-    const templates = {} as Record<ApplicationScreenId, ReturnType<typeof resolveScreenTemplate>>;
-    for (const screenId of APPLICATION_SCREEN_IDS)
-        templates[screenId] = resolveScreenTemplate(tenantId, productId, screenId);
-    return Object.freeze(templates);
+function resolveWorkflowScreens(resolver: ReturnType<typeof createScreenResolver>) {
+    const components: Record<string, ComponentConfiguration[string]> = {};
+    const templates = {} as Record<ApplicationScreenId, ReturnType<typeof resolver.template>>;
+    for (const screenId of APPLICATION_SCREEN_IDS) {
+        const screen = resolver.resolve(screenId);
+        Object.assign(components, screen.components);
+        templates[screenId] = screen.template;
+    }
+    return { components: Object.freeze(components), templates: Object.freeze(templates) };
 }
 export function resolveApplicationConfiguration(scope: ConfigurationScope) {
     validate(scope);
     const { tenantId, productId } = scope;
     return applications(configurationKey(CONFIGURATION_VERSION, tenantId, productId), () => {
+        const resolver = createScreenResolver(scope);
+        const ancestry = resolver.ancestry;
+        const policy = policyForScope(tenantId, productId, ancestry);
+        const { components, templates } = resolveWorkflowScreens(resolver);
         const config = Object.freeze({
             scope: Object.freeze({ tenantId, productId }),
-            ancestry: tenantPath(tenantId),
-            policy: resolveTenantPolicy(tenantId, productId),
-            components: scopedComponents(scope, APPLICATION_SCREEN_IDS),
-            composition: resolveApplicationComposition(scope, tenantPath(tenantId)),
-            templates: resolveWorkflowTemplates(tenantId, productId),
+            ancestry,
+            policy,
+            components,
+            composition: resolveApplicationComposition(scope, ancestry),
+            templates,
         });
         return measure('applications', config);
     });
