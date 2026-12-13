@@ -4,8 +4,8 @@ Platform and application development have different responsibilities. See [archi
 
 | Owner | Source | Responsibility |
 | --- | --- | --- |
-| Platform | framework/core, configuration, client, server, design-system, screen-templates | Generic contracts, scope/cache/merge, START/actions, query runtime, request execution, HTTP transport and UI primitives |
-| Development | workspace/apps/portal, shell, screens, screen-templates, domains, products, tenants | Business routes, session/access integration, screen metadata, workflow, components, layouts, policy and product extensions |
+| Platform | framework/core, configuration, client, server, design-system, screen-templates | Generic contracts, scope/cache/merge, START/actions, query runtime, request execution, HTTP transport, UI controls and generic layouts/frames/display primitives |
+| Development | workspace/apps/portal, shell, screens, screen-templates, domains, products, tenants | Business routes, session/access integration, screen metadata, workflow, components, business template compositions, policy and product extensions |
 | Shared frontend/backend | workspace/services/data-access, workspace/contracts | Transport, schema and API contract |
 | Backend | workspace/backend | Java service and independent authorization, validation and persistence semantics |
 | Release/QA | tools, workspace/tests, CI | Verification and delivery; feature owners maintain tests |
@@ -24,7 +24,7 @@ Framework never imports workspace business IDs or components. The runtime-neutra
 
 ## Screen ownership
 
-A101–A103 have separate definitions and one mounted application workflow. A104 and A105 are standalone route views. IDs are globally stable across tenants/products; see [catalogue](screens/README.md). Executable screens share an Nx project; data-only metadata is a nested foundation project to avoid cycles. Business templates live in workspace; platform supplies only generic primitives. Use `#workspace/screen-identities` for stable IDs. Existing @company aliases remain compatible; consult tsconfig.base.json for actual mappings.
+A101–A103 have separate definitions and one mounted application workflow. A104 and A105 are standalone route views. IDs are globally stable across tenants/products; see [catalogue](screens/README.md). Executable screens share an Nx project; data-only metadata is a nested foundation project to avoid cycles. All 22 business template IDs, their registry and scoped adapters live in workspace. Platform supplies application-independent layouts, frames, action bars and comparison/timeline display primitives through @framework/screen-templates; callers supply content, labels and presentation values. See [template ownership](screen-templates.md#ownership). Use `#workspace/screen-identities` for stable IDs. Existing @company aliases remain compatible; consult tsconfig.base.json for actual mappings.
 
 ## When adding functionality
 

@@ -37,19 +37,21 @@ All basic patterns use BasicScreenTemplate with a discriminated kind and title, 
 | File | Responsibility |
 | --- | --- |
 | [registry.tsx](../workspace/screen-templates/src/registry.tsx) | Registered IDs and compatible template entrypoints |
-| [basic-pages.tsx](../workspace/screen-templates/src/basic-pages.tsx) | Typed basic contracts, comparison/history, split/grid/page layouts |
-| [layouts.tsx](../workspace/screen-templates/src/layouts.tsx) | Original workflow columns and tabs |
-| [pages.tsx](../workspace/screen-templates/src/pages.tsx) | Shared page frame, search, completion |
-| [WorkflowLayout.tsx](../workspace/screen-templates/src/WorkflowLayout.tsx) | Workflow frame, section, progress, summary and actions |
+| [basic-pages.tsx](../workspace/screen-templates/src/basic-pages.tsx) | Typed basic business slot contracts; composes platform layouts and display primitives |
+| [layouts.tsx](../workspace/screen-templates/src/layouts.tsx) | Workspace workflow layout adapters; provide aside order, tab labels and reveal policy |
+| [pages.tsx](../workspace/screen-templates/src/pages.tsx) | Workspace page/search/completion adapters; supply resolved labels and settings |
+| [WorkflowLayout.tsx](../workspace/screen-templates/src/WorkflowLayout.tsx) | Workflow frame/action adapters, business sections, policy card and summary mapping |
 | [context.tsx](../workspace/screen-templates/src/context.tsx) | ScreenTemplateProvider, resolved settings |
 | [index.tsx](../workspace/screen-templates/src/index.tsx) | Public workspace exports |
 | [framework design-system controls](../framework/design-system/src/enterprise-controls.tsx) | Business-independent interaction primitives |
-| [framework screen primitives](../framework/screen-templates/src/index.tsx) | FormSection, LoadingState and ErrorState |
+| [framework screen primitives](../framework/screen-templates/src/index.tsx) | FormSection, LoadingState, ErrorState and generic layouts, frames, action bar and display components |
+| [platform layouts](../framework/screen-templates/src/layouts.tsx), [frames](../framework/screen-templates/src/frames.tsx), [display](../framework/screen-templates/src/display.tsx) | Application-independent rendering; explicit props, no workspace imports |
+| [platform layout tests](../workspace/tests/platform-layouts.vitest.tsx) | Direct generic API tests for slot order/state, tabs, focus, actions and display |
 | [basic template stories](../workspace/screen-templates/src/basic-pages.stories.tsx), [existing template stories](../workspace/screen-templates/src/existing-pages.stories.tsx) | All 22 IDs and a stacked variant |
 | [enterprise control stories](../framework/design-system/src/enterprise-controls.stories.tsx) | Interactive examples with synthetic data |
 | [template tests](../workspace/tests/basic-templates.vitest.tsx), [control tests](../workspace/tests/enterprise-controls.vitest.tsx) | Slot preservation, data display, controlled actions, validation and UI state |
 
-Platform owns generic UI controls and lifecycle; development owns business templates, screen metadata, START, queries, navigation and backend integrations. Do not move business IDs into framework. No new package, runtime template engine or generated registry.
+Platform owns generic UI controls, layout/frame/display primitives and lifecycle; development owns business templates, the 22 registered IDs, scope provider, screen metadata, START, queries, navigation and backend integrations. See [platform primitive API](screen-templates.md#platform-primitive-api). Do not move business IDs into framework. No new package, runtime template engine or generated registry.
 
 ## 4. Common enterprise UI controls
 
@@ -135,6 +137,6 @@ Run `pnpm storybook`, then http://localhost:6006:
 
 Stories contain synthetic values, not actual business screens. Disabled business actions do not call APIs. Interactive generic controls operate on local sample state.
 
-Run `pnpm exec vitest run workspace/tests/basic-templates.vitest.tsx workspace/tests/enterprise-controls.vitest.tsx workspace/tests/components.vitest.tsx`, `pnpm verify:config`, `pnpm verify:config-boundary`, `pnpm verify:layout`, `pnpm verify:docs`, lint, typecheck, production and Storybook builds and required CI. Test keyboard/focus, empty/loading/error, scoped layout, responsive overflow and physical iPad separately; JSDOM is not browser/device acceptance evidence.
+Run `pnpm exec vitest run workspace/tests/basic-templates.vitest.tsx workspace/tests/enterprise-controls.vitest.tsx workspace/tests/platform-layouts.vitest.tsx workspace/tests/components.vitest.tsx`, `pnpm verify:config`, `pnpm verify:config-boundary`, `pnpm verify:layout`, `pnpm verify:docs`, lint, typecheck, production and Storybook builds and required CI. Test keyboard/focus, empty/loading/error, scoped layout, responsive overflow and physical iPad separately; JSDOM is not browser/device acceptance evidence.
 
 No new numbered screen, business API, file storage, electronic signature, charting library or production authentication is introduced. Implement those against actual requirements, and reuse current templates instead of creating unnecessary copies.

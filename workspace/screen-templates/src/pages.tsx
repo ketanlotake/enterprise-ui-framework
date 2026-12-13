@@ -1,14 +1,14 @@
 "use client";
-import { Box, Paper, Stack, Typography } from '@mui/material';
+import { Paper } from '@mui/material';
 import type { ReactNode } from 'react';
 import { useComponentPresentation } from '@framework/design-system';
+import { PageFrame, SplitPanel, CenteredLayout } from '@framework/screen-templates';
 import { useScreenTemplate } from './context';
 export type PageProps={title:string;actions?:ReactNode;children:ReactNode};
 function PageBody({title,actions,children,compact=false}:PageProps & {compact?:boolean}){
     const config=useComponentPresentation('screen'), template=useScreenTemplate();
-    return <Stack data-screen-template={template.templateId} spacing={compact||template.density==='compact'?1.5:3} sx={{maxWidth:template.maxWidth,mx:'auto',minWidth:0}}>
-        <Stack direction="row" flexWrap="wrap" gap={1} justifyContent={template.headerAlign==='center'?'center':'space-between'} alignItems="center"><Typography variant="h4" component="h1">{config?.label??title}</Typography>{actions}</Stack>{children}
-    </Stack>;
+    return <PageFrame title={config?.label??title} actions={actions} templateId={template.templateId}
+        headerAlign={template.headerAlign} maxWidth={template.maxWidth} compact={compact||template.density==='compact'}>{children}</PageFrame>;
 }
 export function StandardPage(props:PageProps){return <PageBody {...props}/>;}
 export function CompactPage(props:PageProps){return <PageBody {...props} compact/>;}
@@ -19,15 +19,14 @@ export function StackedSearch({title,filters,children}:SearchProps){
 export function SideFilterSearch({title,filters,children}:SearchProps){
     const template=useScreenTemplate();
     const right=template.sidebarVisible&&template.sidebarPosition==='right';
-    const columns=template.sidebarVisible&&['left','right'].includes(template.sidebarPosition);
-    return <PageBody title={title}><Box sx={{display:'grid',gap:2,alignItems:'start',gridTemplateColumns:{xs:'minmax(0,1fr)',md:columns?(right?'minmax(0,3fr) minmax(0,1fr)':'minmax(0,1fr) minmax(0,3fr)'):'minmax(0,1fr)'}}}>
-        {!(right||template.sidebarPosition==='bottom')&&<Paper sx={{p:2}}>{filters}</Paper>}<Paper sx={{overflowX:'auto'}}>{children}</Paper>{(right||template.sidebarPosition==='bottom')&&<Paper sx={{p:2}}>{filters}</Paper>}
-    </Box></PageBody>;
+    return <PageBody title={title}><SplitPanel main={<Paper sx={{overflowX:'auto'}}>{children}</Paper>}
+        aside={<Paper sx={{p:2}}>{filters}</Paper>} position={template.sidebarPosition} sideBySide={template.sidebarVisible}
+        asideFirst={!(right||template.sidebarPosition==='bottom')} mainWeight={3}/></PageBody>;
 }
 export type CompletionProps={children:ReactNode};
 function CompletionLayout({children,wide=false}:CompletionProps & {wide?:boolean}){
     const template=useScreenTemplate();
-    return <Stack alignItems="center" spacing={template.density==='compact'?2:3} sx={{maxWidth:wide?template.maxWidth:Math.min(660,template.maxWidth),mx:'auto',textAlign:'center',py:{xs:4,sm:6}}}>{children}</Stack>;
+    return <CenteredLayout maxWidth={wide?template.maxWidth:Math.min(660,template.maxWidth)} compact={template.density==='compact'}>{children}</CenteredLayout>;
 }
 export function CenteredCompletion(props:CompletionProps){return <CompletionLayout {...props}/>;}
 export function WideCompletion(props:CompletionProps){return <CompletionLayout {...props} wide/>;}
