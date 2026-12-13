@@ -190,4 +190,64 @@ class PortalTest {
                                 .content(valid.replace("\"standard\"", "\"10m\"")))
                 .andExpect(status().isCreated());
     }
+    @Test
+    void workflowRequiresCommittedDraftAndRejectsStaleTransitions() throws Exception {
+        String id = java.util.UUID.randomUUID().toString();
+        String path = "/api/v1/alpha/life/workflow-transitions";
+        String prefix = "{\"workflowId\":\"" + id + "\",\"version\":";
+        String next = prefix + "0,\"action\":\"NEXT\",\"data\":" + BODY + "}";
+        mvc.perform(
+                        post(path)
+                                .header("X-Demo-Secret", SECRET)
+                                .header("X-Demo-User", "alice")
+                                .contentType("application/json")
+                                .content(prefix + "0,\"action\":\"SUBMIT\"}"))
+                .andExpect(status().isConflict());
+        for (int i = 0; i < 2; i++) {
+            mvc.perform(
+                            post(path)
+                                    .header("X-Demo-Secret", SECRET)
+                                    .header("X-Demo-User", "alice")
+                                    .contentType("application/json")
+                                    .content(next))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.version").value(1))
+                    .andExpect(jsonPath("$.screenId").value("A102"));
+        }
+        mvc.perform(
+                        post(path)
+                                .header("X-Demo-Secret", SECRET)
+                                .header("X-Demo-User", "alice")
+                                .contentType("application/json")
+                                .content(prefix + "0,\"action\":\"BACK\"}"))
+                .andExpect(status().isConflict());
+        mvc.perform(
+                        post("/api/v1/beta/life/workflow-transitions")
+                                .header("X-Demo-Secret", SECRET)
+                                .header("X-Demo-User", "alice")
+                                .contentType("application/json")
+                                .content(prefix + "1,\"action\":\"SUBMIT\"}"))
+                .andExpect(status().isConflict());
+        String submit = prefix + "1,\"action\":\"SUBMIT\"}";
+        String first =
+                mvc.perform(
+                                post(path)
+                                        .header("X-Demo-Secret", SECRET)
+                                        .header("X-Demo-User", "alice")
+                                        .contentType("application/json")
+                                        .content(submit))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.screenId").value("A103"))
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+        mvc.perform(
+                        post(path)
+                                .header("X-Demo-Secret", SECRET)
+                                .header("X-Demo-User", "alice")
+                                .contentType("application/json")
+                                .content(submit))
+                .andExpect(status().isOk())
+                .andExpect(content().json(first));
+    }
 }

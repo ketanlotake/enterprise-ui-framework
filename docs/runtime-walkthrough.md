@@ -1,6 +1,6 @@
 # Runtime walkthrough — journey and API execution
 
-This is a source-derived guide for the authorized demo, not captured runtime logs. Start with [A101 file-by-file inputs and outputs](a101-execution-walkthrough.md) for screen creation; this guide focuses on state transition and protected HTTP execution.
+This walkthrough describes the historical direct-submit path. For the current persistence-gated UI journey, see [persistence-gated workflow](persistence-gated-workflow.md). Start with [A101 file-by-file inputs and outputs](a101-execution-walkthrough.md) for screen creation; this guide focuses on state transition and protected HTTP execution.
 
 ## 1. End-to-end journey
 

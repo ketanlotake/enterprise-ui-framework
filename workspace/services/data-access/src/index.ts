@@ -11,7 +11,7 @@ export const contextSchema = z.object({
 export const customerSchema = z.object({ id: z.string(), name: z.string(), email: z.string() });
 export const customersSchema = z.array(customerSchema);
 export type Customer = z.infer<typeof customerSchema>;
-import { applicationSchema as workflowApplicationSchema, type ApplicationInput } from './contracts/application';
+import { applicationSchema, type ApplicationInput } from './contracts/application';
 export * from './contracts/application';
 export const receiptSchema = z.object({
     id: z.string().refine((id) => id.trim().length > 0, 'Receipt ID required'),
@@ -44,7 +44,7 @@ export const workflowTransitionSchema = z.object({
     workflowId: z.uuid(),
     version: z.number().int().nonnegative(),
     action: z.enum(['NEXT', 'BACK', 'SUBMIT', 'VIEW_DETAILS', 'BACK_TO_COMPLETION']),
-    data: workflowApplicationSchema.optional(),
+    data: applicationSchema.optional(),
 });
 export type WorkflowTransition = z.infer<typeof workflowTransitionSchema>;
 export const workflowAcknowledgementSchema = z.object({

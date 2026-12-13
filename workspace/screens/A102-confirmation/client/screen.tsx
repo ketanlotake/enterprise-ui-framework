@@ -3,7 +3,12 @@ import type { ApplicationInput } from '@company/data-access';
 import { useState } from 'react';
 import { tenantPath } from '@workspace/scope';
 import type { AppContext } from '@company/platform-context';
-import { defineScreen, ActionRegion, useScreenActions, type ScreenProps } from '@company/screen-engine';
+import {
+    defineScreen,
+    ActionRegion,
+    useScreenActions,
+    type ScreenProps,
+} from '@company/screen-engine';
 import type { ApplicationVariant } from '@workspace/application-model';
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import { WorkflowFrame, WorkflowColumns, WorkflowActions } from '@company/screen-templates';
@@ -24,9 +29,7 @@ export type ConfirmationInput = {
     submit: () => Promise<{ id: string }>;
 };
 type StartData = { payment: ApplicationInput['payment'] };
-export function ConfirmationScreen({
-    input,
-}: ScreenProps<ConfirmationInput, AppContext, StartData>) {
+export function ConfirmationScreen({ input }: ScreenProps<ConfirmationInput, AppContext, StartData>) {
     const { variant, state, dispatch } = input;
     const [confirmed, setConfirmed] = useState(false);
     const { actions, pending, complete, edit, mutationError } = useConfirmationActions(

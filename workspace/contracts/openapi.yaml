@@ -77,6 +77,25 @@ paths:
           }
         '400': { description: Validation failed }
         '403': { description: Forbidden }
+  /api/v1/{tenant}/{product}/workflow-transitions:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Product'
+    post:
+      operationId: transitionApplication
+      description: Commit a scoped workflow checkpoint before acknowledging the destination screen.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/WorkflowTransition' } } }
+      responses:
+        '200':
+          description: Committed workflow checkpoint
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WorkflowAcknowledgement' }
+        '400': { description: Validation failed }
+        '403': { description: Forbidden }
+        '409': { description: Workflow state or version conflict }
 components:
   securitySchemes:
     DemoSecret: { type: apiKey, in: header, name: X-Demo-Secret }
@@ -146,3 +165,20 @@ components:
       required: [id]
       properties:
         id: { type: string }
+
+    WorkflowTransition:
+      type: object
+      required: [workflowId, version, action]
+      properties:
+        workflowId: { type: string, format: uuid }
+        version: { type: integer, minimum: 0 }
+        action: { type: string, enum: [NEXT, BACK, SUBMIT, VIEW_DETAILS, BACK_TO_COMPLETION] }
+        data: { $ref: '#/components/schemas/ApplicationInput' }
+    WorkflowAcknowledgement:
+      type: object
+      required: [workflowId, version, screenId]
+      properties:
+        workflowId: { type: string, format: uuid }
+        version: { type: integer, minimum: 1 }
+        screenId: { type: string, enum: [A101, A102, A103] }
+        receiptId: { type: string, nullable: true }

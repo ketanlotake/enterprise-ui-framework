@@ -1,5 +1,5 @@
 'use client';
-import type { ApplicationInput } from '@company/data-access';
+import { useRef } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useScreenActions } from '@company/screen-engine';
 import { canSubmit } from '@workspace/application-workflow';
@@ -15,10 +15,12 @@ export function useConfirmationActions(
         retry: false,
         gcTime: 0,
     });
+    const editSection = useRef<string | undefined>(undefined);
     const actions = useScreenActions({
         BACK: {
             loading: 'screen',
-            execute: async (_signal, sectionId?: string) => {
+            execute: async () => {
+                const sectionId = editSection.current;
                 await dispatch(sectionId ? { type: 'EDIT', sectionId } : { type: 'BACK' });
             },
         },
@@ -37,7 +39,7 @@ export function useConfirmationActions(
                         });
                 } catch (error) {
                     if (!signal.aborted)
-                        dispatch({
+                        await dispatch({
                             type: 'SUBMISSION_RESULT',
                             result: { status: 'unconfirmed' },
                             snapshot,
@@ -51,7 +53,8 @@ export function useConfirmationActions(
     const complete = state.step === 'completion';
     function edit(sectionId?: string) {
         if (complete || pending || actions.isExecuting()) return;
-        void actions.run('BACK', sectionId);
+        editSection.current = sectionId;
+        void actions.run('BACK');
     }
     return { actions, pending, complete, edit, mutationError: mutation.isError };
 }

@@ -118,7 +118,7 @@ test('equivalent branch variants are independent; specific component override re
 });
 
 // Full multi-screen interaction test; allow for shared CI runner contention.
-test('review/edit retains draft without submitting', { timeout: 15_000 }, async () => {
+test('review/edit waits for persistence and retains draft without final submission', { timeout: 15_000 }, async () => {
     const Host = lifeHost.ProductHost;
     const query = new QueryClient({
         defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -130,7 +130,20 @@ test('review/edit retains draft without submitting', { timeout: 15_000 }, async 
         locale: 'en',
         permissions: ['application:create'],
     } as const;
-    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    const fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce(new Response(null, { status: 503 }))
+        .mockImplementation(async (_url, init) => {
+            const request = JSON.parse(String(init?.body));
+            return new Response(
+                JSON.stringify({
+                    workflowId: request.workflowId,
+                    version: request.version + 1,
+                    screenId: request.action === 'BACK' ? 'A101' : 'A102',
+                }),
+                { status: 200 },
+            );
+        });
     try {
         render(
             <QueryClientProvider client={query}>
@@ -172,14 +185,18 @@ test('review/edit retains draft without submitting', { timeout: 15_000 }, async 
             target: { value: '1000000' },
         });
         fireEvent.click(screen.getByRole('button', { name: /Next: Confirmation/ }));
+        expect(await screen.findByText('Could not complete the action. Please try again.')).toBeVisible();
+        expect(screen.getByRole('heading', { name: 'Information Registration' })).toBeVisible();
+        expect(screen.getByLabelText(/Full name/)).toHaveValue('Customer A');
+        fireEvent.click(screen.getByRole('button', { name: /Next: Confirmation/ }));
         const heading = await screen.findByRole('heading', { name: 'Confirm Your Information' });
         expect(heading.closest('[data-screen-id]')).toHaveAttribute('data-screen-id', 'A102');
         expect(screen.getByText('1000000 JPY')).toBeVisible();
         expect(screen.getByRole('button', { name: 'Submit application' })).toBeDisabled();
-        expect(fetchSpy).not.toHaveBeenCalled();
+        expect(fetchSpy).toHaveBeenCalledTimes(2);
         fireEvent.click(screen.getByRole('button', { name: 'Edit Contractor Information' }));
         await waitFor(() => expect(screen.getByLabelText(/Full name/)).toHaveValue('Customer A'));
-        expect(fetchSpy).not.toHaveBeenCalled();
+        expect(fetchSpy).toHaveBeenCalledTimes(3);
     } finally {
         fetchSpy.mockRestore();
     }

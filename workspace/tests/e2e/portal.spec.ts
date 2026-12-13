@@ -20,7 +20,11 @@ test('tablet registration, review, edit and actual submission', async ({ page })
     await expect(page.getByRole('heading', { name: 'Beta health application' })).toBeVisible();
     let writes = 0;
     page.on('request', (req) => {
-        if (req.method() === 'POST' && new URL(req.url()).pathname.endsWith('/applications'))
+        if (
+            req.method() === 'POST' &&
+            new URL(req.url()).pathname.endsWith('/workflow-transitions') &&
+            req.postDataJSON().action === 'SUBMIT'
+        )
             writes++;
     });
     await page.getByRole('button', { name: 'Next: Confirmation' }).click();
@@ -137,7 +141,11 @@ test('tabbed Life workflow reviews, edits coverage and submits once', async ({ p
     await page.goto('/delta-12/life/application');
     let writes = 0;
     page.on('request', (req) => {
-        if (req.method() === 'POST' && new URL(req.url()).pathname.endsWith('/applications'))
+        if (
+            req.method() === 'POST' &&
+            new URL(req.url()).pathname.endsWith('/workflow-transitions') &&
+            req.postDataJSON().action === 'SUBMIT'
+        )
             writes++;
     });
     await page.getByLabel(/Full name/).fill('Tabbed Life Customer');
