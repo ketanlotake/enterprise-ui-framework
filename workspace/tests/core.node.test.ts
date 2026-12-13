@@ -1017,7 +1017,7 @@ test('reactive presentation follows scope hierarchy, preserves static constraint
 test('dynamic rules reject unknown ids, hiding mandatory fields and changing business policy', () => {
     const scope = { tenantId: 'root', productId: 'plan' },
         base = { 'Screen.field.value': { required: true } };
-    const evaluate = (components: Record<string, unknown>) =>
+    const evaluate = (components: Record<string, unknown>, dynamicFields: string[] = []) =>
         resolveConditionalPresentation(
             base,
             'Screen',
@@ -1026,13 +1026,20 @@ test('dynamic rules reject unknown ids, hiding mandatory fields and changing bus
             {},
             {
                 ids: ['field.value'],
+                dynamicFields,
                 rules: [{ when: () => true, components: components as never }],
             },
         );
     assert.throws(() => evaluate({ 'field.unknown': { label: 'X' } }), /Unknown dynamic/);
     assert.throws(() => evaluate({ 'field.value': { visible: false } }), /Visibility/);
-    assert.throws(() => evaluate({ 'field.value': { required: false } }), /Unsupported/);
-    assert.throws(() => evaluate({ 'field.value': { options: ['forbidden'] } }), /Unsupported/);
+    assert.throws(
+        () => evaluate({ 'field.value': { required: false } }, ['field.value']),
+        /Unsupported/,
+    );
+    assert.throws(
+        () => evaluate({ 'field.value': { options: ['forbidden'] } }),
+        /Dynamic field constraints not enabled/,
+    );
     const hidden = resolveConditionalPresentation(
         { 'Screen.action.optional': { visible: false } },
         'Screen',
