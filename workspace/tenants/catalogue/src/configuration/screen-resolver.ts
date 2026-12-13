@@ -1,7 +1,6 @@
 import {
     resolveComponentConfiguration,
     resolveTemplateConfiguration,
-    selectScopedLayers,
 } from '#framework/configuration';
 import { tenantPath, supportsScope, type TenantId, type ProductId } from '../scope.ts';
 import { templateDefinitions, type TemplateScreenId } from './contracts.ts';
@@ -22,7 +21,7 @@ export function createScreenResolver({
 
     function presentation(screenId: TemplateScreenId) {
         return resolveComponentConfiguration(
-            selectScopedLayers(configurationForScreen(screenId).components, scope, ancestry),
+            configurationForScreen(screenId).components,
             scope,
             ancestry,
         );
@@ -32,7 +31,7 @@ export function createScreenResolver({
         if (!Object.hasOwn(templateDefinitions, screenId)) throw Error('Unknown template scope');
         const def = templateDefinitions[screenId];
         return resolveTemplateConfiguration(
-            selectScopedLayers(configurationForScreen(screenId).templates, scope, ancestry),
+            configurationForScreen(screenId).templates,
             scope,
             ancestry,
             screenId,

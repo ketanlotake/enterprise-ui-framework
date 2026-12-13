@@ -30,10 +30,7 @@ export function ConfirmationScreen({
 }: ScreenProps<ConfirmationInput & { sections: ServerSections }, AppContext, StartData>) {
     const { variant, state, dispatch } = input;
     const [confirmed, setConfirmed] = useState(false);
-    const { actions, pending, complete, edit, mutationError } = useConfirmationActions(
-        input,
-        confirmed,
-    );
+    const { actions, pending, complete, edit } = useConfirmationActions(input, confirmed);
     const detailsActions = useScreenActions({
         BACK: {
             loading: 'button',
@@ -93,9 +90,7 @@ export function ConfirmationScreen({
                     </WorkflowActions>
                 ) : (
                     <>
-                        {(input.submissionUnconfirmed ||
-                            mutationError ||
-                            actions.state.status === 'error') && (
+                        {(input.submissionUnconfirmed || actions.state.status === 'error') && (
                             <Alert severity="error" sx={{ mt: 2 }}>
                                 Submission could not be confirmed. Check whether the application was
                                 saved before attempting to submit again.

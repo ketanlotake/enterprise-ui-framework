@@ -10,7 +10,7 @@ Start with the [architecture](architecture.md) and [A101 execution trace](a101-e
 | A101 screen behavior or START | `workspace/screens/A101-information-registration/client/screen.tsx` |
 | A101 section hierarchy and renderer mapping | `workspace/screens/A101-information-registration/server/compose.tsx` and `client/composition.tsx` |
 | A101 NEXT/CLEAR behavior | `workspace/screens/A101-information-registration/client/actions.ts` |
-| Cross-screen edit restoration | `workspace/workflows/application/client/workflow-actions.ts` |
+| Cross-screen edit restoration | `workspace/workflows/application/client/ApplicationWorkflow.tsx` (committed draft) and A101 `client/screen.tsx` (restoration) |
 | Shared customer/agent/insured fields | `workspace/domains/customer/src` |
 | Life product design | `workspace/products/life/src/index.tsx` |
 | Tenant policy or brand | `workspace/tenants/catalogue/src/configuration/tenants/.../tenant.ts` |
@@ -57,7 +57,7 @@ Example Travel is illustrative, not currently registered.
 1. Add `configuration/products/travel/definition.ts` with business rules, optional design capability and exact optional `allowedTenants`.
 2. Register it once in `configuration/product-registry.ts`.
 3. Add `workspace/apps/portal/src/composition/products/travel.tsx` using `createProductUiProvider`; register its typed lazy import in `composition/application-composition.tsx`.
-4. Reuse standard coverage and A101–A103. Add custom React modules only for genuine differences.
+4. Reuse standard coverage and A101–A103. Define coverage options only in the product policy, provide a label function to the UI provider and register a custom Coverage only for genuine differences.
 5. Update explicit transport product enums/contracts, Java validation and fixtures as necessary; compile configuration and test eligible/ineligible scope behavior.
 
 See [composition recipe](screen-composition.md). Do not declare empty per-screen registries or copy the standard workflow.

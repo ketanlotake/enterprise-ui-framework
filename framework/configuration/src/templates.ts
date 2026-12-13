@@ -1,4 +1,4 @@
-import { configurationKey } from './keys.ts';
+import { configurationKey, selectScopedLayers } from './keys.ts';
 /** Business-independent, data-only template configuration. */
 export type TemplatePatch = Readonly<{
     templateId?: string;
@@ -40,7 +40,7 @@ const enums: Record<string, readonly string[]> = {
     density: ['comfortable', 'compact'],
 };
 export function resolveTemplateConfiguration(
-    layers: readonly TemplateLayer[],
+    layers: readonly TemplateLayer[] | Pick<ReadonlyMap<string, TemplateLayer>, 'get'>,
     scope: TemplateScope,
     ancestry: readonly string[],
     screenId: string,
@@ -51,11 +51,21 @@ export function resolveTemplateConfiguration(
     if (ancestry.at(-1) !== scope.tenantId || new Set(ancestry).size !== ancestry.length)
         throw Error('Invalid template ancestry');
     if (!allowedIds.includes(defaultId)) throw Error('Unregistered default template: ' + defaultId);
-    const registry = new Map<string, TemplateLayer>();
-    for (const layer of layers) {
-        const key = configurationKey(layer.tenantId, layer.productId);
-        if (registry.has(key)) throw Error('Duplicate template scope: ' + key);
-        registry.set(key, layer);
+    const registry =
+        'get' in layers
+            ? layers
+            : (() => {
+                  const index = new Map<string, TemplateLayer>();
+                  for (const layer of layers) {
+                      const key = configurationKey(layer.tenantId, layer.productId);
+                      if (index.has(key)) throw Error('Duplicate template scope: ' + key);
+                      index.set(key, layer);
+                  }
+                  return index;
+              })();
+    const selected = selectScopedLayers(registry, scope, ancestry);
+    // Array callers retain validation of every supplied layer; indexed runtime validates active layers.
+    for (const layer of 'get' in layers ? selected : layers) {
         const patch = layer.screens[screenId];
         if (!patch) continue;
         for (const [prop, value] of Object.entries(patch)) {
@@ -80,15 +90,9 @@ export function resolveTemplateConfiguration(
         }
     }
     let result: ResolvedTemplate = { ...templateDefaults, templateId: defaultId };
-    function apply(tenantId?: string, productId?: string) {
-        const patch = registry.get(configurationKey(tenantId, productId))?.screens[screenId];
+    for (const layer of selected) {
+        const patch = layer.screens[screenId];
         if (patch) result = { ...result, ...patch };
-    }
-    apply();
-    apply(undefined, scope.productId);
-    for (const tenantId of ancestry) {
-        apply(tenantId);
-        apply(tenantId, scope.productId);
     }
     return Object.freeze({ ...result, sectionOrder: Object.freeze([...result.sectionOrder]) });
 }

@@ -25,7 +25,6 @@ workspace/screens/                workspace/screens/
                                     workflow.ts
                                     client/
                                       ApplicationWorkflow.tsx
-                                      workflow-actions.ts
 ```
 
 A102 has the same substantial composition/action split. A103–A105 need only screen.tsx in client, plus their local configuration, identity and project file. The project files express Nx boundaries, not new runtime calls. The registry is a small explicit descriptor assembly, not a generated full matrix. Shared metadata descriptors (application-common.ts) stay in the foundation registry.
@@ -64,8 +63,8 @@ Eight resolution files become five. This count excludes unrelated contracts, pol
 | Configuration | local configuration.server.ts, catalogue | Scope and descriptors → effective policy, component props, composition plan and template |
 | Workflow | workflows/application/workflow.ts | Current state and event → next state |
 | Workflow model | workflows/application/model.tsx | Product variant → validation and default data |
-| Workflow runtime | client/ApplicationWorkflow.tsx | Variant + templates + context → active screen input |
-| Workflow actions | client/workflow-actions.ts | Review snapshot and form methods → restored form/panel state |
+| Workflow runtime | client/ApplicationWorkflow.tsx | Committed acknowledgement and prepared view → active view and journey state |
+| Draft restoration | ApplicationWorkflow.tsx and A101 client/screen.tsx | Committed BACK → retained snapshot and restored form/panel state |
 | Lifecycle | framework screen engine, local screen definition | Screen input + START → ready data or safe failure |
 | Composition / hierarchy | client/composition.tsx, workspace templates | Section plan and form/panel state → ordered React elements |
 | Screen actions | client/actions.ts | Input and action → local result or typed workflow event |
@@ -95,6 +94,6 @@ Do not import the mounted workflow client from a screen client project, or execu
 
 ## Developer entry point
 
-Open the numbered screen folder first: configuration for scoped changes, client/screen for lifecycle and UI, composition for sections, actions for operations. For navigation use workflow.ts; for cross-screen effects use workflow-actions.ts. A simple new screen uses the generator and no empty composition/actions files. Existing public aliases are preserved; see tsconfig.base.json for the new project-level imports.
+Open the numbered screen folder first: configuration for scoped changes, client/screen for lifecycle and UI, composition for sections, actions for operations. For navigation use workflow.ts; for committed transitions and cross-screen draft transfer use ApplicationWorkflow.tsx. A101 owns form restoration. A simple new screen uses the generator and no empty composition/actions files. See tsconfig.base.json for current project-level imports.
 
 Full CI, owner review and comparative production performance checks are required before accepting the refactoring; no speedup is asserted.

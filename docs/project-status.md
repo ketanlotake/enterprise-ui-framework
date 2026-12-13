@@ -42,3 +42,5 @@ Historical changes: [cleanup audit](cleanup-audit.md), [change journal](change-j
 Hybrid consolidation: [ADR-017](decisions/ADR-017.md); CI status in its implementation PR. No comparative performance claim.
 
 PR #29 is scoped to mounted UI retry, product-owned conditional presentation and transition performance regression tests (ADR-019). Backend implementation and refresh recovery remain unchanged and deferred; revised CI pending.
+
+UI cleanup task branch (ADR-021): consolidation and optional dashboard count error isolation; full CI pending. No Spring Boot or OpenAPI changes. Refresh recovery and localization remain deferred.
