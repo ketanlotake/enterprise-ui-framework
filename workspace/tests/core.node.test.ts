@@ -1095,11 +1095,19 @@ test('combined screen resolution preserves independent fresh scoped results', ()
 import { indexScopedLayers } from '../../framework/configuration/src/keys.ts';
 test('static index hides mutation and owns immutable copies of authored layers', () => {
     const original = { tenantId: 'child', nested: { options: ['one'] } };
-    const index = indexScopedLayers([original]);
-    const layer = index.get(configurationKey('child'))!;
+    const scoped = { tenantId: 'child', productId: 'life', nested: { options: ['specific'] } };
+    const index = indexScopedLayers([original, scoped]);
+    const layer = index.get(configurationKey('child', undefined));
+    assert.ok(layer);
     assert.ok(Object.isFrozen(index));
+    assert.ok(Object.isFrozen(layer));
+    assert.ok(Object.isFrozen(layer.nested));
     assert.ok(Object.isFrozen(layer.nested.options));
     assert.equal('set' in index, false);
     original.nested.options.push('two');
     assert.deepEqual(layer.nested.options, ['one']);
+    assert.deepEqual(index.get(configurationKey('child', 'life'))?.nested.options, ['specific']);
+    assert.equal(index.get(configurationKey('child', 'health')), undefined);
+    assert.equal(index.get(configurationKey('child')), undefined);
+    assert.throws(() => layer.nested.options.push('three'), TypeError);
 });
