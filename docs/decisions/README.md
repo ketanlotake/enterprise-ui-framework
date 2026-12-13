@@ -15,7 +15,6 @@
 | [ADR-011 — Mandatory screen START and workflow-owned navigation](ADR-011.md) | Merged in PR #9 |
 | [ADR-012 — Screen-owned metadata and sparse overrides](ADR-012.md) | Merged in PR #10; full CI passed |
 | [ADR-013 — Response-driven navigation and conditional presentation](ADR-013.md) | Merged in PR #11; full CI passed |
-
 | [ADR-014 — Responsibility-based screen and workflow hierarchy](ADR-014.md) | Implemented on refactoring branch; CI and review required |
 
 ADRs preserve the decision context at the time it was made. Current instructions are in [architecture](../architecture.md). Historical verification is not evidence of current CI. Use the [ADR template](template.md) for new material decisions.
