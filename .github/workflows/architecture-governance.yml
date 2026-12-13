@@ -30,9 +30,9 @@ jobs:
         run: |
           set -o pipefail
           if [ -n "$BASE_SHA" ]; then
-            pnpm review:architecture --base "$BASE_SHA" | tee architecture-review.md
+            pnpm --silent review:architecture --base "$BASE_SHA" | tee architecture-review.md
           else
-            pnpm review:architecture | tee architecture-review.md
+            pnpm --silent review:architecture | tee architecture-review.md
           fi
       - name: Publish review summary
         if: always()

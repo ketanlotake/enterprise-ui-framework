@@ -7,7 +7,7 @@ import ts from 'typescript';
 const root = fileURLToPath(new URL('../', import.meta.url));
 
 export function classifyPath(path) {
-    if (path.includes('/generated/') || path.includes('/generated-')) return 'generated';
+    if (path.includes('/generated/') || path === 'workspace/tenants/catalogue/src/scope-index.ts') return 'generated';
     if (/(^|\/)(tests?|__tests__)\/|\.(?:test|spec|vitest|stories)\.[^.]+$/.test(path))
         return 'test / preview';
     if (path.endsWith('.md') || path.startsWith('docs/')) return 'documentation';
@@ -25,7 +25,7 @@ export function parseChanges(raw) {
     for (let i = 0; i < parts.length; i += 2) {
         const status = parts[i];
         const path = parts[i + 1];
-        if (!/^[AMD TUXB]$/.test(status) || !path) throw Error('Unexpected git change record');
+        if (!/^[AMDTUXB]$/.test(status) || !path) throw Error('Unexpected git change record');
         const category = classifyPath(path);
         const count = (counts[category] ??= { added: 0, modified: 0, deleted: 0 });
         count[status === 'A' ? 'added' : status === 'D' ? 'deleted' : 'modified']++;
@@ -99,6 +99,8 @@ function main(args) {
         throw Error('Usage: pnpm review:architecture [--base <commit-sha>]');
     }
     const head = git(['rev-parse', 'HEAD']).trim();
+    if (git(['status', '--porcelain', '--untracked-files=no']).trim())
+        throw Error('Review requires a clean tracked checkout so the report matches its commit');
     const base = args.length ? git(['rev-parse', '--verify', args[1] + '^{commit}']).trim() : undefined;
     console.log('# Architecture governance evidence\n');
     console.log('Commit: ' + head);
