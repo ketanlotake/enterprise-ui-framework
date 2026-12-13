@@ -102,3 +102,70 @@ test('production first-render and repeat-navigation budgets', async ({ browser }
         expect(s.jsDecodedBytes, s.scope + ' ' + s.cache + ' decoded JS').toBeLessThan(jsBudget);
     }
 });
+
+test('production committed transition latency, RSC response and network budget', async ({
+    browser,
+}, testInfo) => {
+    test.setTimeout(120_000);
+    const context = await browser.newContext({ viewport: { width: 1180, height: 820 } });
+    try {
+        await login(context);
+        const page = await context.newPage();
+        page.setDefaultTimeout(15_000);
+        await page.goto('/beta/health/application');
+        await page.getByRole('button', { name: /Next: Confirmation/ }).click();
+        await expect(
+            page.getByText('Please complete or correct the required fields before continuing.'),
+        ).toBeVisible();
+        await page.getByLabel(/Full name/).fill('Performance sample');
+        await page.getByLabel(/Email/).fill('performance@example.test');
+        await page.getByLabel(/Address/).fill('Tokyo');
+        await page.getByLabel(/Insured person name/).fill('Sample Insured');
+        await page.getByLabel(/Agent code/).fill('AG001');
+        await page.getByLabel(/Employer/).fill('Example Inc');
+        await page.getByRole('combobox', { name: /Coverage/ }).click();
+        await page.getByRole('option', { name: 'Premium' }).click();
+        let writes = 0;
+        page.on('request', (request) => {
+            if (request.method() === 'POST' && request.headers()['next-action']) writes++;
+        });
+        const results: {
+            action: string;
+            readyMs: number;
+            decodedRscBytes: number;
+            writes: number;
+        }[] = [];
+        async function transition(action: string, button: RegExp, destination: string) {
+            const previous = writes;
+            const start = Date.now();
+            const pending = page.waitForResponse(
+                (response) =>
+                    response.request().method() === 'POST' &&
+                    Boolean(response.request().headers()['next-action']),
+            );
+            await page.getByRole('button', { name: button }).click();
+            const response = await pending;
+            await expect(page.getByRole('heading', { name: destination })).toBeVisible();
+            const readyMs = Date.now() - start;
+            expect(response.ok()).toBe(true);
+            expect(response.headers()['content-type']).toContain('text/x-component');
+            const decodedRscBytes = (await response.body()).byteLength;
+            expect(readyMs).toBeLessThan(budget('PERF_TRANSITION_READY_MS', 5000));
+            expect(decodedRscBytes).toBeLessThan(budget('PERF_TRANSITION_RSC_BYTES', 1_000_000));
+            expect(writes - previous).toBe(1);
+            results.push({ action, readyMs, decodedRscBytes, writes: writes - previous });
+        }
+        await transition('NEXT', /Next: Confirmation/, 'Confirm Your Information');
+        await transition('BACK', /Edit Contractor Information/, 'Information Registration');
+        await transition('NEXT after edit', /Next: Confirmation/, 'Confirm Your Information');
+        await page.getByRole('checkbox', { name: /I confirm/ }).check();
+        await transition('SUBMIT', /Send for review/, 'Application confirmed.');
+        await testInfo.attach('transition-results', {
+            body: JSON.stringify(results, null, 2),
+            contentType: 'application/json',
+        });
+        console.table(results);
+    } finally {
+        await context.close();
+    }
+});

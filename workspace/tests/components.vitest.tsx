@@ -174,6 +174,7 @@ test(
         } as const;
         const transitionAction = vi
             .fn<(input: WorkflowTransition) => Promise<unknown>>()
+            .mockResolvedValueOnce({ rejected: true })
             .mockRejectedValueOnce(Error('Persistence failed'))
             .mockImplementation(async (request) => {
                 const screenId = request.action === 'BACK' ? 'A101' : 'A102';
@@ -236,19 +237,28 @@ test(
             ).toBeVisible();
             expect(screen.getByRole('heading', { name: 'Information Registration' })).toBeVisible();
             expect(screen.getByLabelText(/Full name/)).toHaveValue('Customer A');
+            expect(screen.queryByRole('button', { name: 'Retry saved operation' })).toBeNull();
+            fireEvent.change(screen.getByLabelText(/Full name/), {
+                target: { value: 'Corrected Customer A' },
+            });
             fireEvent.click(screen.getByRole('button', { name: /Next: Confirmation/ }));
+            const retry = await screen.findByRole('button', { name: 'Retry saved operation' });
+            expect(screen.getByLabelText(/Full name/)).toHaveValue('Corrected Customer A');
+            expect(screen.getByLabelText(/Full name/).closest('[inert]')).not.toBeNull();
+            fireEvent.click(retry);
             const heading = await screen.findByRole('heading', {
                 name: 'Confirm Your Information',
             });
             expect(heading.closest('[data-screen-id]')).toHaveAttribute('data-screen-id', 'A102');
             expect(screen.getByText('1000000 JPY')).toBeVisible();
             expect(screen.getByRole('button', { name: 'Submit application' })).toBeDisabled();
-            expect(transitionAction).toHaveBeenCalledTimes(2);
+            expect(transitionAction).toHaveBeenCalledTimes(3);
+            expect(transitionAction.mock.calls[2][0]).toEqual(transitionAction.mock.calls[1][0]);
             fireEvent.click(screen.getByRole('button', { name: 'Edit Contractor Information' }));
             await waitFor(() =>
-                expect(screen.getByLabelText(/Full name/)).toHaveValue('Customer A'),
+                expect(screen.getByLabelText(/Full name/)).toHaveValue('Corrected Customer A'),
             );
-            expect(transitionAction).toHaveBeenCalledTimes(3);
+            expect(transitionAction).toHaveBeenCalledTimes(4);
             expect(screen.getByLabelText(/Address/)).toHaveValue('Tokyo');
             expect(screen.getByLabelText(/Single-payment premium/)).toHaveValue('1000000');
         } finally {

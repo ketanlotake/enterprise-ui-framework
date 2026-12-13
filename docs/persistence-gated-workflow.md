@@ -18,7 +18,7 @@ No business-screen transition inside A101–A103 is applied in the client until 
 | Response | compose-application-screen.tsx | Acknowledgement and server-selected React screen and section slots |
 | Client | ApplicationWorkflow.tsx | Validate acknowledgement, install active view, supply interactive state and execute START |
 
-A101 NEXT stores the full validated draft and confirmation position together. A102 BACK/EDIT stores the return position before restoring the draft. SUBMIT finalizes the stored draft, not client-supplied replacement data. Completion and read-only details transitions persist their position. Failed responses leave the screen mounted. A replay of the immediately previous operation with the same version/action (and same NEXT data) returns the existing acknowledgement; stale or invalid transitions return 409. The database is scoped to tenant, product, user and workflow ID.
+A101 NEXT stores the full validated draft and confirmation position together. A102 BACK/EDIT stores the return position before restoring the draft. SUBMIT finalizes the stored draft, not client-supplied replacement data. Completion and read-only details transitions persist their position. Failed responses leave the screen mounted. The UI retains the exact uncertain operation and offers explicit retry using the existing replay contract. A definite initial validation rejection allows correction. During an uncertain write, the application view is inert, but shell navigation remains available. Reloading or leaving loses the mounted recovery state; no refresh recovery is implemented. A replay of the immediately previous operation with the same version/action (and same NEXT data) returns the existing acknowledgement; stale or invalid transitions return 409. The database is scoped to tenant, product, user and workflow ID.
 
 Completed workflow records appear in the customer list/count. The legacy direct application endpoint still exists for API compatibility and remains a separate in-memory demo path. Do not treat it as durable submission.
 
@@ -47,3 +47,5 @@ The lightweight portal composer registry delegates to the owning screen's server
 The Server Action is not a second navigation request and does not return JSX through JSON. No browser persistence is introduced. Recovery on refresh remains OPS-09. The RSC transport and latency require actual production build and browser CI evidence.
 
 The old client materialization and idle screen preload helpers are removed. Browser data access retains reads, while navigation writes use the Server Action. Compatibility JSON routes remain explicitly separate. See [ADR-017](decisions/ADR-017.md).
+
+See [ADR-019](decisions/ADR-019.md) for mounted-state retry and the UI-only phase boundary. The supporting backend and existing API contract remain unchanged.

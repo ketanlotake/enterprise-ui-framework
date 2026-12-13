@@ -115,7 +115,7 @@ flowchart TD
 
 Sources: [BFF adapter](../workspace/apps/portal/src/api/bff.ts), [services](../workspace/apps/portal/src/api/services.ts), [browser data access](../workspace/services/data-access/src/index.ts), [server data access](../workspace/services/data-access/src/server.ts), [OpenAPI](../workspace/contracts/openapi.yaml). Context is independently constructed per request and passed to dependency-injected service functions; no mutable request fields in services. API route/session endpoints have separate lifecycles. The demo access adapter is local-only and must be replaced for production.
 
-Validation exists at UI, BFF and Java boundaries; frontend UI rules are not authorization and the demo backend is not equivalent to full Life schema validation. Never treat an uncertain response as a confirmed failed write or auto-retry submissions. Immediate prior-operation replay is implemented for the demo workflow; production idempotency history remains open.
+Validation exists at UI, BFF and Java boundaries; frontend UI rules are not authorization and the demo backend is not equivalent to full Life schema validation. Never treat an uncertain response as a confirmed failed write or auto-retry submissions. Immediate prior-operation replay is implemented for the demo workflow. The UI retains the exact uncertain request in mounted state and exposes explicit retry. Refresh recovery and production idempotency history remain deferred.
 
 ## 8. Performance and resilience
 
@@ -129,7 +129,7 @@ See [first-render performance](first-render-performance.md) and [hierarchical lo
 
 ## 9. Production gaps and design governance
 
-Real identity and access integration, complete business model and insurer quote contracts, persistent isolation/storage, backend rule parity and idempotency, telemetry, accessibility, reproducible dependencies and deployment approval remain open. [Project status](project-status.md) is the current list. [Future scope](future-scope.md) is the deferred engineering backlog. [System design methodology](system-design-methodology.md) defines required design evidence; [architecture charter](architecture-charter.md) defines proposed acceptance goals.
+Real identity and access integration, complete business model and insurer quote contracts, persistent isolation/storage, backend rule parity and idempotency, telemetry, accessibility and deployment approval remain open. [Project status](project-status.md) is the current list. [Future scope](future-scope.md) is the deferred engineering backlog. [System design methodology](system-design-methodology.md) defines required design evidence; [architecture charter](architecture-charter.md) defines proposed acceptance goals.
 
 Do not introduce a new abstraction for routine tenant/product/screen changes without a demonstrated need. A material architecture decision belongs in the [ADR register](decisions/README.md).
 
@@ -143,7 +143,7 @@ See [ADR-015](decisions/ADR-015.md) and [coding standards](coding-standards.md).
 Functions, classes and factory-created services are valid implementations under the same statelessness and explicit dependency rules. No functional-first mandate. Business data, context, credentials and drafts must not be persisted in browser localStorage or sessionStorage. See the coding standards for industry principles versus project decisions.
 
 ## Authorized page ownership
-See [ADR-016](decisions/ADR-016.md). Protected pages resolve access once, use an explicit browser context projection, and compose the page-scoped provider with WorkspacePage. The root layout retains main-brand chrome. A shared server-only access operation is also called independently by protected APIs; no result is reused across requests. Application branding comes from the already-resolved policy. WorkflowScreen centralizes provider composition; each screen retains typed input, START and its own actions. Transport validation maps malformed successful responses to safe 502 errors.
+See [ADR-016](decisions/ADR-016.md). Protected pages resolve access once, use an explicit browser context projection, and compose the page-scoped provider with WorkspacePage. The root layout retains main-brand chrome. A shared server-only access operation is also called independently by protected APIs; no result is reused across requests. Application branding comes from the already-resolved policy. ApplicationScreenView supplies active template/component providers; each owning screen derives its input, runs START and handles its own actions. Transport validation maps malformed successful responses to safe 502 errors.
 
 ## Hybrid consolidation
 

@@ -50,7 +50,7 @@ export type CoverageComponent = ComponentType<{ options: readonly string[] }>;
 export type RegistrationRenderer = Readonly<{
     label: string;
     labelConfigId?: string;
-    Component: ComponentType;
+    Component: ComponentType<{ workspace: AppContext }>;
 }>;
 export type ReviewRows = (
     data: Readonly<ApplicationInput>,

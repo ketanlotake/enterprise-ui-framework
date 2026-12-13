@@ -39,7 +39,7 @@ defineScreen({
 });
 ```
 
-Excerpt of A102. The runtime applies the rules after successful START; lazy screens preserve their real definition's presentation. The current input may change without rerunning START. The normal acknowledgement, snapshot validation, and permission checks are unchanged.
+Excerpt of A102. The runtime applies the rules after successful START; each server-composed screen uses its owning definition's presentation. The current input may change without rerunning START. The normal acknowledgement, snapshot validation, and permission checks are unchanged.
 
 ## Live response presentation
 
@@ -65,11 +65,11 @@ Current runtime shares only static source definitions and indexes and never seri
 
 ## Verification
 
-New core tests cover guard order/no match, hierarchy precedence, unrelated scopes, static protection, reversal and invalid patches; runtime tests cover lazy START and changed input; component tests exercise scoped customer START plus refreshed API data and declared target IDs. Existing build, Storybook, E2E and performance gates remain required. Local full build/browser verification is not claimed.
+New core tests cover guard order/no match, hierarchy precedence, unrelated scopes, static protection, reversal and invalid patches; runtime tests cover START and changed input; component tests exercise scoped customer START plus refreshed API data and declared target IDs. Existing build, Storybook, E2E and performance gates remain required. Local full build/browser verification is not claimed.
 
 ## Combined screen facts
 
-A101 Life watches only the policy currency. Its screen-local presentation.ts hides the optional cross-rate row unless AUD is selected. The cross-rate field is already optional in both validation contracts; its numeric validation applies only to AUD. Values are retained during toggles, and the existing review projection omits an inapplicable cross rate. This is UI presentation, not a new insurance eligibility rule.
+A101 Life watches only the policy currency. Its product-owned workspace/products/life/src/presentation.ts hides the optional cross-rate row unless AUD is selected. The cross-rate field is already optional in both validation contracts; its numeric validation applies only to AUD. Values are retained during toggles, and the existing review projection omits an inapplicable cross rate. This is UI presentation, not a new insurance eligibility rule.
 
 A105 combines the local search filter with the real customer API count/status. The optional Clear search action is visible only when the filter is nonblank and the latest successful response has customers. Pending/error responses hide it. No fake insurer API or premium calculation has been added.
 

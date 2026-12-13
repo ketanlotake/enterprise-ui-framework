@@ -32,6 +32,7 @@ import {
     type ApplicationVariant,
 } from '@workspace/application-model';
 import { SCREEN_IDS } from '#workspace/screen-identities';
+import { Alert, Box, Button } from '@mui/material';
 import { LoadingState } from '@framework/screen-templates';
 export {
     defineApplicationVariant,
@@ -77,6 +78,10 @@ export function ApplicationWorkflow({
     const state = navigation.review;
     const [registrationPanels, rememberPanels] = useState<Record<Panel, boolean>>();
     const checkpoint = useRef<{ id: string; version: number } | undefined>(undefined);
+    const pending = useRef<WorkflowTransition | undefined>(undefined);
+    const retryOperation = useRef<(() => Promise<unknown>) | undefined>(undefined);
+    const [uncertain, setUncertain] = useState(false);
+    const [retrying, setRetrying] = useState(false);
     const saving = useRef(false);
 
     async function persist(
@@ -87,13 +92,25 @@ export function ApplicationWorkflow({
         if (saving.current) throw Error('Workflow transition already executing');
         saving.current = true;
         const current = (checkpoint.current ??= { id: crypto.randomUUID(), version: 0 });
+        const request = { workflowId: current.id, version: current.version, action, data };
+        const replay = pending.current !== undefined;
         try {
-            const response = await transitionAction({
-                workflowId: current.id,
-                version: current.version,
-                action,
-                data,
-            });
+            if (pending.current && JSON.stringify(request) !== JSON.stringify(pending.current))
+                throw Error('Resolve the pending workflow operation before changing it');
+            const exact = (pending.current ??= structuredClone(request));
+            const response = await transitionAction(exact);
+            if (
+                response &&
+                typeof response === 'object' &&
+                'rejected' in response &&
+                response.rejected === true
+            ) {
+                if (!replay) {
+                    pending.current = undefined;
+                    retryOperation.current = undefined;
+                }
+                throw Error('Workflow validation rejected');
+            }
             if (
                 !response ||
                 typeof response !== 'object' ||
@@ -111,11 +128,17 @@ export function ApplicationWorkflow({
             )
                 throw Error('Invalid workflow acknowledgement');
             checkpoint.current = { id: current.id, version: result.version };
+            pending.current = undefined;
+            retryOperation.current = undefined;
+            setUncertain(false);
             return {
                 screenId: result.screenId,
                 view: destination as ReactNode,
                 receiptId: result.receiptId,
             };
+        } catch (error) {
+            setUncertain(Boolean(pending.current));
+            throw error;
         } finally {
             saving.current = false;
         }
@@ -123,6 +146,7 @@ export function ApplicationWorkflow({
 
     async function submit() {
         if (state.step !== 'confirmation') throw Error('Confirmation required');
+        if (!pending.current) retryOperation.current = submit;
         const result = await persist('SUBMIT', SCREEN_IDS.completion);
         if (!result.receiptId) throw Error('Committed receipt required');
         const receipt = { id: result.receiptId };
@@ -139,6 +163,10 @@ export function ApplicationWorkflow({
     }
 
     async function dispatch(event: ApplicationEvent<ApplicationInput>) {
+        if (event.type !== 'SUBMISSION_RESULT' && !pending.current) {
+            const original = structuredClone(event);
+            retryOperation.current = () => dispatch(original);
+        }
         let destination = { screenId, view };
         switch (event.type) {
             case 'REGISTRATION_COMPLETED':
@@ -182,7 +210,35 @@ export function ApplicationWorkflow({
                 rememberPanels,
             }}
         >
-            <Suspense fallback={<LoadingState />}>{view}</Suspense>
+            {uncertain && (
+                <Alert
+                    severity="warning"
+                    action={
+                        <Button
+                            color="inherit"
+                            disabled={retrying}
+                            onClick={async () => {
+                                setRetrying(true);
+                                try {
+                                    await retryOperation.current?.();
+                                } catch {
+                                    /* preserve the original pending operation */
+                                } finally {
+                                    setRetrying(false);
+                                }
+                            }}
+                        >
+                            Retry saved operation
+                        </Button>
+                    }
+                >
+                    The previous operation may have been saved. Retry the original operation without
+                    changing it. Leaving or reloading this page loses the mounted recovery state.
+                </Alert>
+            )}
+            <Box inert={uncertain}>
+                <Suspense fallback={<LoadingState />}>{view}</Suspense>
+            </Box>
         </WorkflowSessionProvider>
     );
 }
