@@ -112,3 +112,5 @@ Tests cover missing START, no-op fast path, async gating, retry, stable re-rende
 ## Conditional response-driven behavior
 
 See [conditional screen flow](conditional-screen-flow.md). The workflow selects an ordered guarded transition from typed submission results; an unconfirmed response stays on A102 with a safe message. A102 applies optional entry presentation after START, and A105 recomputes local conditional presentation after scoped query refresh.
+
+Current hybrid journey: the mandatory START lifecycle remains, while Next's Server Action returns a server-selected destination view only after committed persistence. The former custom lazyScreen/preloadWhenIdle wrapper is removed; native Next/React loading applies. See [ADR-017](decisions/ADR-017.md).
