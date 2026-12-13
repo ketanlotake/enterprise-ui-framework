@@ -20,7 +20,10 @@ import {
 import { panelTitles, type Panel } from '@workspace/application-sections';
 import type { ApplicationInput } from '@company/data-access';
 
-const RegistrationContext = createContext<{ input: RegistrationInput; workspace: AppContext } | null>(null);
+const RegistrationContext = createContext<{
+    input: RegistrationInput;
+    workspace: AppContext;
+} | null>(null);
 export const RegistrationProvider = RegistrationContext.Provider;
 function useRegistration() {
     const value = useContext(RegistrationContext);

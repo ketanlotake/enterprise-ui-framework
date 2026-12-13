@@ -189,16 +189,23 @@ export function ConfirmationEntry({
     const session = useWorkflowSession(SCREEN_IDS.confirmation);
     const variant = useApplicationVariant();
     const state = session.navigation.review;
-    if (state.step === 'registration' || (state.step === 'completion' && !session.navigation.showReceiptDetails))
+    if (
+        state.step === 'registration' ||
+        (state.step === 'completion' && !session.navigation.showReceiptDetails)
+    )
         throw Error('Confirmation state mismatch');
     return (
         <ScreenRuntime
             definition={confirmationDefinition}
             workspace={session.workspace}
             input={{
-                variant, state, dispatch: session.dispatch, submit: session.submit,
+                variant,
+                state,
+                dispatch: session.dispatch,
+                submit: session.submit,
                 submissionUnconfirmed: session.navigation.submissionUnconfirmed,
-                sections, serverPayment: payment,
+                sections,
+                serverPayment: payment,
             }}
         />
     );

@@ -25,7 +25,11 @@ function bindTestVariant(
 ) {
     expect(snapshot.scope).toEqual({ tenantId: scope.tenantId, productId: scope.productId });
     const screen = snapshot.composition.A101;
-    return provider.bindVariant(snapshot.policy, resolveApplicationScreen(snapshot.scope, 'A101').components, screen.find((section) => section.id === 'coverage')?.renderer);
+    return provider.bindVariant(
+        snapshot.policy,
+        resolveApplicationScreen(snapshot.scope, 'A101').components,
+        screen.find((section) => section.id === 'coverage')?.renderer,
+    );
 }
 function composedProps(configuration: ApplicationEntryConfiguration) {
     return {
@@ -125,23 +129,27 @@ test('two mounted screens do not share mutable form state', () => {
 
 test('equivalent branch variants are independent; specific component override remains distinct', () => {
     expect(
-        bindTestVariant(lifeUi,
+        bindTestVariant(
+            lifeUi,
             { tenantId: 'delta-01', productId: 'life' },
             resolveApplicationConfiguration({ tenantId: 'delta-01', productId: 'life' }),
         ),
     ).not.toBe(
-        bindTestVariant(lifeUi,
+        bindTestVariant(
+            lifeUi,
             { tenantId: 'delta-02', productId: 'life' },
             resolveApplicationConfiguration({ tenantId: 'delta-02', productId: 'life' }),
         ),
     );
     expect(
-        bindTestVariant(healthUi,
+        bindTestVariant(
+            healthUi,
             { tenantId: 'delta-20', productId: 'health' },
             resolveApplicationConfiguration({ tenantId: 'delta-20', productId: 'health' }),
         ).Coverage,
     ).not.toBe(
-        bindTestVariant(healthUi,
+        bindTestVariant(
+            healthUi,
             { tenantId: 'delta-21', productId: 'health' },
             resolveApplicationConfiguration({ tenantId: 'delta-21', productId: 'health' }),
         ).Coverage,
@@ -381,7 +389,10 @@ test('reference Life design uses scoped radio choices and contextual monetary co
 });
 
 import { createProductUiProvider } from '../apps/portal/src/composition/products/product-ui-provider';
-import { ReviewPanel, ReviewSectionProvider } from '../screens/A102-confirmation/client/composition';
+import {
+    ReviewPanel,
+    ReviewSectionProvider,
+} from '../screens/A102-confirmation/client/composition';
 import { defaults } from '../workflows/application/model';
 test('a common panel can receive paired input and review extensions without replacing its fields', () => {
     const host = createProductUiProvider({
@@ -420,7 +431,9 @@ test('a common panel can receive paired input and review extensions without repl
     expect(screen.getByRole('combobox', { name: /Coverage/ })).toBeInTheDocument();
     result.unmount();
     render(
-        <ReviewSectionProvider value={{ variant, data: { ...defaults, name: 'Example customer' }, pending: false }}>
+        <ReviewSectionProvider
+            value={{ variant, data: { ...defaults, name: 'Example customer' }, pending: false }}
+        >
             <ReviewPanel panel="contractor" />
         </ReviewSectionProvider>,
     );
@@ -518,7 +531,19 @@ test('server-composed view consumes the composition plan before crossing the cli
 test('screen-owned composers reject incompatible slots and missing committed facts', () => {
     const scope = { tenantId: 'alpha', productId: 'life' } as const;
     const registration = resolveApplicationScreen(scope, 'A101');
-    expect(() => composeApplicationScreen({ ...registration, composition: [{ id: 'section.unknown', renderer: 'unknown' }, ...registration.composition] })).toThrow(/Unregistered/);
-    expect(() => composeApplicationScreen(resolveApplicationScreen(scope, 'A102'))).toThrow(/payment/);
-    expect(() => composeApplicationScreen(resolveApplicationScreen(scope, 'A103'))).toThrow(/receipt/);
+    expect(() =>
+        composeApplicationScreen({
+            ...registration,
+            composition: [
+                { id: 'section.unknown', renderer: 'unknown' },
+                ...registration.composition,
+            ],
+        }),
+    ).toThrow(/Unregistered/);
+    expect(() => composeApplicationScreen(resolveApplicationScreen(scope, 'A102'))).toThrow(
+        /payment/,
+    );
+    expect(() => composeApplicationScreen(resolveApplicationScreen(scope, 'A103'))).toThrow(
+        /receipt/,
+    );
 });

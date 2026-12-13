@@ -9,7 +9,11 @@ import { SCREEN_IDS, type ApplicationScreenId } from '#workspace/screen-identiti
 import type { ReactNode } from 'react';
 
 type ComposedEntry = { entry: ReactNode; coverageRenderer?: string };
-type Composer = (screen: ActiveScreenConfiguration, payment?: ApplicationInput['payment'], receiptId?: string | null) => ComposedEntry;
+type Composer = (
+    screen: ActiveScreenConfiguration,
+    payment?: ApplicationInput['payment'],
+    receiptId?: string | null,
+) => ComposedEntry;
 
 /** Explicit server-only references; no full configuration or screen logic in the registry. */
 const composers: Readonly<Record<ApplicationScreenId, Composer>> = Object.freeze({

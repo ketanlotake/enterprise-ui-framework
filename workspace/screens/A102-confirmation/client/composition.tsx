@@ -1,10 +1,6 @@
 'use client';
 import { AppButton } from '@company/design-system';
-import {
-    WorkflowSection,
-    PolicyCard,
-    SummaryRows,
-} from '@company/screen-templates';
+import { WorkflowSection, PolicyCard, SummaryRows } from '@company/screen-templates';
 import type { ApplicationInput } from '@company/data-access';
 import type { ApplicationVariant } from '@workspace/application-model';
 import { panelTitles, type Panel } from '@workspace/application-sections';
@@ -121,4 +117,3 @@ export function ReviewPanel({ panel }: { panel: Panel }) {
 export function ReviewDesign() {
     return reviewDesign(useReviewSections()).node;
 }
-

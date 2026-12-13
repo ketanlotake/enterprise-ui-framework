@@ -103,26 +103,35 @@ export function RegistrationEntry({ sections }: { sections: ServerSections }) {
     const variant = useApplicationVariant();
     const methods = useForm<ApplicationInput>({
         resolver: zodResolver(variant.schema),
-        defaultValues: session.draft ? structuredClone(session.draft) : applicationDefaults(variant),
+        defaultValues: session.draft
+            ? structuredClone(session.draft)
+            : applicationDefaults(variant),
         shouldUnregister: false,
         shouldFocusError: false,
     });
     const [panels, setPanels] = useState(() => {
         const previous = session.registrationPanels ?? initialPanels(variant);
-        const panel = (Object.keys(previous) as Panel[]).find((key) => 'section.' + key === session.initialSection);
+        const panel = (Object.keys(previous) as Panel[]).find(
+            (key) => 'section.' + key === session.initialSection,
+        );
         return panel ? { ...previous, [panel]: true } : { ...previous };
     });
     const [invalid, setInvalid] = useState(false);
-    if (session.navigation.review.step !== 'registration') throw Error('Registration state mismatch');
+    if (session.navigation.review.step !== 'registration')
+        throw Error('Registration state mismatch');
     const input: RegistrationInput = {
-        methods, variant, panels, invalid,
+        methods,
+        variant,
+        panels,
+        invalid,
         initialSection: session.initialSection,
         dispatch: async (event) => {
             if (event.type === 'REGISTRATION_COMPLETED') session.rememberPanels(panels);
             await session.dispatch(event);
         },
         openPanel: (panel) => setPanels((old) => ({ ...old, [panel]: !old[panel] })),
-        setInvalid, setPanels,
+        setInvalid,
+        setPanels,
     };
     return (
         <RegistrationProvider value={{ workspace: session.workspace, input }}>

@@ -65,4 +65,3 @@ export function resolveScreenComposition(
     ).flatMap<CompositionOperation>((layer) => layer.operations);
     return resolveComposition(def.registry, def.base, overrides, def.requiredSections);
 }
-

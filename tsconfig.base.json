@@ -43,7 +43,9 @@
       "@framework/browser-http": ["framework/http-client/src/browser.ts"],
       "@framework/server-http": ["framework/http-client/src/server.ts"],
       "@framework/runtime": ["framework/client/runtime/src/index.ts"],
-      "@workspace/compose-registration": ["workspace/screens/A101-information-registration/server/compose.tsx"],
+      "@workspace/compose-registration": [
+        "workspace/screens/A101-information-registration/server/compose.tsx"
+      ],
       "@workspace/compose-confirmation": ["workspace/screens/A102-confirmation/server/compose.tsx"],
       "@workspace/compose-completion": ["workspace/screens/A103-completion/server/compose.tsx"],
       "@workspace/prepare-sections": ["workspace/screen-templates/src/prepare-sections.ts"],

@@ -1,9 +1,7 @@
 import test from 'node:test';
 import { resolveApplicationConfiguration } from './configuration-fixture.ts';
 import assert from 'node:assert/strict';
-import {
-    resolveComposition,
-} from '../../framework/configuration/src/composition.ts';
+import { resolveComposition } from '../../framework/configuration/src/composition.ts';
 import {
     scopeKey,
     can,
@@ -169,10 +167,7 @@ import {
     tenantPath,
     rootTenant,
 } from '../tenants/catalogue/src/index.ts';
-import {
-    createAdmissionGate,
-    AdmissionError,
-} from '../../framework/http-client/src/admission.ts';
+import { createAdmissionGate, AdmissionError } from '../../framework/http-client/src/admission.ts';
 test('four roots and 32 children, 72 combinations resolve deterministically', () => {
     assert.equal(TENANTS.length, 36);
     assert.equal(TENANTS.filter((t) => tenantPath(t).length === 1).length, 4);

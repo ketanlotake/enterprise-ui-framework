@@ -6,7 +6,11 @@ import {
     useScreenActions,
     type ScreenProps,
 } from '@company/screen-engine';
-import { useWorkflowSession, useApplicationVariant, type CompletionInput } from '@workspace/application-model';
+import {
+    useWorkflowSession,
+    useApplicationVariant,
+    type CompletionInput,
+} from '@workspace/application-model';
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import { WorkflowFrame, PolicyCard, CompletionBody } from '@company/screen-templates';
 import { AppButton, useComponentPresentation } from '@company/design-system';
