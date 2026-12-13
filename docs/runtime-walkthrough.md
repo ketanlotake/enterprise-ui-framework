@@ -1,24 +1,116 @@
-# Application runtime — file-wise walkthrough
+# Runtime walkthrough — journey and API execution
 
-Current demo flow for /alpha/life/application (other valid scopes resolve their own policy). For the detailed A101 trace with example objects, component trees and debugger watches, see [A101 execution walkthrough](a101-execution-walkthrough.md).
+This is a source-derived guide for the authorized demo, not captured runtime logs. Start with [A101 file-by-file inputs and outputs](a101-execution-walkthrough.md) for screen creation; this guide focuses on state transition and protected HTTP execution.
 
-1. Next.js route/layout under `workspace/apps/portal/app/[tenant]/[product]` receives tenant and product. Portal context/session code resolves the authenticated demo workspace and required permissions; URL parameters are not authority.
-2. The authorized server route resolves tenant policy, inherited component slots and presentation through `workspace/tenants/catalogue/src/manager.ts`. `hierarchy.ts` resolves policy; `component-configuration.ts` and screen-local indexed layers resolve presentation.
-3. `workspace/apps/portal/src/application-composition.tsx` selects a product host. `src/variants/life.tsx` and `health.tsx` register product components, summary and defaults. `src/variants/shared.tsx` binds the supplied immutable snapshot to executable product components and validation.
-4. `workspace/screens/application-workflow/src/model.tsx` binds variant schema to product and tenant rules. `index.tsx` owns each mounted workflow's form, accordion state and typed navigation state. Configuration cache shares metadata, never customer drafts.
-5. `framework/client/screen-engine/src/ScreenRuntime.tsx` runs mandatory START and gates readiness with execution context; noInitialization renders immediately when prerequisites are already prepared. A101 uses workspace business templates and framework design-system controls, with common domain sections and product-specific fields. The component provider resolves stable IDs; the screen template provider consumes the server-resolved template configuration. The workspace registry renders the selected frame, layout and action slots without changing workflow state.
-6. A101 Next validates with React Hook Form and Zod, reveals invalid panels, or emits REGISTRATION_COMPLETED. The workflow deep-clones/freezes a review snapshot using `workflow.ts` and chooses the next screen. No application API call at this stage.
-7. A102 renders that snapshot. Edit restores the draft and resets confirmation. The screen owns the submission mutation; Submit requires acknowledgement and uses a synchronous in-flight guard. The receipt outcome is dispatched to the workflow. Only the reviewed snapshot is sent.
-8. `workspace/services/data-access/src/index.ts` calls the Next.js application API. Its route calls the BFF request pipeline, permission/origin/JSON validation and stateless service in `workspace/apps/portal/src/services.ts`. Configured field constraints are checked on the server; request context stays request-local.
-9. The server data adapter calls Spring Boot. `ApplicationService.java`, tenant catalogue and `ComponentPolicy.java` check applicable rules. The demo adds a sample customer to the scoped repository and returns a receipt ID.
-10. A103 appears only after a receipt. The scoped customer query is invalidated. Receipt details reuse A102 in non-editable mode. Errors stay in confirmation; the UI asks the user to check whether submission was saved before retrying.
+## 1. End-to-end journey
 
-The demo does not implement durable application storage or server-side idempotency, real identity federation or insurer quote processing. See [architecture](architecture.md) and [screen specifications](screens/README.md).
+| Stage | Source | Output |
+| --- | --- | --- |
+| Authorized route | portal app/[tenant]/[product]/application/page.tsx, context.ts | Verified workspace |
+| Server configuration | catalogue/src/manager.ts | Immutable scope-specific snapshot |
+| Product host | portal/src/application-composition.tsx, variants | Executable variant |
+| Workflow | application-workflow/src/index.tsx, workflow.ts | Local form, navigation and selected screen |
+| A101 START | ScreenRuntime, A101 screen | Ready; prepared draft, no additional initialization read |
+| A101 Next | RegistrationScreen | Validated REGISTRATION_COMPLETED event or local errors |
+| A102 START | Confirmation definition | Payment fact derived from frozen review snapshot |
+| A102 Submit | ConfirmationScreen | Valid receipt or unconfirmed submission outcome |
+| A103 START | Completion definition | Ready only with receipt ID |
 
-See [screen template resolution](screen-templates.md) for inheritance and renderer ownership.
+A101–A103 share a single route. See [screen actions](screen-actions.md), [UI workflow](ui-workflow.md) and [screen catalogue](screens/README.md). A104/A105 receive only their page snapshot. A104 streams server count; A105 START and component use the same scoped query.
 
-## Current configuration delivery
+## 2. Protected API example: A102 Submit
 
-After requirePermission/requireContext succeeds, the server route invokes the configuration adapter. Application composition receives the A101–A103 snapshot; dashboard/search receive only the respective screen snapshot. Client hosts resolve component slots from supplied ancestry and policy; they do not load full business catalogues. See [typed configuration flow](typed-configuration.md).
+Assume valid reviewed Alpha Life data, acknowledgement checked and no active submission. A101 has not written to the backend. Example data below is abbreviated and not a complete valid Life payload.
 
-See [mandatory START and navigation](screen-actions.md) for the current screen lifecycle, A105 query reuse and screen-local API ownership.
+### Step 1 — Browser data adapter
+
+Source: [A102](../workspace/screens/A102-confirmation/screen.tsx), [data access](../workspace/services/data-access/src/index.ts).
+
+Input: verified workspace plus reviewed snapshot. Output: HTTP POST /api/alpha/life/applications, Content-Type application/json, body = reviewed ApplicationInput. The browser does not send authoritative permissions as request-body fields.
+
+### Step 2 — Route declaration
+
+Source: `workspace/apps/portal/app/api/[tenant]/[product]/applications/route.ts`.
+
+```ts
+{
+  permission:'application:create',
+  requireOrigin:true,
+  status:201,
+  parse: /* bounded JSON + applicationSchema.safeParse */,
+  execute: /* applicationService.executionDomain(context,input) */
+}
+```
+
+Output: an endpoint handler produced by defineApi. The customer GET route uses the same executor with customer:read and undefined parsed input.
+
+### Step 3 — Request execution and access
+
+Source: [BFF](../workspace/apps/portal/src/bff.ts), [generic request pipeline](../framework/server/request-pipeline/src/index.ts).
+
+Input: HTTP request and route params. Executor creates a unique request ID, checks write origin, resolves trusted access via the demo adapter, validates returned scope and permission, and freezes an independent context. Example:
+
+```ts
+{
+  tenantId:'alpha', productId:'life',
+  userId:'alice', locale:'en',
+  permissions:['customer:read','application:create'],
+  requestId:generatedUuid
+}
+```
+
+AsyncLocalStorage is for request correlation only; service receives the context explicitly. No session, unsupported scope, mismatched scope or denied permission stops execution before the service.
+
+### Step 4 — Parse and invoke stateless service
+
+Source: [pipeline](../framework/server/request-pipeline/src/index.ts), [application schema](../workspace/services/data-access/src/contracts/application.ts), [services](../workspace/apps/portal/src/services.ts).
+
+Input: request and trusted context. Output of parse: validated ApplicationInput. readJson requires JSON, bounds body to 64 KiB by default and rejects invalid UTF-8/JSON. The singleton ApplicationService checks current A101 configured field constraints, then passes context and input to its injected server adapter. It never retains request-specific values as class members.
+
+### Step 5 — Backend request and response
+
+Source: [server data access](../workspace/services/data-access/src/server.ts), [OpenAPI](../workspace/contracts/openapi.yaml), workspace/backend.
+
+Output request: POST /api/v1/alpha/life/applications with validated body, demo identity headers and request ID; demo secret remains server-side. Transport applies per-process admission and timeout. Spring Boot independently checks access and applicable policy; demo creates a scoped customer in memory. Full insurer validation and durable persistence are not implemented. Example returned value:
+
+```ts
+{ id: 'example-receipt-id' }
+```
+
+Receipt schema requires nonblank ID.
+
+### Step 6 — HTTP and workflow result
+
+Successful BFF output: HTTP 201 with receipt JSON, Cache-Control private/no-store, X-Request-ID and Server-Timing headers. Browser validates response. A102 emits:
+
+```ts
+{
+  type:'SUBMISSION_RESULT',
+  result:{status:'success',receipt:{id:'example-receipt-id'}},
+  snapshot:reviewedSnapshot
+}
+```
+
+Workflow rejects stale snapshot or invalid receipt. Otherwise state becomes completion with receiptId; A103 checks it in START. A102 invalidates scoped customer query after success. Failure emits unconfirmed; A102 stays visible with warning. No automatic write retry, and transport cancellation/timeout cannot establish whether the server committed a write.
+
+## 3. Error contract
+
+| Condition | Output |
+| --- | --- |
+| No demo session | 401 |
+| Origin, scope mismatch or missing permission | 403 |
+| Unsupported scope | 404 |
+| Invalid input or configured field check | 400 |
+| Body exceeds limit | 413 |
+| Unsupported media type | 415 |
+| Overload | 429/503 where applicable; Retry-After |
+| Upstream timeout | 504 |
+| Unexpected upstream failure | Mapped safe error, typically 502 |
+
+Errors have safe generic JSON messages, request ID and timing. User-facing A102 treats failed/uncertain submission as unconfirmed; no claim of rollback. Actual status mapping depends on the access adapter/upstream response. See [hierarchical performance](hierarchical-performance.md) for admission and timeout limits.
+
+## 4. Debugging
+
+Server breakpoints: route parse → createApiExecutor handler → access.resolve → endpoint.execute → ApplicationService.executionDomain → createApplicationServer → backend controller/service. Browser breakpoints: A102 submit action → browser data adapter → workflow dispatch/applicationTransition. Inspect request ID, verified scope, parse result type and receipt status; do not log actual customer data or credentials.
+
+Current gaps: real identity, full insurer schema/quote integration, persistent application and durable idempotency. See [project status](project-status.md).
