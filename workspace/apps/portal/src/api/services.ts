@@ -6,11 +6,7 @@ import {
     transitionApplicationServer,
 } from '@company/data-access/server';
 import type { ApplicationInput, Customer, WorkflowTransition } from '@company/data-access';
-import {
-    resolveApplicationScreen,
-    resolvePresentation,
-    type AppContext,
-} from '@company/platform-context';
+import { resolvePresentation, type AppContext } from '@company/platform-context';
 import { configuredFieldIssues } from '@framework/configuration';
 import { RequestError } from '@framework/request-pipeline';
 import type { RequestContext, Service } from '@framework/request-pipeline';
@@ -57,11 +53,6 @@ export const workflowService = Object.freeze({
             ).length
         )
             throw new RequestError(400);
-        const acknowledgement = await transitionApplicationServer(context, input);
-        // The backend transaction has committed; no configuration HTTP request is needed.
-        return {
-            ...acknowledgement,
-            screen: resolveApplicationScreen(context, acknowledgement.screenId),
-        };
+        return transitionApplicationServer(context, input);
     },
 });

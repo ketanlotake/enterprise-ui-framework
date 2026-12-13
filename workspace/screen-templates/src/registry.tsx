@@ -116,30 +116,34 @@ export function WorkflowColumns({
     aside,
     revealAll,
     initialSection,
+    prepared = false,
 }: {
     sections: readonly TemplateSection[];
     aside: TemplateSection;
     revealAll?: boolean;
     initialSection?: string;
+    prepared?: boolean;
 }) {
     const template = useScreenTemplate(),
         { screenId, configuration } = useScreenConfiguration();
     const layout = useComponentPresentation('layout'),
         entry = get(template.templateId, 'registration-two-column');
     if (entry.kind !== 'workflow') throw Error('Incompatible columns template');
-    const items = orderTemplateSections(
-        sections,
-        template.sectionOrder,
-        (id) => configuration[screenId + '.' + id]?.order,
-    ).map((s) => ({
-        ...s,
-        label:
-            configuration[screenId + '.' + s.id]?.label ??
-            (s.labelConfigId
-                ? configuration[screenId + '.' + s.labelConfigId]?.label
-                : undefined) ??
-            s.label,
-    }));
+    const items = prepared
+        ? sections
+        : orderTemplateSections(
+              sections,
+              template.sectionOrder,
+              (id) => configuration[screenId + '.' + id]?.order,
+          ).map((s) => ({
+              ...s,
+              label:
+                  configuration[screenId + '.' + s.id]?.label ??
+                  (s.labelConfigId
+                      ? configuration[screenId + '.' + s.labelConfigId]?.label
+                      : undefined) ??
+                  s.label,
+          }));
     const Layout = entry.Columns;
     const config =
         layout?.columns === 1 && Layout === TwoColumn
