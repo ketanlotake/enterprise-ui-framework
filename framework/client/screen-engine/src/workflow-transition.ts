@@ -43,7 +43,7 @@ export type ScreenHistory<Id extends string, Input> = Readonly<{
     nextKey: number;
 }>;
 export function startScreenHistory<Id extends string, Input>(screenId: Id, input: Input): ScreenHistory<Id, Input> {
-    return { entries: [{ screenId, input, entryKey: 0 }], nextKey: 1 };
+    return { entries: [{ screenId, input: structuredClone(input), entryKey: 0 }], nextKey: 1 };
 }
 export function visitScreen<Id extends string, Input>(
     history: ScreenHistory<Id, Input>,
@@ -51,7 +51,7 @@ export function visitScreen<Id extends string, Input>(
     input: Input,
 ): ScreenHistory<Id, Input> {
     return {
-        entries: [...history.entries, { screenId, input, entryKey: history.nextKey }],
+        entries: [...history.entries, { screenId, input: structuredClone(input), entryKey: history.nextKey }],
         nextKey: history.nextKey + 1,
     };
 }

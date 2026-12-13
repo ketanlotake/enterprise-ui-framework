@@ -14,6 +14,8 @@ export type ActionResult<T> =
     | { status: 'success'; value: T }
     | { status: 'busy' | 'obsolete' | 'error' };
 
+class ObsoleteActionResult extends Error {}
+
 /** Run a validated read or operation and apply its result only while relevant. */
 export function resultAction<T>(options: {
     execute: (signal: AbortSignal) => Promise<T>;
@@ -28,7 +30,7 @@ export function resultAction<T>(options: {
         async execute(signal: AbortSignal): Promise<T> {
             const value = await options.execute(signal);
             if (signal.aborted || options.isCurrent?.() === false)
-                throw Error('Obsolete action result');
+                throw new ObsoleteActionResult();
             options.apply(value);
             return value;
         },
@@ -56,14 +58,14 @@ export function useScreenActions<A extends Readonly<Record<string, ScreenAction>
     async function runResult<Id extends K>(id: Id): Promise<ActionResult<Awaited<ReturnType<A[Id]['execute']>>>> {
         if (!Object.hasOwn(actions, id)) throw Error('Unknown screen action: ' + id);
         const action = actions[id];
+        const loading = action.loading ?? 'button';
+        if (typeof loading === 'object' && !loading.target.trim())
+            throw Error('Section loading target required');
         const read = action.mode === 'latest-read';
         if (active.current) {
             if (!read || !active.current.read || active.current.id !== id) return { status: 'busy' };
             active.current.controller.abort();
         }
-        const loading = action.loading ?? 'button';
-        if (typeof loading === 'object' && !loading.target.trim())
-            throw Error('Section loading target required');
         const controller = new AbortController();
         const execution = { controller, id, read };
         active.current = execution;
@@ -73,8 +75,12 @@ export function useScreenActions<A extends Readonly<Record<string, ScreenAction>
             if (active.current !== execution || controller.signal.aborted) return { status: 'obsolete' };
             setState({ status: 'ready' });
             return { status: 'success', value: value as Awaited<ReturnType<A[Id]['execute']>> };
-        } catch {
+        } catch (error) {
             if (active.current !== execution || controller.signal.aborted) return { status: 'obsolete' };
+            if (error instanceof ObsoleteActionResult) {
+                setState({ status: 'ready' });
+                return { status: 'obsolete' };
+            }
             setState({ status: 'error', action: id });
             return { status: 'error' };
         } finally {

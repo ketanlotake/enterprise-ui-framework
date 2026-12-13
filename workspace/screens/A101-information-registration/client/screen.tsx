@@ -21,7 +21,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { ApplicationInput } from '@company/data-access';
 import { initialPanels, type Panel } from '@workspace/application-sections';
 import { WorkflowFrame, WorkflowColumns, WorkflowActions } from '@company/screen-templates';
-import { AppButton } from '@company/design-system';
+import { AppButton, useUnsavedChangesWarning } from '@company/design-system';
 import { Alert, Box } from '@mui/material';
 import { useRegistrationActions } from './actions';
 import { RegistrationPolicy, RegistrationProvider } from './composition';
@@ -32,6 +32,7 @@ export function RegistrationScreen({
 }: ScreenProps<RegistrationInput & { sections: ServerSections }, AppContext>) {
     const { methods, variant, invalid, initialSection } = input;
     const actions = useRegistrationActions(input);
+    useUnsavedChangesWarning(methods.formState.isDirty);
     const sections = input.sections;
     return (
         <WorkflowFrame
