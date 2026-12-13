@@ -79,6 +79,22 @@ export default [
         },
     },
     {
+        files: ['framework/**/*.{ts,tsx}', 'workspace/**/*.{ts,tsx}'],
+        ignores: ['**/*.test.ts', '**/*.test.tsx', '**/tests/**'],
+        rules: {
+            'no-restricted-globals': [
+                'error',
+                { name: 'localStorage', message: 'Use mounted state or backend persistence.' },
+                { name: 'sessionStorage', message: 'Use mounted state or backend persistence.' },
+            ],
+            'no-restricted-properties': [
+                'error',
+                { property: 'localStorage', message: 'Browser storage is prohibited.' },
+                { property: 'sessionStorage', message: 'Browser storage is prohibited.' },
+            ],
+        },
+    },
+    {
         files: ['workspace/apps/portal/**/*.{ts,tsx}'],
         settings: { next: { rootDir: 'workspace/apps/portal' } },
     },

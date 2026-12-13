@@ -1,29 +1,14 @@
 import {
-    createConfigurationCache,
-    configurationKey,
     resolveComponentConfiguration,
     resolveTemplateConfiguration,
     selectScopedLayers,
-    type ComponentConfiguration,
-    type ResolvedTemplate,
 } from '#framework/configuration';
-import {
-    CONFIGURATION_VERSION,
-    tenantPath,
-    supportsScope,
-    type TenantId,
-    type ProductId,
-} from '../scope.ts';
+import { tenantPath, supportsScope, type TenantId, type ProductId } from '../scope.ts';
 import { templateDefinitions, type TemplateScreenId } from './contracts.ts';
 import { configurationForScreen } from './layers.ts';
 export { templateDefinitions, type TemplateScreenId };
 
-const fields = createConfigurationCache<ComponentConfiguration>(() => true, 128);
-const layouts = createConfigurationCache<ResolvedTemplate>(() => true, 512);
-export const componentCacheStats = fields.stats;
-export const templateCacheStats = layouts.stats;
-
-/** Resolve one validated tenant/product scope; each screen retains its own cache key. */
+/** Resolve one validated tenant/product scope; results are local to each call. */
 export function createScreenResolver({
     tenantId,
     productId,
@@ -36,31 +21,25 @@ export function createScreenResolver({
     const ancestry = tenantPath(tenantId);
 
     function presentation(screenId: TemplateScreenId) {
-        const key = configurationKey(CONFIGURATION_VERSION, tenantId, productId, screenId);
-        return fields(key, () => {
-            return resolveComponentConfiguration(
-                selectScopedLayers(configurationForScreen(screenId).components, scope, ancestry),
-                scope,
-                ancestry,
-            );
-        });
+        return resolveComponentConfiguration(
+            selectScopedLayers(configurationForScreen(screenId).components, scope, ancestry),
+            scope,
+            ancestry,
+        );
     }
 
     function template(screenId: TemplateScreenId) {
         if (!Object.hasOwn(templateDefinitions, screenId)) throw Error('Unknown template scope');
         const def = templateDefinitions[screenId];
-        const key = configurationKey(CONFIGURATION_VERSION, tenantId, productId, screenId);
-        return layouts(key, () => {
-            return resolveTemplateConfiguration(
-                selectScopedLayers(configurationForScreen(screenId).templates, scope, ancestry),
-                scope,
-                ancestry,
-                screenId,
-                def.ids[0],
-                def.ids,
-                def.sections,
-            );
-        });
+        return resolveTemplateConfiguration(
+            selectScopedLayers(configurationForScreen(screenId).templates, scope, ancestry),
+            scope,
+            ancestry,
+            screenId,
+            def.ids[0],
+            def.ids,
+            def.sections,
+        );
     }
 
     function resolve(screenId: TemplateScreenId) {

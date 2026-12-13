@@ -1,20 +1,16 @@
 'use client';
-import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { defineScreen, ScreenRuntime, type ScreenProps } from '@company/screen-engine';
 import { ScreenTemplateProvider } from '@workspace/screen-templates';
-import {
-    CustomersScreen,
-    customerListOptions,
-    type CustomerPresentationFacts,
-} from '@company/customer';
+import { CustomersScreen, type CustomerPresentationFacts } from '@company/customer';
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import { ComponentConfigurationProvider } from '@framework/design-system';
 import type { ConditionalPresentationSpec } from '@framework/configuration';
 import type { AppContext } from '@workspace/scope';
 import type { PageConfiguration } from '@workspace/configuration-types';
-type Input = { queryClient: QueryClient };
-type StartData = { count: number };
-/** Local rules: recomputed when the scoped customer query refreshes, not cached globally. */
+import { getCustomers, type Customer } from '@company/data-access';
+type Input = undefined;
+type StartData = { customers: Customer[] };
+/** Local rules: recomputed when the screen-owned customer data refreshes. */
 export const customerSearchPresentation = {
     ids: ['field.filter'],
     rules: [
@@ -44,7 +40,7 @@ function CustomerSearchContent({ context, startData }: ScreenProps<Input, AppCon
     return (
         <CustomersScreen
             ctx={context.workspace}
-            initialCount={startData.count}
+            initialCustomers={startData.customers}
             presentation={customerSearchPresentation}
         />
     );
@@ -52,10 +48,9 @@ function CustomerSearchContent({ context, startData }: ScreenProps<Input, AppCon
 export const customerSearchDefinition = defineScreen({
     id: SCREEN_IDS.customers,
     Component: CustomerSearchContent,
-    START: async ({ input, workspace }) => {
-        const customers = await input.queryClient.fetchQuery(customerListOptions(workspace));
-        return { count: customers.length };
-    },
+    START: async ({ workspace, signal }) => ({
+        customers: await getCustomers(workspace, signal),
+    }),
 });
 export function CustomerSearchScreen({
     ctx,
@@ -64,7 +59,6 @@ export function CustomerSearchScreen({
     ctx: AppContext;
     configuration: PageConfiguration;
 }) {
-    const queryClient = useQueryClient();
     return (
         <ComponentConfigurationProvider
             screenId={SCREEN_IDS.customers}
@@ -74,7 +68,7 @@ export function CustomerSearchScreen({
                 <ScreenRuntime
                     definition={customerSearchDefinition}
                     workspace={ctx}
-                    input={{ queryClient }}
+                    input={undefined}
                 />
             </ScreenTemplateProvider>
         </ComponentConfigurationProvider>

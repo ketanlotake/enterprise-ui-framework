@@ -16,7 +16,7 @@ This is a source-derived guide for the authorized demo, not captured runtime log
 | A102 Submit | A102/client/actions.ts | Valid receipt or unconfirmed submission outcome |
 | A103 START | Completion definition | Ready only with receipt ID |
 
-A101–A103 share a single route. See [screen actions](screen-actions.md), [UI workflow](ui-workflow.md) and [screen catalogue](screens/README.md). A104/A105 receive only their page snapshot. A104 streams server count; A105 START and component use the same scoped query.
+A101–A103 share a single route. See [screen actions](screen-actions.md), [UI workflow](ui-workflow.md) and [screen catalogue](screens/README.md). A104/A105 receive only their page snapshot. A104 streams server count; A105 START fetches customers once and passes the result to screen-owned state; Refresh performs a new read.
 
 ## 2. Protected API example: A102 Submit
 
@@ -65,7 +65,7 @@ AsyncLocalStorage is for request correlation only; service receives the context 
 
 Source: [pipeline](../framework/server/request-pipeline/src/index.ts), [application schema](../workspace/services/data-access/src/contracts/application.ts), [services](../workspace/apps/portal/src/api/services.ts).
 
-Input: request and trusted context. Output of parse: validated ApplicationInput. readJson requires JSON, bounds body to 64 KiB by default and rejects invalid UTF-8/JSON. The singleton ApplicationService checks current A101 configured field constraints, then passes context and input to its injected server adapter. It never retains request-specific values as class members.
+Input: request and trusted context. Output of parse: validated ApplicationInput. readJson requires JSON, bounds body to 64 KiB by default and rejects invalid UTF-8/JSON. The injected application service checks current A101 configured field constraints, then passes context and input to its injected server adapter. It never retains request-specific values in shared service state.
 
 ### Step 5 — Backend request and response
 
@@ -91,7 +91,7 @@ Successful BFF output: HTTP 201 with receipt JSON, Cache-Control private/no-stor
 }
 ```
 
-Workflow rejects stale snapshot or invalid receipt. Otherwise state becomes completion with receiptId; A103 checks it in START. A102 invalidates scoped customer query after success. Failure emits unconfirmed; A102 stays visible with warning. No automatic write retry, and transport cancellation/timeout cannot establish whether the server committed a write.
+Workflow rejects stale snapshot or invalid receipt. Otherwise state becomes completion with receiptId; A103 checks it in START. A subsequent customer screen entry performs a fresh read. Failure emits unconfirmed; A102 stays visible with warning. No automatic write retry, and transport cancellation/timeout cannot establish whether the server committed a write.
 
 ## 3. Error contract
 

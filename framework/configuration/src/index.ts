@@ -5,9 +5,7 @@ export function createHierarchy<T extends { parentId?: string }>(
     const ids = Object.freeze(Object.keys(tenants));
     const paths = new Map<string, readonly string[]>();
     const has = (id: string) => Object.hasOwn(tenants, id);
-    function path(id: string): readonly string[] {
-        const cached = paths.get(id);
-        if (cached) return cached;
+    function buildPath(id: string): readonly string[] {
         const seen = new Set<string>();
         const result: string[] = [];
         let current: string | undefined = id;
@@ -18,51 +16,21 @@ export function createHierarchy<T extends { parentId?: string }>(
             current = tenants[current]!.parentId;
         }
         const value = Object.freeze(result);
-        paths.set(id, value);
         return value;
     }
-    for (const id of ids) path(id);
-    return Object.freeze({ ids, has, path, root: (id: string) => path(id)[0]! });
-}
-/** Finite keys supplied by the application; never cache user data here. */
-export function createConfigurationCache<T>(allowed: (key: string) => boolean, capacity = 512) {
-    if (!Number.isSafeInteger(capacity) || capacity < 1)
-        throw Error('Invalid configuration cache capacity');
-    const cache = new Map<string, T>();
-    let hits = 0,
-        misses = 0,
-        evictions = 0,
-        buildMs = 0;
-    const resolve = (key: string, build: () => T): T => {
-        if (!allowed(key)) throw Error('Invalid configuration key');
-        if (cache.has(key)) {
-            hits++;
-            const value = cache.get(key)!;
-            cache.delete(key);
-            cache.set(key, value);
-            return value;
-        }
-        misses++;
-        const start = performance.now();
-        const value = build();
-        buildMs += performance.now() - start;
-        if (cache.size >= capacity) {
-            cache.delete(cache.keys().next().value!);
-            evictions++;
-        }
-        cache.set(key, value);
+    for (const id of ids) paths.set(id, buildPath(id));
+    function path(id: string): readonly string[] {
+        const value = paths.get(id);
+        if (!value) throw new Error('Invalid tenant hierarchy');
         return value;
-    };
-    return Object.assign(resolve, {
-        stats: () =>
-            Object.freeze({ size: cache.size, capacity, hits, misses, evictions, buildMs }),
-    });
+    }
+    return Object.freeze({ ids, has, path, root: (id: string) => path(id)[0]! });
 }
 import { configurationKey } from './keys.ts';
 export * from './keys.ts';
 /** Select only applicable indexed layers in deterministic root-to-leaf order. */
 export function selectScopedLayers<T>(
-    index: ReadonlyMap<string, T>,
+    index: Pick<ReadonlyMap<string, T>, 'get'>,
     scope: { tenantId: string; productId: string },
     ancestry: readonly string[],
 ): T[] {
