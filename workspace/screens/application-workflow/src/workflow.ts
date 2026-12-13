@@ -1,9 +1,15 @@
+// Input: Current immutable navigation state and typed screen outcome.
+// Flow: Validate the current step and snapshot; apply the matching transition and receipt guard.
+// Output: Next navigation state; no API calls or navigation side effects.
+
 import { selectTransition } from '#framework/workflow-transition';
 /** Immutable, per-workflow transition model. No API calls or global mutable state. */
+// State contract and snapshot guards.
 export type ReviewState<T> =
     | { readonly step: 'registration' }
     | { readonly step: 'confirmation'; readonly snapshot: Readonly<T> }
     | { readonly step: 'completion'; readonly snapshot: Readonly<T>; readonly receiptId: string };
+// Freeze a detached snapshot before entering confirmation.
 export function beginReview<T extends object>(data: T): ReviewState<T> {
     const snapshot = structuredClone(data);
     function freeze(value: unknown): void {
@@ -36,6 +42,7 @@ export const APPLICATION_STEPS = Object.freeze([
 ] as const);
 
 /** Typed screen outcomes. Screens do not select destination IDs. */
+// Screen outcomes are data; the workflow alone chooses the next state.
 export type ApplicationEvent<T> =
     | { type: 'REGISTRATION_COMPLETED'; data: T }
     | { type: 'EDIT'; sectionId?: string }
@@ -48,6 +55,7 @@ export type SubmissionResult = Readonly<
     { status: 'success'; receipt: { id: string } } | { status: 'unconfirmed' }
 >;
 
+// Evaluate receipt success first; otherwise retain the confirmation step.
 const submissionTransitions = [
     {
         when: (result: Readonly<SubmissionResult>) =>
@@ -67,6 +75,7 @@ export type ApplicationNavigation<T> = Readonly<{
 export function startApplication<T>(): ApplicationNavigation<T> {
     return { review: { step: 'registration' }, showReceiptDetails: false };
 }
+// Apply one event to the current state, ignoring invalid or obsolete transitions.
 export function applicationTransition<T extends object>(
     current: ApplicationNavigation<T>,
     event: ApplicationEvent<T>,

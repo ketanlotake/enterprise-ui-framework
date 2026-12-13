@@ -1,3 +1,7 @@
+// Input: Screen identity and its authored override declarations.
+// Flow: Index component, template and composition layers; reuse per-screen indexes.
+// Output: Validated lookup of configuration layers for a screen.
+
 import {
     configurationKey,
     indexScopedLayers,

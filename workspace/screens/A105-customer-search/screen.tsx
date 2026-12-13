@@ -1,4 +1,8 @@
 'use client';
+// Input: Authorized context, page configuration and scoped query client.
+// Flow: Install providers; START fetches the customer query; apply live presentation rules.
+// Output: Customer search UI initialized with the fetched customer count.
+
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { defineScreen, ScreenRuntime, type ScreenProps } from '@company/screen-engine';
 import { ScreenTemplateProvider } from '@workspace/screen-templates';

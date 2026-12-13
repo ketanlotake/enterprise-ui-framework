@@ -1,4 +1,8 @@
 'use client';
+// Input: Page/step content, titles, progress and action nodes.
+// Flow: Compose generic frame, step and action-bar layouts.
+// Output: Reusable screen frame elements.
+
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Box, Stack, Typography } from '@mui/material';
 

@@ -1,3 +1,7 @@
+// Input: A103 identity and completion presentation declarations.
+// Flow: Declare completion templates and component settings.
+// Output: A103 server metadata.
+
 import { identity } from './identity.ts';
 import { defineScreenMetadata } from '../contracts.ts';
 export default defineScreenMetadata({

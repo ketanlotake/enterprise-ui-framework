@@ -1,3 +1,7 @@
+// Input: Screen-owned composition definitions, product ID and product definition.
+// Flow: Derive the standard product-specific registry and plan for each screen.
+// Output: Application composition contracts and standard composition builder.
+
 import type { ComposedSection } from '#framework/configuration';
 import { applicationMetadata, type ScreenComposition } from '#workspace/screen-metadata';
 import type { ProductDefinition } from './product-contract.ts';

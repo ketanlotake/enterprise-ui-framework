@@ -1,3 +1,7 @@
+// Input: Running portal/backend, test users and browser interactions.
+// Flow: Sign in; navigate scoped screens; edit/review/submit; test authorization and layout.
+// Output: Playwright assertions for complete user journeys.
+
 import { test, expect } from '@playwright/test';
 async function login(page: import('@playwright/test').Page, user: 'alice' | 'bob' = 'alice') {
     await page.goto('/login');

@@ -1,4 +1,8 @@
 'use client';
+// Input: Comparison columns/rows or timeline entries.
+// Flow: Map data to display structures without interpreting business meaning.
+// Output: Comparison table or timeline React elements.
+
 import type { ReactNode } from 'react';
 import { Box, Stack, Typography } from '@mui/material';
 

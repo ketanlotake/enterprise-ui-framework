@@ -1,3 +1,7 @@
+// Input: Compiled configuration metadata and tenant/product identifiers.
+// Flow: Delegate scope support and policy lookup to metadata; expose policy fields.
+// Output: Scope support decision and effective policy.
+
 package com.example.enterprise;
 
 import java.util.Set;

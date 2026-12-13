@@ -1,3 +1,7 @@
+// Input: Template defaults, scoped layers, ancestry and optional section order.
+// Flow: Validate layers; apply matching scope patches; order items by configured rank.
+// Output: Frozen resolved template or ordered section list.
+
 import { configurationKey } from './keys.ts';
 /** Business-independent, data-only template configuration. */
 export type TemplatePatch = Readonly<{

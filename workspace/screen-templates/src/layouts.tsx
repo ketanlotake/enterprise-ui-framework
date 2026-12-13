@@ -1,4 +1,8 @@
 'use client';
+// Input: Ordered template sections, optional aside and resolved template configuration.
+// Flow: Map sections into the configured two-column, single-column or tabbed layout.
+// Output: Business workflow content layout.
+
 import type { ReactNode } from 'react';
 import { Box, Stack } from '@mui/material';
 import { type ResolvedTemplate } from '@framework/configuration';

@@ -1,3 +1,7 @@
+// Input: Built portal static chunks.
+// Flow: Walk chunk files and measure bundle output.
+// Output: Bundle size report or build-artifact error.
+
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { gzipSync } from 'node:zlib';

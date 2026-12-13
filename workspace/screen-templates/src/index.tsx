@@ -1,4 +1,8 @@
 'use client';
+// Input: Consumer imports for business screen templates.
+// Flow: Expose template registry, context and shared workflow/page components.
+// Output: Public workspace screen-template API.
+
 export { FormSection, LoadingState, ErrorState } from '@framework/screen-templates';
 export { ScreenTemplateProvider, useScreenTemplate } from './context';
 export {

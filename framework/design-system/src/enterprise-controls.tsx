@@ -1,4 +1,8 @@
 'use client';
+// Input: Dialog, table, notification, file and session control props.
+// Flow: Map supplied state and callbacks to reusable MUI controls and browser lifecycle hooks.
+// Output: Accessible enterprise controls and unsaved-change warning hook.
+
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
     Alert,

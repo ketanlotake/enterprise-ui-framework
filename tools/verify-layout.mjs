@@ -1,3 +1,7 @@
+// Input: Repository source paths, aliases and known scope/screen identifiers.
+// Flow: Inspect module ownership and forbidden business references.
+// Output: Layout verification summary or violation.
+
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, resolve, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';

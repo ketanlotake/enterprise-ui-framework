@@ -1,3 +1,7 @@
+// Input: Authorized context and validated application input.
+// Flow: Apply tenant/component/product policy checks; persist through the customer repository.
+// Output: Receipt for an accepted application or validation error.
+
 package com.example.enterprise;
 
 import static com.example.enterprise.Models.*;

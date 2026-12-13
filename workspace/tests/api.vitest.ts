@@ -1,3 +1,7 @@
+// Input: Mocked customer API responses and response schemas.
+// Flow: Send valid and malformed payloads through the API response parser.
+// Output: Assertions for accepted and rejected responses.
+
 import { afterAll, afterEach, beforeAll, expect, test } from 'vitest';
 import { setupServer } from 'msw/node';
 import { http, HttpResponse } from 'msw';

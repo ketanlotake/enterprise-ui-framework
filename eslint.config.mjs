@@ -1,3 +1,7 @@
+// Input: ESLint presets, project source globs and framework/workspace rules.
+// Flow: Compose the flat lint configuration and ignore patterns.
+// Output: ESLint configuration for repository source.
+
 import nx from '@nx/eslint-plugin';
 import nextVitals from 'eslint-config-next/core-web-vitals';
 const scope = (sourceTag, allowed) => ({ sourceTag, onlyDependOnLibsWithTags: allowed });

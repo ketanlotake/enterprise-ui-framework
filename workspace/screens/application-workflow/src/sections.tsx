@@ -1,4 +1,8 @@
 'use client';
+// Input: Variant, panel state, form values or confirmation snapshot.
+// Flow: Build policy content and paired input/review sections; materialize the composition plan.
+// Output: Panel defaults and ordered section content for registration and confirmation.
+
 import { useWatch, type Control } from 'react-hook-form';
 import { Stack } from '@mui/material';
 import { AppButton } from '@company/design-system';

@@ -1,3 +1,7 @@
+// Input: Next.js root layout children.
+// Flow: Wrap the page in the root document layout.
+// Output: HTML document containing portal content.
+
 import type { ReactNode } from 'react';
 import { AppRouterCacheProvider } from '@mui/material-nextjs/v15-appRouter';
 export const metadata = {

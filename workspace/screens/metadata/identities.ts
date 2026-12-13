@@ -1,3 +1,7 @@
+// Input: Local screen identity descriptors.
+// Flow: Assemble workflow and standalone identities; derive key-to-ID lookup and types.
+// Output: SCREEN_IDS, application screen IDs and identity contracts.
+
 import { identity as registration } from './A101-information-registration/identity.ts';
 import { identity as confirmation } from './A102-confirmation/identity.ts';
 import { identity as completion } from './A103-completion/identity.ts';

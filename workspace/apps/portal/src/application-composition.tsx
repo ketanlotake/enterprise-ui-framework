@@ -1,4 +1,8 @@
 'use client';
+// Input: Authorized AppContext and resolved ApplicationConfiguration.
+// Flow: Select the product host by product ID; load its statically declared dynamic chunk.
+// Output: The selected product host rendered with the original context and configuration.
+
 import dynamic from 'next/dynamic';
 import type { AppContext, ProductId } from '@workspace/scope';
 import type { ApplicationConfiguration } from '@workspace/configuration-types';

@@ -1,4 +1,8 @@
 'use client';
+// Input: Form context, scoped customer query, initial count and presentation rules.
+// Flow: Render shared fields or query customers; derive search facts and filtered results.
+// Output: Customer form sections, query options and customer search UI.
+
 import { useState } from 'react';
 import { queryOptions, useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useFormContext, useFormState } from 'react-hook-form';

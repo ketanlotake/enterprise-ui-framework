@@ -1,4 +1,8 @@
 'use client';
+// Input: Brand, screen configuration, conditional facts and control props.
+// Flow: Provide theme and screen config; resolve conditional presentation; render configured controls.
+// Output: Theme/configuration providers, hooks and reusable controls.
+
 import {
     Button,
     type ButtonProps,

@@ -1,3 +1,7 @@
+// Input: Catalogue, tenant ancestry and product ID.
+// Flow: Start from product business rules; apply applicable policy patches in scope order.
+// Output: Frozen effective business policy.
+
 import type { TenantCatalogue, Brand, PolicyPatch as Patch, ProductId } from './contracts.ts';
 export type EffectivePolicy = Readonly<{
     coverageOptions: readonly string[];

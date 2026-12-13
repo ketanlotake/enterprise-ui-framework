@@ -1,3 +1,7 @@
+// Input: Scoped UI variants, form fixtures, mock queries and user actions.
+// Flow: Render components/workflows; exercise review, edit, presentation and query updates.
+// Output: Component and workflow regression assertions.
+
 import { test, expect, vi } from 'vitest';
 import { render, screen, within, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';

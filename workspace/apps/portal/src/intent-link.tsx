@@ -1,4 +1,8 @@
 'use client';
+// Input: Destination href and link content.
+// Flow: Render navigation link with existing intent-based prefetch behavior.
+// Output: Interactive workspace navigation link.
+
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRef, type ReactNode } from 'react';

@@ -1,3 +1,7 @@
+// Input: Base component config, scope ancestry, rule specification and current facts.
+// Flow: Rank applicable rules by scope; validate allowed patches; merge matching values.
+// Output: Frozen presentation config for the current facts.
+
 import { configurationKey } from './keys.ts';
 import type { ComponentConfiguration, ComponentPresentation } from './index.ts';
 /** Reactive UI only. Business constraints stay in validated schemas and server policy. */

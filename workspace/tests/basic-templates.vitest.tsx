@@ -1,3 +1,7 @@
+// Input: Basic template fixtures and user interactions.
+// Flow: Render template variants and check slots, state, accessibility and actions.
+// Output: Template regression assertions.
+
 import { test, expect, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import {

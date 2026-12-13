@@ -1,4 +1,8 @@
 'use client';
+// Input: Screen ID, lazy definition loader and optional idle timeout.
+// Flow: Cache the definition load; bridge START and React.lazy; schedule optional preload.
+// Output: Lazy screen definition, preload function and idle cleanup.
+
 import { lazy, type ComponentType } from 'react';
 import {
     defineScreen,

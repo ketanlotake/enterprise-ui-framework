@@ -1,3 +1,7 @@
+// Input: Authored tenant, product and screen metadata; optional --check flag.
+// Flow: Validate catalogue and scope combinations; derive minimal generated outputs; write or compare.
+// Output: Generated scope index and backend properties, or a verification failure.
+
 import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync } from 'node:fs';
 import { SCREEN_IDS } from '../workspace/screens/metadata/identities.ts';
 const fieldPrefix = SCREEN_IDS.registration + '.field.';

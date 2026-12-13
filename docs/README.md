@@ -29,6 +29,7 @@
 | [Workspace/framework separation](workspace-framework.md) | Ownership and public boundaries |
 | [Developer change guide](developer-change-guide.md) | Concrete edit recipes and verification |
 | [Runtime walkthrough](runtime-walkthrough.md) | Application journey and HTTP execution |
+| [Source reading convention](source-reading-convention.md) | File-level input, execution flow and output annotations |
 | [A101 detailed trace](a101-execution-walkthrough.md) | Actual source-derived inputs/outputs, breakpoints |
 | [Screen actions](screen-actions.md) | Mandatory START, local actions, loading, navigation |
 | [Conditional flow](conditional-screen-flow.md) | Prior-screen input and live response-driven rules |

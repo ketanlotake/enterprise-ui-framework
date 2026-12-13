@@ -1,3 +1,7 @@
+// Input: Storybook args and AppButton component.
+// Flow: Declare the component story and example props.
+// Output: Interactive button documentation stories.
+
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { AppButton, DesignProvider } from './index';
 const meta = {

@@ -1,3 +1,7 @@
+// Input: Shared backend domain and request/response field definitions.
+// Flow: Declare typed immutable records; validation annotations constrain incoming fields.
+// Output: Context, Customer, ApplicationInput, LifeDesign and Receipt contracts.
+
 package com.example.enterprise;
 
 import jakarta.validation.constraints.*;

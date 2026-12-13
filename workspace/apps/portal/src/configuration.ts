@@ -1,3 +1,7 @@
+// Input: Arguments accepted by the workspace application/page configuration resolvers.
+// Flow: Delegate to the corresponding resolver while measuring the server stage.
+// Output: Resolved application or page configuration without changing its contents.
+
 import 'server-only';
 import {
     resolveApplicationConfiguration as application,

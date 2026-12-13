@@ -1,4 +1,8 @@
 'use client';
+// Input: Product UI definition, active scope and resolved application configuration.
+// Flow: Validate scope, select registered renderers, check input/review pairing, cache variant.
+// Output: ProductHost and resolveVariant; the host renders ApplicationWorkflow.
+
 import {
     defineApplicationVariant,
     StandardCoverage,
@@ -34,6 +38,7 @@ export function createProductHost(definition: ProductUiDefinition) {
     const variants = createConfigurationCache<ApplicationVariant>(() => true, 128);
     const coverageVariants = Object.freeze({ ...definition.coverageVariants });
     const panelExtensions = Object.freeze({ ...definition.panelExtensions });
+    // Resolve only the selected product and scope; never mix snapshots.
     function resolveVariant(
         scope: { tenantId: TenantId; productId: ProductId },
         snapshot: ApplicationConfiguration,
@@ -65,6 +70,7 @@ export function createProductHost(definition: ProductUiDefinition) {
         );
         if (hasInput !== Boolean(definition.design) || hasReview !== Boolean(definition.design))
             throw Error('Product design input/review mismatch');
+        // Cache executable variants by the configuration values they depend on.
         const key = JSON.stringify([
             snapshot.composition,
             configuration,

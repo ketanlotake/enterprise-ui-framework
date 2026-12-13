@@ -1,3 +1,7 @@
+// Input: Demo user identifier and fixture access definitions.
+// Flow: Look up the configured demo user's tenant access and permissions.
+// Output: Demo access entry or missing-user result.
+
 package com.example.enterprise;
 
 import java.util.List;

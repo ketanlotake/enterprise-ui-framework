@@ -1,4 +1,9 @@
+// Input: Tenant hierarchy, cache keys, scoped layers and typed component configuration.
+// Flow: Resolve ancestry and precedence; cache bounded results; apply field rules/defaults.
+// Output: Generic hierarchy/cache helpers, resolved presentation and field issues.
+
 /** Generic ancestry resolution, with no business catalogue dependency. */
+// Hierarchy: validate and resolve ancestry before selecting scoped layers.
 export function createHierarchy<T extends { parentId?: string }>(
     tenants: Readonly<Record<string, T>>,
 ) {
@@ -25,6 +30,7 @@ export function createHierarchy<T extends { parentId?: string }>(
     return Object.freeze({ ids, has, path, root: (id: string) => path(id)[0]! });
 }
 /** Finite keys supplied by the application; never cache user data here. */
+// Cache: reuse bounded configuration results without changing their contents.
 export function createConfigurationCache<T>(allowed: (key: string) => boolean, capacity = 512) {
     if (!Number.isSafeInteger(capacity) || capacity < 1)
         throw Error('Invalid configuration cache capacity');
@@ -61,6 +67,7 @@ export function createConfigurationCache<T>(allowed: (key: string) => boolean, c
 import { configurationKey } from './keys.ts';
 export * from './keys.ts';
 /** Select only applicable indexed layers in deterministic root-to-leaf order. */
+// Layer selection: preserve the configured scope precedence.
 export function selectScopedLayers<T>(
     index: ReadonlyMap<string, T>,
     scope: { tenantId: string; productId: string },
@@ -111,6 +118,7 @@ export type ComponentLayer = Readonly<{
     components: Readonly<Record<string, ComponentPresentation>>;
 }>;
 export type ComponentConfiguration = Readonly<Record<string, ComponentPresentation>>;
+// Presentation: resolve inherited properties for the active scope.
 export function resolveComponentConfiguration(
     layers: readonly ComponentLayer[],
     scope: { tenantId: string; productId: string },
@@ -196,6 +204,7 @@ export function resolveComponentConfiguration(
 }
 
 export type FieldIssue = { path: string[]; message: string };
+// Form validation: report issues against resolved constraints.
 export function configuredFieldIssues(
     data: unknown,
     config: ComponentConfiguration,
@@ -232,6 +241,7 @@ export function configuredFieldIssues(
     }
     return issues;
 }
+// Form defaults: derive values without mutating the caller's source.
 export function configuredDefaults<T extends object>(
     source: T,
     config: ComponentConfiguration,

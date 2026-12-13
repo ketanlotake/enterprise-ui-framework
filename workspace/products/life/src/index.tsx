@@ -1,4 +1,8 @@
 'use client';
+// Input: Life coverage choices, form values and product-design configuration.
+// Flow: Render life coverage/design fields; build review rows; check product validation rules.
+// Output: Life product inputs, defaults, labels, review summary and field issues.
+
 import type { ReactNode } from 'react';
 import { Controller, useFormContext, useWatch } from 'react-hook-form';
 import { MenuItem, Stack, Typography, Box, InputAdornment } from '@mui/material';
@@ -12,6 +16,7 @@ import {
 import { WorkflowSection } from '@company/screen-templates';
 import { configuredDefaults, type FieldIssue } from '@framework/configuration';
 import type { ApplicationInput, LifeDesign } from '@company/data-access';
+// Coverage options and form binding.
 export const lifeCoverageOptions = ['10m', '20m'] as const;
 const labels: Readonly<Record<string, string>> = Object.freeze({
     '10m': '¥10 million',
@@ -48,6 +53,7 @@ export function LifeCoverage({
     );
 }
 
+// Product design defaults and supported field choices.
 export const lifeDesignDefaults: Readonly<LifeDesign> = Object.freeze({
     referenceDate: '',
     course: '',
@@ -94,6 +100,7 @@ const receiptOptions = [
 ] as const;
 type DesignKey = keyof LifeDesign;
 type Choice = readonly (readonly [string, string])[];
+// Shared helpers for individual design field layout and form controls.
 function DesignField({
     name,
     label,
@@ -212,6 +219,7 @@ function FieldAction({ children, action }: { children: ReactNode; action: ReactN
         </Box>
     );
 }
+// Registration: render the product-specific design input fields.
 export function LifeProductDesign() {
     const { control, setValue } = useFormContext<ApplicationInput>();
     const { configuration, screenId } = useScreenConfiguration();
@@ -470,6 +478,7 @@ export function LifeProductDesign() {
         </Stack>
     );
 }
+// Confirmation: derive review rows from the validated application snapshot.
 export function lifeDesignSummary(
     data: Readonly<ApplicationInput>,
 ): readonly (readonly [string, string, string?])[] {
@@ -537,6 +546,7 @@ export function lifeDesignSummary(
 }
 
 /** Product-owned presence validation; the common workflow delegates to this hook. */
+// Validation: return product-specific field issues to the shared schema.
 export function lifeApplicationIssues(data: Readonly<ApplicationInput>): readonly FieldIssue[] {
     return data.lifeDesign
         ? []

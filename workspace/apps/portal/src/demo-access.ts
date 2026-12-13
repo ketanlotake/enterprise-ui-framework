@@ -1,3 +1,7 @@
+// Input: Demo user selection and known tenant IDs.
+// Flow: Validate demo user and determine its allowed tenant IDs.
+// Output: Demo user directory and tenant selection helpers.
+
 import 'server-only';
 /** Local fixtures only; production authorization belongs to the trusted access provider. */
 export const demoUsers = Object.freeze({

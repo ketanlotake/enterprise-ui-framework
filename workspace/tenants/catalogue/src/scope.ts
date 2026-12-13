@@ -1,3 +1,7 @@
+// Input: Generated scope index, tenant/product values and permission requirements.
+// Flow: Build hierarchy; test eligible scopes; derive context keys and permissions.
+// Output: Scope identifiers, ancestry/eligibility helpers and AppContext contract.
+
 import type { WorkspaceContext } from '@framework/contracts';
 import { createHierarchy } from '#framework/configuration';
 import raw from './scope-index.ts';

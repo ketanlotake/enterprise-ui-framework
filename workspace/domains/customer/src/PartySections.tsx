@@ -1,4 +1,8 @@
 'use client';
+// Input: Shared application form context.
+// Flow: Bind insured-person and agent fields to the existing form.
+// Output: Reusable party information sections.
+
 import { useFormContext, useFormState } from 'react-hook-form';
 import { AppField } from '@company/design-system';
 import type { ApplicationInput } from '@company/data-access';

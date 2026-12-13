@@ -1,3 +1,7 @@
+// Input: Workspace TypeScript source tree and import aliases.
+// Flow: Parse imports; resolve dependency paths; check client/server boundary rules.
+// Output: Verification result or boundary violation.
+
 import ts from 'typescript';
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { resolve, dirname, relative, join } from 'node:path';

@@ -1,3 +1,7 @@
+// Input: Tenant and product route parameters.
+// Flow: Await route scope; require customer-read permission; resolve customer screen configuration.
+// Output: CustomerSearchScreen with authorized context and configuration.
+
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import { resolvePageConfiguration } from '../../../../src/configuration';
 import { requirePermission } from '../../../../src/context';

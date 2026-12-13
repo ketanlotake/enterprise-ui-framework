@@ -1,3 +1,7 @@
+// Input: Spring test context, generated configuration and mock HTTP requests.
+// Flow: Exercise scope, permissions, application creation and backend field validation.
+// Output: Backend integration regression assertions.
+
 package com.example.enterprise;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;

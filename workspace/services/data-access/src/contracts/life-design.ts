@@ -1,3 +1,7 @@
+// Input: Life product design field definitions and accepted values.
+// Flow: Declare the life design schema and derive its TypeScript type.
+// Output: Life design data contract and validation schema.
+
 import { z } from 'zod';
 /** Product-specific transport contract and field validation. */
 export const lifeDesignSchema = z

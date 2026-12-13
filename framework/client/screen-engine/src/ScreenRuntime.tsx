@@ -1,4 +1,8 @@
 'use client';
+// Input: Screen definition, workspace context and typed screen input.
+// Flow: Key the entry by scope; capture entry input; run START with cancellation; render state.
+// Output: Loading/error/retry UI or screen content with START data and optional presentation.
+
 import { useEffect, useId, useState, type ComponentType } from 'react';
 import { Alert, Box, Button, CircularProgress, Stack } from '@mui/material';
 import { ConditionalPresentation } from '@framework/design-system';
@@ -82,6 +86,7 @@ function ScreenEntry<Input, C extends WorkspaceContext, Data>({
     workspace,
     input,
 }: RuntimeProps<Input, C, Data>) {
+    // 1. Capture the entry identity and initial START input once per mount.
     const instanceId = useId();
     const [entry] = useState(() => ({
         definition,
@@ -90,10 +95,12 @@ function ScreenEntry<Input, C extends WorkspaceContext, Data>({
     }));
     const immediate = Object.is(entry.definition.START, noInitialization);
     // The explicit no-op declares void data and never needs a client loading round trip.
+    // 2. Prepared input can render immediately; other entries start loading.
     const [state, setState] = useState<StartState<Data>>(() =>
         immediate ? { status: 'ready', data: noInitialization() as Data } : { status: 'loading' },
     );
     const [attempt, setAttempt] = useState(0);
+    // 3. Run START after commit and ignore results after cancellation.
     useEffect(() => {
         if (immediate) return;
         const controller = new AbortController();
@@ -114,6 +121,7 @@ function ScreenEntry<Input, C extends WorkspaceContext, Data>({
         });
         return () => controller.abort();
     }, [entry, immediate, attempt]);
+    // 4. Render the entry state; ready content receives the current input.
     return (
         <div data-screen-id={entry.definition.id} data-screen-status={state.status}>
             {state.status === 'loading' ? (

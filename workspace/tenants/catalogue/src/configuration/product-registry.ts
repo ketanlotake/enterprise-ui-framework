@@ -1,3 +1,7 @@
+// Input: Authored product definition modules.
+// Flow: Register definitions and build product policy lookup; reject unknown IDs on lookup.
+// Output: Product registrations, ProductId and policy/definition accessors.
+
 import life from './products/life/definition.ts';
 import health from './products/health/definition.ts';
 import type { ProductDefinition } from './product-contract.ts';

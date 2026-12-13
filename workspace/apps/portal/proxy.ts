@@ -1,3 +1,7 @@
+// Input: Matched incoming Next.js request.
+// Flow: Create pass-through response and apply security headers.
+// Output: Response that continues to the protected route.
+
 import { NextResponse, type NextRequest } from 'next/server';
 // Network-boundary convenience only. Every protected page/route checks identity again.
 export function proxy(_req: NextRequest) {

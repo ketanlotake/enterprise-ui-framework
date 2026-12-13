@@ -1,3 +1,7 @@
+// Input: A102 identity, review component and composition declarations.
+// Flow: Declare confirmation templates, review sections and scoped overrides.
+// Output: A102 server metadata; no React rendering.
+
 import { identity } from './identity.ts';
 import { defineScreenMetadata, prefixedIds } from '../contracts.ts';
 import {

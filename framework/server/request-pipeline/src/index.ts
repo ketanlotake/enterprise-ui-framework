@@ -1,3 +1,7 @@
+// Input: Access adapter, endpoint contract, request and asynchronous route parameters.
+// Flow: Check origin/scope/permission; freeze request context; parse; execute; map errors.
+// Output: JSON response with correlation and timing headers.
+
 import { createTimings } from './timing.ts';
 export * from './timing.ts';
 import { randomUUID } from 'node:crypto';
@@ -39,6 +43,7 @@ export function createApiExecutor<C extends WorkspaceContext>(
 ) {
     return function defineApi<Input, Output>(endpoint: Endpoint<Input, Output, C>) {
         return async (request: Request, { params }: { params: Promise<RouteParams> }) => {
+            // 1. Create correlation and timing state for this request only.
             const requestId = randomUUID();
             const timings = createTimings();
             const headers = () => ({
@@ -48,6 +53,7 @@ export function createApiExecutor<C extends WorkspaceContext>(
             });
             return requestTrace.run(Object.freeze({ requestId }), async () => {
                 try {
+                    // 2. Authorize origin, resolved scope and endpoint permission.
                     if (endpoint.requireOrigin && !access.sameOrigin(request))
                         throw new RequestError(403);
                     const route = await params;
@@ -58,20 +64,24 @@ export function createApiExecutor<C extends WorkspaceContext>(
                         throw new RequestError(403);
                     if (!resolved.permissions.includes(endpoint.permission))
                         throw new RequestError(403);
+                    // 3. Create an immutable context before parsing the request.
                     const context = Object.freeze({
                         ...resolved,
                         permissions: Object.freeze([...resolved.permissions]),
                         requestId,
                     }) as RequestContext<C>;
+                    // 4. Parse input and execute the service with the explicit context.
                     const input = await timings.measure('parse', () => endpoint.parse(request));
                     const result = await timings.measure('service', () =>
                         endpoint.execute(context, input),
                     );
+                    // 5. Return the result with private-cache and correlation headers.
                     return Response.json(result, {
                         status: endpoint.status ?? 200,
                         headers: headers(),
                     });
                 } catch (error) {
+                    // Map errors to a safe response without exposing backend details.
                     const status =
                         error instanceof RequestError ? error.status : errorStatus(error);
                     return Response.json(

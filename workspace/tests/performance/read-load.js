@@ -1,3 +1,7 @@
+// Input: Running portal, configured request rate and test scope/session data.
+// Flow: Set up authentication and send scoped read traffic; record responses.
+// Output: k6 load and rejection metrics.
+
 import http from 'k6/http';
 import { check } from 'k6';
 import { Rate } from 'k6/metrics';

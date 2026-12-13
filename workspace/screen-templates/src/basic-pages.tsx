@@ -1,4 +1,8 @@
 'use client';
+// Input: Discriminated basic-template props containing content and actions.
+// Flow: Select the matching page pattern and arrange its content in platform primitives.
+// Output: Basic screen layout for the specified pattern.
+
 import type { ReactNode } from 'react';
 import { Stack } from '@mui/material';
 import {

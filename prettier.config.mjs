@@ -1,3 +1,7 @@
+// Input: Repository formatting requirements and file types.
+// Flow: Declare shared formatting options and JSON/YAML overrides.
+// Output: Prettier configuration object.
+
 /** @type {import('prettier').Config} */
 export default {
     printWidth: 100,

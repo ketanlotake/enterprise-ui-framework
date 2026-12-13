@@ -1,4 +1,8 @@
 'use client';
+// Input: Resolved template selection and template-specific React props.
+// Flow: Look up registered template; check its kind; select the matching implementation.
+// Output: Rendered workflow, page, search, completion or basic template.
+
 import type { ComponentType, ComponentProps } from 'react';
 import { Box } from '@mui/material';
 import { useScreenConfiguration, useComponentPresentation } from '@framework/design-system';

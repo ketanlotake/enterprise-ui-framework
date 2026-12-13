@@ -1,3 +1,7 @@
+// Input: Known tenants, product definitions and optional exact allowed-tenant lists.
+// Flow: Validate restrictions; build frozen lookup; test direct tenant membership.
+// Output: Product-tenant restrictions and eligibility decision.
+
 /** Shared pure eligibility logic; no server catalogue import. Exact tenant match, no implicit descendant entitlement. */
 export type ProductTenantRestrictions = Readonly<Record<string, readonly string[]>>;
 export function buildProductTenantRestrictions(

@@ -1,3 +1,7 @@
+// Input: Clock or named server stage and work callback.
+// Flow: Measure durations around work and collect stage timings.
+// Output: Timing header or unchanged result from measured work.
+
 /** Request-local timings: never store identifiers, request bodies or customer data. */
 export function createTimings(now: () => number = () => performance.now()) {
     const started = now(),

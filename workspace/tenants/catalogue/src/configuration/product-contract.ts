@@ -1,3 +1,7 @@
+// Input: Product business rule and registration requirements.
+// Flow: Declare the typed product definition shape; no runtime lifecycle.
+// Output: ProductDefinition contract used by product modules.
+
 /** Data-only product metadata. Standard A101–A103 workflow is inherited. */
 export interface ProductDefinition {
     readonly businessRules: { readonly coverageOptions: readonly string[] };

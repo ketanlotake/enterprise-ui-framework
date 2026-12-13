@@ -1,3 +1,7 @@
+// Input: Signed-in user and known tenant/product catalogue.
+// Flow: Resolve user; filter allowed tenants; list eligible product links.
+// Output: Workspace selection page or login redirect.
+
 import { demoTenantIds } from '../../src/demo-access';
 import { getUser } from '../../src/session';
 import { redirect } from 'next/navigation';

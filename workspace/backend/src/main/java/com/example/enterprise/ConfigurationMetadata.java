@@ -1,3 +1,7 @@
+// Input: Generated configuration.properties resource.
+// Flow: Read and validate scoped policy/field definitions; build policy lookup.
+// Output: Typed immutable configuration metadata and scoped accessors.
+
 package com.example.enterprise;
 
 import java.io.IOException;

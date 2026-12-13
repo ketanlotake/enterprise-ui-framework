@@ -41,3 +41,6 @@ Use typed screen outcomes and pure ordered guards in the owning workflow. Condit
 
 ## Cleanup baseline
 Use the single `#workspace/screen-identities` assembly rather than identity forwarding modules. Do not restore full-scope configuration aggregation: component resolution requires a screen ID; compiler validation must cover all authored overrides and preserve existing backend export parity. Keep local interaction state in React unless a demonstrated shared-state requirement warrants a store. Preserve active tests, security boundaries and intentionally documented reusable contracts. See docs/cleanup-audit.md.
+
+## Source readability
+Keep concise Input / Flow / Output comments at authored source entry points; for longer modules mark meaningful execution stages near the code. Distinguish module declarations, React render, START and user-triggered callbacks. Explain actual inputs, outputs and failure paths rather than duplicating syntax. Preserve directives, import order, hook order, side effects, public contracts and generated outputs during readability-only changes. See [source reading convention](docs/source-reading-convention.md).

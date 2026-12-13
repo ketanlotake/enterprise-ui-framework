@@ -1,4 +1,8 @@
 'use client';
+// Input: Workspace context, product variant and per-screen templates.
+// Flow: Initialize shared form and navigation; coordinate events and select the active screen.
+// Output: A101, A102 or A103 ScreenRuntime under the matching configuration providers.
+
 import { Suspense, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -41,22 +45,26 @@ export function ApplicationWorkflow({
     variant: ApplicationVariant;
     templates: ApplicationConfiguration['templates'];
 }) {
+    // 1. Keep one form instance alive across all steps.
     const methods = useForm<ApplicationInput>({
         resolver: zodResolver(variant.schema),
         defaultValues: applicationDefaults(variant),
         shouldUnregister: false,
         shouldFocusError: false,
     });
+    // 2. Initialize workflow and local panel state.
     const [navigation, setNavigation] = useState(() => startApplication<ApplicationInput>());
     const state = navigation.review;
     const [panels, setPanels] = useState(() => initialPanels(variant));
     const [invalid, setInvalid] = useState(false);
     const [initialSection, setInitialSection] = useState<string | undefined>(undefined);
+    // 3. Preload only the likely next screen when idle.
     useEffect(() => {
         if (state.step === 'registration') return preloadWhenIdle(confirmation.preload);
         if (state.step === 'confirmation') return preloadWhenIdle(completion.preload);
     }, [state.step]);
     const openPanel = (panel: Panel) => setPanels((old) => ({ ...old, [panel]: !old[panel] }));
+    // 4. Handle edit/back side effects before applying the pure transition.
     function dispatch(event: ApplicationEvent<ApplicationInput>) {
         // Navigation side effects are owned here; the transition itself is pure.
         if ((event.type === 'EDIT' || event.type === 'BACK') && state.step === 'confirmation') {
@@ -73,6 +81,7 @@ export function ApplicationWorkflow({
         }
         setNavigation((current) => applicationTransition(current, event));
     }
+    // 5. Render the screen selected by the current workflow state.
     const configuration = variant.configuration ?? {};
     if (state.step === 'registration')
         return (

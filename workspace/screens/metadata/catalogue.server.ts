@@ -1,3 +1,7 @@
+// Input: Authored metadata modules for application and standalone screens.
+// Flow: Group application and standalone metadata by local identity; combine them.
+// Output: Frozen application and complete server screen metadata catalogues.
+
 import registration from './A101-information-registration/metadata.server.ts';
 import confirmation from './A102-confirmation/metadata.server.ts';
 import completion from './A103-completion/metadata.server.ts';

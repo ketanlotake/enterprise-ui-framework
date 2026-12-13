@@ -1,3 +1,7 @@
+// Input: Explicit tenant/product/user scope, optional correlation ID and application body.
+// Flow: Configure bounded upstream client; construct scoped calls; parse response schemas.
+// Output: Typed context, customer list/count or application receipt.
+
 import 'server-only';
 import { z } from 'zod';
 import { contextSchema, customersSchema, receiptSchema, type ApplicationInput } from './index';

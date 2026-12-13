@@ -1,3 +1,7 @@
+// Input: Production performance test settings.
+// Flow: Configure the performance suite, browser and production server.
+// Output: Playwright performance test configuration.
+
 import { defineConfig } from '@playwright/test';
 export default defineConfig({
     testDir: './workspace/tests/performance',

@@ -1,3 +1,7 @@
+// Input: Production portal, test scopes, browser and configured timing budgets.
+// Flow: Collect first/repeat navigation and readiness samples; compare with budgets.
+// Output: Performance assertions and measurement artifacts.
+
 import { test, expect, type Browser, type BrowserContext } from '@playwright/test';
 type Sample = {
     scope: string;

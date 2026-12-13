@@ -1,3 +1,7 @@
+// Input: Base sections, registered renderers, required sections and ordered operations.
+// Flow: Validate IDs/renderers; apply operations; enforce required sections; bind renderers.
+// Output: Immutable section plan or ordered materialized content.
+
 /** Pure structural composition. Workspace supplies registered IDs, allowed renderers and required slots. */
 export type ComposedSection = Readonly<{ id: string; renderer: string }>;
 export type CompositionOperation =

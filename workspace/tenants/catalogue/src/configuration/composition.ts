@@ -1,3 +1,7 @@
+// Input: Scope, ancestry, registered product and screen-owned composition layers.
+// Flow: Resolve standard product composition; collect scoped operations; validate each screen plan.
+// Output: Frozen application composition by screen ID.
+
 import {
     resolveComposition,
     selectScopedLayers,

@@ -1,3 +1,7 @@
+// Input: Workspace context, application input or HTTP response data.
+// Flow: Define response schemas and delegate scoped browser requests to the shared client.
+// Output: Typed customer/application API results and shared contracts.
+
 import { z } from 'zod';
 import { isTenant, PRODUCTS, type AppContext } from '@workspace/scope';
 // Runtime validation complements generated OpenAPI compile-time types.

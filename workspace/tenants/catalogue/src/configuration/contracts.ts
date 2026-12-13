@@ -1,3 +1,7 @@
+// Input: Local screen metadata and registered product identifiers.
+// Flow: Expose derived configuration contracts and template definitions.
+// Output: Typed catalogue and template configuration contracts.
+
 import { screenMetadata } from '#workspace/screen-metadata';
 import type { ProductId } from './product-registry.ts';
 export type { ProductId } from './product-registry.ts';

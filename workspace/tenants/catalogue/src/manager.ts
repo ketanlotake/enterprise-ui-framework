@@ -1,3 +1,7 @@
+// Input: Validated tenant/product scope and, for pages, screen ID.
+// Flow: Resolve only requested screens; combine policy/templates/components; cache snapshots.
+// Output: Page or application configuration and configuration metrics.
+
 import {
     createConfigurationCache,
     configurationKey,
@@ -19,6 +23,7 @@ import type {
     ConfigurationScope,
     PageConfiguration,
 } from './snapshot.ts';
+// Separate bounded caches for page and workflow snapshots.
 const pages = createConfigurationCache<PageConfiguration>(() => true, 512);
 const applications = createConfigurationCache<ApplicationConfiguration>(() => true, 128);
 const payloadMetrics = {
@@ -33,6 +38,7 @@ function measure<T>(kind: keyof typeof payloadMetrics, value: T): T {
     metric.maxBytes = Math.max(metric.maxBytes, bytes);
     return value;
 }
+// Reject unsupported scope before constructing a snapshot.
 function validate(scope: ConfigurationScope) {
     if (!supportsScope(scope.tenantId, scope.productId)) throw Error('Unknown configuration scope');
 }
@@ -48,6 +54,7 @@ function scopedComponents(
         ),
     );
 }
+// Standalone screen: resolve only its own configuration.
 export function resolvePageConfiguration(scope: ConfigurationScope, screenId: TemplateScreenId) {
     validate(scope);
     if (!Object.hasOwn(templateDefinitions, screenId)) throw Error('Unknown screen');
@@ -73,6 +80,7 @@ function resolveWorkflowTemplates(
         templates[screenId] = resolveScreenTemplate(tenantId, productId, screenId);
     return Object.freeze(templates);
 }
+// Application journey: resolve the policy and its workflow screens.
 export function resolveApplicationConfiguration(scope: ConfigurationScope) {
     validate(scope);
     const { tenantId, productId } = scope;
@@ -88,6 +96,7 @@ export function resolveApplicationConfiguration(scope: ConfigurationScope) {
         return measure('applications', config);
     });
 }
+// Observability: expose cache and payload statistics.
 export function configurationStats() {
     return Object.freeze({
         pages: pages.stats(),

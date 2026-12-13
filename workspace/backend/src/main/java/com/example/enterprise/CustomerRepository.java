@@ -1,3 +1,7 @@
+// Input: Authorized context and optional customer to store.
+// Flow: Locate tenant/product-specific rows; list, count or append within that scope.
+// Output: Scoped customer records or count; repository update on add.
+
 package com.example.enterprise;
 
 import static com.example.enterprise.Models.*;

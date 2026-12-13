@@ -1,3 +1,7 @@
+// Input: Tenant and product route parameters.
+// Flow: Resolve context; conditionally fetch customer count; resolve dashboard configuration.
+// Output: DashboardScreen with permitted count content and configuration.
+
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import { Suspense } from 'react';
 import { resolvePageConfiguration } from '../../../src/configuration';

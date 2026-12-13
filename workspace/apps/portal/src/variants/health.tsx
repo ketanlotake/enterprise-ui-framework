@@ -1,4 +1,8 @@
 'use client';
+// Input: Health product UI and supported coverage renderer overrides.
+// Flow: Register the default and Delta-20 coverage renderers with createProductHost.
+// Output: Health host and its default React component.
+
 import { HealthCoverage, healthCoverageLabel } from '@company/health';
 import { createProductHost } from './shared';
 // Example of a branch+product-specific component; shares the base field contract.

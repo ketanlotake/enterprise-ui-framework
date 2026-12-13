@@ -1,3 +1,7 @@
+// Input: Tenant and product identifiers.
+// Flow: Construct the initial scoped demo customer using fixture data.
+// Output: Initial Customer record.
+
 package com.example.enterprise;
 
 import static com.example.enterprise.Models.Customer;

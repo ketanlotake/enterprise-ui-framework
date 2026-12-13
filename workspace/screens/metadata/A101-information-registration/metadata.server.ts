@@ -1,3 +1,7 @@
+// Input: A101 identity, standard application metadata and scope-specific patches.
+// Flow: Declare registration component IDs, template and composition overrides for the resolver.
+// Output: A101 server metadata; no React rendering.
+
 import { identity } from './identity.ts';
 import { defineScreenMetadata, prefixedIds } from '../contracts.ts';
 import {

@@ -1,4 +1,8 @@
 'use client';
+// Input: Product variant options, shared application schema, defaults and form context.
+// Flow: Build the variant schema; resolve defaults; render shared payment/coverage inputs.
+// Output: Frozen application variant, initial form values and shared input components.
+
 import type { ComponentType } from 'react';
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import type { ApplicationComposition } from '@workspace/configuration-types';

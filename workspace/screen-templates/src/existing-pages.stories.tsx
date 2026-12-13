@@ -1,3 +1,7 @@
+// Input: Example content for existing workflow and page templates.
+// Flow: Declare Storybook examples for current template patterns.
+// Output: Interactive existing-template stories.
+
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Button, Stack, Typography } from '@mui/material';
 import { templateDefaults } from '@framework/configuration';

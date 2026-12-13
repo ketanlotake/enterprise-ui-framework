@@ -1,3 +1,7 @@
+// Input: Application input containing optional product payload.
+// Flow: Identify the life product payload and test whether it is present.
+// Output: Product payload rule used by application validation.
+
 package com.example.enterprise;
 
 import com.example.enterprise.Models.ApplicationInput;

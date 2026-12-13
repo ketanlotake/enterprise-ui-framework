@@ -1,3 +1,7 @@
+// Input: Shared application component and composition declarations.
+// Flow: Define the metadata reused by application screens.
+// Output: Common application screen metadata constants.
+
 /** Shared configurable business sections, reused by registration and review. */
 export const partySections = ['contractor', 'insured', 'agent', 'payment'] as const;
 export const partyFields = [

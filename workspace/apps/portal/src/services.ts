@@ -1,3 +1,7 @@
+// Input: Request-scoped AppContext and typed service input.
+// Flow: Delegate each service execution to the corresponding server data-access operation.
+// Output: Customer list or application receipt through singleton service instances.
+
 import 'server-only';
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import { createApplicationServer, getCustomersServer } from '@company/data-access/server';

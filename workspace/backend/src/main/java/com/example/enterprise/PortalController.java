@@ -1,3 +1,7 @@
+// Input: HTTP scope, request headers and optional application body.
+// Flow: Authorize each endpoint; delegate customer reads or application creation.
+// Output: Context, customer list/count or application receipt response.
+
 package com.example.enterprise;
 
 import static com.example.enterprise.Models.*;

@@ -1,3 +1,7 @@
+// Input: Demo user, signed cookie, configured secret or request origin.
+// Flow: Create/verify/clear session cookies and compare request origin.
+// Output: Session user or null; cookie operations and origin decision.
+
 import 'server-only';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { cookies } from 'next/headers';

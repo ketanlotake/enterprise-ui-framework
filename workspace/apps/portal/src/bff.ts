@@ -1,3 +1,7 @@
+// Input: Incoming request, route scope and endpoint definition.
+// Flow: Wire demo access/origin checks and upstream error mapping into createApiExecutor.
+// Output: Configured defineApi factory for portal routes.
+
 import 'server-only';
 import { getUser, sameOrigin } from './session';
 import { isTenant, isProduct, supportsScope } from '@company/platform-context';

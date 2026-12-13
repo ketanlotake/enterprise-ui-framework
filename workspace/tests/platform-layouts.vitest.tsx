@@ -1,3 +1,7 @@
+// Input: Platform layout props, slots and simulated interactions.
+// Flow: Render alternative layouts; exercise tabs and check preserved content/state.
+// Output: Generic layout and accessibility regression assertions.
+
 import { test, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import {

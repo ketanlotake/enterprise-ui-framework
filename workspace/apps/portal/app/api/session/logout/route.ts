@@ -1,3 +1,7 @@
+// Input: POST request with existing session.
+// Flow: Check origin; clear session.
+// Output: 303 login redirect or forbidden response.
+
 import { NextResponse } from 'next/server';
 import { clearSession, sameOrigin } from '../../../../src/session';
 export async function POST(req: Request) {

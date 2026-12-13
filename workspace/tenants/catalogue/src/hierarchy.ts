@@ -1,3 +1,7 @@
+// Input: Tenant ancestry metadata.
+// Flow: Expose hierarchy helpers for scope resolution.
+// Output: Tenant hierarchy queries.
+
 import { createConfigurationCache, configurationKey } from '#framework/configuration';
 import { tenantCatalogue } from './configuration/index.ts';
 import { resolvePolicy, type EffectivePolicy } from './configuration/policy.ts';

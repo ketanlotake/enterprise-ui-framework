@@ -1,3 +1,7 @@
+// Input: Fixture scopes, requests, workflows and configuration declarations.
+// Flow: Exercise pure logic and concurrent request handling against expected invariants.
+// Output: Node test results for core runtime and configuration behavior.
+
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {

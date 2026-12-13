@@ -1,3 +1,7 @@
+// Input: Registered demo users.
+// Flow: Render the user options in the sign-in form.
+// Output: Demo login page posting to the session endpoint.
+
 import { demoUsers } from '../../src/demo-access';
 export default function Login() {
     return (

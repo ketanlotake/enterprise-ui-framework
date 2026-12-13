@@ -1,4 +1,8 @@
 'use client';
+// Input: Authorized workspace context, brand and page children.
+// Flow: Install scoped providers and compose navigation and shell around the page.
+// Output: Branded portal shell with provider context.
+
 import { useState, useEffect, type ReactNode } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider, useTranslations } from 'next-intl';

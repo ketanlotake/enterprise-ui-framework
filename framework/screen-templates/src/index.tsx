@@ -1,4 +1,8 @@
 'use client';
+// Input: Consumer imports and props for generic screen primitives.
+// Flow: Expose existing frame, layout and display components.
+// Output: Public platform template API.
+
 import { Alert, Box, Paper, Stack, Typography, CircularProgress } from '@mui/material';
 import type { ReactNode } from 'react';
 import { useComponentPresentation } from '@framework/design-system';

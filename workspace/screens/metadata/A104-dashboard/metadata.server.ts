@@ -1,3 +1,7 @@
+// Input: A104 identity and dashboard presentation declarations.
+// Flow: Declare dashboard template and component settings.
+// Output: A104 server metadata.
+
 import { identity } from './identity.ts';
 import { defineScreenMetadata } from '../contracts.ts';
 export default defineScreenMetadata({

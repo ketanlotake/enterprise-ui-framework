@@ -1,4 +1,8 @@
 'use client';
+// Input: Shared application form context.
+// Flow: Bind tenant-specific employment fields to the form.
+// Output: EmploymentSection extension component.
+
 import { useFormContext, useFormState } from 'react-hook-form';
 import { AppField } from '@company/design-system';
 import type { ApplicationInput } from '@company/data-access';

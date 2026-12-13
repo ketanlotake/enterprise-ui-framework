@@ -1,3 +1,7 @@
+// Input: Requested tenant/product, demo user, supplied secret and permission.
+// Flow: Validate secret, supported scope and user access; construct authorized context.
+// Output: Authorized Context or access rejection.
+
 package com.example.enterprise;
 
 import static com.example.enterprise.Models.*;

@@ -1,3 +1,7 @@
+// Input: Storybook framework, source globs and TypeScript alias configuration.
+// Flow: Declare the story discovery and bundler configuration.
+// Output: Storybook configuration object.
+
 import type { StorybookConfig } from '@storybook/react-vite';
 import { mergeConfig } from 'vite';
 import { fileURLToPath } from 'node:url';

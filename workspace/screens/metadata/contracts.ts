@@ -1,3 +1,7 @@
+// Input: Framework template, presentation and composition types.
+// Flow: Define screen-owned metadata and override contracts; no runtime processing.
+// Output: Types for screen metadata declarations and scoped overrides.
+
 import type {
     ComponentPresentation,
     TemplatePatch,

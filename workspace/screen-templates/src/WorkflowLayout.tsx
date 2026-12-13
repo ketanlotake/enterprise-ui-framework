@@ -1,4 +1,8 @@
 'use client';
+// Input: Workflow step labels, section content, icons, policy and summary values.
+// Flow: Compose the business workflow frame, sections, summary cards and action bar.
+// Output: Workflow layout elements shared by application screens.
+
 import { useContext, useId, type ReactNode } from 'react';
 import { Box, Button, Paper, Stack, Typography, alpha } from '@mui/material';
 

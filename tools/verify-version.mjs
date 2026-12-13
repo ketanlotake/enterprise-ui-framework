@@ -1,3 +1,7 @@
+// Input: Repository version declarations and expected unreleased version values.
+// Flow: Read the version sources and compare them with the baseline.
+// Output: Version verification result or mismatch.
+
 import { readFileSync } from 'node:fs';
 import { tenantCatalogue } from '../workspace/tenants/catalogue/src/configuration/index.ts';
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');

@@ -1,3 +1,7 @@
+// Input: Representative branch/title policy inputs.
+// Flow: Exercise verifyPrPolicy with accepted and rejected PR metadata.
+// Output: Assertions for the branch and title rules.
+
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { verifyPrPolicy } from './verify-pr-policy.mjs';

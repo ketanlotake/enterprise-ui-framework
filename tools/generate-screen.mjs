@@ -1,3 +1,7 @@
+// Input: CLI screen ID and name.
+// Flow: Validate arguments; derive identity and paths; write formatted starter files.
+// Output: New screen and metadata scaffold.
+
 import { mkdirSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';

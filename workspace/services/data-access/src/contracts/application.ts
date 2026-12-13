@@ -1,3 +1,7 @@
+// Input: Application form fields and product design contract.
+// Flow: Declare the Zod application input schema and derive its TypeScript type.
+// Output: ApplicationInput contract and reusable validation schema.
+
 import { z } from 'zod';
 import { lifeDesignSchema } from './life-design';
 export { lifeDesignSchema, type LifeDesign } from './life-design';

@@ -1,4 +1,8 @@
 'use client';
+// Input: Health coverage value or supported coverage options and form context.
+// Flow: Resolve display labels and bind the coverage control to the application form.
+// Output: Health coverage options, label helper and React input.
+
 import { Controller, useFormContext } from 'react-hook-form';
 import { MenuItem } from '@mui/material';
 import { AppField } from '@company/design-system';

@@ -1,3 +1,7 @@
+// Input: Configured global, parent and tenant concurrency limits.
+// Flow: Check counters at admission; increment on acceptance; decrement on release.
+// Output: Admission gate with bounded concurrency or admission error.
+
 /** Process-local, bounded admission. No wait queue or request payload retention. */
 export class AdmissionError extends Error {
     readonly status: 429 | 503;

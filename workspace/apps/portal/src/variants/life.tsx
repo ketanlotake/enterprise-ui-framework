@@ -1,4 +1,8 @@
 'use client';
+// Input: Life product components, validation and defaults.
+// Flow: Register the life UI definition with createProductHost.
+// Output: Life host and its default React component.
+
 import {
     LifeCoverage,
     lifeCoverageLabel,

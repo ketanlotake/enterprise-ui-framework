@@ -1,3 +1,7 @@
+// Input: Tenant/product route values, session cookie and optional required permission.
+// Flow: Validate scope, resolve session, fetch backend context, check identity and permission.
+// Output: Authorized AppContext; invalid access is redirected or rejected.
+
 import 'server-only';
 import { cache } from 'react';
 import { measureServerStage } from '@framework/request-pipeline';

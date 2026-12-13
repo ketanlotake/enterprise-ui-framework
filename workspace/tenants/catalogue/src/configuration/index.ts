@@ -1,3 +1,7 @@
+// Input: Authored tenant and product declarations.
+// Flow: Assemble the typed catalogue used by configuration compilation and resolution.
+// Output: Tenant catalogue metadata.
+
 import type { TenantCatalogue } from './contracts.ts';
 import { productPolicies } from './product-registry.ts';
 import alpha from './tenants/alpha/tenant.ts';

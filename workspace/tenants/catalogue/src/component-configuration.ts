@@ -1,3 +1,7 @@
+// Input: Tenant, product and screen ID.
+// Flow: Validate scope; select matching component layers; resolve and cache configuration.
+// Output: Screen-specific component presentation and cache statistics.
+
 import {
     createConfigurationCache,
     configurationKey,

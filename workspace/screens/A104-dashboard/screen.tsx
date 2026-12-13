@@ -1,4 +1,8 @@
 'use client';
+// Input: Authorized context, prepared customer count and page configuration.
+// Flow: Install component/template providers; run explicit no-op START; render workspace data.
+// Output: Dashboard showing tenant, product, customer count and permissions.
+
 import {
     defineScreen,
     noInitialization,

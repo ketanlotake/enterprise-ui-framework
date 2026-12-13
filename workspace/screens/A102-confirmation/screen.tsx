@@ -1,4 +1,8 @@
 'use client';
+// Input: Product variant, review state, dispatch callback and scoped context.
+// Flow: Initialize review data; render snapshot; coordinate confirmation, mutation and outcomes.
+// Output: Confirmation or receipt details UI; typed edit/back/submission outcomes.
+
 import { createApplication, type ApplicationInput } from '@company/data-access';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -22,6 +26,7 @@ import {
     type ReviewState,
     type ApplicationEvent,
 } from '../application-workflow/src/workflow';
+// Contract: the workflow supplies a validated review snapshot and event callback.
 type Input = {
     variant: ApplicationVariant;
     state: Exclude<ReviewState<ApplicationInput>, { step: 'registration' }>;
@@ -30,10 +35,12 @@ type Input = {
 };
 type StartData = { payment: ApplicationInput['payment'] };
 export function ConfirmationScreen({ context, input }: ScreenProps<Input, AppContext, StartData>) {
+    // 1. Read the review input and initialize local confirmation state.
     const { variant, state, dispatch } = input;
     const [confirmed, setConfirmed] = useState(false);
     const workspace = context.workspace;
     const cache = useQueryClient();
+    // 2. Prepare the API mutation and scoped query invalidation on success.
     const mutation = useMutation({
         mutationFn: (data: ApplicationInput) => createApplication(workspace, data),
         retry: false,
@@ -41,6 +48,7 @@ export function ConfirmationScreen({ context, input }: ScreenProps<Input, AppCon
             void cache.invalidateQueries({ queryKey: ['customers', ...scopeKey(workspace)] });
         },
     });
+    // 3. Guard submission; report the receipt or unconfirmed result to the workflow.
     const actions = useScreenActions({
         SUBMIT: {
             loading: 'screen',
@@ -67,6 +75,7 @@ export function ConfirmationScreen({ context, input }: ScreenProps<Input, AppCon
             },
         },
     });
+    // 4. Derive action availability and distinguish review from receipt details.
     const pending = mutation.isPending || actions.busy;
     const complete = state.step === 'completion';
     function edit(sectionId?: string) {
@@ -74,6 +83,7 @@ export function ConfirmationScreen({ context, input }: ScreenProps<Input, AppCon
         dispatch(sectionId ? { type: 'EDIT', sectionId } : { type: 'BACK' });
     }
     const confirmConfig = useComponentPresentation('field.confirmed');
+    // 5. Render immutable review data and the controls for the current state.
     return (
         <ActionRegion busy={pending} label="Submitting application…">
             <WorkflowFrame
@@ -179,6 +189,7 @@ export function ConfirmationScreen({ context, input }: ScreenProps<Input, AppCon
         </ActionRegion>
     );
 }
+// START validates the snapshot; its payment fact drives the declared presentation rule.
 export const confirmationDefinition = defineScreen({
     id: SCREEN_IDS.confirmation,
     Component: ConfirmationScreen,

@@ -1,3 +1,7 @@
+// Input: Route parameters and nested page content.
+// Flow: Resolve authorized context; select brand and scope key; mount platform providers.
+// Output: Scoped, branded application shell containing the current page.
+
 import type { ReactNode } from 'react';
 import { scopeKey } from '@company/platform-context';
 import { requireContext } from '../../../src/context';

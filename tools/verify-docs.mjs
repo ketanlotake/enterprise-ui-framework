@@ -1,3 +1,7 @@
+// Input: Required documentation paths and documentation indexes.
+// Flow: Check existence and resolve local Markdown links.
+// Output: Documentation verification summary or failure.
+
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';

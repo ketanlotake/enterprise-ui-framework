@@ -1,3 +1,7 @@
+// Input: Generated configuration metadata, authorized context and application input.
+// Flow: Prepare field accessors; read configured fields and enforce applicable validation.
+// Output: Successful validation or rejection of invalid field values.
+
 package com.example.enterprise;
 
 import static com.example.enterprise.Models.*;

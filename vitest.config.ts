@@ -1,3 +1,7 @@
+// Input: Workspace test paths, aliases and environment settings.
+// Flow: Configure Vite/Vitest resolution, test discovery and setup.
+// Output: Vitest test configuration.
+
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';

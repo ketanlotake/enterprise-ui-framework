@@ -1,3 +1,7 @@
+// Input: Test action definitions and simulated action invocations.
+// Flow: Exercise execution, cancellation and loading coordination.
+// Output: Screen action regression assertions.
+
 import { act, renderHook, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ActionRegion, useScreenActions } from './screen-actions';

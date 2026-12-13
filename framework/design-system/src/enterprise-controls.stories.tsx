@@ -1,3 +1,7 @@
+// Input: Example enterprise control props and interactions.
+// Flow: Declare Storybook examples for shared controls.
+// Output: Interactive enterprise control stories.
+
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { Button, Stack } from '@mui/material';

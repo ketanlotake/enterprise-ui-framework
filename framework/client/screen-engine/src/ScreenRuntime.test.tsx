@@ -1,3 +1,7 @@
+// Input: Test screen definitions, workspace contexts and lifecycle callbacks.
+// Flow: Mount entries; exercise START, cancellation, retry and input updates.
+// Output: ScreenRuntime regression assertions.
+
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {

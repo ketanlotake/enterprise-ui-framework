@@ -1,3 +1,7 @@
+// Input: POST request with application JSON and route scope.
+// Flow: Apply endpoint permission/origin checks; parse schema; delegate to application service.
+// Output: HTTP 201 receipt or a pipeline rejection.
+
 import { defineApi } from '../../../../../src/bff';
 import { applicationService } from '../../../../../src/services';
 import { RequestError, readJson } from '@framework/request-pipeline';

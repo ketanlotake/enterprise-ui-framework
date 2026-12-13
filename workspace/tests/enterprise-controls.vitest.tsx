@@ -1,3 +1,7 @@
+// Input: Control props, test files and simulated user/browser events.
+// Flow: Exercise dialogs, tables, file handling and unsaved-change lifecycle.
+// Output: Enterprise control regression assertions.
+
 import { test, expect, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import {

@@ -1,3 +1,7 @@
+// Input: POST form request and demo mode settings.
+// Flow: Check demo mode, origin and selected user; create the session.
+// Output: 303 workspace redirect or an error response.
+
 import { NextResponse } from 'next/server';
 import { createSession, sameOrigin } from '../../../../src/session';
 import { isDemoUser } from '../../../../src/demo-access';

@@ -1,4 +1,8 @@
 'use client';
+// Input: Completion state with receipt, product variant and dispatch callback.
+// Flow: START checks receipt; content resolves message and coverage from the saved snapshot.
+// Output: Completion UI and VIEW_RECEIPT_DETAILS outcome.
+
 import type { ApplicationInput } from '@company/data-access';
 import type { AppContext } from '@company/platform-context';
 import { defineScreen, type ScreenProps } from '@company/screen-engine';

@@ -1,3 +1,7 @@
+// Input: PR head branch, target branch and title.
+// Flow: Check task/release branch patterns and conventional title.
+// Output: Policy errors, or CLI verification status.
+
 import { pathToFileURL } from 'node:url';
 const taskBranch =
     /^(feature|fix|hotfix|refactor|perf|test|docs|chore|ci|build)\/[a-z0-9-]+\/[a-zA-Z0-9-]+$/;

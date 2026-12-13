@@ -1,4 +1,8 @@
 'use client';
+// Input: Page title, content, filters or completion children.
+// Flow: Select standard/compact, stacked/side-filter or centered/wide arrangement.
+// Output: Business page, search or completion layout.
+
 import { Paper } from '@mui/material';
 import type { ReactNode } from 'react';
 import { useComponentPresentation } from '@framework/design-system';

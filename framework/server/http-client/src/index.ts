@@ -1,3 +1,7 @@
+// Input: Request options, response schema and optional upstream limits/timeout.
+// Flow: Execute browser or upstream fetch; enforce admission/timeout; validate response.
+// Output: Schema-parsed response or ApiError.
+
 import { createAdmissionGate, AdmissionError } from './admission';
 export { createAdmissionGate, AdmissionError } from './admission';
 export interface Schema<T> {

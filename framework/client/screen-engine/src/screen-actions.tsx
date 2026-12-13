@@ -1,4 +1,8 @@
 'use client';
+// Input: Named screen actions with execution callbacks and loading metadata.
+// Flow: Coordinate active action, cancellation and loading state; expose action region status.
+// Output: Action execution controls and loading-aware React region.
+
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Box, CircularProgress } from '@mui/material';
 

@@ -1,4 +1,8 @@
 'use client';
+// Input: Shared form methods, variant, panel state and workflow callbacks.
+// Flow: Prepare review action, materialize scoped section renderers and validate on review.
+// Output: Registration UI and REGISTRATION_COMPLETED outcome for valid input.
+
 import type { ApplicationInput } from '@company/data-access';
 import type { AppContext } from '@company/platform-context';
 import {
@@ -34,6 +38,7 @@ import {
     initialPanels,
     type Panel,
 } from '../application-workflow/src/sections';
+// Contract: form state and navigation are owned by the parent workflow.
 type Input = {
     methods: UseFormReturn<ApplicationInput>;
     variant: ApplicationVariant;
@@ -57,6 +62,7 @@ export function RegistrationScreen({ input }: ScreenProps<Input, AppContext>) {
         setInvalid,
         setPanels,
     } = input;
+    // 1. Prepare validation callbacks; navigation occurs only for valid form data.
     const review = methods.handleSubmit(
         (data) => {
             setInvalid(false);
@@ -67,6 +73,7 @@ export function RegistrationScreen({ input }: ScreenProps<Input, AppContext>) {
             setInvalid(true);
         },
     );
+    // 2. Bind Next and Clear to their existing action lifecycle.
     const actions = useScreenActions({
         NEXT: { execute: () => review(), loading: 'button' },
         CLEAR: {
@@ -78,6 +85,7 @@ export function RegistrationScreen({ input }: ScreenProps<Input, AppContext>) {
             loading: 'none',
         },
     });
+    // 3. Build shared panel renderers and attach optional product extensions.
     const renderPanel = (panel: Panel, node: ReactNode) => {
         const Fields = variant.panelExtensions?.[panel]?.Fields;
         return {
@@ -95,6 +103,7 @@ export function RegistrationScreen({ input }: ScreenProps<Input, AppContext>) {
             ),
         };
     };
+    // 4. Register the product-specific input renderer only when configured.
     const design = variant.design?.input;
     const productRenderers = design
         ? {
@@ -107,6 +116,7 @@ export function RegistrationScreen({ input }: ScreenProps<Input, AppContext>) {
               }),
           }
         : {};
+    // 5. Materialize the scoped section plan in its resolved order.
     const sections = materializeComposition(
         variant.composition[SCREEN_IDS.registration].filter((section) => section.id !== 'coverage'),
         {
@@ -131,6 +141,7 @@ export function RegistrationScreen({ input }: ScreenProps<Input, AppContext>) {
             payment: () => renderPanel('payment', <PaymentSection />),
         } satisfies Record<string, () => { label: string; node: ReactNode }>,
     );
+    // 6. Render the form and its actions; submission invokes NEXT.
     return (
         <WorkflowFrame
             step={1}
@@ -189,6 +200,7 @@ export function RegistrationScreen({ input }: ScreenProps<Input, AppContext>) {
         </WorkflowFrame>
     );
 }
+// ScreenRuntime calls START before rendering; this screen receives prepared form state.
 export const registrationDefinition = defineScreen({
     id: SCREEN_IDS.registration,
     Component: RegistrationScreen,

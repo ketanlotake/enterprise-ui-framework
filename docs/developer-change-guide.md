@@ -101,3 +101,7 @@ pnpm build
 Run relevant backend, E2E, Storybook and performance checks; full CI and owner review are required before merge. Commit generated files only when content changes. Document actual evidence and affected screen/product references. See [development workflow](development-workflow.md).
 
 For architecture improvement, measure authored production source fan-out, time and regression impact separately from docs/tests/generated outputs. Historical consolidation and removal evidence is in the [change journal](change-journal.md) and [cleanup audit](cleanup-audit.md); targets are not measured outcomes.
+
+## Readability convention
+
+Use the [source reading convention](source-reading-convention.md) to trace inputs, execution stages and outputs directly in the source. Keep annotations current when contracts or control flow change.

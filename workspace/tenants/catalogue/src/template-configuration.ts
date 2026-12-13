@@ -1,3 +1,7 @@
+// Input: Tenant, product and screen ID.
+// Flow: Validate scope; resolve ancestry and scoped template layers on cache miss.
+// Output: Resolved screen template and cache statistics.
+
 import {
     createConfigurationCache,
     configurationKey,

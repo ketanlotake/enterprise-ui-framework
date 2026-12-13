@@ -1,4 +1,8 @@
 'use client';
+// Input: Main/aside content, layout positioning, tabs or grid children.
+// Flow: Arrange content according to layout props and responsive styling.
+// Output: Generic split, tabbed, grid or centered layouts.
+
 import { useId, useState, type ReactNode } from 'react';
 import { Box, Paper, Stack, Tab, Tabs } from '@mui/material';
 

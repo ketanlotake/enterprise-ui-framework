@@ -1,3 +1,7 @@
+// Input: Optional scope key parts or scoped layer declarations.
+// Flow: Encode key parts without collisions; index declarations by encoded scope.
+// Output: Stable configuration keys and scoped layer lookup map.
+
 /** Collision-free tuple key; undefined denotes a wildcard scope. */
 export function configurationKey(...parts: readonly (string | undefined)[]): string {
     return parts.map((part) => (part === undefined ? '~' : part.length + ':' + part)).join('|');

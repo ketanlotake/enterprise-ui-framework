@@ -1,3 +1,7 @@
+// Input: Screen-owned component declarations.
+// Flow: Assemble component identity metadata for configuration consumers.
+// Output: Known component IDs and their derived types.
+
 import { screenMetadata } from '#workspace/screen-metadata';
 type Metadata = typeof screenMetadata;
 type ProductIds<P> = {

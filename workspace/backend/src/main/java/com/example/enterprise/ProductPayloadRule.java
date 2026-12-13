@@ -1,3 +1,7 @@
+// Input: Product-specific application payload requirements.
+// Flow: Declare the product identifier, payload name and presence-check contract.
+// Output: Interface consumed by application validation.
+
 package com.example.enterprise;
 
 import com.example.enterprise.Models.ApplicationInput;

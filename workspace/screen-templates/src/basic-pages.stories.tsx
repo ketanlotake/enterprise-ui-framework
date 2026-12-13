@@ -1,3 +1,7 @@
+// Input: Example basic-template props and content.
+// Flow: Declare Storybook examples for the basic page patterns.
+// Output: Interactive basic-template stories.
+
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Button, Stack, Typography } from '@mui/material';
 import {
