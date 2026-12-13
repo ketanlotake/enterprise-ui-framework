@@ -17,9 +17,7 @@ import type { ComponentConfiguration } from '@framework/configuration';
 import { useCallback, type ReactNode } from 'react';
 import { scopeKey, type AppContext, type ProductId, type TenantId } from '@workspace/scope';
 import { SCREEN_IDS } from '#workspace/screen-identities';
-import type {
-    ApplicationConfiguration,
-} from '@workspace/configuration-types';
+import type { ApplicationConfiguration } from '@workspace/configuration-types';
 /** Product-local executable registration; only the selected lazy host imports its implementations. */
 export interface ProductUiDefinition {
     readonly id: ProductId;
@@ -84,11 +82,18 @@ export function createProductHost(definition: ProductUiDefinition) {
         const registration = snapshot.composition[SCREEN_IDS.registration];
         const confirmation = snapshot.composition[SCREEN_IDS.confirmation];
         if (
-            registration.some((section) => section.id === 'section.productFields') !== Boolean(definition.design) ||
-            confirmation.some((section) => section.id === 'section.productDesign') !== Boolean(definition.design)
+            registration.some((section) => section.id === 'section.productFields') !==
+                Boolean(definition.design) ||
+            confirmation.some((section) => section.id === 'section.productDesign') !==
+                Boolean(definition.design)
         )
             throw Error('Product design input/review mismatch');
-        return bindVariant(snapshot.policy, snapshot.components, registration.find((section) => section.id === 'coverage')?.renderer, snapshot.composition);
+        return bindVariant(
+            snapshot.policy,
+            snapshot.components,
+            registration.find((section) => section.id === 'coverage')?.renderer,
+            snapshot.composition,
+        );
     }
 
     function ProductHost({

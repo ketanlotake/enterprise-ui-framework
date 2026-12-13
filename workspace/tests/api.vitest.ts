@@ -1,7 +1,12 @@
 import { afterAll, afterEach, beforeAll, expect, test } from 'vitest';
 import { setupServer } from 'msw/node';
 import { http, HttpResponse } from 'msw';
-import { readResponse, customersSchema, workflowViewAcknowledgementSchema, workflowAcknowledgementSchema } from '@company/data-access';
+import {
+    readResponse,
+    customersSchema,
+    workflowViewAcknowledgementSchema,
+    workflowAcknowledgementSchema,
+} from '@company/data-access';
 const url = 'http://localhost/mock/customers';
 const server = setupServer(
     http.get(url, () =>
@@ -38,9 +43,25 @@ test('view response acknowledgement contains no standalone screen configuration'
         receiptId: null,
     };
     expect(workflowViewAcknowledgementSchema.safeParse(acknowledgement).success).toBe(true);
-    expect(workflowViewAcknowledgementSchema.safeParse({ ...acknowledgement, screen: {} }).success).toBe(false);
-    expect(workflowViewAcknowledgementSchema.safeParse({ ...acknowledgement, payment: 'monthly' }).success).toBe(false);
-    expect(workflowViewAcknowledgementSchema.safeParse({ ...acknowledgement, screenId: 'unknown' }).success).toBe(false);
-    expect(workflowAcknowledgementSchema.safeParse({ ...acknowledgement, payment: 'monthly' }).success).toBe(true);
-    expect(workflowAcknowledgementSchema.safeParse({ ...acknowledgement, payment: 'monthly', screen: {} }).success).toBe(false);
+    expect(
+        workflowViewAcknowledgementSchema.safeParse({ ...acknowledgement, screen: {} }).success,
+    ).toBe(false);
+    expect(
+        workflowViewAcknowledgementSchema.safeParse({ ...acknowledgement, payment: 'monthly' })
+            .success,
+    ).toBe(false);
+    expect(
+        workflowViewAcknowledgementSchema.safeParse({ ...acknowledgement, screenId: 'unknown' })
+            .success,
+    ).toBe(false);
+    expect(
+        workflowAcknowledgementSchema.safeParse({ ...acknowledgement, payment: 'monthly' }).success,
+    ).toBe(true);
+    expect(
+        workflowAcknowledgementSchema.safeParse({
+            ...acknowledgement,
+            payment: 'monthly',
+            screen: {},
+        }).success,
+    ).toBe(false);
 });

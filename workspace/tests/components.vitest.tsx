@@ -498,5 +498,11 @@ test('server-composed view consumes the composition plan before crossing the cli
     expect(ids.slice(0, configuration.screen.template.sectionOrder.length)).toEqual(
         configuration.screen.template.sectionOrder.filter((id) => id !== 'coverage'),
     );
-    expect(new Set(ids)).toEqual(new Set(configuration.screen.composition.filter(({ id }) => id !== 'coverage').map(({ id }) => id)));
+    expect(new Set(ids)).toEqual(
+        new Set(
+            configuration.screen.composition
+                .filter(({ id }) => id !== 'coverage')
+                .map(({ id }) => id),
+        ),
+    );
 });

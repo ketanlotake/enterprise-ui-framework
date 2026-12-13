@@ -47,13 +47,15 @@ export const workflowTransitionSchema = z.object({
     data: applicationSchema.optional(),
 });
 export type WorkflowTransition = z.infer<typeof workflowTransitionSchema>;
-export const workflowAcknowledgementSchema = z.object({
-    workflowId: z.uuid(),
-    version: z.number().int().positive(),
-    screenId: z.enum(['A101', 'A102', 'A103']),
-    receiptId: z.string().min(1).nullable().optional(),
-    payment: z.enum(['monthly', 'annual']),
-}).strict();
+export const workflowAcknowledgementSchema = z
+    .object({
+        workflowId: z.uuid(),
+        version: z.number().int().positive(),
+        screenId: z.enum(['A101', 'A102', 'A103']),
+        receiptId: z.string().min(1).nullable().optional(),
+        payment: z.enum(['monthly', 'annual']),
+    })
+    .strict();
 /** RSC action metadata excludes configuration and START facts carried by the view. */
 export const workflowViewAcknowledgementSchema = workflowAcknowledgementSchema
     .omit({ payment: true })

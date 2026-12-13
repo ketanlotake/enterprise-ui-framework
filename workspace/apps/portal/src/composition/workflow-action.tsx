@@ -21,7 +21,10 @@ export async function advanceApplication(tenant: string, product: string, input:
         permissions: Object.freeze([...authorized.permissions]),
         requestId,
     });
-    const { payment, ...acknowledgement } = await workflowService.executionDomain(context, parsed.data);
+    const { payment, ...acknowledgement } = await workflowService.executionDomain(
+        context,
+        parsed.data,
+    );
     const screen = resolveApplicationScreen(context, acknowledgement.screenId);
     return {
         ...acknowledgement,

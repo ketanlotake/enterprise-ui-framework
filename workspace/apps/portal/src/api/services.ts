@@ -6,10 +6,7 @@ import {
     transitionApplicationServer,
 } from '@company/data-access/server';
 import type { ApplicationInput, Customer, WorkflowTransition } from '@company/data-access';
-import {
-    resolvePresentation,
-    type AppContext,
-} from '@company/platform-context';
+import { resolvePresentation, type AppContext } from '@company/platform-context';
 import { configuredFieldIssues } from '@framework/configuration';
 import { RequestError } from '@framework/request-pipeline';
 import type { RequestContext, Service } from '@framework/request-pipeline';

@@ -70,8 +70,11 @@ export function composeApplicationScreen(
         (id) => screen.components[screen.screenId + '.' + id]?.order,
     ).map((section) => ({
         ...section,
-        label: screen.components[screen.screenId + '.' + section.id]?.label ??
-            (section.labelConfigId ? screen.components[screen.screenId + '.' + section.labelConfigId]?.label : undefined) ??
+        label:
+            screen.components[screen.screenId + '.' + section.id]?.label ??
+            (section.labelConfigId
+                ? screen.components[screen.screenId + '.' + section.labelConfigId]?.label
+                : undefined) ??
             section.label,
     }));
     if (registration) {
