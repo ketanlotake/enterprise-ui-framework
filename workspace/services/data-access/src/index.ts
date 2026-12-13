@@ -53,7 +53,7 @@ export const workflowAcknowledgementSchema = z.object({
     screenId: z.enum(['A101', 'A102', 'A103']),
     receiptId: z.string().min(1).nullable().optional(),
     payment: z.enum(['monthly', 'annual']),
-});
+}).strict();
 /** RSC action metadata excludes configuration and START facts carried by the view. */
 export const workflowViewAcknowledgementSchema = workflowAcknowledgementSchema
     .omit({ payment: true })

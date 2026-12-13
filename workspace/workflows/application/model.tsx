@@ -1,5 +1,5 @@
 'use client';
-import { createContext, useContext, type ComponentType, type ReactNode } from 'react';
+import { createContext, useContext, type ComponentType } from 'react';
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import type { AppContext } from '@workspace/scope';
 import type {

@@ -1,4 +1,5 @@
 import { test, expect, vi } from 'vitest';
+import { isValidElement, type ReactElement } from 'react';
 import { render, screen, within, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AppButton } from '@company/design-system';
@@ -19,11 +20,13 @@ vi.mock('server-only', () => ({}));
 
 function composedProps(configuration: ApplicationEntryConfiguration) {
     return {
-        configuration,
-        initialView: {
-            screen: configuration.screen,
-            view: composeApplicationScreen(configuration.screen),
+        presentation: {
+            title: configuration.policy.title,
+            coverageOptions: configuration.policy.coverageOptions,
+            employerRequired: configuration.policy.employerRequired,
+            submitLabel: configuration.policy.submitLabel,
         },
+        initialView: composeApplicationScreen(configuration.screen),
         transitionAction: async (_input: WorkflowTransition): Promise<unknown> => {
             throw Error('Unexpected transition');
         },
@@ -162,8 +165,6 @@ test(
                     workflowId: request.workflowId,
                     version: request.version + 1,
                     screenId,
-                    payment: 'monthly',
-                    screen: destination,
                     view: composeApplicationScreen(destination, 'monthly'),
                 };
             });
@@ -231,6 +232,8 @@ test(
                 expect(screen.getByLabelText(/Full name/)).toHaveValue('Customer A'),
             );
             expect(transitionAction).toHaveBeenCalledTimes(3);
+            expect(screen.getByLabelText(/Address/)).toHaveValue('Tokyo');
+            expect(screen.getByLabelText(/Single-payment premium/)).toHaveValue('1000000');
         } finally {
             query.clear();
         }
@@ -481,4 +484,19 @@ test('customer START and real query refresh drive scoped UI without stale dynami
         fetchSpy.mockRestore();
         query.clear();
     }
+});
+
+test('server-composed view consumes the composition plan before crossing the client boundary', () => {
+    const configuration = resolveApplicationEntry({ tenantId: 'delta-12', productId: 'life' });
+    const view = composeApplicationScreen(configuration.screen);
+    expect(isValidElement(view)).toBe(true);
+    expect(view.props).not.toHaveProperty('screen');
+    expect(view.props).not.toHaveProperty('composition');
+    expect(view.props.template.sectionOrder).toEqual([]);
+    const entry = view.props.children as ReactElement<{ sections: readonly { id: string }[] }>;
+    const ids = entry.props.sections.map((section) => section.id);
+    expect(ids.slice(0, configuration.screen.template.sectionOrder.length)).toEqual(
+        configuration.screen.template.sectionOrder.filter((id) => id !== 'coverage'),
+    );
+    expect(new Set(ids)).toEqual(new Set(configuration.screen.composition.filter(({ id }) => id !== 'coverage').map(({ id }) => id)));
 });
