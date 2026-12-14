@@ -81,3 +81,5 @@
 ## Reading and maintenance rules
 
 Current reference pages explain what exists now. Design proposals, ADRs and historical verification remain separate and may describe earlier implementations. Do not follow historical paths as current instructions. For implementation disputes use the actual source, tests and contracts; update the owning reference in the same PR. For production claims require evidence against the exact revision.
+
+- [Dynamic UI interactions](dynamic-ui-interactions.md): typed action results, dynamic constraints, dependent response handling and scoped local navigation.

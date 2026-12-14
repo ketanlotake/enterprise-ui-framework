@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useFormContext, useFormState } from 'react-hook-form';
 import { Table, TableBody, TableCell, TableHead, TableRow } from '@mui/material';
 import {
@@ -9,7 +9,7 @@ import {
     ConditionalPresentation,
 } from '@company/design-system';
 import { ErrorState, SearchListTemplate } from '@company/screen-templates';
-import { ActionRegion } from '@company/screen-engine';
+import { ActionRegion, resultAction, useScreenActions } from '@company/screen-engine';
 import { tenantPath, type AppContext } from '@workspace/scope';
 import type { ConditionalPresentationSpec, ScreenFacts } from '@framework/configuration';
 import { getCustomers, type Customer, type ApplicationInput } from '@company/data-access';
@@ -70,30 +70,17 @@ export function CustomersScreen({
 }) {
     const [filter, setFilter] = useState('');
     const [data, setData] = useState(initialCustomers);
-    const [status, setStatus] = useState<'success' | 'error'>('success');
-    const [isFetching, setFetching] = useState(false);
-    const active = useRef<AbortController | null>(null);
-    useEffect(() => () => active.current?.abort(), []);
+    const actions = useScreenActions({
+        REFRESH: resultAction({
+            execute: (signal) => getCustomers(ctx, signal),
+            apply: setData,
+            loading: { type: 'section', target: 'results' },
+        }),
+    });
+    const isFetching = actions.busy;
+    const status = actions.state.status === 'error' ? 'error' : 'success';
     async function refetch() {
-        if (active.current) return;
-        const controller = new AbortController();
-        active.current = controller;
-        setFetching(true);
-        try {
-            const customers = await getCustomers(ctx, controller.signal);
-            if (!controller.signal.aborted) {
-                setData(customers);
-                setStatus('success');
-            }
-        } catch {
-            if (!controller.signal.aborted) {
-                setData([]);
-                setStatus('error');
-            }
-        } finally {
-            if (active.current === controller) active.current = null;
-            if (!controller.signal.aborted) setFetching(false);
-        }
+        await actions.run('REFRESH');
     }
     const content = (
         <CustomerResults
@@ -185,7 +172,7 @@ function CustomerResults({
         >
             <ActionRegion busy={isFetching} label="Refreshing customers…">
                 {isError ? (
-                    <ErrorState message="Could not load customers. Refresh to retry." />
+                    <ErrorState message="Could not refresh customers. Refresh to retry." />
                 ) : (
                     <Table aria-label="Customers">
                         <TableHead>

@@ -15,7 +15,13 @@ export async function advanceApplication(tenant: string, product: string, input:
     const parsed = workflowTransitionSchema.safeParse(input);
     if (!parsed.success) return { rejected: true } as const;
     const requestId = crypto.randomUUID();
-    const authorized = await resolveAuthorizedContext(tenant, product, requestId);
+    const authorized = await resolveAuthorizedContext(tenant, product, requestId).catch(
+        (error: unknown) => {
+            if (error instanceof RequestError && error.status === 401) return null;
+            throw error;
+        },
+    );
+    if (!authorized) return { sessionExpired: true } as const;
     if (!can(authorized, 'application:create')) throw Error('Permission denied');
     const context = Object.freeze({
         ...authorized,

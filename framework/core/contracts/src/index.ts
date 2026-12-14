@@ -21,3 +21,6 @@ export interface Brand {
     buttonMinHeight?: number;
     buttonWeight?: number;
 }
+
+/** Transient browser notification only; no identity, credentials or business payload. */
+export const SESSION_EXPIRED_EVENT = 'enterprise-ui:session-expired';

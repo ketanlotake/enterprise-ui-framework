@@ -61,6 +61,8 @@ type RuntimeProps<Input, C extends WorkspaceContext, Data> = {
     definition: ScreenDefinition<Input, C, Data>;
     workspace: C;
     input: Input;
+    /** Explicit business-entry identity, independent of changing form input. */
+    entryKey?: string | number;
 };
 export function ScreenRuntime<Input, C extends WorkspaceContext, Data>(
     props: RuntimeProps<Input, C, Data>,
@@ -69,6 +71,7 @@ export function ScreenRuntime<Input, C extends WorkspaceContext, Data>(
     // An entry is scoped to identity, not to changing form props or object identity.
     const key = JSON.stringify([
         definition.id,
+        props.entryKey,
         workspace.tenantId,
         workspace.productId,
         workspace.userId,
@@ -148,7 +151,7 @@ function ScreenEntry<Input, C extends WorkspaceContext, Data>({
     );
 }
 
-/** Apply entry presentation after START, including for lazily loaded definitions. */
+/** Apply entry presentation after START, for the current mounted entry. */
 export function ScreenContent<Input, C extends WorkspaceContext, Data>({
     definition,
     ...props
