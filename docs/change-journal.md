@@ -117,3 +117,7 @@ Consolidate Life/Health coverage fields, review rendering, visibility, indexed s
 ### Dynamic UI interactions — ADR-022
 
 Extend existing action, conditional presentation and screen-entry contracts, plus scoped UI-only transition/history utilities and typed response mapping. Integrate A105 refresh and A101 Life requiredness/dirty warning; add isolated mocked interaction story and regression coverage. Existing committed workflow destinations, backend/API contracts and disabled financial operations unchanged. Full CI pending.
+
+### Current-screen cleanup (2026-12-14 JST)
+
+Reviewed A101–A105 and their shared presentation consumers. Removed screen-to-screen type forwarding and unused implementation exports; A101 selects one registered panel component instead of creating every panel's JSX; A102 shares one existing controller between review and submitted-details mode; A105 invokes refresh directly and delegates table markup to the existing EnterpriseTable. Regression coverage retains the mandatory name column, scoped column labels/order logic, empty/filter/refresh behavior and existing action semantics. Kept A103 composer signature, documented A104 workspace details, explicit metadata, reusable framework capabilities and tests. No new generic provider or framework layer, backend or navigation changes. Full CI and visual acceptance pending.
