@@ -16,7 +16,7 @@ import { WorkflowFrame, PolicyCard, CompletionBody } from '@company/screen-templ
 import { AppButton, useComponentPresentation } from '@company/design-system';
 import { Alert, Box, Typography, alpha } from '@mui/material';
 import { APPLICATION_STEPS } from '@workspace/application-workflow';
-export function CompletionScreen({ input }: ScreenProps<CompletionInput, AppContext>) {
+function CompletionScreen({ input }: ScreenProps<CompletionInput, AppContext>) {
     const { variant, state, dispatch } = input;
     const actions = useScreenActions({
         DETAILS: {
@@ -90,7 +90,7 @@ export function CompletionScreen({ input }: ScreenProps<CompletionInput, AppCont
         </WorkflowFrame>
     );
 }
-export const completionDefinition = defineScreen({
+const completionDefinition = defineScreen({
     id: SCREEN_IDS.completion,
     Component: CompletionScreen,
     START: ({ input }) => {
