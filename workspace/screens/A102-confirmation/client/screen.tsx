@@ -6,7 +6,6 @@ import type { AppContext } from '@company/platform-context';
 import {
     defineScreen,
     ActionRegion,
-    useScreenActions,
     ScreenRuntime,
     type ScreenProps,
 } from '@company/screen-engine';
@@ -23,23 +22,16 @@ import { Alert, Box, Checkbox, FormControlLabel, Typography } from '@mui/materia
 import { ConfirmationPolicy, ReviewSectionProvider } from './composition';
 import { useConfirmationActions } from './actions';
 import { APPLICATION_STEPS } from '@workspace/application-workflow';
-export type { ConfirmationInput } from '@workspace/application-model';
 type StartData = { payment: ApplicationInput['payment'] };
-export function ConfirmationScreen({
+function ConfirmationScreen({
     input,
 }: ScreenProps<ConfirmationInput & { sections: ServerSections }, AppContext, StartData>) {
-    const { variant, state, dispatch } = input;
+    const { variant, state } = input;
     const [confirmed, setConfirmed] = useState(false);
     const { actions, pending, complete, edit } = useConfirmationActions(input, confirmed);
-    const detailsActions = useScreenActions({
-        BACK: {
-            loading: 'button',
-            execute: () => dispatch({ type: 'BACK_TO_COMPLETION' }),
-        },
-    });
     const confirmConfig = useComponentPresentation('field.confirmed');
     return (
-        <ActionRegion busy={pending} label="Submitting application…">
+        <ActionRegion busy={pending && !complete} label="Submitting application…">
             <WorkflowFrame
                 step={complete ? 3 : 2}
                 steps={APPLICATION_STEPS}
@@ -74,7 +66,7 @@ export function ConfirmationScreen({
                         }}
                     />
                 </ReviewSectionProvider>
-                {detailsActions.state.status === 'error' && (
+                {complete && actions.state.status === 'error' && (
                     <Alert severity="error">Could not save the workflow position. Try again.</Alert>
                 )}
                 {complete ? (
@@ -82,8 +74,8 @@ export function ConfirmationScreen({
                         <AppButton
                             configId="action.backToCompletion"
                             variant="outlined"
-                            disabled={detailsActions.busy}
-                            onClick={() => void detailsActions.run('BACK')}
+                            disabled={pending}
+                            onClick={() => void actions.run('BACK_TO_COMPLETION')}
                         >
                             Back to completion
                         </AppButton>
