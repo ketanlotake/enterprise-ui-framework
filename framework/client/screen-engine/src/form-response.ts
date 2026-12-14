@@ -54,10 +54,9 @@ export function applyFieldDefault<T extends FieldValues, Name extends FieldPath<
 export function applyFieldLifecycle<T extends FieldValues, Name extends FieldPath<T>>(
     form: Pick<UseFormReturn<T>, 'setValue' | 'clearErrors'>,
     name: Name,
-    policy: (
-        | { kind: 'retain' }
-        | { kind: 'clear'; value: FieldPathValue<T, Name> }
-    ) & { clearError?: boolean },
+    policy: ({ kind: 'retain' } | { kind: 'clear'; value: FieldPathValue<T, Name> }) & {
+        clearError?: boolean;
+    },
 ) {
     if (policy.kind === 'clear') form.setValue(name, policy.value, { shouldDirty: true });
     if (policy.clearError) form.clearErrors(name);
