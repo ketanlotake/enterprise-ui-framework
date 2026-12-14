@@ -24,3 +24,13 @@ Storybook Platform/Dynamic interactions is an isolated UI-only example, not a bu
 ## Scope boundaries
 
 The application journey still uses the original NEXT/BACK/SUBMIT acknowledgement destinations. The local history functions do not authorize any route or persist data. Actual multi-screen business branching needs an approved workflow/contract; no backend work in this phase. Nested persisted workflows, route-wide leave handling, live uploads and session/offline policies remain separate use cases. See future-scope.md.
+
+## Current-screen resilience follow-up
+
+- START and explicitly read-only latest-read actions default to a 30-second timeout; override with startTimeoutMs or timeoutMs. START is initialization only, not a persisted write. Timeouts release the UI, abort the signal and suppress late results; explicit retry remains available. Mutations do not acquire automatic timeouts or retries from the screen engine.
+- On dependency change, cancelRead and clearError for the affected action; use applyFieldLifecycle with an explicit retain or clear policy and clearError only for inapplicable errors. Requiredness and applicability remain the screen schema's responsibility. Do not globally unregister fields or infer business rules from visibility.
+- applyFieldDefault requires caller evidence that the field is registered, plus pristine and untouched state; the helper does not rely on private React Hook Form internals.
+- A101 makes its input region inert during actions and focuses an available invalid field after validation opens the panels. The screen runtime isolates rendering failures with safe feedback; it does not automatically replay actions or reset drafts.
+- Cancelled document uploads release the local wait even if the service ignores cancellation. They still require explicit reconciliation; a late acknowledgement does not update the UI.
+
+The dependency and field-lifecycle example is synthetic. Production applicability mappings and actual iPad/focus/performance acceptance require separate evidence.
