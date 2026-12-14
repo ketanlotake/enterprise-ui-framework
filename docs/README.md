@@ -34,7 +34,7 @@
 | [Developer change guide](developer-change-guide.md) | Concrete edit recipes and verification |
 | [Persistence-gated workflow](persistence-gated-workflow.md) | Committed screen transitions, contract, limits and follow-up |
 | [Runtime walkthrough](runtime-walkthrough.md) | Application journey and HTTP execution |
-| [A101 detailed trace](a101-execution-walkthrough.md) | Actual source-derived inputs/outputs, breakpoints |
+| [A101 detailed trace](a101-execution-walkthrough.md) | [Function-call summary](a101-execution-walkthrough.md#0-function-call-summary), source-derived inputs/outputs and breakpoints |
 | [Screen actions](screen-actions.md) | Mandatory START, local actions, loading, navigation |
 | [Conditional flow](conditional-screen-flow.md) | Prior-screen input and live response-driven rules |
 | [API contract](../workspace/contracts/openapi.yaml) | Transport schema; not an approved insurer model |
