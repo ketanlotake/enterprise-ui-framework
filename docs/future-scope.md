@@ -128,3 +128,8 @@ fixtures without waiting for production business requirements. Keep existing bac
   with injected services, progress, cancellation and explicit reconciliation has fixture coverage.
 - Actual persisted branching remains dependent on a matching committed destination contract.
 - Fixture coverage is not production integration. Do not mark the above as complete until verified.
+
+### Current-screen resilience follow-up (ARCH-09)
+
+- Task branch adds bounded START/read waits, scoped action error clearing, explicit field lifecycle policy, registered default eligibility, render failure isolation, A101 busy/focus handling and non-cooperative upload cancellation. Existing backend and committed workflow contracts are unchanged. New CI evidence pending.
+- Keep ARCH-05 and OPS-05 open: production-build render profiling and physical iPad/accessibility acceptance have not been measured. Do not introduce caching or claim a speedup without evidence.
