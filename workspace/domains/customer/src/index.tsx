@@ -157,11 +157,7 @@ function CustomerResults({
                     >
                         Clear search
                     </AppButton>
-                    <AppButton
-                        variant="outlined"
-                        disabled={isFetching}
-                        onClick={onRefresh}
-                    >
+                    <AppButton variant="outlined" disabled={isFetching} onClick={onRefresh}>
                         Refresh customers
                     </AppButton>
                 </>
