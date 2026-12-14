@@ -2,6 +2,126 @@
 
 This walkthrough is source-derived for /alpha/life/application. Example values are illustrative, not logs. See [persistence-gated workflow](persistence-gated-workflow.md) and [ADR-017](decisions/ADR-017.md), [ADR-019](decisions/ADR-019.md), [ADR-021](decisions/ADR-021.md).
 
+## 0. Function-call summary
+
+Use these two call trees as the quick reference for tracing the application in an IDE. They show execution and React composition boundaries, not a literal synchronous JavaScript stack. The detailed inputs and outputs are in sections 1–5 below.
+
+### Initial entry — A101
+
+```text
+Page()
+├── requirePermission()
+│   └── resolveAuthorizedContext()
+├── resolveApplicationEntry() [portal delegates to catalogue]
+│   ├── createScreenResolver()
+│   ├── resolvePolicy()
+│   └── activeScreen()
+│       ├── resolver.resolve(A101)
+│       └── resolveScreenComposition()
+├── toBrowserContext()
+└── WorkspacePage
+    └── ApplicationComposition()
+        ├── Select product provider (life / health)
+        ├── composeApplicationScreen(A101)
+        │   └── composeRegistration()
+        │       └── prepareSections()
+        └── ProductUiProvider [client boundary]
+            └── ApplicationWorkflow
+                ├── startApplication()
+                └── ApplicationScreenView
+                    ├── bindVariant()
+                    ├── ComponentConfigurationProvider
+                    ├── ScreenTemplateProvider
+                    └── ApplicationVariantProvider
+                        └── RegistrationEntry
+                            ├── useForm()
+                            └── ScreenRuntime
+                                ├── START: noInitialization
+                                └── RegistrationScreen
+                                    ├── useRegistrationActions()
+                                    ├── WorkflowFrame / WorkflowColumns
+                                    └── Prepared section islands
+                                        └── Fields and local product rules
+```
+
+### NEXT — transition from A101 to A102
+
+```text
+RegistrationScreen (form submit)
+└── actions.run("NEXT")
+    └── runResult("NEXT")
+        └── review() [React Hook Form handleSubmit]
+            ├── Validate form with effective variant schema
+            ├── Invalid: show errors; remain on A101
+            └── dispatch(REGISTRATION_COMPLETED)
+                ├── Remember registration panels
+                └── ApplicationWorkflow.dispatch()
+                    └── persist("NEXT", A102, data)
+                        ├── Create/reuse workflow ID and version
+                        ├── Retain exact pending operation
+                        ├── transitionAction(request)
+                        │   └── advanceApplication() [server action]
+                        │       ├── Validate origin and input schema
+                        │       ├── resolveAuthorizedContext()
+                        │       ├── Check application:create
+                        │       ├── workflowService.executionDomain()
+                        │       │   ├── validateRegistration()
+                        │       │   └── transitionApplicationServer()
+                        │       │       └── Existing supporting API
+                        │       ├── Receive committed acknowledgement
+                        │       ├── resolveApplicationScreen(A102)
+                        │       └── composeApplicationScreen(A102)
+                        │           └── composeConfirmation()
+                        ├── Parse acknowledgement
+                        ├── validateCommittedDestination()
+                        ├── Update checkpoint and clear pending operation
+                        └── Return acknowledged destination + prepared view
+                    [dispatch continues after persist succeeds]
+                    ├── applicationTransition()
+                    │   └── beginReview() [clone and freeze snapshot]
+                    └── setJourney()
+                        └── ApplicationScreenView (A102)
+                            └── ConfirmationEntry
+                                └── ScreenRuntime
+                                    ├── START (committed payment)
+                                    ├── ConditionalPresentation
+                                    └── ConfirmationScreen
+```
+
+A definite rejection of a new request leaves A101 editable. An uncertain outcome retains the original pending request and offers explicit retry; no speculative navigation. A102 is mounted only after a matching committed acknowledgement and a prepared view are received.
+
+### Source-file map
+
+Paths are relative to the repository root.
+
+| Stage / function | Source file |
+| --- | --- |
+| Page | `workspace/apps/portal/app/[tenant]/[product]/application/page.tsx` |
+| requirePermission / resolveAuthorizedContext | `workspace/apps/portal/src/access/context.ts` |
+| Portal configuration entry | `workspace/apps/portal/src/composition/configuration.ts` |
+| resolveApplicationEntry / activeScreen / resolveApplicationScreen | `workspace/tenants/catalogue/src/manager.ts` |
+| createScreenResolver | `workspace/tenants/catalogue/src/configuration/screen-resolver.ts` |
+| resolvePolicy / resolveScreenComposition | `workspace/tenants/catalogue/src/configuration/policy.ts`, `workspace/tenants/catalogue/src/configuration/composition.ts` |
+| WorkspacePage / ApplicationComposition / composeApplicationScreen | `workspace/apps/portal/src/composition/workspace-page.tsx`, `workspace/apps/portal/src/composition/application-composition.tsx`, `workspace/apps/portal/src/composition/compose-application-screen.tsx` |
+| composeRegistration / prepareSections | `workspace/screens/A101-information-registration/server/compose.tsx`, `workspace/screen-templates/src/prepare-sections.ts` |
+| ProductUiProvider / bindVariant | `workspace/apps/portal/src/composition/products/product-ui-provider.tsx` |
+| ApplicationWorkflow / ApplicationScreenView / dispatch / persist | `workspace/workflows/application/client/ApplicationWorkflow.tsx` |
+| startApplication / applicationTransition / beginReview | `workspace/workflows/application/workflow.ts` |
+| RegistrationEntry / RegistrationScreen | `workspace/screens/A101-information-registration/client/screen.tsx` |
+| useRegistrationActions | `workspace/screens/A101-information-registration/client/actions.ts` |
+| ScreenRuntime / START | `framework/client/screen-engine/src/ScreenRuntime.tsx` |
+| useScreenActions / run / runResult | `framework/client/screen-engine/src/screen-actions.tsx` |
+| advanceApplication | `workspace/apps/portal/src/composition/workflow-action.tsx` |
+| workflowService / validateRegistration | `workspace/apps/portal/src/api/services.ts` |
+| transitionApplicationServer | `workspace/services/data-access/src/server.ts` |
+| validateCommittedDestination | `framework/client/screen-engine/src/workflow-transition.ts` |
+| composeConfirmation | `workspace/screens/A102-confirmation/server/compose.tsx` |
+| ConfirmationEntry / confirmationDefinition.START | `workspace/screens/A102-confirmation/client/screen.tsx` |
+
+The current persisted destinations are fixed A101–A103; scoped branching and nested workflow helpers do not change this execution path. See [dynamic UI interactions](dynamic-ui-interactions.md) for the distinction between integrated behavior and reusable capabilities.
+
+**Maintenance:** Update these call trees and the file map in the same PR whenever a route, composer, runtime, workflow, or action execution boundary changes. Keep the detailed input/output tables below aligned with the current source; do not duplicate this summary in a separate reference.
+
 ## 1. Authorized entry and active configuration
 
 | File / function | Input | Output |
