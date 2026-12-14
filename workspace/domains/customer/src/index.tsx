@@ -1,12 +1,12 @@
 'use client';
 import { useState } from 'react';
 import { useFormContext, useFormState } from 'react-hook-form';
-import { Table, TableBody, TableCell, TableHead, TableRow } from '@mui/material';
 import {
     AppField,
     AppButton,
     useScreenConfiguration,
     ConditionalPresentation,
+    EnterpriseTable,
 } from '@company/design-system';
 import { ErrorState, SearchListTemplate } from '@company/screen-templates';
 import { ActionRegion, resultAction, useScreenActions } from '@company/screen-engine';
@@ -79,15 +79,12 @@ export function CustomersScreen({
     });
     const isFetching = actions.busy;
     const status = actions.state.status === 'error' ? 'error' : 'success';
-    async function refetch() {
-        await actions.run('REFRESH');
-    }
     const content = (
         <CustomerResults
             data={data}
             isFetching={isFetching}
             isError={status === 'error'}
-            onRefresh={refetch}
+            onRefresh={() => void actions.run('REFRESH')}
             filter={filter}
             setFilter={setFilter}
         />
@@ -122,7 +119,7 @@ function CustomerResults({
     data: Customer[];
     isFetching: boolean;
     isError: boolean;
-    onRefresh: () => Promise<void>;
+    onRefresh: () => void;
     filter: string;
     setFilter: (value: string) => void;
 }) {
@@ -160,11 +157,7 @@ function CustomerResults({
                     >
                         Clear search
                     </AppButton>
-                    <AppButton
-                        variant="outlined"
-                        disabled={isFetching}
-                        onClick={() => void onRefresh()}
-                    >
+                    <AppButton variant="outlined" disabled={isFetching} onClick={onRefresh}>
                         Refresh customers
                     </AppButton>
                 </>
@@ -174,33 +167,18 @@ function CustomerResults({
                 {isError ? (
                     <ErrorState message="Could not refresh customers. Refresh to retry." />
                 ) : (
-                    <Table aria-label="Customers">
-                        <TableHead>
-                            <TableRow>
-                                {columns.map((col) => (
-                                    <TableCell key={col.id}>
-                                        {col.config?.label ?? col.label}
-                                    </TableCell>
-                                ))}
-                            </TableRow>
-                        </TableHead>
-                        <TableBody>
-                            {rows.map((c) => (
-                                <TableRow key={c.id}>
-                                    {columns.map((col) => (
-                                        <TableCell key={col.id}>{c[col.id]}</TableCell>
-                                    ))}
-                                </TableRow>
-                            ))}
-                            {!rows.length && (
-                                <TableRow>
-                                    <TableCell colSpan={columns.length}>
-                                        No customers found.
-                                    </TableCell>
-                                </TableRow>
-                            )}
-                        </TableBody>
-                    </Table>
+                    <EnterpriseTable
+                        label="Customers"
+                        columns={columns.map((col) => ({
+                            id: col.id,
+                            label: col.config?.label ?? col.label,
+                            render: (customer: Customer) => customer[col.id],
+                        }))}
+                        rows={rows}
+                        rowId={(customer) => customer.id}
+                        busy={isFetching}
+                        empty="No customers found."
+                    />
                 )}
             </ActionRegion>
         </SearchListTemplate>

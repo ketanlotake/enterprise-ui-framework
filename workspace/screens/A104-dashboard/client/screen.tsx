@@ -26,7 +26,7 @@ function DashboardContent({ context, input }: ScreenProps<Input, AppContext>) {
         </PageTemplate>
     );
 }
-export const dashboardDefinition = defineScreen({
+const dashboardDefinition = defineScreen({
     id: SCREEN_IDS.dashboard,
     Component: DashboardContent,
     START: noInitialization,

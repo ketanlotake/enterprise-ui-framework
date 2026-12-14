@@ -1,8 +1,7 @@
 'use client';
 import { useScreenActions } from '@company/screen-engine';
-import { applicationDefaults } from '@workspace/application-model';
+import { applicationDefaults, type RegistrationInput } from '@workspace/application-model';
 import { initialPanels } from '@workspace/application-sections';
-import type { RegistrationInput } from './screen';
 
 /** Register local actions; NEXT emits a validated outcome, not a destination screen. */
 export function useRegistrationActions({

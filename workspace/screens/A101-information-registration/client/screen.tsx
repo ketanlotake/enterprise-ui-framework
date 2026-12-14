@@ -26,14 +26,12 @@ import { Alert, Box } from '@mui/material';
 import { useRegistrationActions } from './actions';
 import { RegistrationPolicy, RegistrationProvider } from './composition';
 
-export type { RegistrationInput } from '@workspace/application-model';
-export function RegistrationScreen({
+function RegistrationScreen({
     input,
 }: ScreenProps<RegistrationInput & { sections: ServerSections }, AppContext>) {
-    const { methods, variant, invalid, initialSection } = input;
+    const { methods, variant, invalid, initialSection, sections } = input;
     const actions = useRegistrationActions(input);
     useUnsavedChangesWarning(methods.formState.isDirty);
-    const sections = input.sections;
     const fieldsRef = useRef<HTMLDivElement>(null);
     const { submitCount } = methods.formState;
     useEffect(() => {
@@ -105,7 +103,7 @@ export function RegistrationScreen({
         </WorkflowFrame>
     );
 }
-export const registrationDefinition = defineScreen({
+const registrationDefinition = defineScreen({
     id: SCREEN_IDS.registration,
     Component: RegistrationScreen,
     START: noInitialization,
