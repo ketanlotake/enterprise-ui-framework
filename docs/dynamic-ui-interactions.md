@@ -7,7 +7,7 @@ Current task branch implements ADR-022. Existing Spring Boot and OpenAPI contrac
 | Scoped navigation | Workflow calls selectScopedTransition(facts, scope, ancestry, rules). Child+product wins over child, ancestor, product and common. No match means stay/reject explicitly. |
 | Local history and repeat | startScreenHistory, visitScreen and backScreen retain cloned entry inputs and issue a new entryKey. ScreenRuntime remounts and runs START on changed key. |
 | Action result | runResult returns success/value, busy, obsolete or error. Existing run remains boolean. resultAction executes typed service, checks signal and relevance, applies synchronously. |
-| Dependent reads | mode latest-read explicitly for reads; cancelRead on dependency change; use separate controllers for independent operations. Never automatically retry or cancel a persisted write as rollback. |
+| Dependent reads | mode latest-read explicitly for reads; cancelRead on dependency change; stale successes and failures are obsolete when isCurrent returns false; use separate controllers for independent operations. Never automatically retry or cancel a persisted write as rollback. |
 | Dynamic rules | ConditionalPresentationSpec.dynamicFields opts specific field IDs into required=true, intersected options, tighter bounds and validation messages. Rule components may be a pure function of typed facts. |
 | Field updates | applyFormResponse maps a validated response via a typed setter. Choose explicit resetField/setValue/clearErrors policies; do not blindly spread a response into the form. |
 | Validation | Use configuredFieldIssues with the effective configuration at validation time, plus RHF/Zod. Presentation alone is not validation. Use trigger(names) for section checks. |
