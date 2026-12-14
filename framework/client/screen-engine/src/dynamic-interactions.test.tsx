@@ -1,5 +1,7 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { expect, test } from 'vitest';
+import { useForm } from 'react-hook-form';
+import { applyFieldDefault, applyFieldLifecycle } from './form-response';
 import {
     DynamicInteractionExample,
     IndependentSectionsExample,
@@ -72,4 +74,37 @@ test('child completion returns data and cancellation preserves the parent snapsh
     fireEvent.click(screen.getByRole('button', { name: 'Complete child' }));
     expect(screen.getByLabelText('Parent value')).toHaveValue('Parent draft');
     expect(screen.getByText('Child result: Saved child')).toBeVisible();
+});
+
+test('defaults require an explicit registered field and preserve touched values', () => {
+    const { result } = renderHook(() => useForm({ defaultValues: { code: '' } }));
+    const form = result.current;
+    act(() => {
+        expect(applyFieldDefault(form, 'code', 'suggestion', () => true, false)).toBe(false);
+        form.register('code');
+        expect(applyFieldDefault(form, 'code', 'suggestion', () => true, true)).toBe(true);
+        form.setValue('code', 'manual', { shouldTouch: true });
+        expect(applyFieldDefault(form, 'code', 'new', () => true, true)).toBe(false);
+    });
+    expect(form.getValues('code')).toBe('manual');
+});
+
+test('field lifecycle preserves or clears only explicitly selected values and errors', () => {
+    const { result } = renderHook(() =>
+        useForm({ defaultValues: { code: 'original', other: 'keep' } }),
+    );
+    const form = result.current;
+    act(() => {
+        form.setError('code', { type: 'service' });
+        form.setError('other', { type: 'service' });
+        applyFieldLifecycle(form, 'code', { kind: 'retain' });
+    });
+    expect(form.getValues('code')).toBe('original');
+    expect(form.getFieldState('code').error).toBeDefined();
+    act(() => {
+        applyFieldLifecycle(form, 'code', { kind: 'clear', value: '', clearError: true });
+    });
+    expect(form.getValues()).toEqual({ code: '', other: 'keep' });
+    expect(form.getFieldState('code').error).toBeUndefined();
+    expect(form.getFieldState('other').error).toBeDefined();
 });

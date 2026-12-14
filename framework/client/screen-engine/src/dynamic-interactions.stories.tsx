@@ -16,7 +16,12 @@ import {
     type DocumentService,
 } from './document-transfer';
 import { ActionRegion, resultAction, useScreenActions } from './screen-actions';
-import { applyFieldDefault, applyFieldErrors, applyFormResponse } from './form-response';
+import {
+    applyFieldDefault,
+    applyFieldErrors,
+    applyFieldLifecycle,
+    applyFormResponse,
+} from './form-response';
 import {
     backScreen,
     enterChildWorkflow,
@@ -183,10 +188,19 @@ export function DynamicInteractionExample() {
                             onChange={(event) => {
                                 void codeField.onChange(event);
                                 actions.cancelRead('LOOKUP');
+                                actions.clearError('LOOKUP');
                                 setLookup(undefined);
-                                form.setValue('choice', '');
-                                form.setValue('reference', '');
-                                form.clearErrors();
+                                applyFieldLifecycle(form, 'choice', {
+                                    kind: 'clear',
+                                    value: '',
+                                    clearError: true,
+                                });
+                                applyFieldLifecycle(form, 'reference', {
+                                    kind: 'clear',
+                                    value: '',
+                                    clearError: true,
+                                });
+                                form.clearErrors('code');
                                 setUnknownError(false);
                             }}
                         />
@@ -343,7 +357,13 @@ export function IndependentSectionsExample() {
                     type="button"
                     disabled={!rows.fields.length}
                     onClick={() => {
-                        applyFieldDefault(form, 'entries.0.label', 'Suggested', (v) => v === '');
+                        applyFieldDefault(
+                            form,
+                            'entries.0.label',
+                            'Suggested',
+                            (v) => v === '',
+                            rows.fields.length > 0,
+                        );
                     }}
                 >
                     Suggest first entry

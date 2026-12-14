@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useId, useState, type ComponentType } from 'react';
+import { Component, useEffect, useId, useState, type ComponentType, type ReactNode } from 'react';
 import { Alert, Box, Button, CircularProgress, Stack } from '@mui/material';
 import { ConditionalPresentation } from '@framework/design-system';
 import type { ConditionalPresentationSpec } from '@framework/configuration';
@@ -42,6 +42,8 @@ export interface ScreenDefinition<
     readonly Component: ComponentType<ScreenProps<Input, C, Data>>;
     readonly START: (context: ScreenStartContext<Input, C>) => Data | Promise<Data>;
     readonly presentation?: ScreenPresentation<Input, C, Data>;
+    /** START is initialization only; never perform persisted writes here. */
+    readonly startTimeoutMs?: number;
 }
 /** Explicit, synchronous no-op lifecycle for screens with prepared input. */
 export function noInitialization(): void {
@@ -53,6 +55,11 @@ export function defineScreen<Input, C extends WorkspaceContext = WorkspaceContex
     if (!definition.id.trim()) throw new Error('Screen ID required');
     if (typeof definition.START !== 'function')
         throw new Error('Screen START required: ' + definition.id);
+    if (
+        definition.startTimeoutMs !== undefined &&
+        (!Number.isFinite(definition.startTimeoutMs) || definition.startTimeoutMs <= 0)
+    )
+        throw Error('START timeout must be positive');
     return Object.freeze({ ...definition });
 }
 type StartState<Data> =
@@ -78,7 +85,11 @@ export function ScreenRuntime<Input, C extends WorkspaceContext, Data>(
         workspace.locale,
         workspace.permissions,
     ]);
-    return <ScreenEntry key={key} {...props} />;
+    return (
+        <ScreenErrorBoundary key={key}>
+            <ScreenEntry {...props} />
+        </ScreenErrorBoundary>
+    );
 }
 function ScreenEntry<Input, C extends WorkspaceContext, Data>({
     definition,
@@ -101,6 +112,10 @@ function ScreenEntry<Input, C extends WorkspaceContext, Data>({
         if (immediate) return;
         const controller = new AbortController();
         const signal = controller.signal;
+        const timer = setTimeout(() => {
+            controller.abort();
+            setState({ status: 'error' });
+        }, entry.definition.startTimeoutMs ?? 30_000);
         // Defer work until committed; a Strict Mode cleanup can cancel before invocation.
         void Promise.resolve().then(async () => {
             if (signal.aborted) return;
@@ -113,9 +128,14 @@ function ScreenEntry<Input, C extends WorkspaceContext, Data>({
                 if (!signal.aborted) setState({ status: 'ready', data });
             } catch {
                 if (!signal.aborted) setState({ status: 'error' });
+            } finally {
+                clearTimeout(timer);
             }
         });
-        return () => controller.abort();
+        return () => {
+            clearTimeout(timer);
+            controller.abort();
+        };
     }, [entry, immediate, attempt]);
     return (
         <div data-screen-id={entry.definition.id} data-screen-status={state.status}>
@@ -149,6 +169,25 @@ function ScreenEntry<Input, C extends WorkspaceContext, Data>({
             )}
         </div>
     );
+}
+
+/** Contain rendering failures without automatically remounting forms or replaying actions. */
+class ScreenErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+    state = { failed: false };
+
+    static getDerivedStateFromError() {
+        return { failed: true };
+    }
+
+    render() {
+        if (this.state.failed)
+            return (
+                <Alert severity="error">
+                    Unable to display this screen. Leave and reopen the screen to continue.
+                </Alert>
+            );
+        return this.props.children;
+    }
 }
 
 /** Apply entry presentation after START, for the current mounted entry. */

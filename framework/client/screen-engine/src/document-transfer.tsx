@@ -2,7 +2,7 @@
 import { useRef, useState } from 'react';
 import { Alert, Button, LinearProgress, Stack } from '@mui/material';
 import { FilePicker } from '@framework/design-system';
-import { ActionRegion, useScreenActions } from './screen-actions';
+import { ActionRegion, awaitAbortable, useScreenActions } from './screen-actions';
 
 export type DocumentReference = Readonly<{ id: string; name: string }>;
 export type DocumentService = Readonly<{
@@ -63,10 +63,13 @@ export function DocumentTransfer({
                 const combined = AbortSignal.any([signal, controller.signal]);
                 setProgress(0);
                 try {
-                    const reference = await service.upload(file, combined, (value) => {
-                        if (!combined.aborted && Number.isFinite(value))
-                            setProgress(Math.min(100, Math.max(0, value)));
-                    });
+                    const reference = await awaitAbortable(
+                        service.upload(file, combined, (value) => {
+                            if (!combined.aborted && Number.isFinite(value))
+                                setProgress(Math.min(100, Math.max(0, value)));
+                        }),
+                        combined,
+                    );
                     combined.throwIfAborted();
                     if (!reference.id.trim() || !reference.name.trim())
                         throw Error('Invalid document acknowledgement');
