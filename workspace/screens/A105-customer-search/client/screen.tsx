@@ -10,7 +10,6 @@ import { getCustomers, type Customer } from '@company/data-access';
 type Input = undefined;
 type StartData = { customers: Customer[] };
 import { customerSearchPresentation } from './presentation';
-export { customerSearchPresentation } from './presentation';
 function CustomerSearchContent({ context, startData }: ScreenProps<Input, AppContext, StartData>) {
     return (
         <CustomersScreen
@@ -20,7 +19,7 @@ function CustomerSearchContent({ context, startData }: ScreenProps<Input, AppCon
         />
     );
 }
-export const customerSearchDefinition = defineScreen({
+const customerSearchDefinition = defineScreen({
     id: SCREEN_IDS.customers,
     Component: CustomerSearchContent,
     START: async ({ workspace, signal }) => ({
