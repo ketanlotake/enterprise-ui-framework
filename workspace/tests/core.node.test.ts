@@ -1347,3 +1347,13 @@ test('dynamic read-only policies tighten configured fields and revert to static 
         base,
     );
 });
+
+test('dynamic presentation does not convert static read-only into disabled', () => {
+    const base = { 'Example.field.code': { readOnly: true } };
+    const scope = { tenantId: 'child', productId: 'plan' };
+    const config = resolveConditionalPresentation(base, 'Example', scope, ['child'], {}, {
+        ids: ['field.code'],
+        rules: [{ when: () => true, components: { 'field.code': { label: 'Code' } } }],
+    });
+    assert.deepEqual(config['Example.field.code'], { readOnly: true, label: 'Code' });
+});
