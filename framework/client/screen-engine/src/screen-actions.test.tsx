@@ -179,3 +179,37 @@ it('read cancellation cannot cancel an active write', async () => {
         expect(await pending).toBe(true);
     });
 });
+
+it('ignores a failed read after its dependency changes but reports a current failure', async () => {
+    let current = true;
+    let fail!: (reason: Error) => void;
+    const work = new Promise<number>((_, reject) => {
+        fail = reject;
+    });
+    const apply = vi.fn();
+    const execute = vi
+        .fn<(signal: AbortSignal) => Promise<number>>()
+        .mockReturnValueOnce(work)
+        .mockRejectedValueOnce(new Error('current failure'));
+    const { result } = renderHook(() =>
+        useScreenActions({
+            READ: resultAction({ execute, apply, isCurrent: () => current }),
+        }),
+    );
+    let pending!: ReturnType<typeof result.current.runResult<'READ'>>;
+    act(() => {
+        pending = result.current.runResult('READ');
+    });
+    current = false;
+    await act(async () => {
+        fail(new Error('outdated failure'));
+        expect(await pending).toEqual({ status: 'obsolete' });
+    });
+    expect(result.current.state.status).toBe('ready');
+    expect(apply).not.toHaveBeenCalled();
+    current = true;
+    await act(async () => {
+        expect(await result.current.runResult('READ')).toEqual({ status: 'error' });
+    });
+    expect(result.current.state).toEqual({ status: 'error', action: 'READ' });
+});

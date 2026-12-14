@@ -27,7 +27,14 @@ export function resultAction<T>(options: {
         loading: options.loading,
         mode: options.mode,
         async execute(signal: AbortSignal): Promise<T> {
-            const value = await options.execute(signal);
+            let value: T;
+            try {
+                value = await options.execute(signal);
+            } catch (error) {
+                if (signal.aborted || options.isCurrent?.() === false)
+                    throw new ObsoleteActionResult();
+                throw error;
+            }
             if (signal.aborted || options.isCurrent?.() === false) throw new ObsoleteActionResult();
             options.apply(value);
             return value;
