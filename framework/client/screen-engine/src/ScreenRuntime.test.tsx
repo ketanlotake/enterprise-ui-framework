@@ -155,3 +155,58 @@ it('re-enters the same screen for a distinct business entry key', async () => {
     expect(await screen.findByText('second: second')).toBeVisible();
     expect(START).toHaveBeenCalledTimes(2);
 });
+
+it('bounds START, permits explicit retry and ignores the original late result', async () => {
+    vi.useFakeTimers();
+    try {
+        const first = deferred<string>();
+        const START = vi
+            .fn<(context: import('./ScreenRuntime').ScreenStartContext<string>) => Promise<string>>()
+            .mockReturnValueOnce(first.promise)
+            .mockResolvedValueOnce('fresh');
+        const definition = defineScreen({
+            id: 'example',
+            Component: Content,
+            START,
+            startTimeoutMs: 50,
+        });
+        render(<ScreenRuntime definition={definition} workspace={workspace} input="one" />);
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(50);
+        });
+        expect(screen.getByRole('alert')).toHaveTextContent('Unable to initialize');
+        expect(START.mock.calls[0]?.[0].signal.aborted).toBe(true);
+        await act(async () => {
+            fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+        });
+        expect(screen.getByText('one: fresh')).toBeVisible();
+        await act(async () => first.resolve('stale'));
+        expect(screen.queryByText('one: stale')).toBeNull();
+    } finally {
+        vi.useRealTimers();
+    }
+});
+
+it('contains a rendering failure within its screen entry', () => {
+    const definition = defineScreen({
+        id: 'broken',
+        START: noInitialization,
+        Component: () => {
+            throw Error('private render error');
+        },
+    });
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+        render(
+            <>
+                <p>Workspace shell</p>
+                <ScreenRuntime definition={definition} workspace={workspace} input={undefined} />
+            </>,
+        );
+        expect(screen.getByText('Workspace shell')).toBeVisible();
+        expect(screen.getByRole('alert')).toHaveTextContent('Unable to display this screen');
+        expect(screen.queryByText('private render error')).toBeNull();
+    } finally {
+        error.mockRestore();
+    }
+});
