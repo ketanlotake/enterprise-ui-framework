@@ -179,3 +179,92 @@ it('read cancellation cannot cancel an active write', async () => {
         expect(await pending).toBe(true);
     });
 });
+
+it('ignores a failed read after its dependency changes but reports a current failure', async () => {
+    let current = true;
+    let fail!: (reason: Error) => void;
+    const work = new Promise<number>((_, reject) => {
+        fail = reject;
+    });
+    const apply = vi.fn();
+    const execute = vi
+        .fn<(signal: AbortSignal) => Promise<number>>()
+        .mockReturnValueOnce(work)
+        .mockRejectedValueOnce(new Error('current failure'));
+    const { result } = renderHook(() =>
+        useScreenActions({
+            READ: resultAction({ execute, apply, isCurrent: () => current }),
+        }),
+    );
+    let pending!: ReturnType<typeof result.current.runResult<'READ'>>;
+    act(() => {
+        pending = result.current.runResult('READ');
+    });
+    current = false;
+    await act(async () => {
+        fail(new Error('outdated failure'));
+        expect(await pending).toEqual({ status: 'obsolete' });
+    });
+    expect(result.current.state.status).toBe('ready');
+    expect(apply).not.toHaveBeenCalled();
+    current = true;
+    await act(async () => {
+        expect(await result.current.runResult('READ')).toEqual({ status: 'error' });
+    });
+    expect(result.current.state).toEqual({ status: 'error', action: 'READ' });
+});
+
+it('times out a non-cooperative read, ignores late data and releases the controller', async () => {
+    vi.useFakeTimers();
+    try {
+        const work = deferred();
+        const apply = vi.fn();
+        const execute = vi
+            .fn<(signal: AbortSignal) => Promise<void>>()
+            .mockReturnValueOnce(work.promise)
+            .mockResolvedValueOnce(undefined);
+        const { result } = renderHook(() =>
+            useScreenActions({
+                READ: resultAction({ execute, apply, mode: 'latest-read', timeoutMs: 50 }),
+            }),
+        );
+        let pending!: ReturnType<typeof result.current.runResult<'READ'>>;
+        act(() => {
+            pending = result.current.runResult('READ');
+        });
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(50);
+            expect(await pending).toEqual({ status: 'error' });
+        });
+        expect(execute.mock.calls[0]?.[0].aborted).toBe(true);
+        expect(result.current.busy).toBe(false);
+        act(() => result.current.clearError('READ'));
+        expect(result.current.state.status).toBe('ready');
+        await act(async () => {
+            work.resolve();
+            await work.promise;
+        });
+        expect(apply).not.toHaveBeenCalled();
+        await act(async () => {
+            expect(await result.current.run('READ')).toBe(true);
+        });
+        expect(apply).toHaveBeenCalledTimes(1);
+    } finally {
+        vi.useRealTimers();
+    }
+});
+
+it('cancelled reads settle even if an adapter ignores the signal', async () => {
+    const work = deferred();
+    const { result } = renderHook(() =>
+        useScreenActions({ READ: { execute: () => work.promise, mode: 'latest-read' } }),
+    );
+    let pending!: Promise<boolean>;
+    act(() => {
+        pending = result.current.run('READ');
+        result.current.cancelRead('READ');
+    });
+    expect(await pending).toBe(false);
+    expect(result.current.state.status).toBe('ready');
+    work.resolve();
+});

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 import { useState } from 'react';
 import {
@@ -64,4 +64,35 @@ test('an uncertain upload cannot be retried before service reconciliation', asyn
         expect(screen.queryByRole('button', { name: 'Reconcile upload' })).toBeNull(),
     );
     expect(screen.getByRole('button', { name: 'Upload', exact: true })).toBeDisabled();
+});
+
+test('cancelling an uncooperative upload releases the UI but requires reconciliation', async () => {
+    let complete!: (reference: DocumentReference) => void;
+    const work = new Promise<DocumentReference>((resolve) => {
+        complete = resolve;
+    });
+    const onUploaded = vi.fn();
+    const service: DocumentService = {
+        upload: () => work,
+        download: async () => new Blob(),
+        reconcileUpload: async () => false,
+    };
+    render(
+        <DocumentTransfer
+            service={service}
+            documents={[]}
+            onUploaded={onUploaded}
+            accept={['text/plain']}
+            maxBytes={1024}
+        />,
+    );
+    fireEvent.change(screen.getByLabelText('Select document'), {
+        target: { files: [new File(['x'], 'sample.txt', { type: 'text/plain' })] },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Upload' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel upload' }));
+    expect(await screen.findByRole('button', { name: 'Reconcile upload' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Upload', exact: true })).toBeDisabled();
+    await act(async () => complete({ id: 'late', name: 'sample.txt' }));
+    expect(onUploaded).not.toHaveBeenCalled();
 });

@@ -16,7 +16,7 @@ import {
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import { APPLICATION_STEPS } from '@workspace/application-workflow';
 import { FormProvider, useForm } from 'react-hook-form';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { ApplicationInput } from '@company/data-access';
 import { initialPanels, type Panel } from '@workspace/application-sections';
@@ -32,6 +32,14 @@ function RegistrationScreen({
     const { methods, variant, invalid, initialSection, sections } = input;
     const actions = useRegistrationActions(input);
     useUnsavedChangesWarning(methods.formState.isDirty);
+    const fieldsRef = useRef<HTMLDivElement>(null);
+    const { submitCount } = methods.formState;
+    useEffect(() => {
+        if (!invalid || actions.busy || !submitCount) return;
+        fieldsRef.current
+            ?.querySelector<HTMLElement>('[aria-invalid="true"]:not([disabled])')
+            ?.focus();
+    }, [invalid, actions.busy, submitCount]);
     return (
         <WorkflowFrame
             step={1}
@@ -48,18 +56,23 @@ function RegistrationScreen({
                         void actions.run('NEXT');
                     }}
                 >
-                    <WorkflowColumns
-                        revealAll={invalid}
-                        initialSection={initialSection}
-                        sections={sections}
-                        aside={{
-                            id: 'coverage',
-                            label: 'Coverage',
-                            node: (
-                                <RegistrationPolicy control={methods.control} variant={variant} />
-                            ),
-                        }}
-                    />
+                    <Box ref={fieldsRef} inert={actions.busy} aria-busy={actions.busy}>
+                        <WorkflowColumns
+                            revealAll={invalid}
+                            initialSection={initialSection}
+                            sections={sections}
+                            aside={{
+                                id: 'coverage',
+                                label: 'Coverage',
+                                node: (
+                                    <RegistrationPolicy
+                                        control={methods.control}
+                                        variant={variant}
+                                    />
+                                ),
+                            }}
+                        />
+                    </Box>
                     {invalid && (
                         <Alert severity="error" sx={{ mt: 2 }}>
                             Please complete or correct the required fields before continuing.

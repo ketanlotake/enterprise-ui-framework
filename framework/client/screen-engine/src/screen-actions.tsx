@@ -9,11 +9,35 @@ export type ScreenAction = Readonly<{
     /** Only explicitly read-only actions may supersede a previous execution. */
     mode?: 'latest-read';
     loading?: ActionLoading;
+    /** Optional bounded wait for explicitly read-only actions. */
+    timeoutMs?: number;
 }>;
 export type ActionResult<T> =
     { status: 'success'; value: T } | { status: 'busy' | 'obsolete' | 'error' };
 
 class ObsoleteActionResult extends Error {}
+
+/** Release a UI wait even if an adapter ignores cancellation; consume late rejection. */
+export function awaitAbortable<T>(work: T | PromiseLike<T>, signal: AbortSignal): Promise<T> {
+    return new Promise<T>((resolve, reject) => {
+        const abort = () => {
+            signal.removeEventListener('abort', abort);
+            reject(signal.reason);
+        };
+        signal.addEventListener('abort', abort, { once: true });
+        Promise.resolve(work).then(
+            (value) => {
+                signal.removeEventListener('abort', abort);
+                if (!signal.aborted) resolve(value);
+            },
+            (error: unknown) => {
+                signal.removeEventListener('abort', abort);
+                reject(error);
+            },
+        );
+        if (signal.aborted) abort();
+    });
+}
 
 /** Run a validated read or operation and apply its result only while relevant. */
 export function resultAction<T>(options: {
@@ -22,12 +46,21 @@ export function resultAction<T>(options: {
     isCurrent?: () => boolean;
     loading?: ActionLoading;
     mode?: 'latest-read';
+    timeoutMs?: number;
 }) {
     return {
         loading: options.loading,
         mode: options.mode,
+        timeoutMs: options.timeoutMs,
         async execute(signal: AbortSignal): Promise<T> {
-            const value = await options.execute(signal);
+            let value: T;
+            try {
+                value = await options.execute(signal);
+            } catch (error) {
+                if (signal.aborted || options.isCurrent?.() === false)
+                    throw new ObsoleteActionResult();
+                throw error;
+            }
             if (signal.aborted || options.isCurrent?.() === false) throw new ObsoleteActionResult();
             options.apply(value);
             return value;
@@ -63,6 +96,12 @@ export function useScreenActions<A extends Readonly<Record<string, ScreenAction>
         if (typeof loading === 'object' && !loading.target.trim())
             throw Error('Section loading target required');
         const read = action.mode === 'latest-read';
+        const timeoutMs = action.timeoutMs ?? 30_000;
+        if (
+            action.timeoutMs !== undefined &&
+            (!read || !Number.isFinite(timeoutMs) || timeoutMs <= 0)
+        )
+            throw Error('Only reads support a positive timeout');
         if (active.current) {
             if (!read || !active.current.read || active.current.id !== id)
                 return { status: 'busy' };
@@ -72,15 +111,27 @@ export function useScreenActions<A extends Readonly<Record<string, ScreenAction>
         const execution = { controller, id, read };
         active.current = execution;
         setState({ status: 'executing', action: id, loading });
+        let timedOut = false;
+        const timer = read
+            ? setTimeout(() => {
+                  timedOut = true;
+                  controller.abort();
+              }, timeoutMs)
+            : undefined;
         try {
-            const value = await action.execute(controller.signal);
+            const work = action.execute(controller.signal);
+            const value = read ? await awaitAbortable(work, controller.signal) : await work;
             if (active.current !== execution || controller.signal.aborted)
                 return { status: 'obsolete' };
             setState({ status: 'ready' });
             return { status: 'success', value: value as Awaited<ReturnType<A[Id]['execute']>> };
         } catch (error) {
-            if (active.current !== execution || controller.signal.aborted)
-                return { status: 'obsolete' };
+            if (active.current !== execution) return { status: 'obsolete' };
+            if (timedOut) {
+                setState({ status: 'error', action: id });
+                return { status: 'error' };
+            }
+            if (controller.signal.aborted) return { status: 'obsolete' };
             if (error instanceof ObsoleteActionResult) {
                 setState({ status: 'ready' });
                 return { status: 'obsolete' };
@@ -88,6 +139,7 @@ export function useScreenActions<A extends Readonly<Record<string, ScreenAction>
             setState({ status: 'error', action: id });
             return { status: 'error' };
         } finally {
+            clearTimeout(timer);
             if (active.current === execution) active.current = null;
         }
     }
@@ -102,6 +154,12 @@ export function useScreenActions<A extends Readonly<Record<string, ScreenAction>
         setState({ status: 'ready' });
     }
 
+    function clearError(id: K) {
+        setState((current) =>
+            current.status === 'error' && current.action === id ? { status: 'ready' } : current,
+        );
+    }
+
     function isLoading(mode: 'none' | 'button' | 'screen' | 'section', target?: string) {
         if (state.status !== 'executing') return false;
         return typeof state.loading === 'object'
@@ -113,6 +171,7 @@ export function useScreenActions<A extends Readonly<Record<string, ScreenAction>
         run,
         runResult,
         cancelRead,
+        clearError,
         busy: state.status === 'executing',
         isLoading,
         isExecuting: () => active.current !== null,
