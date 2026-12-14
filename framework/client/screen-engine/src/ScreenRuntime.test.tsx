@@ -6,6 +6,7 @@ import {
     ScreenRuntime,
     type ScreenProps,
     type ScreenDefinition,
+    type ScreenStartContext,
 } from './ScreenRuntime';
 import type { WorkspaceContext } from '@framework/contracts';
 
@@ -161,7 +162,7 @@ it('bounds START, permits explicit retry and ignores the original late result', 
     try {
         const first = deferred<string>();
         const START = vi
-            .fn<(context: import('./ScreenRuntime').ScreenStartContext<string>) => Promise<string>>()
+            .fn<(context: ScreenStartContext<string>) => Promise<string>>()
             .mockReturnValueOnce(first.promise)
             .mockResolvedValueOnce('fresh');
         const definition = defineScreen({
