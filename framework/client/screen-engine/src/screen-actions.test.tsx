@@ -213,3 +213,58 @@ it('ignores a failed read after its dependency changes but reports a current fai
     });
     expect(result.current.state).toEqual({ status: 'error', action: 'READ' });
 });
+
+it('times out a non-cooperative read, ignores late data and releases the controller', async () => {
+    vi.useFakeTimers();
+    try {
+        const work = deferred();
+        const apply = vi.fn();
+        const execute = vi
+            .fn<(signal: AbortSignal) => Promise<void>>()
+            .mockReturnValueOnce(work.promise)
+            .mockResolvedValueOnce(undefined);
+        const { result } = renderHook(() =>
+            useScreenActions({
+                READ: resultAction({ execute, apply, mode: 'latest-read', timeoutMs: 50 }),
+            }),
+        );
+        let pending!: ReturnType<typeof result.current.runResult<'READ'>>;
+        act(() => {
+            pending = result.current.runResult('READ');
+        });
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(50);
+            expect(await pending).toEqual({ status: 'error' });
+        });
+        expect(execute.mock.calls[0]?.[0].aborted).toBe(true);
+        expect(result.current.busy).toBe(false);
+        act(() => result.current.clearError('READ'));
+        expect(result.current.state.status).toBe('ready');
+        await act(async () => {
+            work.resolve();
+            await work.promise;
+        });
+        expect(apply).not.toHaveBeenCalled();
+        await act(async () => {
+            expect(await result.current.run('READ')).toBe(true);
+        });
+        expect(apply).toHaveBeenCalledTimes(1);
+    } finally {
+        vi.useRealTimers();
+    }
+});
+
+it('cancelled reads settle even if an adapter ignores the signal', async () => {
+    const work = deferred();
+    const { result } = renderHook(() =>
+        useScreenActions({ READ: { execute: () => work.promise, mode: 'latest-read' } }),
+    );
+    let pending!: Promise<boolean>;
+    act(() => {
+        pending = result.current.run('READ');
+        result.current.cancelRead('READ');
+    });
+    expect(await pending).toBe(false);
+    expect(result.current.state.status).toBe('ready');
+    work.resolve();
+});
