@@ -65,6 +65,8 @@ flowchart TD
 
 The application route is shared by A101 registration, A102 confirmation and A103 completion; A104 dashboard and A105 customer search have their own routes. Read [A101 execution with inputs and outputs](a101-execution-walkthrough.md) for concrete values and file paths. [Screen actions](screen-actions.md) defines the mandatory lifecycle and [conditional flow](conditional-screen-flow.md) describes live presentation.
 
+Application entry has four logical stages, not four new framework modules: (1) authorized context and ancestry, (2) configuration (brand, common metadata, dynamic product/tenant rules and business policy), (3) screen composition with the selected product UI provider, and (4) client screen execution. After authorization, the selected provider import overlaps configuration resolution. Active-screen rule loading starts before synchronous effective-policy resolution; matching product and tenant rule modules already load concurrently. Validation and deterministic precedence complete before composition. The effective-policy snapshot retains brand and business policy together for compatibility; business policy belongs logically to dynamic configuration. Synchronous CPU work is not parallelized, and committed transition ordering is unchanged. See [ADR-024](decisions/ADR-024.md).
+
 A101 validates and emits an outcome; the client requests a committed NEXT transition, Spring Boot persists and acknowledges the destination, and Next composes it. A102 requests SUBMIT; the backend finalizes the stored draft. The client installs the acknowledged view and checks the receipt and version. No new generic workflow registry, screen-action registry or runtime rule language.
 
 ## 5. Configuration and variation
