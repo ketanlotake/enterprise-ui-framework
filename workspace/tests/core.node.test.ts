@@ -363,37 +363,37 @@ import {
     templateDefinitions,
     type TemplateScreenId,
 } from '../tenants/catalogue/src/configuration/screen-resolver.ts';
-test('template inheritance across all scopes and screens is immutable and deterministic', () => {
+test('template inheritance across all scopes and screens is immutable and deterministic', async () => {
     for (const tenant of TENANTS)
         for (const product of PRODUCTS)
             for (const screen of Object.keys(templateDefinitions) as TemplateScreenId[]) {
-                const result = resolveScreenTemplate(tenant, product, screen);
+                const result = await resolveScreenTemplate(tenant, product, screen);
                 assert.ok(
                     (templateDefinitions[screen].ids as readonly string[]).includes(
                         result.templateId,
                     ),
                 );
-                assert.deepEqual(result, resolveScreenTemplate(tenant, product, screen));
+                assert.deepEqual(result, await resolveScreenTemplate(tenant, product, screen));
                 assert.ok(Object.isFrozen(result));
                 assert.ok(Object.isFrozen(result.sectionOrder));
             }
     assert.equal(
-        resolveScreenTemplate('alpha', 'life', 'A101').templateId,
+        (await resolveScreenTemplate('alpha', 'life', 'A101')).templateId,
         'registration-two-column',
     );
     assert.equal(
-        resolveScreenTemplate('delta-13', 'life', 'A101').templateId,
+        (await resolveScreenTemplate('delta-13', 'life', 'A101')).templateId,
         'registration-single-column',
     );
     assert.equal(
-        resolveScreenTemplate('delta-12', 'health', 'A101').templateId,
+        (await resolveScreenTemplate('delta-12', 'health', 'A101')).templateId,
         'registration-single-column',
     );
     assert.equal(
-        resolveScreenTemplate('delta-12', 'life', 'A101').templateId,
+        (await resolveScreenTemplate('delta-12', 'life', 'A101')).templateId,
         'registration-tabbed',
     );
-    assert.equal(resolveScreenTemplate('delta-12', 'life', 'A103').templateId, 'completion-wide');
+    assert.equal((await resolveScreenTemplate('delta-12', 'life', 'A103')).templateId, 'completion-wide');
 });
 test('template patches use closest scope, validate IDs and never remove required sections', () => {
     const scope = { tenantId: 'child', productId: 'life' },
@@ -455,11 +455,12 @@ import {
     resolvePageConfiguration,
     resolvePresentation,
 } from '../tenants/catalogue/src/index.ts';
-import { screenMetadata, type ScreenOverride } from '../screens/registry/catalogue.server.ts';
-test('screen indexes match independent unindexed descriptor resolution for every scope', () => {
+import { loadAllScreenRules, loadScreenRules } from '../screens/registry/catalogue.server.ts';
+import { rulePatch } from '../tenants/catalogue/src/configuration/layers.ts';
+test('screen indexes match independent unindexed descriptor resolution for every scope', async () => {
     for (const screen of Object.keys(templateDefinitions) as TemplateScreenId[]) {
         const def = templateDefinitions[screen];
-        const patches = screenMetadata[screen].overrides as readonly ScreenOverride[];
+        const patches = (await loadAllScreenRules(screen)).map(rulePatch);
         const components = patches.flatMap((p) =>
             p.components
                 ? [
@@ -494,11 +495,11 @@ test('screen indexes match independent unindexed descriptor resolution for every
                 const scope = { tenantId, productId },
                     ancestry = tenantPath(tenantId);
                 assert.deepEqual(
-                    resolvePresentation(tenantId, productId, screen),
+                    await resolvePresentation(tenantId, productId, screen),
                     resolveComponentConfiguration(components, scope, ancestry),
                 );
                 assert.deepEqual(
-                    resolveScreenTemplate(tenantId, productId, screen),
+                    await resolveScreenTemplate(tenantId, productId, screen),
                     resolveTemplateConfiguration(
                         templates,
                         scope,
@@ -512,13 +513,13 @@ test('screen indexes match independent unindexed descriptor resolution for every
             }
     }
 });
-test('authorized route snapshots contain only requested scope and workflow screens', () => {
+test('authorized route snapshots contain only requested scope and workflow screens', async () => {
     const scope = { tenantId: 'delta-12', productId: 'life' } as const;
-    const application = resolveApplicationConfiguration(scope);
-    const page = resolvePageConfiguration(scope, 'A105');
-    assert.deepEqual(application, resolveApplicationConfiguration(scope));
-    assert.notEqual(application, resolveApplicationConfiguration(scope));
-    assert.notEqual(page, resolvePageConfiguration(scope, 'A105'));
+    const application = await resolveApplicationConfiguration(scope);
+    const page = await resolvePageConfiguration(scope, 'A105');
+    assert.deepEqual(application, await resolveApplicationConfiguration(scope));
+    assert.notEqual(application, await resolveApplicationConfiguration(scope));
+    assert.notEqual(page, await resolvePageConfiguration(scope, 'A105'));
     assert.deepEqual(Object.keys(application.templates), ['A101', 'A102', 'A103']);
     assert.equal(application.templates.A101.templateId, 'registration-tabbed');
     assert.ok(Object.keys(application.components).every((id) => /^A10[123]\./.test(id)));
@@ -527,7 +528,7 @@ test('authorized route snapshots contain only requested scope and workflow scree
     assert.ok(Object.isFrozen(application.components));
     assert.deepEqual(JSON.parse(JSON.stringify(page)).scope, scope);
     assert.equal(Object.getPrototypeOf(page.components), Object.prototype);
-    assert.throws(
+    await assert.rejects(
         () => resolveApplicationConfiguration({ tenantId: 'unknown', productId: 'life' }),
         /Unknown/,
     );
@@ -654,12 +655,12 @@ test('structural composition rejects missing required sections, unknown IDs, inc
         /anchor|unknown/i,
     );
 });
-test('authorized compositions are complete, scoped and deterministic across every tenant/product', () => {
+test('authorized compositions are complete, scoped and deterministic across every tenant/product', async () => {
     for (const tenantId of TENANTS)
         for (const productId of PRODUCTS) {
             const scope = { tenantId, productId };
-            const { composition } = resolveApplicationConfiguration(scope);
-            assert.deepEqual(composition, resolveApplicationConfiguration(scope).composition);
+            const { composition } = await resolveApplicationConfiguration(scope);
+            assert.deepEqual(composition, (await resolveApplicationConfiguration(scope)).composition);
             assert.ok(Object.isFrozen(composition));
             assert.ok(Object.isFrozen(composition.A101));
             for (const screen of ['A101', 'A102'] as const) {
@@ -701,13 +702,13 @@ import {
 } from '../tenants/catalogue/src/configuration/product-registry.ts';
 import { standardProductComposition } from '../tenants/catalogue/src/configuration/composition.ts';
 import { assertComponentId } from '../tenants/catalogue/src/configuration/component-ids.ts';
-test('registered product metadata owns compatibility, required sections and presentation IDs', () => {
+test('registered product metadata owns compatibility, required sections and presentation IDs', async () => {
     assert.deepEqual(Object.keys(productRegistrations), PRODUCTS);
     assert.throws(() => getProductDefinition('not-registered'), /Unknown/);
     for (const productId of PRODUCTS) {
         const def = getProductDefinition(productId);
         for (const screen of ['A101', 'A102'] as const) {
-            const plan = resolveApplicationConfiguration({ tenantId: 'alpha', productId })
+            const plan = (await resolveApplicationConfiguration({ tenantId: 'alpha', productId }))
                 .composition[screen];
             const standard = standardProductComposition(productId, def, screen);
             for (const id of standard.requiredSections)
@@ -753,37 +754,37 @@ test('framework field configuration works with arbitrary screen identifiers and 
 });
 
 import { tenantCatalogue } from '../tenants/catalogue/src/configuration/index.ts';
-test('screen-owned overrides retain tenant and product inheritance', () => {
+test('screen-owned rules preserve explicit tenant-group and product composition', async () => {
     assert.equal('presentation' in tenantCatalogue.tenants.delta, false);
     assert.equal('presentation' in tenantCatalogue.tenants['delta-12'], false);
-    const life = resolveApplicationConfiguration({ tenantId: 'delta-12', productId: 'life' });
+    const life = await resolveApplicationConfiguration({ tenantId: 'delta-12', productId: 'life' });
     assert.equal(life.components['A101.field.agentCode']?.label, 'Advisor code');
     assert.equal(life.components['A101.field.lifeDesign.currency']?.defaultValue, 'AUD');
     assert.equal(life.templates.A101.templateId, 'registration-tabbed');
     assert.equal(life.templates.A103.templateId, 'completion-wide');
     assert.equal(
-        resolveScreenTemplate('delta-12', 'health', 'A101').templateId,
+        (await resolveScreenTemplate('delta-12', 'health', 'A101')).templateId,
         'registration-single-column',
     );
     assert.equal(
-        resolveApplicationConfiguration({
+        (await resolveApplicationConfiguration({
             tenantId: 'delta-20',
             productId: 'health',
-        }).composition.A101.find((x) => x.id === 'coverage')?.renderer,
+        })).composition.A101.find((x) => x.id === 'coverage')?.renderer,
         'coverage.health.delta20',
     );
 });
-test('screen-local resolution cannot expose another screen and rejects unknown IDs', () => {
+test('screen-local resolution cannot expose another screen and rejects unknown IDs', async () => {
     for (const tenantId of TENANTS)
         for (const productId of PRODUCTS)
             for (const id of Object.keys(templateDefinitions) as TemplateScreenId[]) {
                 assert.ok(
-                    Object.keys(resolvePresentation(tenantId, productId, id)).every((key) =>
+                    Object.keys(await resolvePresentation(tenantId, productId, id)).every((key) =>
                         key.startsWith(id + '.'),
                     ),
                 );
             }
-    assert.throws(
+    await assert.rejects(
         () => resolvePresentation('alpha', 'life', 'not-registered' as TemplateScreenId),
         /Unknown screen/,
     );
@@ -1083,16 +1084,16 @@ test('main brand defaults and tenant overrides inherit without leaking across sc
     assert.equal(mainBrand.primary, alpha.primary);
 });
 
-test('combined screen resolution preserves independent fresh scoped results', () => {
+test('combined screen resolution preserves independent fresh scoped results', async () => {
     const scope = { tenantId: 'delta-12', productId: 'life' } as const;
     const resolver = createScreenResolver(scope);
     assert.deepEqual(resolver.ancestry, ['delta', 'delta-12']);
-    const screen = resolver.resolve('A101');
-    assert.deepEqual(screen.components, resolvePresentation('delta-12', 'life', 'A101'));
-    assert.notEqual(screen.components, resolver.resolve('A101').components);
-    assert.deepEqual(screen.template, resolveScreenTemplate('delta-12', 'life', 'A101'));
+    const screen = await resolver.resolve('A101');
+    assert.deepEqual(screen.components, await resolvePresentation('delta-12', 'life', 'A101'));
+    assert.notEqual(screen.components, (await resolver.resolve('A101')).components);
+    assert.deepEqual(screen.template, await resolveScreenTemplate('delta-12', 'life', 'A101'));
     assert.equal(screen.template.templateId, 'registration-tabbed');
-    const snapshot = resolveApplicationConfiguration(scope);
+    const snapshot = await resolveApplicationConfiguration(scope);
     assert.deepEqual(snapshot.templates.A101, screen.template);
     assert.ok(Object.isFrozen(screen.components));
     assert.ok(Object.keys(screen.components).every((key) => key.startsWith('A101.')));
@@ -1141,17 +1142,17 @@ test('browser context projection drops server metadata and owns permissions', ()
     assert.deepEqual(server.permissions, ['customer:read']);
 });
 
-test('journey entry and transitions resolve only one screen and preserve scoped parity', () => {
+test('journey entry and transitions resolve only one screen and preserve scoped parity', async () => {
     const scope = { tenantId: 'delta-12', productId: 'life' } as const;
-    const entry = resolveApplicationEntry(scope);
-    const full = resolveApplicationConfiguration(scope);
+    const entry = await resolveApplicationEntry(scope);
+    const full = await resolveApplicationConfiguration(scope);
     assert.deepEqual(Object.keys(entry).sort(), ['ancestry', 'policy', 'scope', 'screen']);
     assert.equal(entry.screen.screenId, 'A101');
-    assert.deepEqual(entry.screen, resolveApplicationScreen(scope, 'A101'));
+    assert.deepEqual(entry.screen, await resolveApplicationScreen(scope, 'A101'));
     assert.deepEqual(entry.screen.composition, full.composition.A101);
     assert.deepEqual(entry.screen.template, full.templates.A101);
     for (const screenId of ['A101', 'A102', 'A103'] as const) {
-        const screen = resolveApplicationScreen(scope, screenId);
+        const screen = await resolveApplicationScreen(scope, screenId);
         assert.deepEqual(Object.keys(screen).sort(), [
             'components',
             'composition',
@@ -1168,7 +1169,7 @@ test('journey entry and transitions resolve only one screen and preserve scoped 
             ),
         );
     }
-    assert.deepEqual(resolveApplicationScreen(scope, 'A103').composition, []);
+    assert.deepEqual((await resolveApplicationScreen(scope, 'A103')).composition, []);
 });
 
 test('backend guard wins over scoped presentation and reverts when facts change', () => {
@@ -1370,4 +1371,16 @@ test('dynamic presentation does not convert static read-only into disabled', () 
     };
     const config = resolveConditionalPresentation(base, 'Example', scope, ['child'], {}, spec);
     assert.deepEqual(config['Example.field.code'], { readOnly: true, label: 'Code' });
+});
+
+test('screen rule loading selects the requested product and tenant group only', async () => {
+    const alpha = await loadScreenRules('A101', { tenantId: 'alpha', productId: 'life' }, ['alpha']);
+    assert.ok(alpha.every(({ when }) => when.productId === 'life'));
+    const delta = await loadScreenRules('A101', { tenantId: 'delta-20', productId: 'health' }, [
+        'delta',
+        'delta-20',
+    ]);
+    assert.ok(delta.some(({ when }) => when.productId === 'health'));
+    assert.ok(delta.some(({ when }) => when.tenantGroup === 'delta'));
+    assert.ok(delta.every(({ when }) => when.productId !== 'life'));
 });
