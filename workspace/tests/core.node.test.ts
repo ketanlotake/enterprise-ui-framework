@@ -1165,6 +1165,7 @@ test('journey entry and transitions resolve only one screen and preserve scoped 
         assert.deepEqual(Object.keys(screen).sort(), [
             'components',
             'composition',
+            ...(screenId === 'A101' ? ['presentation'] : []),
             'screenId',
             'template',
         ]);
