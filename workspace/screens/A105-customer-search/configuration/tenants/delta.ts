@@ -1,6 +1,6 @@
 export default [
     {
-        tenantId: 'delta',
-        template: { templateId: 'search-side-filter', sidebarPosition: 'left' },
+        when: { tenantGroup: 'delta' },
+        apply: { template: { templateId: 'search-side-filter', sidebarPosition: 'left' } },
     },
 ] as const;

@@ -5,12 +5,21 @@ import {
     type TemplateLayer,
 } from '#framework/configuration';
 /** Index each screen independently; normal page resolution never merges another screen's patches. */
-import { screenMetadata, type ScreenOverride } from '#workspace/screen-metadata';
+import {
+    loadScreenRules,
+    screenMetadata,
+    type ScreenOverride,
+    type ScreenRule,
+} from '#workspace/screen-metadata';
 import type { TemplateScreenId } from './contracts.ts';
-function screenIndexes(id: TemplateScreenId) {
+export function rulePatch({ when, apply }: ScreenRule): ScreenOverride {
+    return { tenantId: when.tenantId ?? when.tenantGroup, productId: when.productId, ...apply };
+}
+
+export function configurationForScreen(id: TemplateScreenId, rules: readonly ScreenRule[]) {
     if (!Object.hasOwn(screenMetadata, id)) throw Error('Unknown screen: ' + id);
     const screen = screenMetadata[id];
-    const patches = screen.overrides as readonly ScreenOverride[];
+    const patches = rules.map(rulePatch);
     const scopes = new Set<string>();
     for (const patch of patches) {
         const key = configurationKey(patch.tenantId, patch.productId);
@@ -51,13 +60,21 @@ function screenIndexes(id: TemplateScreenId) {
         composition: indexScopedLayers(compositions),
     });
 }
-// Construct the finite definition index once; no request can add entries.
-const perScreen = Object.freeze(
-    Object.fromEntries(
-        (Object.keys(screenMetadata) as TemplateScreenId[]).map((id) => [id, screenIndexes(id)]),
-    ),
-) as Readonly<Record<TemplateScreenId, ReturnType<typeof screenIndexes>>>;
-export function configurationForScreen(id: TemplateScreenId) {
-    if (!Object.hasOwn(perScreen, id)) throw Error('Unknown screen: ' + id);
-    return perScreen[id];
+/** Only matched rule fragments are composed; exact tenant rules do not inherit. */
+export async function loadConfigurationForScreen(
+    id: TemplateScreenId,
+    scope: { tenantId: string; productId: string },
+    ancestry: readonly string[],
+) {
+    if (!Object.hasOwn(screenMetadata, id)) throw Error('Unknown screen: ' + id);
+    const rules = await loadScreenRules(id, scope, ancestry);
+    return configurationForScreen(
+        id,
+        rules.filter(
+            ({ when }) =>
+                (!when.productId || when.productId === scope.productId) &&
+                (!when.tenantId || when.tenantId === scope.tenantId) &&
+                (!when.tenantGroup || ancestry.includes(when.tenantGroup)),
+        ),
+    );
 }

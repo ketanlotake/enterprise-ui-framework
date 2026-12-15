@@ -19,7 +19,7 @@ export default async function Page({
         <WorkspacePage ctx={ctx}>
             <CustomerSearchScreen
                 ctx={ctx}
-                configuration={resolvePageConfiguration(authorized, SCREEN_IDS.customers)}
+                configuration={await resolvePageConfiguration(authorized, SCREEN_IDS.customers)}
             />
         </WorkspacePage>
     );

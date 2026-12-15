@@ -1,6 +1,4 @@
-# Screen-owned metadata and sparse hierarchical overrides
-
-Status: current V1 authoring contract. Historical introduction: PR #10; cleanup removed obsolete compatibility paths.
+# Screen-owned rule-based configuration and composition
 
 ## Source ownership
 
@@ -10,68 +8,64 @@ workspace/screens/
     identity.ts
     configuration.server.ts
     configuration/
+      rules.server.ts
       products/
         life.ts
+        health.ts
       tenants/
         delta.ts
-        delta-12.ts
-        delta-20.ts
     client/
-      project.json
+      products/
+        life.tsx
+        life-presentation.ts
+        health.tsx
       screen.tsx
       composition.tsx
       actions.ts
+    server/
+      compose.tsx
   A102-confirmation/
-    identity.ts
     configuration.server.ts
+    configuration/
     client/
-      ...
+      products/
+        life.ts
+  shared/
+    products/
+      life.ts
   registry/
-    application-common.ts
     contracts.ts
-    identities.ts
     catalogue.server.ts
 ```
 
-Data-only metadata belongs to the screens-root Nx foundation project. Each numbered screen's view is a nested feature project, so the server catalogue can import screen descriptors without importing executable React code or creating a dependency cycle. Client-safe identity files declare each ID once. The single identity assembly (`registry/identities.ts`) derives IDs; the small server assembly groups actual application and standalone descriptors. Shared descriptor contracts stay in the foundation project. See [ADR-014](decisions/ADR-014.md).
+The common screen descriptor contains no product/tenant rule imports. A small screen-local loader manifest registers only existing rule files using literal lazy imports. Product modules own all product-specific rules, including tenant-product conditions. Tenant modules own product-independent rules. No empty files are required. Data-only descriptors and manifests stay in the screen-metadata foundation project; executable screen code stays in nested feature projects.
 
-Each descriptor owns the default/supported templates, configurable local IDs, required composition slots, optional product-specific IDs and sparse scoped patches. The first template in its supported list is the default. Shared party and product field names can be reused. No separate central list of thousands of component IDs or screen-specific conditional contract is authored. Generic contracts describe the shape of metadata, not enumerated business screens.
-
-## Example
-
-In A101's `configuration/tenants/delta-12.ts`, the Delta-12 Life patch declares a tabbed registration layout and local field overrides. IDs are qualified with the owning screen ID when resolving configuration. Tenant Delta-12's tenant.ts retains only parent, branding and business policy; Life's definition retains coverage rules and its design capability.
+## Rule contract and precedence
 
 ```ts
 {
-    tenantId:'delta-12',
-    productId:'life',
-    template:{templateId:'registration-tabbed',sidebarVisible:false},
-    components:{
-        'field.lifeDesign.currency':{label:'Contract currency',defaultValue:'AUD',options:['USD','AUD','JPY']}
+    when: { productId: 'life', tenantId: 'delta-12' },
+    apply: {
+        template: { templateId: 'registration-tabbed', sidebarVisible: false },
+        components: {
+            'field.lifeDesign.currency': { defaultValue: 'AUD' }
+        }
     }
 }
 ```
 
-This excerpt omits other properties in the actual patch. Add an override only when behavior differs. Keep the descriptor's screen metadata and compose its `overrides` array with explicit imports and spreads from `configuration/products/<product>.ts` and `configuration/tenants/<tenant>.ts`. Each module exports a readonly array of scoped patches; keep tenant-wide and tenant-product patches for the same tenant together, including sub-tenants as flat files in `tenants/`. Create a file and folder only when a patch exists; no intermediate registries, empty override files or full matrix copies. The existing descriptor contract and runtime precedence are unchanged.
+An exact tenant selector matches only that tenant. A tenantGroup selector explicitly opts into group membership, including the group itself. Product-only rules apply to all eligible tenants using that product. Matched fragments are composed using the existing deterministic precedence: common, product, group, group-product, exact tenant, exact tenant-product. Duplicate scope keys are rejected. Tenant hierarchy remains available for authorization and business policy; screen customization does not implicitly inherit exact tenant rules.
 
-## Runtime and validation
+## Runtime
 
-The existing generic hierarchy selects common, product, root tenant, root tenant-product and subsequent descendant layers. Screen-specific indexes are built once at module initialization from static definitions; ordinary page snapshots do not merge unrelated screens' patches. The application snapshot still resolves its three registered screens together for the shared form/review workflow. No full-scope compatibility index is constructed. The compiler checks each screen's local descriptors and uses the same indexed layer selection; backend export retains registration field constraints only. Existing route authorization, required section and renderer validation, START, workflow outcomes and component-owned API calls are retained.
+The authorized request provides screen, product and tenant identity. The existing manager loads only the screen's product module and registered tenant-group/tenant modules, evaluates selectors, and composes matching fragments with the common screen descriptor. Dynamic imports use build-time-known paths; user input never constructs a filesystem path. Resolved snapshots remain request-local and serializable. Runtime form and API-response rules remain in the existing conditional presentation mechanism.
 
-The compiler checks registered identities, directory/descriptor consistency, duplicate scope entries, component IDs, compatible templates, composition and eligible policy scopes. It does not generate new screen, workflow, template or component registry files. Existing scope-index.ts and backend configuration.properties remain required for client-safe identity and server-side authoritative validation. The existing flat backend export and application field-to-API mapping are deliberately unchanged, pending a separate contract/backend design review.
+The compiler deliberately loads all rule modules, validates ownership, scope, components, templates and composition and resolves all combinations with the same runtime loader. Backend artifacts, eligibility and policy contracts are unchanged.
+
+## Executable product ownership
+
+Registration-specific Life design and presentation rules and Health coverage customization live under A101 client/products. A102 owns the Life review summary. Shared option labels, defaults and validation live under screens/shared/products. Portal product providers wire them into the existing workflow. Catalogue product definitions still own eligibility and policy.
 
 ## Developer workflow
 
-For an existing screen, edit its matching product or tenant override module directly, then verify the selected and inherited scopes. For a new screen:
-
-1. Add the executable screen and mandatory START via the screen generator.
-2. Complete its local identity and metadata; choose compatible reusable templates and declare only configurable IDs.
-3. Register its small identity/metadata reference in the journey or standalone assembly. Wire executable lazy references in the owning workflow or authorized route. Discovery does not grant access.
-4. Add only required screen-specific overrides in the matching product or tenant module and import/spread it in the screen descriptor. Tenant/product policies remain in their existing definitions.
-5. Update numbered screen specs and tests. Run verify:config, verify:config-boundary, verify:layout, typecheck, test:core, test and production build.
-
-A new tenant or product still has a small explicit identity registration. API transport and Java DTO consolidation, generalized subflows, backend sparse policy redesign and template renderer API redesign are separate follow-up work. These items remain separate design work; do not extend the metadata contract speculatively.
-
-## Evidence
-
-Existing scope/renderer tests and all-scope screen-local versus independently assembled unindexed descriptor parity tests protect behavior. CI must also verify existing generated artifacts and production performance. No local full build/browser measurements are claimed.
+Add only the rule files needed for a screen. Register a literal lazy import in its local rules.server.ts, and for a new screen register the manifest in the screen catalogue. Run verify:config, verify:config-boundary, verify:layout, typecheck, test:core, test and build. The architecture review also runs configuration and ownership gates. No separate configuration API or rule engine is introduced.

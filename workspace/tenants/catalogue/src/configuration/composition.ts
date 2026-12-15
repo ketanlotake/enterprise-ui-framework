@@ -7,7 +7,7 @@ import {
 import { applicationMetadata, type ScreenComposition } from '#workspace/screen-metadata';
 import type { ProductDefinition } from './product-contract.ts';
 import { getProductDefinition } from './product-registry.ts';
-import { configurationForScreen } from './layers.ts';
+import type { configurationForScreen } from './layers.ts';
 type Metadata = typeof applicationMetadata;
 export type CompositionScreenId = {
     [S in keyof Metadata]: NonNullable<Metadata[S]['composition']> extends never ? never : S;
@@ -50,6 +50,7 @@ export function resolveScreenComposition(
     scope: { tenantId: string; productId: string },
     ancestry: readonly string[],
     screen: string,
+    index: ReturnType<typeof configurationForScreen>,
 ): readonly ComposedSection[] {
     if (!Object.hasOwn(compositionDefinitions, screen)) return Object.freeze([]);
     const id = screen as CompositionScreenId;
@@ -58,10 +59,7 @@ export function resolveScreenComposition(
         getProductDefinition(scope.productId),
         id,
     );
-    const overrides = selectScopedLayers(
-        configurationForScreen(id).composition,
-        scope,
-        ancestry,
-    ).flatMap<CompositionOperation>((layer) => layer.operations);
+    const layers = selectScopedLayers(index.composition, scope, ancestry);
+    const overrides = layers.flatMap<CompositionOperation>((layer) => layer.operations);
     return resolveComposition(def.registry, def.base, overrides, def.requiredSections);
 }

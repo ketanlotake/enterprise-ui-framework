@@ -21,13 +21,15 @@ vi.mock('server-only', () => ({}));
 function bindTestVariant(
     provider: Pick<typeof lifeUi, 'bindVariant'>,
     scope: { tenantId: string; productId: string },
-    snapshot: ReturnType<typeof resolveApplicationConfiguration>,
+    snapshot: Awaited<ReturnType<typeof resolveApplicationConfiguration>>,
 ) {
     expect(snapshot.scope).toEqual({ tenantId: scope.tenantId, productId: scope.productId });
     const screen = snapshot.composition.A101;
     return provider.bindVariant(
         snapshot.policy,
-        resolveApplicationScreen(snapshot.scope, 'A101').components,
+        Object.fromEntries(
+            Object.entries(snapshot.components).filter(([id]) => id.startsWith('A101.')),
+        ),
         screen.find((section) => section.id === 'coverage')?.renderer,
     );
 }
@@ -51,10 +53,10 @@ test('accessible design-system button', () => {
 });
 for (const tenantId of TENANTS)
     for (const productId of PRODUCTS) {
-        test(`${tenantId}/${productId} component and schema resolve together`, () => {
+        test(`${tenantId}/${productId} component and schema resolve together`, async () => {
             const host = productId === 'life' ? lifeUi : healthUi;
             const ctx = { tenantId, productId };
-            const config = resolveApplicationConfiguration(ctx);
+            const config = await resolveApplicationConfiguration(ctx);
             const variant = bindTestVariant(host, ctx, config);
             const policy = resolveTenantPolicy(tenantId, productId);
             expect(variant).not.toBe(bindTestVariant(host, ctx, config));
@@ -99,7 +101,7 @@ for (const tenantId of TENANTS)
         });
     }
 
-test('two mounted screens do not share mutable form state', () => {
+test('two mounted screens do not share mutable form state', async () => {
     const Host = lifeUi.ProductUiProvider;
     const ctx = {
         tenantId: 'alpha',
@@ -110,13 +112,15 @@ test('two mounted screens do not share mutable form state', () => {
     } as const;
     const workspace = { ...ctx, permissions: [...ctx.permissions] };
     const query = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const first = composedProps(await resolveApplicationEntry(workspace));
+    const second = composedProps(await resolveApplicationEntry(workspace));
     render(
         <QueryClientProvider client={query}>
             <div data-testid="a">
-                <Host ctx={workspace} {...composedProps(resolveApplicationEntry(workspace))} />
+                <Host ctx={workspace} {...first} />
             </div>
             <div data-testid="b">
-                <Host ctx={workspace} {...composedProps(resolveApplicationEntry(workspace))} />
+                <Host ctx={workspace} {...second} />
             </div>
         </QueryClientProvider>,
     );
@@ -127,31 +131,31 @@ test('two mounted screens do not share mutable form state', () => {
     expect(b).toHaveValue('');
 });
 
-test('equivalent branch variants are independent; specific component override remains distinct', () => {
+test('equivalent branch variants are independent; specific component override remains distinct', async () => {
     expect(
         bindTestVariant(
             lifeUi,
             { tenantId: 'delta-01', productId: 'life' },
-            resolveApplicationConfiguration({ tenantId: 'delta-01', productId: 'life' }),
+            await resolveApplicationConfiguration({ tenantId: 'delta-01', productId: 'life' }),
         ),
     ).not.toBe(
         bindTestVariant(
             lifeUi,
             { tenantId: 'delta-02', productId: 'life' },
-            resolveApplicationConfiguration({ tenantId: 'delta-02', productId: 'life' }),
+            await resolveApplicationConfiguration({ tenantId: 'delta-02', productId: 'life' }),
         ),
     );
     expect(
         bindTestVariant(
             healthUi,
             { tenantId: 'delta-20', productId: 'health' },
-            resolveApplicationConfiguration({ tenantId: 'delta-20', productId: 'health' }),
+            await resolveApplicationConfiguration({ tenantId: 'delta-20', productId: 'health' }),
         ).Coverage,
     ).not.toBe(
         bindTestVariant(
             healthUi,
             { tenantId: 'delta-21', productId: 'health' },
-            resolveApplicationConfiguration({ tenantId: 'delta-21', productId: 'health' }),
+            await resolveApplicationConfiguration({ tenantId: 'delta-21', productId: 'health' }),
         ).Coverage,
     );
 });
@@ -178,7 +182,7 @@ test(
             .mockRejectedValueOnce(Error('Persistence failed'))
             .mockImplementation(async (request) => {
                 const screenId = request.action === 'BACK' ? 'A101' : 'A102';
-                const destination = resolveApplicationScreen(ctx, screenId);
+                const destination = await resolveApplicationScreen(ctx, screenId);
                 return {
                     workflowId: request.workflowId,
                     version: request.version + 1,
@@ -191,7 +195,7 @@ test(
                 <QueryClientProvider client={query}>
                     <Host
                         ctx={{ ...ctx, permissions: [...ctx.permissions] }}
-                        {...composedProps(resolveApplicationEntry(ctx))}
+                        {...composedProps(await resolveApplicationEntry(ctx))}
                         transitionAction={transitionAction}
                     />
                 </QueryClientProvider>,
@@ -267,7 +271,7 @@ test(
     },
 );
 
-test('sub-tenant renders registered currency radio and inherited agent label', () => {
+test('sub-tenant renders registered currency radio and inherited agent label', async () => {
     const Host = lifeUi.ProductUiProvider;
     const query = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
@@ -281,7 +285,7 @@ test('sub-tenant renders registered currency radio and inherited agent label', (
                     permissions: ['application:create'],
                 }}
                 {...composedProps(
-                    resolveApplicationEntry({
+                    await resolveApplicationEntry({
                         tenantId: 'delta-12',
                         productId: 'life',
                     }),
@@ -317,7 +321,7 @@ test('tabbed template preserves inputs and reveals mandatory coverage on invalid
                     permissions: ['application:create'],
                 }}
                 {...composedProps(
-                    resolveApplicationEntry({
+                    await resolveApplicationEntry({
                         tenantId: 'delta-12',
                         productId: 'life',
                     }),
@@ -351,7 +355,7 @@ test('every scoped template has a workspace renderer and only intentionally reus
     );
 });
 
-test('reference Life design uses scoped radio choices and contextual monetary controls', () => {
+test('reference Life design uses scoped radio choices and contextual monetary controls', async () => {
     const Host = lifeUi.ProductUiProvider;
     const query = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const ctx = {
@@ -365,7 +369,7 @@ test('reference Life design uses scoped radio choices and contextual monetary co
         <QueryClientProvider client={query}>
             <Host
                 ctx={{ ...ctx, permissions: [...ctx.permissions] }}
-                {...composedProps(resolveApplicationEntry(ctx))}
+                {...composedProps(await resolveApplicationEntry(ctx))}
             />
         </QueryClientProvider>,
     );
@@ -404,7 +408,7 @@ import {
     ReviewSectionProvider,
 } from '../screens/A102-confirmation/client/composition';
 import { defaults } from '../workflows/application/model';
-test('a common panel can receive paired input and review extensions without replacing its fields', () => {
+test('a common panel can receive paired input and review extensions without replacing its fields', async () => {
     const host = createProductUiProvider({
         id: 'health',
         title: 'Example',
@@ -424,7 +428,7 @@ test('a common panel can receive paired input and review extensions without repl
         locale: 'en',
         permissions: ['application:create'],
     } as const;
-    const configuration = resolveApplicationConfiguration(ctx);
+    const configuration = await resolveApplicationConfiguration(ctx);
     const variant = bindTestVariant(host, ctx, configuration);
     const Host = host.ProductUiProvider;
     const query = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -432,7 +436,7 @@ test('a common panel can receive paired input and review extensions without repl
         <QueryClientProvider client={query}>
             <Host
                 ctx={{ ...ctx, permissions: [...ctx.permissions] }}
-                {...composedProps(resolveApplicationEntry(ctx))}
+                {...composedProps(await resolveApplicationEntry(ctx))}
             />
         </QueryClientProvider>,
     );
@@ -487,7 +491,7 @@ test('customer START and real query refresh drive scoped UI without stale dynami
             <QueryClientProvider client={query}>
                 <CustomerSearchScreen
                     ctx={workspace}
-                    configuration={resolvePageConfiguration(workspace, 'A105')}
+                    configuration={await resolvePageConfiguration(workspace, 'A105')}
                 />
             </QueryClientProvider>,
         );
@@ -523,8 +527,11 @@ test('customer START and real query refresh drive scoped UI without stale dynami
     }
 });
 
-test('server-composed view consumes the composition plan before crossing the client boundary', () => {
-    const configuration = resolveApplicationEntry({ tenantId: 'delta-12', productId: 'life' });
+test('server-composed view consumes the composition plan before crossing the client boundary', async () => {
+    const configuration = await resolveApplicationEntry({
+        tenantId: 'delta-12',
+        productId: 'life',
+    });
     const view = composeApplicationScreen(configuration.screen);
     expect(isValidElement(view)).toBe(true);
     expect(view.props).not.toHaveProperty('screen');
@@ -544,9 +551,9 @@ test('server-composed view consumes the composition plan before crossing the cli
     );
 });
 
-test('screen-owned composers reject incompatible slots and missing committed facts', () => {
+test('screen-owned composers reject incompatible slots and missing committed facts', async () => {
     const scope = { tenantId: 'alpha', productId: 'life' } as const;
-    const registration = resolveApplicationScreen(scope, 'A101');
+    const registration = await resolveApplicationScreen(scope, 'A101');
     expect(() =>
         composeApplicationScreen({
             ...registration,
@@ -556,10 +563,8 @@ test('screen-owned composers reject incompatible slots and missing committed fac
             ],
         }),
     ).toThrow(/Unregistered/);
-    expect(() => composeApplicationScreen(resolveApplicationScreen(scope, 'A102'))).toThrow(
-        /payment/,
-    );
-    expect(() => composeApplicationScreen(resolveApplicationScreen(scope, 'A103'))).toThrow(
-        /receipt/,
-    );
+    const confirmation = await resolveApplicationScreen(scope, 'A102');
+    const completion = await resolveApplicationScreen(scope, 'A103');
+    expect(() => composeApplicationScreen(confirmation)).toThrow(/payment/);
+    expect(() => composeApplicationScreen(completion)).toThrow(/receipt/);
 });

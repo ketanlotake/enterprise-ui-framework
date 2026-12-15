@@ -10,11 +10,11 @@ import { resolvePresentation, type AppContext } from '@company/platform-context'
 import { configuredFieldIssues } from '@framework/configuration';
 import { RequestError } from '@framework/request-pipeline';
 import type { RequestContext, Service } from '@framework/request-pipeline';
-function validateRegistration(context: RequestContext<AppContext>, input: ApplicationInput) {
+async function validateRegistration(context: RequestContext<AppContext>, input: ApplicationInput) {
     if (
         configuredFieldIssues(
             input,
-            resolvePresentation(context.tenantId, context.productId, SCREEN_IDS.registration),
+            await resolvePresentation(context.tenantId, context.productId, SCREEN_IDS.registration),
             SCREEN_IDS.registration,
         ).length
     )
@@ -33,8 +33,8 @@ function createApplicationService(
     save: typeof createApplicationServer,
 ): Service<ApplicationInput, { id: string }, AppContext> {
     return {
-        executionDomain(context, input) {
-            validateRegistration(context, input);
+        async executionDomain(context, input) {
+            await validateRegistration(context, input);
             return save(context, input);
         },
     };
@@ -44,7 +44,7 @@ export const applicationService = Object.freeze(createApplicationService(createA
 
 export const workflowService = Object.freeze({
     async executionDomain(context: RequestContext<AppContext>, input: WorkflowTransition) {
-        if (input.data) validateRegistration(context, input.data);
+        if (input.data) await validateRegistration(context, input.data);
         return transitionApplicationServer(context, input);
     },
 });
