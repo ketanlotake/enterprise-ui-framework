@@ -1,5 +1,9 @@
 import { identity } from './identity.ts';
-import { defineScreenMetadata, prefixedIds } from '../registry/contracts.ts';
+import {
+    defineScreenMetadata,
+    prefixedIds,
+    type ScreenRuleLoaders,
+} from '../registry/contracts.ts';
 import {
     partySections,
     partyFields,
@@ -55,3 +59,15 @@ export default defineScreenMetadata({
         coverage: { kind: 'fixed', renderer: 'coverage.summary' },
     },
 });
+
+export const ruleLoaders = {
+    products: {
+        life: () => import('./configuration/products/life.ts'),
+    },
+    overrides: {
+        life: () => import('./configuration/overrides/life.ts'),
+    },
+    tenants: {
+        delta: () => import('./configuration/tenants/delta.ts'),
+    },
+} satisfies ScreenRuleLoaders;

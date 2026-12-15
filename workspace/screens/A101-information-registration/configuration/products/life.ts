@@ -1,3 +1,4 @@
+import { lifePolicyFields } from '../../../registry/life-policy-fields.ts';
 import {
     configuredField,
     type ConfiguredComponent,
@@ -244,36 +245,11 @@ export default [
             presentation,
             formComponents,
             summaryFields: [
-                {
-                    id: 'row.policy.insuredAmount',
-                    name: 'insuredAmount',
-                    label: 'Insured amount',
-                    format: 'currency',
-                },
-                {
-                    id: 'row.policy.premiumAmount',
-                    name: 'premiumAmount',
-                    label: 'Premium amount',
-                    format: 'currency',
-                },
-                {
-                    id: 'row.policy.exchangeRate',
-                    name: 'exchangeRate',
-                    label: 'Exchange rate',
-                    format: 'decimal',
-                },
-                {
-                    id: 'row.policy.crossRate',
-                    name: 'crossRate',
-                    label: 'Cross rate',
-                    format: 'decimal',
-                },
-                {
-                    id: 'row.policy.accumulationRate',
-                    name: 'accumulationRate',
-                    label: 'Accumulation rate',
-                    format: 'percent',
-                },
+                lifePolicyFields.insuredAmount,
+                lifePolicyFields.premiumAmount,
+                lifePolicyFields.exchangeRate,
+                lifePolicyFields.crossRate,
+                lifePolicyFields.accumulationRate,
             ],
             components: {
                 'field.lifeDesign.course': { component: 'radio' },
@@ -285,47 +261,6 @@ export default [
                 'section.productDesign': { label: 'Product Design' },
                 'section.premium': { columns: 2 },
                 'section.payout': { columns: 2 },
-            },
-        },
-    },
-    {
-        when: { productId: 'life', tenantGroup: 'delta' },
-        apply: {
-            template: {
-                sectionOrder: [
-                    'section.productFields',
-                    'section.contractor',
-                    'section.insured',
-                    'section.agent',
-                    'section.payment',
-                ],
-            },
-            components: { 'section.productDesign': { label: 'Life Product Setup' } },
-        },
-    },
-    {
-        when: { productId: 'life', tenantId: 'delta-12' },
-        apply: {
-            template: {
-                templateId: 'registration-tabbed',
-                sidebarVisible: false,
-                sectionOrder: [
-                    'section.contractor',
-                    'section.insured',
-                    'section.productFields',
-                    'section.payment',
-                    'section.agent',
-                ],
-                stickyActions: true,
-            },
-            components: {
-                'field.lifeDesign.currency': {
-                    label: 'Contract currency',
-                    component: 'radio',
-                    defaultValue: 'AUD',
-                    options: ['USD', 'AUD', 'JPY'],
-                },
-                'section.productDesign': { label: 'Policy Design' },
             },
         },
     },

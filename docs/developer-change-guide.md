@@ -7,10 +7,10 @@ Start with the [architecture](architecture.md) and [A101 execution trace](a101-e
 | Change | Edit |
 | --- | --- |
 | A101 common structure | `workspace/screens/A101-information-registration/configuration.server.ts` |
-| A101 scoped label, field default, options, layout or structure | `workspace/screens/A101-information-registration/configuration/products/` or `configuration/tenants/` |
+| A101 scoped label, field default, options, layout or structure | `workspace/screens/A101-information-registration/configuration/products/`, `tenants/` or `overrides/` |
 | A101 screen behavior or START | `workspace/screens/A101-information-registration/client/screen.tsx` |
 | A101 section hierarchy and renderer mapping | `workspace/screens/A101-information-registration/server/compose.tsx` and `client/composition.tsx` |
-| A101 NEXT/CLEAR behavior | `workspace/screens/A101-information-registration/client/actions.ts` |
+| A101 NEXT/CLEAR behavior | `workspace/screens/A101-information-registration/client/screen.tsx` |
 | Cross-screen edit restoration | `workspace/workflows/application/client/ApplicationWorkflow.tsx` (committed draft) and A101 `client/screen.tsx` (restoration) |
 | Shared customer/agent/insured fields | `workspace/domains/customer/src` |
 | Life product design | `workspace/screens/A101-information-registration/client/products/life.tsx` |
@@ -23,7 +23,7 @@ Start with the [architecture](architecture.md) and [A101 execution trace](a101-e
 
 ## 2. Change only one tenant/product presentation
 
-Open [A101 Life rules](../workspace/screens/A101-information-registration/configuration/products/life.ts). Edit the matching rule (do not duplicate a scope). Example excerpt:
+Open [A101 Life combination overrides](../workspace/screens/A101-information-registration/configuration/overrides/life.ts). Edit the matching rule (do not duplicate a scope). Example excerpt:
 
 ```ts
 {
@@ -42,7 +42,7 @@ Open [A101 Life rules](../workspace/screens/A101-information-registration/config
 }
 ```
 
-Retain existing unrelated properties. IDs are local in metadata and become A101-prefixed during resolution. Register a literal lazy import in the screen-local loader manifest only if adding a module. Do not copy a screen. See [metadata](screen-owned-configuration.md) and [component catalogue](component-catalogue.md).
+Retain existing unrelated properties. IDs are local in metadata and become A101-prefixed during resolution. Register a literal lazy import in the named ruleLoaders export in configuration.server.ts only if adding a module. Do not copy a screen. See [metadata](screen-owned-configuration.md) and [component catalogue](component-catalogue.md).
 
 ## 3. Add a field or product-specific panel
 

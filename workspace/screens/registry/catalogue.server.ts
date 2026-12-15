@@ -1,13 +1,18 @@
-import registration from '../A101-information-registration/configuration.server.ts';
-import confirmation from '../A102-confirmation/configuration.server.ts';
-import completion from '../A103-completion/configuration.server.ts';
-import dashboard from '../A104-dashboard/configuration.server.ts';
-import customers from '../A105-customer-search/configuration.server.ts';
-import registrationRules from '../A101-information-registration/configuration/rules.server.ts';
-import confirmationRules from '../A102-confirmation/configuration/rules.server.ts';
-import completionRules from '../A103-completion/configuration/rules.server.ts';
-import dashboardRules from '../A104-dashboard/configuration/rules.server.ts';
-import customerRules from '../A105-customer-search/configuration/rules.server.ts';
+import registration, {
+    ruleLoaders as registrationRules,
+} from '../A101-information-registration/configuration.server.ts';
+import confirmation, {
+    ruleLoaders as confirmationRules,
+} from '../A102-confirmation/configuration.server.ts';
+import completion, {
+    ruleLoaders as completionRules,
+} from '../A103-completion/configuration.server.ts';
+import dashboard, {
+    ruleLoaders as dashboardRules,
+} from '../A104-dashboard/configuration.server.ts';
+import customers, {
+    ruleLoaders as customerRules,
+} from '../A105-customer-search/configuration.server.ts';
 import type { ScreenRule, ScreenRuleLoaders } from './contracts.ts';
 /** Small explicit references, grouped by journey; no generated registries or executable UI. */
 export const applicationMetadata = Object.freeze({
@@ -37,16 +42,17 @@ type RuleLoader = ScreenRuleLoaders['products'][string];
 async function readRules(
     loader: RuleLoader,
     owner: string,
-    kind: 'products' | 'tenants',
+    kind: 'products' | 'tenants' | 'overrides',
 ): Promise<readonly ScreenRule[]> {
     const rules = (await loader()).default;
     if (!rules.length) throw Error('Empty screen rule module: ' + owner);
     for (const { when } of rules) {
+        const tenant = when.tenantId ?? when.tenantGroup;
         if (
-            (when.tenantId && when.tenantGroup) ||
-            (kind === 'products' && when.productId !== owner) ||
-            (kind === 'tenants' &&
-                (when.productId !== undefined || (when.tenantId ?? when.tenantGroup) !== owner))
+            (when.tenantId !== undefined && when.tenantGroup !== undefined) ||
+            (kind === 'products' && (when.productId !== owner || tenant !== undefined)) ||
+            (kind === 'overrides' && (when.productId !== owner || tenant === undefined)) ||
+            (kind === 'tenants' && (when.productId !== undefined || tenant !== owner))
         )
             throw Error('Invalid screen rule ownership: ' + owner);
     }
@@ -63,6 +69,8 @@ export async function loadScreenRules(
     const tasks: Promise<readonly ScreenRule[]>[] = [];
     if (Object.hasOwn(loaders.products, scope.productId))
         tasks.push(readRules(loaders.products[scope.productId]!, scope.productId, 'products'));
+    if (loaders.overrides && Object.hasOwn(loaders.overrides, scope.productId))
+        tasks.push(readRules(loaders.overrides[scope.productId]!, scope.productId, 'overrides'));
     for (const tenant of ancestry)
         if (Object.hasOwn(loaders.tenants, tenant))
             tasks.push(readRules(loaders.tenants[tenant]!, tenant, 'tenants'));
@@ -77,6 +85,9 @@ export async function loadAllScreenRules(id: ScreenId): Promise<readonly ScreenR
         await Promise.all([
             ...Object.entries(loaders.products).map(([owner, load]) =>
                 readRules(load, owner, 'products'),
+            ),
+            ...Object.entries(loaders.overrides ?? {}).map(([owner, load]) =>
+                readRules(load, owner, 'overrides'),
             ),
             ...Object.entries(loaders.tenants).map(([owner, load]) =>
                 readRules(load, owner, 'tenants'),

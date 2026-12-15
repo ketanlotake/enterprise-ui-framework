@@ -458,7 +458,11 @@ import {
     resolvePageConfiguration,
     resolvePresentation,
 } from '../tenants/catalogue/src/index.ts';
-import { loadAllScreenRules, loadScreenRules } from '../screens/registry/catalogue.server.ts';
+import {
+    loadAllScreenRules,
+    loadScreenRules,
+    screenRuleLoaders,
+} from '../screens/registry/catalogue.server.ts';
 import { rulePatch } from '../tenants/catalogue/src/configuration/layers.ts';
 test('screen indexes match independent unindexed descriptor resolution for every scope', async () => {
     for (const screen of Object.keys(templateDefinitions) as TemplateScreenId[]) {
@@ -1424,6 +1428,39 @@ test('dynamic presentation does not convert static read-only into disabled', () 
     };
     const config = resolveConditionalPresentation(base, 'Example', scope, ['child'], {}, spec);
     assert.deepEqual(config['Example.field.code'], { readOnly: true, label: 'Code' });
+});
+
+test('screen rule ownership separates product, tenant and combination modules', async () => {
+    for (const loaders of Object.values(screenRuleLoaders)) {
+        if (!loaders) continue;
+        for (const [productId, load] of Object.entries(loaders.products)) {
+            for (const { when } of (await load()).default)
+                assert.deepEqual(when, { productId });
+        }
+        for (const [tenant, load] of Object.entries(loaders.tenants)) {
+            for (const { when } of (await load()).default) {
+                assert.equal(when.productId, undefined);
+                assert.equal(when.tenantId ?? when.tenantGroup, tenant);
+            }
+        }
+        for (const [productId, load] of Object.entries(loaders.overrides ?? {})) {
+            for (const { when } of (await load()).default) {
+                assert.equal(when.productId, productId);
+                assert.notEqual(when.tenantId ?? when.tenantGroup, undefined);
+            }
+        }
+    }
+    const health = await loadScreenRules('A101', { tenantId: 'delta-20', productId: 'health' }, [
+        'delta',
+        'delta-20',
+    ]);
+    assert.ok(health.some(({ when }) => when.tenantId === 'delta-20'));
+    assert.ok(health.every(({ when }) => when.productId !== 'life'));
+    const life = await loadScreenRules('A105', { tenantId: 'delta-12', productId: 'life' }, [
+        'delta',
+        'delta-12',
+    ]);
+    assert.ok(life.some(({ when }) => when.productId === 'life'));
 });
 
 test('screen rule loading selects the requested product and tenant group only', async () => {

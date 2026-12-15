@@ -81,7 +81,7 @@ for (const [id, descriptor] of Object.entries(screenMetadata)) {
     const rules = await loadAllScreenRules(id);
     configurationForScreen(id, rules); // includes duplicate scope detection
     const folder = descriptor.identity.folder;
-    for (const kind of ['products', 'tenants']) {
+    for (const kind of ['products', 'tenants', 'overrides']) {
         const directory = new URL(folder + '/configuration/' + kind + '/', screenRoot);
         const files = existsSync(directory)
             ? readdirSync(directory)

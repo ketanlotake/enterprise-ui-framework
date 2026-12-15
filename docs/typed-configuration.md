@@ -9,7 +9,7 @@
 | `workspace/screens/<screen>/identity.ts` | Stable screen ID, key, name and folder |
 | `workspace/screens/<screen>/configuration.server.ts` | Common supported templates, local component IDs and required slots |
 | `workspace/screens/<screen>/configuration/{products,tenants}/` | Explicit scoped rules and composition fragments |
-| `workspace/screens/<screen>/configuration/rules.server.ts` | Registered lazy rule module loaders |
+| `workspace/screens/<screen>/configuration.server.ts` (named ruleLoaders export) | Registered lazy product, tenant and combination module loaders |
 | `workspace/screens/registry/identities.ts`, `catalogue.server.ts` | Small explicit screen references |
 
 The source of truth is modular TypeScript, not application JSON. Tenant/product definitions must not duplicate screen-specific settings. Generic contracts and resolver logic live in framework; workspace supplies actual business IDs and values. See [screen metadata](screen-owned-configuration.md) for authoring examples.
@@ -66,7 +66,7 @@ No generated global screen/component/template/workflow registry. Next imports au
 
 ## 5. Performance and lifetime
 
-Only literal lazy loader references are registered at module initialization. Each request loads the selected product and tenant rule modules for one screen, composes matching fragments and returns a fresh immutable snapshot. There is no LRU, cache key for resolved results, eviction or hit/miss metric. Product variants are created for the current journey; no cross-journey variant registry retains them. Existing stage timing and production browser/load tests remain applicable. Core tests verify deterministic values, independent result identity, indexed/unindexed parity and scope isolation. See [ADR-015](decisions/ADR-015.md).
+Only literal lazy loader references are registered at module initialization. Each request loads the selected product, tenant and combination rule modules for one screen, composes matching fragments and returns a fresh immutable snapshot. There is no LRU, cache key for resolved results, eviction or hit/miss metric. Product variants are created for the current journey; no cross-journey variant registry retains them. Existing stage timing and production browser/load tests remain applicable. Core tests verify deterministic values, independent result identity, indexed/unindexed parity and scope isolation. See [ADR-015](decisions/ADR-015.md).
 
 ## 6. Format and safety boundaries
 

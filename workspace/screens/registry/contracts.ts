@@ -33,6 +33,7 @@ export type ScreenRule = Readonly<{
 export type ScreenRuleLoaders = Readonly<{
     products: Readonly<Record<string, () => Promise<{ default: readonly ScreenRule[] }>>>;
     tenants: Readonly<Record<string, () => Promise<{ default: readonly ScreenRule[] }>>>;
+    overrides?: Readonly<Record<string, () => Promise<{ default: readonly ScreenRule[] }>>>;
 }>;
 export type ProductSlot = Readonly<{ id: string; rendererSuffix: string }>;
 export type ScreenComposition = Readonly<{
