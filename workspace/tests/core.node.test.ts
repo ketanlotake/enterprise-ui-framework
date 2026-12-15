@@ -1531,3 +1531,50 @@ test('component trees reject duplicate identities and invalid field paths', () =
     const invalid = { ...field, name: 'other' };
     assert.throws(() => componentTreeIds([invalid]), /Invalid configured field path/);
 });
+
+test('conditional rule buckets preserve scope precedence and authored order', () => {
+    const calls: string[] = [];
+    function rule(label: string, tenantId?: string, productId?: string) {
+        return {
+            tenantId,
+            productId,
+            when: () => {
+                calls.push(label);
+                return true;
+            },
+            components: { 'field.name': { label } },
+        };
+    }
+    const spec: ConditionalPresentationSpec<object> = {
+        ids: ['field.name'],
+        rules: [
+            rule('child-product', 'child', 'life'),
+            rule('product-first', undefined, 'life'),
+            rule('other-tenant', 'other'),
+            rule('root-product', 'root', 'life'),
+            rule('common'),
+            rule('child', 'child'),
+            rule('root', 'root'),
+            rule('product-last', undefined, 'life'),
+            rule('other-product', undefined, 'health'),
+        ],
+    };
+    const result = resolveConditionalPresentation(
+        {},
+        'Screen',
+        { tenantId: 'child', productId: 'life' },
+        ['root', 'child'],
+        {},
+        spec,
+    );
+    assert.deepEqual(calls, [
+        'common',
+        'product-first',
+        'product-last',
+        'root',
+        'root-product',
+        'child',
+        'child-product',
+    ]);
+    assert.equal(result['Screen.field.name']?.label, 'child-product');
+});
