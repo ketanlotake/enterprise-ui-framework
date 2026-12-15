@@ -86,4 +86,7 @@ export async function loadAllScreenRules(id: ScreenId): Promise<readonly ScreenR
 }
 export type { ScreenOverride, ScreenComposition, ScreenRule } from './contracts.ts';
 export { screenIdentities } from './identities.ts';
-export { registrationActions } from '../A101-information-registration/configuration.server.ts';
+export {
+    registrationActions,
+    registrationPanelFields,
+} from '../A101-information-registration/configuration.server.ts';

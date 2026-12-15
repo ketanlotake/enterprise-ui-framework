@@ -918,6 +918,8 @@ import { selectTransition } from '#framework/workflow-transition';
 import {
     resolveConditionalPresentation,
     evaluatePresentationCondition,
+    componentTreeIds,
+    configuredField,
     type ConditionalPresentationSpec,
 } from '../../framework/configuration/src/index.ts';
 test('ordered workflow guards choose a destination from validated response, or no match', () => {
@@ -1165,7 +1167,7 @@ test('journey entry and transitions resolve only one screen and preserve scoped 
         assert.deepEqual(Object.keys(screen).sort(), [
             'components',
             'composition',
-            ...(screenId === 'A101' ? ['presentation'] : []),
+            ...(screenId === 'A101' ? ['formComponents', 'presentation'] : []),
             'screenId',
             'template',
         ]);
@@ -1442,4 +1444,12 @@ test('Life presentation is serializable and isolated from Health', async () => {
     assert.equal(jpy['A101.field.lifeDesign.exchangeRate']?.disabled, true);
     assert.equal(jpy['A101.field.lifeDesign.exchangeRate']?.required, undefined);
     assert.equal(aud['A101.field.lifeDesign.crossRate']?.visible, undefined);
+});
+
+test('component trees reject duplicate identities and invalid field paths', () => {
+    const field = configuredField('name', { label: 'Name' });
+    assert.deepEqual(componentTreeIds([field]), ['field.name']);
+    assert.throws(() => componentTreeIds([field, field]), /duplicate component ID/);
+    const invalid = { ...field, name: 'other' };
+    assert.throws(() => componentTreeIds([invalid]), /Invalid configured field path/);
 });

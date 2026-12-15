@@ -1,4 +1,5 @@
 import { identity } from './identity.ts';
+import { configuredField } from '#framework/configuration';
 import { defineScreenMetadata, prefixedIds } from '../registry/contracts.ts';
 import {
     partySections,
@@ -14,6 +15,27 @@ export const registrationActions = {
     START: { handler: 'noInitialization', loading: 'none' },
     NEXT: { handler: 'review', loading: 'button' },
     CLEAR: { handler: 'clear', loading: 'none' },
+} as const;
+
+export const registrationPanelFields = {
+    contractor: [
+        configuredField('name', { label: 'Full name', required: true, wide: true }),
+        configuredField('email', { label: 'Email', required: true, input: 'email' }),
+        configuredField('address', { label: 'Address', required: true }),
+    ],
+    insured: [
+        configuredField('insuredPersonName', { label: 'Insured person name', required: true }),
+    ],
+    agent: [configuredField('agentCode', { label: 'Agent code', required: true })],
+    payment: [
+        configuredField('payment', {
+            label: 'Payment frequency',
+            options: [
+                ['monthly', 'Monthly'],
+                ['annual', 'Annual'],
+            ],
+        }),
+    ],
 } as const;
 
 const componentIds = [
@@ -35,6 +57,7 @@ const productComponents = {
         'action.ttm',
         'action.crossRate',
         'action.calculatePremium',
+        'note.lifeDesign',
         ...prefixedIds('field.lifeDesign', lifeDesignFields),
     ] as const,
 };

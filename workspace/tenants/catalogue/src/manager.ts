@@ -38,7 +38,8 @@ async function activeScreen(
     screenId: ApplicationScreenId,
 ): Promise<ActiveScreenConfiguration> {
     if (!APPLICATION_SCREEN_IDS.includes(screenId)) throw Error('Unknown application screen');
-    const { components, template, composition, presentation } = await resolver.resolve(screenId);
+    const { components, template, composition, presentation, formComponents } =
+        await resolver.resolve(screenId);
     return Object.freeze({
         screenId,
         // React Server Components require plain serializable objects, not null-prototype maps.
@@ -46,6 +47,7 @@ async function activeScreen(
         template,
         composition,
         ...(presentation ? { presentation } : {}),
+        ...(formComponents.length ? { formComponents } : {}),
     });
 }
 

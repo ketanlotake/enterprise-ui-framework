@@ -3,6 +3,7 @@ import type {
     ResolvedTemplate,
     ComposedSection,
     DeclarativePresentationSpec,
+    ConfiguredComponent,
 } from '#framework/configuration';
 import type { ProductId, TenantId } from './scope.ts';
 import type { EffectivePolicy } from './configuration/policy.ts';
@@ -22,6 +23,7 @@ export type ActiveScreenConfiguration = Readonly<{
     template: ResolvedTemplate;
     composition: readonly ComposedSection[];
     presentation?: DeclarativePresentationSpec;
+    formComponents?: readonly ConfiguredComponent[];
 }>;
 export type ApplicationEntryConfiguration = Readonly<{
     scope: ConfigurationScope;
