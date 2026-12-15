@@ -112,13 +112,15 @@ test('two mounted screens do not share mutable form state', async () => {
     } as const;
     const workspace = { ...ctx, permissions: [...ctx.permissions] };
     const query = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const first = composedProps(await resolveApplicationEntry(workspace));
+    const second = composedProps(await resolveApplicationEntry(workspace));
     render(
         <QueryClientProvider client={query}>
             <div data-testid="a">
-                <Host ctx={workspace} {...composedProps(await resolveApplicationEntry(workspace))} />
+                <Host ctx={workspace} {...first} />
             </div>
             <div data-testid="b">
-                <Host ctx={workspace} {...composedProps(await resolveApplicationEntry(workspace))} />
+                <Host ctx={workspace} {...second} />
             </div>
         </QueryClientProvider>,
     );

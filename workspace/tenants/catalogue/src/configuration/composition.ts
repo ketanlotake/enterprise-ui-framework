@@ -59,8 +59,7 @@ export function resolveScreenComposition(
         getProductDefinition(scope.productId),
         id,
     );
-    const overrides = selectScopedLayers(index.composition, scope, ancestry).flatMap<CompositionOperation>(
-        (layer) => layer.operations,
-    );
+    const layers = selectScopedLayers(index.composition, scope, ancestry);
+    const overrides = layers.flatMap<CompositionOperation>((layer) => layer.operations);
     return resolveComposition(def.registry, def.base, overrides, def.requiredSections);
 }

@@ -84,11 +84,11 @@ for (const [id, descriptor] of Object.entries(screenMetadata)) {
         const files = existsSync(directory)
             ? readdirSync(directory).filter((name) => name.endsWith('.ts')).sort()
             : [];
-        const registered = Object.keys(screenRuleLoaders[id]?.[kind] ?? {})
-            .map((name) => name + '.ts')
-            .sort();
-        if (JSON.stringify(files) !== JSON.stringify(registered))
+        const owners = Object.keys(screenRuleLoaders[id]?.[kind] ?? {});
+        const registered = owners.map((name) => name + '.ts').sort();
+        if (JSON.stringify(files) !== JSON.stringify(registered)) {
             throw Error('Unregistered screen rule module: ' + id + '/' + kind);
+        }
     }
     for (const product of Object.keys(descriptor.productComponents))
         if (!products.includes(product))
@@ -132,8 +132,9 @@ for (const tenantId of hierarchy.ids)
         let registrationComponents;
         for (const [id, def] of Object.entries(templateDefinitions)) {
             const index = await loadConfigurationForScreen(id, scope, ancestry);
-            if (Object.hasOwn(compositionDefinitions, id))
+            if (Object.hasOwn(compositionDefinitions, id)) {
                 resolveScreenComposition(scope, ancestry, id, index);
+            }
             const components = resolveComponentConfiguration(
                 selectScopedLayers(index.components, scope, ancestry),
                 scope,

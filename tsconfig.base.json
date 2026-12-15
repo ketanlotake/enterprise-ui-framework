@@ -34,7 +34,9 @@
       "@company/life": ["workspace/screens/A101-information-registration/client/products/life.tsx"],
       "@workspace/shared-life": ["workspace/screens/shared/products/life.ts"],
       "@workspace/life-review": ["workspace/screens/A102-confirmation/client/products/life.ts"],
-      "@company/health": ["workspace/screens/A101-information-registration/client/products/health.tsx"],
+      "@company/health": [
+        "workspace/screens/A101-information-registration/client/products/health.tsx"
+      ],
       "@company/tenants": ["workspace/tenants/extensions/src/index.tsx"],
       "@company/data-access/server": ["workspace/services/data-access/src/server.ts"],
       "@framework/contracts": ["framework/core/contracts/src/index.ts"],

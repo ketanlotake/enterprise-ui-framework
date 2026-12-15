@@ -2,11 +2,7 @@
   "name": "screen-shared",
   "sourceRoot": "workspace/screens/shared",
   "projectType": "library",
-  "tags": [
-    "scope:domain",
-    "type:feature",
-    "owner:development"
-  ],
+  "tags": ["scope:domain", "type:feature", "owner:development"],
   "targets": {
     "lint": {
       "executor": "nx:run-commands",

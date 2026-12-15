@@ -393,7 +393,10 @@ test('template inheritance across all scopes and screens is immutable and determ
         (await resolveScreenTemplate('delta-12', 'life', 'A101')).templateId,
         'registration-tabbed',
     );
-    assert.equal((await resolveScreenTemplate('delta-12', 'life', 'A103')).templateId, 'completion-wide');
+    assert.equal(
+        (await resolveScreenTemplate('delta-12', 'life', 'A103')).templateId,
+        'completion-wide',
+    );
 });
 test('template patches use closest scope, validate IDs and never remove required sections', () => {
     const scope = { tenantId: 'child', productId: 'life' },
@@ -660,7 +663,8 @@ test('authorized compositions are complete, scoped and deterministic across ever
         for (const productId of PRODUCTS) {
             const scope = { tenantId, productId };
             const { composition } = await resolveApplicationConfiguration(scope);
-            assert.deepEqual(composition, (await resolveApplicationConfiguration(scope)).composition);
+            const repeated = await resolveApplicationConfiguration(scope);
+            assert.deepEqual(composition, repeated.composition);
             assert.ok(Object.isFrozen(composition));
             assert.ok(Object.isFrozen(composition.A101));
             for (const screen of ['A101', 'A102'] as const) {
@@ -708,8 +712,11 @@ test('registered product metadata owns compatibility, required sections and pres
     for (const productId of PRODUCTS) {
         const def = getProductDefinition(productId);
         for (const screen of ['A101', 'A102'] as const) {
-            const plan = (await resolveApplicationConfiguration({ tenantId: 'alpha', productId }))
-                .composition[screen];
+            const configuration = await resolveApplicationConfiguration({
+                tenantId: 'alpha',
+                productId,
+            });
+            const plan = configuration.composition[screen];
             const standard = standardProductComposition(productId, def, screen);
             for (const id of standard.requiredSections)
                 assert.ok(plan.some((section) => section.id === id));
@@ -766,11 +773,12 @@ test('screen-owned rules preserve explicit tenant-group and product composition'
         (await resolveScreenTemplate('delta-12', 'health', 'A101')).templateId,
         'registration-single-column',
     );
+    const health = await resolveApplicationConfiguration({
+        tenantId: 'delta-20',
+        productId: 'health',
+    });
     assert.equal(
-        (await resolveApplicationConfiguration({
-            tenantId: 'delta-20',
-            productId: 'health',
-        })).composition.A101.find((x) => x.id === 'coverage')?.renderer,
+        health.composition.A101.find((x) => x.id === 'coverage')?.renderer,
         'coverage.health.delta20',
     );
 });
@@ -1376,10 +1384,8 @@ test('dynamic presentation does not convert static read-only into disabled', () 
 test('screen rule loading selects the requested product and tenant group only', async () => {
     const alpha = await loadScreenRules('A101', { tenantId: 'alpha', productId: 'life' }, ['alpha']);
     assert.ok(alpha.every(({ when }) => when.productId === 'life'));
-    const delta = await loadScreenRules('A101', { tenantId: 'delta-20', productId: 'health' }, [
-        'delta',
-        'delta-20',
-    ]);
+    const scope = { tenantId: 'delta-20', productId: 'health' };
+    const delta = await loadScreenRules('A101', scope, ['delta', 'delta-20']);
     assert.ok(delta.some(({ when }) => when.productId === 'health'));
     assert.ok(delta.some(({ when }) => when.tenantGroup === 'delta'));
     assert.ok(delta.every(({ when }) => when.productId !== 'life'));

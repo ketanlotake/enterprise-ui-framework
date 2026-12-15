@@ -21,7 +21,8 @@ export function createScreenResolver({
     const ancestry = tenantPath(tenantId);
 
     async function resolve(screenId: TemplateScreenId) {
-        if (!Object.hasOwn(templateDefinitions, screenId)) throw Error('Unknown screen: ' + screenId);
+        if (!Object.hasOwn(templateDefinitions, screenId))
+            throw Error('Unknown screen: ' + screenId);
         const def = templateDefinitions[screenId];
         const index = await loadConfigurationForScreen(screenId, scope, ancestry);
         return {
