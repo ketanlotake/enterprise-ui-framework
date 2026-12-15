@@ -47,18 +47,16 @@ export async function loadScreenRules(
     ancestry: readonly string[],
 ): Promise<readonly ScreenRule[]> {
     const { products, tenants, overrides } = screenMetadata[id].ruleLoaders ?? {};
+    const { productId: product, tenantId } = scope;
     const tasks: Promise<readonly ScreenRule[]>[] = [];
-    if (products && Object.hasOwn(products, scope.productId))
-        tasks.push(readRule(products[scope.productId]!, scope.productId, undefined, scope.tenantId));
-    const combined =
-        overrides && Object.hasOwn(overrides, scope.productId)
-            ? overrides[scope.productId]
-            : undefined;
+    if (products && Object.hasOwn(products, product))
+        tasks.push(readRule(products[product]!, product, undefined, tenantId));
+    const combined = Object.hasOwn(overrides ?? {}, product) ? overrides?.[product] : undefined;
     for (const tenant of ancestry) {
         if (tenants && Object.hasOwn(tenants, tenant))
-            tasks.push(readRule(tenants[tenant]!, undefined, tenant, scope.tenantId));
+            tasks.push(readRule(tenants[tenant]!, undefined, tenant, tenantId));
         if (combined && Object.hasOwn(combined, tenant))
-            tasks.push(readRule(combined[tenant]!, scope.productId, tenant, scope.tenantId));
+            tasks.push(readRule(combined[tenant]!, product, tenant, tenantId));
     }
     return (await Promise.all(tasks)).flat();
 }
