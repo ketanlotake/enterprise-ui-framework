@@ -1396,33 +1396,17 @@ test('screen rule loading selects the requested product and tenant group only', 
 
 test('serializable presentation conditions handle missing values and reject unsafe paths', () => {
     const facts = { form: { currency: 'USD', count: 0, confirmed: false } };
-    assert.equal(
-        evaluatePresentationCondition(
-            {
-                all: [
-                    { path: 'form.currency', operator: 'notEmpty' },
-                    { path: 'form.currency', operator: 'notEquals', value: 'JPY' },
-                ],
-            },
-            facts,
-        ),
-        true,
-    );
-    assert.equal(
-        evaluatePresentationCondition({ path: 'form.count', operator: 'notEmpty' }, facts),
-        true,
-    );
-    assert.equal(
-        evaluatePresentationCondition({ path: 'form.confirmed', operator: 'notEmpty' }, facts),
-        true,
-    );
-    assert.equal(
-        evaluatePresentationCondition(
-            { path: 'form.missing', operator: 'notEquals', value: 'JPY' },
-            facts,
-        ),
-        false,
-    );
+    const condition = {
+        all: [
+            { path: 'form.currency', operator: 'notEmpty' },
+            { path: 'form.currency', operator: 'notEquals', value: 'JPY' },
+        ],
+    } as const;
+    assert.equal(evaluatePresentationCondition(condition, facts), true);
+    for (const path of ['form.count', 'form.confirmed'])
+        assert.equal(evaluatePresentationCondition({ path, operator: 'notEmpty' }, facts), true);
+    const missing = { path: 'form.missing', operator: 'notEquals', value: 'JPY' } as const;
+    assert.equal(evaluatePresentationCondition(missing, facts), false);
     assert.throws(
         () => evaluatePresentationCondition({ path: 'constructor.name', operator: 'exists' }, facts),
         /Invalid presentation fact path/,
@@ -1430,12 +1414,13 @@ test('serializable presentation conditions handle missing values and reject unsa
 });
 
 test('selected Life conditions are serializable and do not leak into Health registration', async () => {
-    const life = await resolveApplicationScreen({ tenantId: 'alpha', productId: 'life' }, 'A101');
-    const health = await resolveApplicationScreen({ tenantId: 'alpha', productId: 'health' }, 'A101');
-    assert.ok(life.presentation);
-    assert.deepEqual(JSON.parse(JSON.stringify(life.presentation)), life.presentation);
+    const scope = { tenantId: 'alpha', productId: 'life' } as const;
+    const life = await resolveApplicationScreen(scope, 'A101');
+    const health = await resolveApplicationScreen({ ...scope, productId: 'health' }, 'A101');
+    const presentation = life.presentation;
+    assert.ok(presentation);
+    assert.deepEqual(JSON.parse(JSON.stringify(presentation)), presentation);
     assert.equal(health.presentation, undefined);
-    const scope = { tenantId: 'alpha', productId: 'life' };
     const resolve = (currency: string) =>
         resolveConditionalPresentation(
             life.components,
@@ -1443,7 +1428,7 @@ test('selected Life conditions are serializable and do not leak into Health regi
             scope,
             ['alpha'],
             { form: { currency, course: '', premiumMethod: '' } },
-            life.presentation!,
+            presentation,
         );
     assert.equal(resolve('USD')['A101.field.lifeDesign.exchangeRate']?.required, true);
     assert.equal(resolve('JPY')['A101.field.lifeDesign.exchangeRate']?.disabled, true);

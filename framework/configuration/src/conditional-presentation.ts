@@ -38,13 +38,8 @@ export type PresentationCondition =
 
 function readFact(facts: unknown, path: string): unknown {
     const keys = path.split('.');
-    if (
-        keys.some(
-            (key) =>
-                !/^[-\w]+$/.test(key) ||
-                ['__proto__', 'prototype', 'constructor'].includes(key),
-        )
-    )
+    const forbidden = ['__proto__', 'prototype', 'constructor'];
+    if (keys.some((key) => !/^[-\w]+$/.test(key) || forbidden.includes(key)))
         throw Error('Invalid presentation fact path: ' + path);
     let value = facts;
     for (const key of keys) {
