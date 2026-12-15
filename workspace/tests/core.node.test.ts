@@ -1427,9 +1427,8 @@ test('dynamic presentation does not convert static read-only into disabled', () 
 });
 
 test('scope packs isolate product, tenant and combination rules', async () => {
-    const alpha = await loadScreenRules('A101', { tenantId: 'alpha', productId: 'life' }, [
-        'alpha',
-    ]);
+    const alphaScope = { tenantId: 'alpha', productId: 'life' };
+    const alpha = await loadScreenRules('A101', alphaScope, ['alpha']);
     assert.deepEqual(alpha.map(({ when }) => when), [{ productId: 'life' }]);
     const childScope = { tenantId: 'delta-12', productId: 'life' };
     const child = await loadScreenRules('A101', childScope, ['delta', 'delta-12']);
@@ -1445,13 +1444,11 @@ test('scope packs isolate product, tenant and combination rules', async () => {
         { tenantGroup: 'delta' },
         { productId: 'health', tenantId: 'delta-20' },
     ]);
-    assert.deepEqual(
-        await loadScreenRules('A103', { tenantId: 'alpha', productId: 'life' }, ['alpha']),
-        [],
-    );
+    const completion = await loadScreenRules('A103', alphaScope, ['alpha']);
+    assert.deepEqual(completion, []);
 });
 
-test('Life recipe projects the same five calculated rows and all registration fields', async () => {
+test('Life recipe projects five calculated rows and all registration fields', async () => {
     const scope = { tenantId: 'delta-12', productId: 'life' } as const;
     const registration = await resolveApplicationScreen(scope, 'A101');
     const confirmation = await resolveApplicationScreen(scope, 'A102');
@@ -1465,11 +1462,10 @@ test('Life recipe projects the same five calculated rows and all registration fi
     ]);
     const ids = componentTreeIds(registration.formComponents ?? []);
     assert.equal(ids.filter((id) => id.startsWith('field.')).length, 13);
-    assert.equal(registration.components['A101.field.lifeDesign.currency']?.defaultValue, 'AUD');
-    assert.equal(
-        confirmation.components['A102.row.lifeDesign.currency']?.label,
-        'Contract currency',
-    );
+    const inputCurrency = registration.components['A101.field.lifeDesign.currency'];
+    const reviewCurrency = confirmation.components['A102.row.lifeDesign.currency'];
+    assert.equal(inputCurrency?.defaultValue, 'AUD');
+    assert.equal(reviewCurrency?.label, 'Contract currency');
 });
 
 test('screen rule loading selects the requested product and tenant group only', async () => {
