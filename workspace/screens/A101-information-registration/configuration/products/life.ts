@@ -11,11 +11,11 @@ import {
     riderOptions,
     methodOptions,
     receiptOptions,
-    type lifeDesignDefaults,
-} from '../../../shared/products/life.ts';
+} from '#workspace/life-options';
+import type { lifeDesignFields } from '../../../registry/application-common.ts';
 
 function field(
-    name: keyof typeof lifeDesignDefaults,
+    name: (typeof lifeDesignFields)[number],
     definition: Omit<ConfiguredField, 'id' | 'type' | 'name'>,
 ) {
     return configuredField('lifeDesign.' + name, definition);
