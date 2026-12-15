@@ -22,7 +22,9 @@ export default async function ScopeSelectionPage() {
                     <ul>
                         {eligibleProducts(tenantId).map((productId) => (
                             <li key={productId}>
-                                <IntentLink href={`/${tenantId}/${productId}`}>{productId}</IntentLink>
+                                <IntentLink href={`/${tenantId}/${productId}`}>
+                                    {productId}
+                                </IntentLink>
                             </li>
                         ))}
                     </ul>

@@ -147,7 +147,9 @@ function TenantNavigationLayout({
                             <Link href={`${scopePath}/customers`}>{translate('customers')}</Link>
                         )}
                         {can(context, 'application:create') && (
-                            <Link href={`${scopePath}/application`}>{translate('application')}</Link>
+                            <Link href={`${scopePath}/application`}>
+                                {translate('application')}
+                            </Link>
                         )}
                     </Stack>
                 )}
