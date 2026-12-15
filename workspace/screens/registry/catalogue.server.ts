@@ -100,9 +100,13 @@ export async function loadAllScreenRules(id: ScreenId): Promise<readonly ScreenR
     return (
         await Promise.all([
             ...Object.entries(products).map(([product, load]) => readRule(load, id, product)),
-            ...Object.entries(tenants).map(([tenant, load]) => readRule(load, id, undefined, tenant)),
+            ...Object.entries(tenants).map(([tenant, load]) =>
+                readRule(load, id, undefined, tenant),
+            ),
             ...Object.entries(overrides).flatMap(([product, byTenant]) =>
-                Object.entries(byTenant).map(([tenant, load]) => readRule(load, id, product, tenant)),
+                Object.entries(byTenant).map(([tenant, load]) =>
+                    readRule(load, id, product, tenant),
+                ),
             ),
         ])
     ).flat();

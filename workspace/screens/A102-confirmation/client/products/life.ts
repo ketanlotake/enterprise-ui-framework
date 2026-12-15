@@ -1,5 +1,5 @@
 import type { ApplicationInput } from '@company/data-access';
-import { lifeFields } from '../../../registry/life-model.ts';
+import { lifeFields } from '#workspace/life-model';
 
 export function lifeDesignSummary(
     data: Readonly<ApplicationInput>,
