@@ -1,7 +1,12 @@
 'use client';
 import { Controller, useFormContext } from 'react-hook-form';
 import { Box, InputAdornment, MenuItem, Stack, Typography } from '@mui/material';
-import { AppButton, AppField, ConfiguredOrder, useComponentPresentation } from '@framework/design-system';
+import {
+    AppButton,
+    AppField,
+    ConfiguredOrder,
+    useComponentPresentation,
+} from '@framework/design-system';
 import type { ConfiguredComponent, ConfiguredField } from '@framework/configuration';
 import { WorkflowSection } from './WorkflowLayout';
 
@@ -43,13 +48,7 @@ function Field({ node, units, runAction }: { node: ConfiguredField } & TreeBindi
                         helperText={fieldState.error?.message}
                         slotProps={{
                             ...(node.input === 'date' ? { inputLabel: { shrink: true } } : {}),
-                            ...(unit
-                                ? {
-                                      input: {
-                                          endAdornment: adornment,
-                                      },
-                                  }
-                                : {}),
+                            ...(unit ? { input: { endAdornment: adornment } } : {}),
                             ...(node.inputMode ? { htmlInput: { inputMode: node.inputMode } } : {}),
                         }}
                     >
