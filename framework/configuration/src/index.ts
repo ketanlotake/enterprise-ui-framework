@@ -12,10 +12,10 @@ export function createHierarchy<T extends { parentId?: string }>(
         while (current !== undefined) {
             if (!has(current) || seen.has(current)) throw new Error('Invalid tenant hierarchy');
             seen.add(current);
-            result.unshift(current);
+            result.push(current);
             current = tenants[current]!.parentId;
         }
-        const value = Object.freeze(result);
+        const value = Object.freeze(result.reverse());
         return value;
     }
     for (const id of ids) paths.set(id, buildPath(id));
@@ -106,8 +106,10 @@ export function resolveComponentConfiguration(
             const prior = result[id],
                 merged = { ...prior, ...patch };
             if (prior?.required) merged.required = true;
-            if (prior?.options && patch.options)
-                merged.options = patch.options.filter((option) => prior.options!.includes(option));
+            if (prior?.options && patch.options) {
+                const allowed = new Set(prior.options);
+                merged.options = patch.options.filter((option) => allowed.has(option));
+            }
             if (prior?.min !== undefined && patch.min !== undefined)
                 merged.min = Math.max(prior.min, patch.min);
             if (prior?.max !== undefined && patch.max !== undefined)
