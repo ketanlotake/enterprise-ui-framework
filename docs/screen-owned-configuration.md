@@ -9,6 +9,13 @@ workspace/screens/
   A101-information-registration/
     identity.ts
     configuration.server.ts
+    configuration/
+      products/
+        life.ts
+      tenants/
+        delta.ts
+        delta-12.ts
+        delta-20.ts
     client/
       project.json
       screen.tsx
@@ -32,7 +39,7 @@ Each descriptor owns the default/supported templates, configurable local IDs, re
 
 ## Example
 
-In A101 metadata, the Delta-12 Life patch declares a tabbed registration layout and local field overrides. IDs are qualified with the owning screen ID when resolving configuration. Tenant Delta-12's tenant.ts retains only parent, branding and business policy; Life's definition retains coverage rules and its design capability.
+In A101's `configuration/tenants/delta-12.ts`, the Delta-12 Life patch declares a tabbed registration layout and local field overrides. IDs are qualified with the owning screen ID when resolving configuration. Tenant Delta-12's tenant.ts retains only parent, branding and business policy; Life's definition retains coverage rules and its design capability.
 
 ```ts
 {
@@ -45,7 +52,7 @@ In A101 metadata, the Delta-12 Life patch declares a tabbed registration layout 
 }
 ```
 
-This excerpt omits other properties in the actual patch. Add an override only when behavior differs. A screen descriptor can import smaller patch modules if it grows; no empty override files or full matrix copies.
+This excerpt omits other properties in the actual patch. Add an override only when behavior differs. Keep the descriptor's screen metadata and compose its `overrides` array with explicit imports and spreads from `configuration/products/<product>.ts` and `configuration/tenants/<tenant>.ts`. Each module exports a readonly array of scoped patches; keep tenant-wide and tenant-product patches for the same tenant together, including sub-tenants as flat files in `tenants/`. Create a file and folder only when a patch exists; no intermediate registries, empty override files or full matrix copies. The existing descriptor contract and runtime precedence are unchanged.
 
 ## Runtime and validation
 
@@ -55,12 +62,12 @@ The compiler checks registered identities, directory/descriptor consistency, dup
 
 ## Developer workflow
 
-For an existing screen, edit its matching override directly, then verify the selected and inherited scopes. For a new screen:
+For an existing screen, edit its matching product or tenant override module directly, then verify the selected and inherited scopes. For a new screen:
 
 1. Add the executable screen and mandatory START via the screen generator.
 2. Complete its local identity and metadata; choose compatible reusable templates and declare only configurable IDs.
 3. Register its small identity/metadata reference in the journey or standalone assembly. Wire executable lazy references in the owning workflow or authorized route. Discovery does not grant access.
-4. Add only required screen-specific overrides. Tenant/product policies remain in their existing definitions.
+4. Add only required screen-specific overrides in the matching product or tenant module and import/spread it in the screen descriptor. Tenant/product policies remain in their existing definitions.
 5. Update numbered screen specs and tests. Run verify:config, verify:config-boundary, verify:layout, typecheck, test:core, test and production build.
 
 A new tenant or product still has a small explicit identity registration. API transport and Java DTO consolidation, generalized subflows, backend sparse policy redesign and template renderer API redesign are separate follow-up work. These items remain separate design work; do not extend the metadata contract speculatively.

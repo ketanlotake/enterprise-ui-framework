@@ -9,6 +9,9 @@ import {
     sectionIds,
     lifeDesignFields,
 } from '../registry/application-common.ts';
+import life from './configuration/products/life.ts';
+import delta from './configuration/tenants/delta.ts';
+import delta12 from './configuration/tenants/delta-12.ts';
 export default defineScreenMetadata({
     identity,
     templates: [
@@ -49,34 +52,5 @@ export default defineScreenMetadata({
         designSlot: { id: 'section.productDesign', rendererSuffix: '.productDesign' },
         coverage: { kind: 'fixed', renderer: 'coverage.summary' },
     },
-    overrides: [
-        { productId: 'life', template: { showProgress: true } },
-        {
-            tenantId: 'delta',
-            template: { templateId: 'confirmation-single-column', sidebarPosition: 'bottom' },
-            components: {
-                'row.agentCode': { label: 'Advisor code' },
-                'section.agent': { label: 'Advisor Information' },
-            },
-        },
-        {
-            tenantId: 'delta-12',
-            productId: 'life',
-            template: {
-                templateId: 'confirmation-tabbed',
-                sidebarVisible: false,
-                sectionOrder: [
-                    'section.contractor',
-                    'section.insured',
-                    'section.productDesign',
-                    'section.payment',
-                    'section.agent',
-                ],
-            },
-            components: {
-                'section.productDesign': { label: 'Policy Design Details' },
-                'row.lifeDesign.currency': { label: 'Contract currency' },
-            },
-        },
-    ],
+    overrides: [...life, ...delta, ...delta12],
 });

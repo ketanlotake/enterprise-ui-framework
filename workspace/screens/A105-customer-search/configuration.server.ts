@@ -1,5 +1,7 @@
 import { identity } from './identity.ts';
 import { defineScreenMetadata } from '../registry/contracts.ts';
+import delta from './configuration/tenants/delta.ts';
+import delta12 from './configuration/tenants/delta-12.ts';
 export default defineScreenMetadata({
     identity,
     templates: ['search-stacked', 'search-side-filter'] as const,
@@ -12,15 +14,5 @@ export default defineScreenMetadata({
         'column.email',
     ] as const,
     productComponents: {},
-    overrides: [
-        {
-            tenantId: 'delta',
-            template: { templateId: 'search-side-filter', sidebarPosition: 'left' },
-        },
-        {
-            tenantId: 'delta-12',
-            productId: 'life',
-            components: { 'field.filter': { label: 'Search policyholders' } },
-        },
-    ],
+    overrides: [...delta, ...delta12],
 });
