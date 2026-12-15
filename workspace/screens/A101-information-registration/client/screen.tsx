@@ -126,10 +126,7 @@ function createRegistrationDefinition(configuration: RegistrationConfiguration) 
 /** The server supplies data; the client builds the section elements. */
 export function RegistrationEntry({ configuration }: { configuration: RegistrationConfiguration }) {
     const sections = useMemo(() => renderRegistrationSections(configuration), [configuration]);
-    const definition = useMemo(
-        () => createRegistrationDefinition(configuration),
-        [configuration],
-    );
+    const definition = useMemo(() => createRegistrationDefinition(configuration), [configuration]);
     const session = useWorkflowSession(SCREEN_IDS.registration);
     const variant = useApplicationVariant();
     const methods = useForm<ApplicationInput>({

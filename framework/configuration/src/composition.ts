@@ -48,7 +48,10 @@ export function resolveComposition(
                 break;
             case 'replace':
                 validate(operation.id, operation.renderer);
-                sections[findSectionIndex(operation.id)] = { id: operation.id, renderer: operation.renderer };
+                sections[findSectionIndex(operation.id)] = {
+                    id: operation.id,
+                    renderer: operation.renderer,
+                };
                 break;
             case 'move': {
                 if (operation.after === operation.id)

@@ -152,7 +152,7 @@ export function configuredFieldIssues(
     screen: string,
 ): FieldIssue[] {
     const issues: FieldIssue[] = [];
-    for (const [id, presentation] of Object.entries(config)) {
+    for (const [id, field] of Object.entries(config)) {
         const prefix = screen + '.field.';
         if (!id.startsWith(prefix)) continue;
         const path = id.slice(prefix.length).split('.');
@@ -164,23 +164,23 @@ export function configuredFieldIssues(
                     : undefined;
         const textValue = String(value ?? '');
         const numericValue = Number(textValue);
-        const invalid = !textValue
-            ? !!presentation.required || (!!presentation.readOnly && textValue !== presentation.defaultValue)
-            : (!!presentation.options && !presentation.options.includes(textValue)) ||
-              (!!presentation.readOnly && textValue !== presentation.defaultValue) ||
-              (presentation.minLength !== undefined && textValue.length < presentation.minLength) ||
-              (presentation.maxLength !== undefined && textValue.length > presentation.maxLength) ||
-              (presentation.min !== undefined &&
-                  (!Number.isFinite(numericValue) || numericValue < presentation.min)) ||
-              (presentation.max !== undefined &&
-                  (!Number.isFinite(numericValue) || numericValue > presentation.max)) ||
-              (presentation.precision !== undefined &&
+        const isInvalid = !textValue
+            ? !!field.required || (!!field.readOnly && textValue !== field.defaultValue)
+            : (!!field.options && !field.options.includes(textValue)) ||
+              (!!field.readOnly && textValue !== field.defaultValue) ||
+              (field.minLength !== undefined && textValue.length < field.minLength) ||
+              (field.maxLength !== undefined && textValue.length > field.maxLength) ||
+              (field.min !== undefined &&
+                  (!Number.isFinite(numericValue) || numericValue < field.min)) ||
+              (field.max !== undefined &&
+                  (!Number.isFinite(numericValue) || numericValue > field.max)) ||
+              (field.precision !== undefined &&
                   (!/^\d+(\.\d+)?$/.test(textValue) ||
-                      (textValue.split('.')[1]?.length ?? 0) > presentation.precision));
-        if (invalid)
+                      (textValue.split('.')[1]?.length ?? 0) > field.precision));
+        if (isInvalid)
             issues.push({
                 path,
-                message: presentation.validationMessage ?? 'Value does not meet configured requirements',
+                message: field.validationMessage ?? 'Value does not meet configured requirements',
             });
     }
     return issues;
@@ -191,9 +191,9 @@ export function configuredDefaults<T extends object>(
     screen: string,
 ): T {
     const result = structuredClone(source);
-    for (const [id, presentation] of Object.entries(config)) {
+    for (const [id, field] of Object.entries(config)) {
         const prefix = screen + '.field.';
-        if (!id.startsWith(prefix) || presentation.defaultValue === undefined) continue;
+        if (!id.startsWith(prefix) || field.defaultValue === undefined) continue;
         const path = id.slice(prefix.length).split('.');
         let node: unknown = result;
         for (const key of path.slice(0, -1))
@@ -203,7 +203,7 @@ export function configuredDefaults<T extends object>(
                     : undefined;
         const key = path.at(-1)!;
         if (node && typeof node === 'object' && Object.hasOwn(node, key))
-            (node as Record<string, unknown>)[key] = presentation.defaultValue;
+            (node as Record<string, unknown>)[key] = field.defaultValue;
     }
     return result;
 }
