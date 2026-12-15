@@ -1,13 +1,14 @@
 'use client';
 import type { ApplicationInput } from '@company/data-access';
 import type { ConfiguredSummaryField } from '@framework/configuration';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { tenantPath } from '@workspace/scope';
 import type { AppContext } from '@company/platform-context';
 import {
     defineScreen,
     ActionRegion,
     ScreenRuntime,
+    useScreenActions,
     type ScreenProps,
 } from '@company/screen-engine';
 import {
@@ -21,8 +22,54 @@ import { WorkflowFrame, WorkflowColumns, WorkflowActions } from '@company/screen
 import { AppButton, useComponentPresentation } from '@company/design-system';
 import { Alert, Box, Checkbox, FormControlLabel, Typography } from '@mui/material';
 import { ConfirmationCoverageSummary, ReviewSectionProvider } from './composition';
-import { useConfirmationActions } from './actions';
-import { APPLICATION_STEPS } from '@workspace/application-workflow';
+import { APPLICATION_STEPS, canSubmit } from '@workspace/application-workflow';
+/** Own submission, guarded review edits and mutation status for A102. */
+function useConfirmationActions(
+    { state, dispatch, submit }: Pick<ConfirmationInput, 'state' | 'dispatch' | 'submit'>,
+    confirmed: boolean,
+) {
+    const editSectionId = useRef<string | undefined>(undefined);
+    const actions = useScreenActions({
+        BACK: {
+            loading: 'screen',
+            execute: async () => {
+                const sectionId = editSectionId.current;
+                await dispatch(sectionId ? { type: 'EDIT', sectionId } : { type: 'BACK' });
+            },
+        },
+        BACK_TO_COMPLETION: {
+            loading: 'button',
+            execute: () => dispatch({ type: 'BACK_TO_COMPLETION' }),
+        },
+        SUBMIT: {
+            loading: 'screen',
+            execute: async (signal) => {
+                if (!canSubmit(state, confirmed, false)) return;
+                const snapshot = state.snapshot;
+                try {
+                    await submit(); // Runtime installs committed screen and receipt together.
+                } catch (error) {
+                    if (!signal.aborted)
+                        await dispatch({
+                            type: 'SUBMISSION_RESULT',
+                            result: { status: 'unconfirmed' },
+                            snapshot,
+                        });
+                    throw error;
+                }
+            },
+        },
+    });
+    const pending = actions.busy;
+    const complete = state.step === 'completion';
+    function edit(sectionId?: string) {
+        if (complete || pending || actions.isExecuting()) return;
+        editSectionId.current = sectionId;
+        void actions.run('BACK');
+    }
+    return { actions, pending, complete, edit };
+}
+
 type StartData = { payment: ApplicationInput['payment'] };
 function ConfirmationScreen({
     input,

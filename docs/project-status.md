@@ -12,7 +12,7 @@
 | Workflow | Persistence-gated Server Action, immutable review, active screen view, receipt/version guard |
 | START and actions | Mandatory START for all five screens; generic lifecycle and optional action helper |
 | Conditional flow | Guarded submission results, annual payment reminder, shared reactive form/backend facts, A101 currency visibility and A105 combined search rules |
-| Configuration | Screen-local sparse presentation, tenant/product policy, active-screen resolution and immutable indexes; two generated outputs |
+| Configuration | Model-driven Life projections and scope-isolated product, tenant and exact-combination packs, active-screen resolution and immutable indexes; two generated outputs. See [ADR-026](decisions/ADR-026.md). |
 | UI | Workspace templates, shared fields, product UI providers, optional paired product extensions, 13 Life design fields; ten reusable enterprise layouts (22 template IDs overall), controlled enterprise UI primitives and Storybook previews ([catalogue](basic-screen-templates.md)) |
 | Backend | Local Spring Boot policy/access checks and H2 workflow draft/position/receipt; legacy direct submission remains in-memory |
 | Governance | V1 development metadata, PR convention, CI and interim CODEOWNERS |

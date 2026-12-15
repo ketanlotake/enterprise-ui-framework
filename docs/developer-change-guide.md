@@ -7,10 +7,10 @@ Start with the [architecture](architecture.md) and [A101 execution trace](a101-e
 | Change | Edit |
 | --- | --- |
 | A101 common structure | `workspace/screens/A101-information-registration/configuration.server.ts` |
-| A101 scoped label, field default, options, layout or structure | `workspace/screens/A101-information-registration/configuration/products/` or `configuration/tenants/` |
+| A101 scoped label, field default, options, layout or structure | `workspace/screens/registry/configuration/products/`, `tenants/` or `overrides/` → A101 entry |
 | A101 screen behavior or START | `workspace/screens/A101-information-registration/client/screen.tsx` |
 | A101 section hierarchy and renderer mapping | `workspace/screens/A101-information-registration/server/compose.tsx` and `client/composition.tsx` |
-| A101 NEXT/CLEAR behavior | `workspace/screens/A101-information-registration/client/actions.ts` |
+| A101 NEXT/CLEAR behavior | `workspace/screens/A101-information-registration/client/screen.tsx` |
 | Cross-screen edit restoration | `workspace/workflows/application/client/ApplicationWorkflow.tsx` (committed draft) and A101 `client/screen.tsx` (restoration) |
 | Shared customer/agent/insured fields | `workspace/domains/customer/src` |
 | Life product design | `workspace/screens/A101-information-registration/client/products/life.tsx` |
@@ -23,26 +23,28 @@ Start with the [architecture](architecture.md) and [A101 execution trace](a101-e
 
 ## 2. Change only one tenant/product presentation
 
-Open [A101 Life rules](../workspace/screens/A101-information-registration/configuration/products/life.ts). Edit the matching rule (do not duplicate a scope). Example excerpt:
+Open [Life + Delta-12 combination overrides](../workspace/screens/registry/configuration/overrides/life.delta-12.ts). Edit the A101 entry in the single scope pack. Example excerpt:
 
 ```ts
 {
     when: { productId: 'life', tenantId: 'delta-12' },
-    apply: {
-        components: {
-            'field.lifeDesign.currency': {
-                label: 'Contract currency',
-                component: 'radio',
-                defaultValue: 'AUD',
-                options: ['USD', 'AUD', 'JPY']
-            }
-        },
-        template: { templateId: 'registration-tabbed', sidebarVisible: false }
+    screens: {
+        A101: {
+            components: {
+                'field.lifeDesign.currency': {
+                    label: 'Contract currency',
+                    component: 'radio',
+                    defaultValue: 'AUD',
+                    options: ['USD', 'AUD', 'JPY']
+                }
+            },
+            template: { templateId: 'registration-tabbed', sidebarVisible: false }
+        }
     }
 }
 ```
 
-Retain existing unrelated properties. IDs are local in metadata and become A101-prefixed during resolution. Register a literal lazy import in the screen-local loader manifest only if adding a module. Do not copy a screen. See [metadata](screen-owned-configuration.md) and [component catalogue](component-catalogue.md).
+Retain existing unrelated properties. IDs are local in metadata and become A101-prefixed during resolution. Register a literal lazy import in the scopeRuleLoaders export in screens/registry/catalogue.server.ts only if adding a module. Do not copy a screen. See [metadata](screen-owned-configuration.md) and [component catalogue](component-catalogue.md).
 
 ## 3. Add a field or product-specific panel
 
@@ -68,7 +70,7 @@ See [composition recipe](screen-composition.md). Do not declare empty per-screen
 
 1. Create the tenant definition with brand, optional parentId and business policy patches.
 2. Register the identity once in the existing catalogue manifest.
-3. If a screen differs, edit that screen's matching rules; no presentation copies in tenant.ts.
+3. If a screen differs, edit the matching scope pack's screen entry; no presentation copies in tenant.ts.
 4. Generate scope identity/backend policy outputs and verify inheritance, eligibility and exact-scope authorization. Parent relationship is not user access.
 
 ## 6. Add a numbered screen

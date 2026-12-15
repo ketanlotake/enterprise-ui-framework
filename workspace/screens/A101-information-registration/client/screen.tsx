@@ -1,7 +1,9 @@
 'use client';
 import type { AppContext } from '@company/platform-context';
 import {
+    bindScreenActions,
     defineScreen,
+    useScreenActions,
     noInitialization,
     ScreenRuntime,
     type ScreenProps,
@@ -24,13 +26,55 @@ import { initialPanels, type Panel } from '@workspace/application-sections';
 import { WorkflowFrame, WorkflowColumns, WorkflowActions } from '@company/screen-templates';
 import { AppButton, useUnsavedChangesWarning } from '@company/design-system';
 import { Alert, Box } from '@mui/material';
-import { useRegistrationActions } from './actions';
 import {
     RegistrationCoverage,
     RegistrationProvider,
     renderRegistrationSections,
     type RegistrationConfiguration,
 } from './composition';
+
+/** Register local actions; NEXT emits a validated outcome, not a destination screen. */
+function useRegistrationActions({
+    methods,
+    variant,
+    dispatch,
+    setShowValidationErrors,
+    setPanels,
+    screenActions,
+}: Pick<
+    RegistrationInput,
+    'methods' | 'variant' | 'dispatch' | 'setShowValidationErrors' | 'setPanels'
+> & {
+    screenActions: RegistrationConfiguration['screenActions'];
+}) {
+    const { setPremiumCalculation } = useWorkflowSession(SCREEN_IDS.registration);
+    const validateAndContinue = methods.handleSubmit(
+        async (data) => {
+            setShowValidationErrors(false);
+            await dispatch({ type: 'REGISTRATION_COMPLETED', data });
+        },
+        () => {
+            setPanels({ contractor: true, insured: true, agent: true, payment: true });
+            setShowValidationErrors(true);
+        },
+    );
+    return useScreenActions(
+        bindScreenActions(
+            { NEXT: screenActions.NEXT, CLEAR: screenActions.CLEAR },
+            {
+                validateAndContinue: { execute: () => validateAndContinue() },
+                resetRegistration: {
+                    execute: () => {
+                        setPremiumCalculation(undefined);
+                        methods.reset(applicationDefaults(variant));
+                        setShowValidationErrors(false);
+                        setPanels(initialPanels(variant));
+                    },
+                },
+            },
+        ),
+    );
+}
 
 type RegistrationScreenInput = RegistrationInput & {
     sections: RenderedSections;

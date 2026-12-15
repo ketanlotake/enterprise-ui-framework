@@ -30,9 +30,9 @@ export type ScreenRule = Readonly<{
     when: Readonly<{ productId?: string; tenantId?: string; tenantGroup?: string }>;
     apply: Omit<ScreenOverride, 'tenantId' | 'productId'>;
 }>;
-export type ScreenRuleLoaders = Readonly<{
-    products: Readonly<Record<string, () => Promise<{ default: readonly ScreenRule[] }>>>;
-    tenants: Readonly<Record<string, () => Promise<{ default: readonly ScreenRule[] }>>>;
+export type ScreenRulePack = Readonly<{
+    when: ScreenRule['when'];
+    screens: Readonly<Partial<Record<string, ScreenRule['apply']>>>;
 }>;
 export type ProductSlot = Readonly<{ id: string; rendererSuffix: string }>;
 export type ScreenComposition = Readonly<{

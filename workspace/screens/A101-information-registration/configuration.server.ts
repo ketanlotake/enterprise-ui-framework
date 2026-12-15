@@ -9,6 +9,7 @@ import {
     requiredSections,
     sectionIds,
     lifeDesignFields,
+    lifePolicyNames,
 } from '../registry/application-common.ts';
 /** Common screen actions are data; the UI resolves their registered implementations. */
 export const registrationActions = {
@@ -58,11 +59,7 @@ const productComponents = {
         'action.crossRate',
         'action.calculatePremium',
         'note.lifeDesign',
-        'row.policy.insuredAmount',
-        'row.policy.premiumAmount',
-        'row.policy.exchangeRate',
-        'row.policy.crossRate',
-        'row.policy.accumulationRate',
+        ...prefixedIds('row.policy', lifePolicyNames),
         ...prefixedIds('field.lifeDesign', lifeDesignFields),
     ] as const,
 };

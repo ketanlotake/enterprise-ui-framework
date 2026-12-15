@@ -458,7 +458,10 @@ import {
     resolvePageConfiguration,
     resolvePresentation,
 } from '../tenants/catalogue/src/index.ts';
-import { loadAllScreenRules, loadScreenRules } from '../screens/registry/catalogue.server.ts';
+import {
+    loadAllScreenRules,
+    loadScreenRules,
+} from '../screens/registry/catalogue.server.ts';
 import { rulePatch } from '../tenants/catalogue/src/configuration/layers.ts';
 test('screen indexes match independent unindexed descriptor resolution for every scope', async () => {
     for (const screen of Object.keys(templateDefinitions) as TemplateScreenId[]) {
@@ -1424,6 +1427,56 @@ test('dynamic presentation does not convert static read-only into disabled', () 
     };
     const config = resolveConditionalPresentation(base, 'Example', scope, ['child'], {}, spec);
     assert.deepEqual(config['Example.field.code'], { readOnly: true, label: 'Code' });
+});
+
+test('scope packs isolate product, tenant and combination rules', async () => {
+    const alpha = await loadScreenRules('A101', { tenantId: 'alpha', productId: 'life' }, [
+        'alpha',
+    ]);
+    assert.deepEqual(alpha.map(({ when }) => when), [{ productId: 'life' }]);
+    const child = await loadScreenRules('A101', { tenantId: 'delta-12', productId: 'life' }, [
+        'delta',
+        'delta-12',
+    ]);
+    assert.deepEqual(child.map(({ when }) => when), [
+        { productId: 'life' },
+        { tenantGroup: 'delta' },
+        { productId: 'life', tenantGroup: 'delta' },
+        { productId: 'life', tenantId: 'delta-12' },
+    ]);
+    const other = await loadScreenRules('A101', { tenantId: 'delta-20', productId: 'health' }, [
+        'delta',
+        'delta-20',
+    ]);
+    assert.deepEqual(other.map(({ when }) => when), [
+        { tenantGroup: 'delta' },
+        { productId: 'health', tenantId: 'delta-20' },
+    ]);
+    assert.deepEqual(
+        await loadScreenRules('A103', { tenantId: 'alpha', productId: 'life' }, ['alpha']),
+        [],
+    );
+});
+
+test('Life recipe projects the same five calculated rows and all registration fields', async () => {
+    const scope = { tenantId: 'delta-12', productId: 'life' } as const;
+    const registration = await resolveApplicationScreen(scope, 'A101');
+    const confirmation = await resolveApplicationScreen(scope, 'A102');
+    assert.deepEqual(registration.summaryFields, confirmation.summaryFields);
+    assert.deepEqual(registration.summaryFields?.map(({ name }) => name), [
+        'insuredAmount',
+        'premiumAmount',
+        'exchangeRate',
+        'crossRate',
+        'accumulationRate',
+    ]);
+    assert.equal(
+        componentTreeIds(registration.formComponents ?? []).filter((id) => id.startsWith('field.'))
+            .length,
+        13,
+    );
+    assert.equal(registration.components['A101.field.lifeDesign.currency']?.defaultValue, 'AUD');
+    assert.equal(confirmation.components['A102.row.lifeDesign.currency']?.label, 'Contract currency');
 });
 
 test('screen rule loading selects the requested product and tenant group only', async () => {

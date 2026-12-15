@@ -1,77 +1,82 @@
-# Screen-owned rule-based configuration and composition
+# Model-driven screen recipes and scope packs
 
 ## Source ownership
 
 ```text
 workspace/screens/
+  registry/
+    application-common.ts
+    life-options.ts
+    life-model.ts
+    contracts.ts
+    catalogue.server.ts
+    configuration/
+      products/life.ts
+      tenants/delta.ts
+      tenants/delta-12.ts
+      overrides/life.delta.ts
+      overrides/life.delta-12.ts
+      overrides/health.delta-20.ts
   A101-information-registration/
     identity.ts
     configuration.server.ts
-    configuration/
-      rules.server.ts
-      products/
-        life.ts
-        health.ts
-      tenants/
-        delta.ts
-    client/
-      products/
-        life.tsx
-        health.tsx
-      screen.tsx
-      composition.tsx
-      actions.ts
-    server/
-      compose.tsx
+    client/screen.tsx
+    client/composition.tsx
+    client/products/
+    server/compose.tsx
   A102-confirmation/
+    identity.ts
     configuration.server.ts
-    configuration/
-    client/
-      products/
-        life.ts
-  shared/
-    products/
-      life.ts
-  registry/
-    contracts.ts
-    catalogue.server.ts
+    client/screen.tsx
+    client/composition.tsx
+    client/products/life.ts
+  A103-completion/
+  A104-dashboard/
+  A105-customer-search/
 ```
 
-The common screen descriptor contains no product/tenant rule imports. A small screen-local loader manifest registers only existing rule files using literal lazy imports. Product modules own all product-specific rules, including tenant-product conditions. Tenant modules own product-independent rules. No empty files are required. Data-only descriptors and manifests stay in the screen-metadata foundation project; executable screen code stays in nested feature projects.
+The numbered screen's configuration.server.ts is its typed common recipe, using the existing metadata contract. Product model definitions are reusable data, not shared business React components. The Life model defines 13 input descriptors and five calculated outputs. A101 selects and orders the input groups and policy rows; A102 uses the same field identities, labels/options and independent review formatting and conditions. No customer data is stored in definitions. Actual JSX, START/actions and server composition remain owned by their screen. The existing metadata foundation owns all pack files; executable feature projects retain their Nx boundaries.
 
-## Rule contract and precedence
+## Scope pack contract
+
+A pack contains exactly one product, one tenant or group, or one product–tenant/group combination. Its screens object contains only affected screen IDs. Example from overrides/life.delta-12.ts (excerpt):
 
 ```ts
-{
+export default {
     when: { productId: 'life', tenantId: 'delta-12' },
-    apply: {
-        template: { templateId: 'registration-tabbed', sidebarVisible: false },
-        components: {
-            'field.lifeDesign.currency': { defaultValue: 'AUD' }
-        }
-    }
-}
+    screens: {
+        A101: {
+            template: { templateId: 'registration-tabbed', sidebarVisible: false },
+            components: { 'field.lifeDesign.currency': { defaultValue: 'AUD' } },
+        },
+        A102: { template: { templateId: 'confirmation-tabbed' } },
+    },
+};
 ```
 
-An exact tenant selector matches only that tenant. A tenantGroup selector explicitly opts into group membership, including the group itself. Product-only rules apply to all eligible tenants using that product. Matched fragments are composed using the existing deterministic precedence: common, product, group, group-product, exact tenant, exact tenant-product. Duplicate scope keys are rejected. Tenant hierarchy remains available for authorization and business policy; screen customization does not implicitly inherit exact tenant rules.
+No unrelated tenant conditions in a product or override pack. Exact tenant selectors do not inherit; tenantGroup explicitly includes descendants and the group itself. Existing precedence is common, product, root-to-leaf tenant/group and product–tenant/group at each ancestry level. The resolver still qualifies local IDs and protects mandatory restrictions.
 
-## Runtime
+## Runtime and output
 
-The authorized request provides screen, product and tenant identity. The existing manager loads only the screen's product module and registered tenant-group/tenant modules, evaluates selectors, and composes matching fragments with the common screen descriptor. Dynamic imports use build-time-known paths; user input never constructs a filesystem path. Resolved snapshots remain request-local and serializable. Runtime form and API-response rules use the existing conditional presentation mechanism. A101 now transports common and dynamic section descriptors; RegistrationEntry assembles the React sections in the client. Common START, NEXT and CLEAR bindings select registered handlers.
+The authorized request supplies screen, product, tenant and ancestry. The catalogue uses literal lazy-import references indexed by product and tenant and a nested product/tenant override lookup. Independent modules load concurrently; the active screen is selected by key. A pack can initialize other screen entries for the selected scope, but only the active entry reaches the existing resolver. Ancestor candidates are checked for exact/group semantics. The compiler verifies every registered pack and screen, duplicate scopes, IDs, templates, composition and generated policy export. No runtime directory discovery, new engine, configuration HTTP API or precomputed scope matrix.
 
-The compiler deliberately loads all rule modules, validates ownership, scope, components, templates and composition and resolves all combinations with the same runtime loader. Backend artifacts, eligibility and policy contracts are unchanged.
-
-## Executable product ownership
-
-Registration-specific Life bindings and Health coverage renderers live under A101 client/products. The Life component tree and serializable rules live in A101/configuration/products/life.ts and are included only for the resolved Life scope. The shared ConfiguredFormTree renderer recursively creates standard fields and groups. A102 owns the Life review summary. Shared option labels, defaults and validation live under screens/shared/products. Portal product providers wire them into the existing workflow. Catalogue product definitions still own eligibility and policy.
+A101 preserves the three Life input groups, dynamic presentation rules, required coverage, reset/calculation actions and five initially empty policy rows. Only validated mounted calculation results populate them; A102 displays the matching result without recalculation. Specialized product React bindings remain available. A105 customer search still applies its own reactive presentation; workflow navigation and authoritative backend policy remain unchanged.
 
 ## Developer workflow
 
-Add only the rule files needed for a screen. Register a literal lazy import in its local rules.server.ts, and for a new screen register the manifest in the screen catalogue. Run verify:config, verify:config-boundary, verify:layout, typecheck, test:core, test and build. The architecture review also runs configuration and ownership gates. No separate configuration API or rule engine is introduced.
+| Change | Owner |
+| --- | --- |
+| Common screen recipe | Numbered screen configuration.server.ts |
+| Life input/output definitions | registry/life-model.ts |
+| Product-only screen recipe | registry/configuration/products/life.ts, selected screen entry |
+| Tenant/group common | registry/configuration/tenants/<tenant>.ts |
+| Combination exception | registry/configuration/overrides/<product>.<tenant>.ts |
+| New scope pack | Register one literal import in registry/catalogue.server.ts |
+| Screen execution and actions | Owning client/screen.tsx |
+| Special component | Owning client/products module |
+| Navigation | Owning workflow |
 
-## Configured output summaries
-
-A101 and A102 Life rules separately declare summaryFields: stable row IDs, source field names, labels and display formats. No runtime amounts are authored in those descriptors. More-specific matching scopes may replace the summary layout or use existing row presentation overrides. The compiler checks every declared row ID. The generic ConfiguredSummary uses existing SummaryRows; neither screen imports the other's business component. A101 transports the summary layout within its dynamic coverage slot alongside the existing required coverage input. A102 consumes its own summary layout with the mounted workflow calculation result.
+Run verify:config, verify:config-boundary, verify:layout, typecheck, test:core, test, build and performance verification. See [ADR-026](decisions/ADR-026.md) for the complete decision matrix, trade-offs and measured source counts.
 
 ## Configuration performance
 

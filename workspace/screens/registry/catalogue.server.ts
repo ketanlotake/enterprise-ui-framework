@@ -3,12 +3,7 @@ import confirmation from '../A102-confirmation/configuration.server.ts';
 import completion from '../A103-completion/configuration.server.ts';
 import dashboard from '../A104-dashboard/configuration.server.ts';
 import customers from '../A105-customer-search/configuration.server.ts';
-import registrationRules from '../A101-information-registration/configuration/rules.server.ts';
-import confirmationRules from '../A102-confirmation/configuration/rules.server.ts';
-import completionRules from '../A103-completion/configuration/rules.server.ts';
-import dashboardRules from '../A104-dashboard/configuration/rules.server.ts';
-import customerRules from '../A105-customer-search/configuration/rules.server.ts';
-import type { ScreenRule, ScreenRuleLoaders } from './contracts.ts';
+import type { ScreenRule, ScreenRulePack } from './contracts.ts';
 /** Small explicit references, grouped by journey; no generated registries or executable UI. */
 export const applicationMetadata = Object.freeze({
     [registration.identity.id]: registration,
@@ -20,37 +15,60 @@ const standaloneMetadata = Object.freeze({
     [customers.identity.id]: customers,
 });
 export const screenMetadata = Object.freeze({ ...applicationMetadata, ...standaloneMetadata });
-/** Only loader references are assembled here; rule data is loaded on demand. */
-export const screenRuleLoaders: Readonly<
-    Partial<Record<keyof typeof screenMetadata, ScreenRuleLoaders>>
-> = Object.freeze({
-    [registration.identity.id]: registrationRules,
-    [confirmation.identity.id]: confirmationRules,
-    [completion.identity.id]: completionRules,
-    [dashboard.identity.id]: dashboardRules,
-    [customers.identity.id]: customerRules,
-});
 
 type ScreenId = keyof typeof screenMetadata;
-type RuleLoader = ScreenRuleLoaders['products'][string];
+type RuleLoader = () => Promise<{ default: ScreenRulePack }>;
+type Loaders = Readonly<Record<string, RuleLoader>>;
 
-async function readRules(
+/** Literal imports indexed by business scope, not by screen or a filesystem path. */
+export const scopeRuleLoaders: Readonly<{
+    products: Loaders;
+    tenants: Loaders;
+    overrides: Readonly<Record<string, Loaders>>;
+}> = Object.freeze({
+    products: Object.freeze({ life: () => import('./configuration/products/life.ts') }),
+    tenants: Object.freeze({
+        delta: () => import('./configuration/tenants/delta.ts'),
+        'delta-12': () => import('./configuration/tenants/delta-12.ts'),
+    }),
+    overrides: Object.freeze({
+        life: Object.freeze({
+            delta: () => import('./configuration/overrides/life.delta.ts'),
+            'delta-12': () => import('./configuration/overrides/life.delta-12.ts'),
+        }),
+        health: Object.freeze({
+            'delta-20': () => import('./configuration/overrides/health.delta-20.ts'),
+        }),
+    }),
+});
+
+async function readRule(
     loader: RuleLoader,
-    owner: string,
-    kind: 'products' | 'tenants',
+    id: ScreenId,
+    productId?: string,
+    tenant?: string,
+    exactTenant?: string,
 ): Promise<readonly ScreenRule[]> {
-    const rules = (await loader()).default;
-    if (!rules.length) throw Error('Empty screen rule module: ' + owner);
-    for (const { when } of rules) {
-        if (
-            (when.tenantId && when.tenantGroup) ||
-            (kind === 'products' && when.productId !== owner) ||
-            (kind === 'tenants' &&
-                (when.productId !== undefined || (when.tenantId ?? when.tenantGroup) !== owner))
-        )
-            throw Error('Invalid screen rule ownership: ' + owner);
-    }
-    return rules;
+    const { when, screens } = (await loader()).default;
+    if (
+        when.productId !== productId ||
+        (when.tenantId ?? when.tenantGroup) !== tenant ||
+        (when.tenantId !== undefined && when.tenantGroup !== undefined)
+    )
+        throw Error('Invalid scope rule pack: ' + productId + '/' + tenant);
+    // The compiler checks every screen key; requests only select the active screen.
+    if (
+        exactTenant === undefined &&
+        (!Object.keys(screens).length ||
+            Object.entries(screens).some(
+                ([screen, apply]) => !Object.hasOwn(screenMetadata, screen) || !apply,
+            ))
+    )
+        throw Error('Invalid screen entries in scope rule pack: ' + productId + '/' + tenant);
+    if (exactTenant !== undefined && when.tenantId !== undefined && when.tenantId !== exactTenant)
+        return [];
+    const apply = Object.hasOwn(screens, id) ? screens[id] : undefined;
+    return apply ? [{ when, apply }] : [];
 }
 
 export async function loadScreenRules(
@@ -58,28 +76,33 @@ export async function loadScreenRules(
     scope: { tenantId: string; productId: string },
     ancestry: readonly string[],
 ): Promise<readonly ScreenRule[]> {
-    const loaders = screenRuleLoaders[id];
-    if (!loaders) return [];
+    const { products, tenants, overrides } = scopeRuleLoaders;
     const tasks: Promise<readonly ScreenRule[]>[] = [];
-    if (Object.hasOwn(loaders.products, scope.productId))
-        tasks.push(readRules(loaders.products[scope.productId]!, scope.productId, 'products'));
-    for (const tenant of ancestry)
-        if (Object.hasOwn(loaders.tenants, tenant))
-            tasks.push(readRules(loaders.tenants[tenant]!, tenant, 'tenants'));
+    if (Object.hasOwn(products, scope.productId))
+        tasks.push(
+            readRule(products[scope.productId]!, id, scope.productId, undefined, scope.tenantId),
+        );
+    const combined = Object.hasOwn(overrides, scope.productId)
+        ? overrides[scope.productId]
+        : undefined;
+    for (const tenant of ancestry) {
+        if (Object.hasOwn(tenants, tenant))
+            tasks.push(readRule(tenants[tenant]!, id, undefined, tenant, scope.tenantId));
+        if (combined && Object.hasOwn(combined, tenant))
+            tasks.push(readRule(combined[tenant]!, id, scope.productId, tenant, scope.tenantId));
+    }
     return (await Promise.all(tasks)).flat();
 }
 
-/** Verification only: visit every registered module, including ineligible scopes. */
+/** Verification only: visit every registered scope pack, including ineligible scopes. */
 export async function loadAllScreenRules(id: ScreenId): Promise<readonly ScreenRule[]> {
-    const loaders = screenRuleLoaders[id];
-    if (!loaders) return [];
+    const { products, tenants, overrides } = scopeRuleLoaders;
     return (
         await Promise.all([
-            ...Object.entries(loaders.products).map(([owner, load]) =>
-                readRules(load, owner, 'products'),
-            ),
-            ...Object.entries(loaders.tenants).map(([owner, load]) =>
-                readRules(load, owner, 'tenants'),
+            ...Object.entries(products).map(([product, load]) => readRule(load, id, product)),
+            ...Object.entries(tenants).map(([tenant, load]) => readRule(load, id, undefined, tenant)),
+            ...Object.entries(overrides).flatMap(([product, byTenant]) =>
+                Object.entries(byTenant).map(([tenant, load]) => readRule(load, id, product, tenant)),
             ),
         ])
     ).flat();

@@ -29,6 +29,8 @@
 
 | [ADR-025 — Screen-owned calculated output summaries](ADR-025.md) | Implemented on task branch; verification pending |
 
+| [ADR-026 — Model-driven recipes and scope-isolated configuration](ADR-026.md) | Implemented on task branch; verification pending |
+
 ADRs preserve the decision context at the time it was made. Current instructions are in [architecture](../architecture.md). Historical verification is not evidence of current CI. Use the [ADR template](template.md) for new material decisions.
 
 | [ADR-018 — Screen-owned rules and product UI](ADR-018.md) | Proposed in PR #44; CI required |
