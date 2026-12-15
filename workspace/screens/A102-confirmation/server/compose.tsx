@@ -32,6 +32,7 @@ export function composeConfirmation(
                     screen.components,
                 )}
                 payment={payment}
+                summaryFields={screen.summaryFields}
             />
         ),
     };

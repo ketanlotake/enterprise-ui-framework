@@ -134,14 +134,15 @@ const formComponents = [
                 button: {
                     id: 'action.calculatePremium',
                     label: 'Calculate premium',
-                    disabled: true,
+                    action: 'CALCULATE_PREMIUM',
+                    placement: 'below',
                 },
             }),
             {
                 id: 'note.lifeDesign',
                 type: 'note',
                 wide: true,
-                text: 'Complete all required fields before calculating. Insurer rates and premium calculation are not connected.',
+                text: 'Complete all required fields before calculating.',
             },
         ],
     },
@@ -242,6 +243,38 @@ export default [
             template: { showProgress: true },
             presentation,
             formComponents,
+            summaryFields: [
+                {
+                    id: 'row.policy.insuredAmount',
+                    name: 'insuredAmount',
+                    label: 'Insured amount',
+                    format: 'currency',
+                },
+                {
+                    id: 'row.policy.premiumAmount',
+                    name: 'premiumAmount',
+                    label: 'Premium amount',
+                    format: 'currency',
+                },
+                {
+                    id: 'row.policy.exchangeRate',
+                    name: 'exchangeRate',
+                    label: 'Exchange rate',
+                    format: 'decimal',
+                },
+                {
+                    id: 'row.policy.crossRate',
+                    name: 'crossRate',
+                    label: 'Cross rate',
+                    format: 'decimal',
+                },
+                {
+                    id: 'row.policy.accumulationRate',
+                    name: 'accumulationRate',
+                    label: 'Accumulation rate',
+                    format: 'percent',
+                },
+            ],
             components: {
                 'field.lifeDesign.course': { component: 'radio' },
                 'field.lifeDesign.currency': { component: 'radio' },

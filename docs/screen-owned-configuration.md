@@ -68,3 +68,7 @@ Registration-specific Life bindings and Health coverage renderers live under A10
 ## Developer workflow
 
 Add only the rule files needed for a screen. Register a literal lazy import in its local rules.server.ts, and for a new screen register the manifest in the screen catalogue. Run verify:config, verify:config-boundary, verify:layout, typecheck, test:core, test and build. The architecture review also runs configuration and ownership gates. No separate configuration API or rule engine is introduced.
+
+## Configured output summaries
+
+A101 and A102 Life rules separately declare summaryFields: stable row IDs, source field names, labels and display formats. No runtime amounts are authored in those descriptors. More-specific matching scopes may replace the summary layout or use existing row presentation overrides. The compiler checks every declared row ID. The generic ConfiguredSummary uses existing SummaryRows; neither screen imports the other's business component. A101 transports the summary layout within its dynamic coverage slot alongside the existing required coverage input. A102 consumes its own summary layout with the mounted workflow calculation result.

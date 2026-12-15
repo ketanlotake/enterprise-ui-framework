@@ -4,6 +4,7 @@ import {
     type ComponentLayer,
     type TemplateLayer,
     componentTreeIds,
+    summaryFieldIds,
 } from '#framework/configuration';
 /** Index each screen independently; normal page resolution never merges another screen's patches. */
 import {
@@ -69,13 +70,15 @@ export function configurationForScreen(id: TemplateScreenId, rules: readonly Scr
     );
     const runtimeLayers = patches.flatMap((patch) => {
         if (patch.formComponents) componentTreeIds(patch.formComponents);
-        return patch.presentation || patch.formComponents
+        if (patch.summaryFields) summaryFieldIds(patch.summaryFields);
+        return patch.presentation || patch.formComponents || patch.summaryFields
             ? [
                   {
                       tenantId: patch.tenantId,
                       productId: patch.productId,
                       presentation: patch.presentation,
                       formComponents: patch.formComponents,
+                      summaryFields: patch.summaryFields,
                   },
               ]
             : [];

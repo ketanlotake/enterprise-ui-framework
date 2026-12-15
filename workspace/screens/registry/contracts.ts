@@ -6,6 +6,7 @@ import type {
     ComposedSection,
     DeclarativePresentationSpec,
     ConfiguredComponent,
+    ConfiguredSummaryField,
 } from '#framework/configuration';
 export type ScreenOverride<
     Id extends string = string,
@@ -22,6 +23,7 @@ export type ScreenOverride<
     composition?: readonly CompositionOperation[];
     presentation?: DeclarativePresentationSpec;
     formComponents?: readonly ConfiguredComponent[];
+    summaryFields?: readonly ConfiguredSummaryField[];
 }>;
 /** Declarative selectors select fragments explicitly, rather than inheriting UI patches. */
 export type ScreenRule = Readonly<{

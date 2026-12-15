@@ -31,7 +31,12 @@ export function createScreenResolver({
         const runtimeLayers = selectScopedLayers(configurationLayers.runtime, scope, ancestry);
         const formComponents = runtimeLayers.flatMap((layer) => layer.formComponents ?? []);
         componentTreeIds(formComponents);
+        // The most specific matching summary layout replaces the previous layout.
+        const summaryFields = [...runtimeLayers]
+            .reverse()
+            .find((layer) => layer.summaryFields)?.summaryFields;
         return {
+            summaryFields,
             components: resolveComponentConfiguration(
                 configurationLayers.components,
                 scope,

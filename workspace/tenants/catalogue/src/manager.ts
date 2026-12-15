@@ -38,7 +38,7 @@ async function resolveActiveScreen(
     screenId: ApplicationScreenId,
 ): Promise<ActiveScreenConfiguration> {
     if (!APPLICATION_SCREEN_IDS.includes(screenId)) throw Error('Unknown application screen');
-    const { components, template, composition, presentation, formComponents } =
+    const { components, template, composition, presentation, formComponents, summaryFields } =
         await resolver.resolve(screenId);
     return Object.freeze({
         screenId,
@@ -48,6 +48,7 @@ async function resolveActiveScreen(
         composition,
         ...(presentation ? { presentation } : {}),
         ...(formComponents.length ? { formComponents } : {}),
+        ...(summaryFields ? { summaryFields } : {}),
     });
 }
 
