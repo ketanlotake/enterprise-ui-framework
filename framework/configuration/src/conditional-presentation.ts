@@ -26,6 +26,90 @@ export type ScreenFacts<Form, Backend> = Readonly<{
     form: Readonly<Form>;
     backend: Readonly<Backend>;
 }>;
+/** Serializable conditions for configuration transported across the server/client boundary. */
+type ConditionValue = string | number | boolean | null;
+export type PresentationCondition =
+    | Readonly<{ path: string; operator: 'equals' | 'notEquals'; value: ConditionValue }>
+    | Readonly<{ path: string; operator: 'in'; value: readonly ConditionValue[] }>
+    | Readonly<{ path: string; operator: 'notEmpty' | 'isEmpty' | 'exists' }>
+    | Readonly<{ all: readonly PresentationCondition[] }>
+    | Readonly<{ any: readonly PresentationCondition[] }>
+    | Readonly<{ not: PresentationCondition }>;
+
+function readFact(facts: unknown, path: string): unknown {
+    const keys = path.split('.');
+    if (
+        keys.some(
+            (key) =>
+                !/^[-\w]+$/.test(key) ||
+                ['__proto__', 'prototype', 'constructor'].includes(key),
+        )
+    )
+        throw Error('Invalid presentation fact path: ' + path);
+    let value = facts;
+    for (const key of keys) {
+        if (value === null || typeof value !== 'object' || !Object.hasOwn(value, key))
+            return undefined;
+        value = (value as Record<string, unknown>)[key];
+    }
+    return value;
+}
+
+/** Pure evaluation: no arbitrary code, mutations, or service calls. */
+export function evaluatePresentationCondition(
+    condition: PresentationCondition,
+    facts: unknown,
+): boolean {
+    if ('all' in condition)
+        return condition.all.every((item) => evaluatePresentationCondition(item, facts));
+    if ('any' in condition)
+        return condition.any.some((item) => evaluatePresentationCondition(item, facts));
+    if ('not' in condition) return !evaluatePresentationCondition(condition.not, facts);
+    const actual = readFact(facts, condition.path);
+    const empty = actual === undefined || actual === null || actual === '';
+    switch (condition.operator) {
+        case 'equals':
+            return actual === condition.value;
+        case 'notEquals':
+            return actual !== undefined && actual !== condition.value;
+        case 'in':
+            return condition.value.some((value) => actual === value);
+        case 'notEmpty':
+            return !empty;
+        case 'isEmpty':
+            return empty;
+        case 'exists':
+            return actual !== undefined;
+        default:
+            throw Error('Unsupported presentation condition');
+    }
+}
+
+export type DeclarativePresentationSpec = Readonly<{
+    ids: readonly string[];
+    optionalVisibility?: readonly string[];
+    dynamicFields?: readonly string[];
+    rules: readonly Readonly<{
+        tenantId?: string;
+        productId?: string;
+        when: PresentationCondition;
+        components: Readonly<Record<string, DynamicPresentationPatch>>;
+    }>[];
+}>;
+
+/** Merge only the already selected scoped fragments, in resolution order. */
+export function mergeDeclarativePresentation(
+    specs: readonly DeclarativePresentationSpec[],
+): DeclarativePresentationSpec | undefined {
+    if (!specs.length) return undefined;
+    return Object.freeze({
+        ids: [...new Set(specs.flatMap((spec) => spec.ids))],
+        optionalVisibility: [...new Set(specs.flatMap((spec) => spec.optionalVisibility ?? []))],
+        dynamicFields: [...new Set(specs.flatMap((spec) => spec.dynamicFields ?? []))],
+        rules: specs.flatMap((spec) => spec.rules),
+    });
+}
+
 /** Denial-only constraints run after scoped presentation rules. */
 export type PresentationGuard<Facts, Id extends string> = Readonly<{
     when: (facts: Readonly<Facts>) => boolean;
@@ -35,7 +119,7 @@ export type PresentationScope = Readonly<{ tenantId: string; productId: string }
 export type ConditionalRule<Facts, Id extends string = string> = Readonly<{
     tenantId?: string;
     productId?: string;
-    when: (facts: Readonly<Facts>) => boolean;
+    when: ((facts: Readonly<Facts>) => boolean) | PresentationCondition;
     components:
         | Readonly<Partial<Record<Id, DynamicPresentationPatch>>>
         | ((facts: Readonly<Facts>) => Readonly<Partial<Record<Id, DynamicPresentationPatch>>>);
@@ -85,7 +169,11 @@ export function resolveConditionalPresentation<Facts, Id extends string>(
         .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0) || a.index - b.index);
     const result: Record<string, ComponentPresentation> = { ...base };
     for (const { rule } of applicable) {
-        if (!rule.when(facts)) continue;
+        const matches =
+            typeof rule.when === 'function'
+                ? rule.when(facts)
+                : evaluatePresentationCondition(rule.when, facts);
+        if (!matches) continue;
         const patches =
             typeof rule.components === 'function' ? rule.components(facts) : rule.components;
         for (const [id, value] of Object.entries(patches) as [

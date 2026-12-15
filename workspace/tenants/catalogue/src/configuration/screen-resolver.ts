@@ -1,6 +1,8 @@
 import {
     resolveComponentConfiguration,
     resolveTemplateConfiguration,
+    mergeDeclarativePresentation,
+    selectScopedLayers,
 } from '#framework/configuration';
 import { tenantPath, supportsScope, type TenantId, type ProductId } from '../scope.ts';
 import { templateDefinitions, type TemplateScreenId } from './contracts.ts';
@@ -27,6 +29,9 @@ export function createScreenResolver({
         const index = await loadConfigurationForScreen(screenId, scope, ancestry);
         return {
             components: resolveComponentConfiguration(index.components, scope, ancestry),
+            presentation: mergeDeclarativePresentation(
+                selectScopedLayers(index.presentation, scope, ancestry).map((layer) => layer.spec),
+            ),
             template: resolveTemplateConfiguration(
                 index.templates,
                 scope,

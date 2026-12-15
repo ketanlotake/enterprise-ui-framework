@@ -527,7 +527,7 @@ test('customer START and real query refresh drive scoped UI without stale dynami
     }
 });
 
-test('server-composed view consumes the composition plan before crossing the client boundary', async () => {
+test('registration transports serializable component descriptors for client composition', async () => {
     const configuration = await resolveApplicationEntry({
         tenantId: 'delta-12',
         productId: 'life',
@@ -537,18 +537,23 @@ test('server-composed view consumes the composition plan before crossing the cli
     expect(view.props).not.toHaveProperty('screen');
     expect(view.props).not.toHaveProperty('composition');
     expect(view.props.template.sectionOrder).toEqual([]);
-    const entry = view.props.children as ReactElement<{ sections: readonly { id: string }[] }>;
-    const ids = entry.props.sections.map((section) => section.id);
-    expect(ids.slice(0, configuration.screen.template.sectionOrder.length)).toEqual(
-        configuration.screen.template.sectionOrder.filter((id) => id !== 'coverage'),
-    );
-    expect(new Set(ids)).toEqual(
-        new Set(
-            configuration.screen.composition
-                .filter(({ id }) => id !== 'coverage')
-                .map(({ id }) => id),
-        ),
-    );
+    const entry = view.props.children as ReactElement<{
+        configuration: {
+            commonComponents: readonly { id: string }[];
+            dynamicComponents: readonly { id: string }[];
+            presentation: unknown;
+        };
+    }>;
+    const definition = entry.props.configuration;
+    expect(definition.commonComponents.map(({ id }) => id)).toEqual([
+        'section.contractor',
+        'section.insured',
+        'section.agent',
+        'section.payment',
+    ]);
+    expect(definition.dynamicComponents.map(({ id }) => id)).toEqual(['section.productFields']);
+    expect(JSON.parse(JSON.stringify(definition))).toEqual(definition);
+    expect(definition.presentation).toBeDefined();
 });
 
 test('screen-owned composers reject incompatible slots and missing committed facts', async () => {

@@ -1,48 +1,34 @@
 import 'server-only';
 import type { ActiveScreenConfiguration } from '@workspace/configuration-types';
-import type { TemplateSection } from '@company/screen-templates';
-import { panelTitles, type Panel } from '@workspace/application-sections';
-import {
-    RegistrationEntry,
-    RegistrationPanel,
-    RegistrationDesign,
-} from '@workspace/screen-registration';
-import { prepareSections } from '@workspace/prepare-sections';
+import { panelTitles } from '@workspace/application-sections';
+import { RegistrationEntry } from '@workspace/screen-registration';
+import type { RegistrationConfiguration } from '../client/composition';
 
+/** Transport only validated section descriptors; React composition belongs to the client. */
 export function composeRegistration(screen: ActiveScreenConfiguration) {
-    const sections: TemplateSection[] = screen.composition
-        .filter(({ id }) => id !== 'coverage')
-        .map(({ id, renderer }) => {
-            if (Object.hasOwn(panelTitles, renderer)) {
-                const panel = renderer as Panel;
-                return {
-                    id,
-                    label: panelTitles[panel].title,
-                    node: <RegistrationPanel panel={panel} />,
-                };
-            }
-            if (id === 'section.productFields') {
-                return {
-                    id,
-                    label: 'Product Design',
-                    labelConfigId: 'section.productDesign',
-                    node: <RegistrationDesign />,
-                };
-            }
-            throw Error('Unregistered registration renderer: ' + renderer);
-        });
+    const commonComponents: RegistrationConfiguration['commonComponents'][number][] = [];
+    const dynamicComponents: RegistrationConfiguration['dynamicComponents'][number][] = [];
+    for (const [position, section] of screen.composition.entries()) {
+        if (section.id === 'coverage') continue;
+        const component = { ...section, position };
+        if (Object.hasOwn(panelTitles, section.renderer)) commonComponents.push(component);
+        else if (section.id === 'section.productFields') dynamicComponents.push(component);
+        else throw Error('Unregistered registration renderer: ' + section.renderer);
+    }
     const coverageRenderer = screen.composition.find(({ id }) => id === 'coverage')?.renderer;
     if (!coverageRenderer) throw Error('Registration coverage required');
     return {
         coverageRenderer,
         entry: (
             <RegistrationEntry
-                sections={prepareSections(
-                    screen.screenId,
-                    sections,
-                    screen.template,
-                    screen.components,
-                )}
+                configuration={{
+                    screenId: screen.screenId,
+                    template: screen.template,
+                    components: screen.components,
+                    presentation: screen.presentation,
+                    commonComponents,
+                    dynamicComponents,
+                }}
             />
         ),
     };

@@ -12,9 +12,8 @@ import {
     ConditionalPresentation,
 } from '@company/design-system';
 import { WorkflowSection } from '@company/screen-templates';
-import { configuredDefaults } from '@framework/configuration';
+import { configuredDefaults, type DeclarativePresentationSpec } from '@framework/configuration';
 import { tenantPath, type AppContext } from '@workspace/scope';
-import { lifeDesignPresentation } from './life-presentation';
 import type { ApplicationInput, LifeDesign } from '@company/data-access';
 import {
     courseOptions,
@@ -145,7 +144,13 @@ function FieldAction({ children, action }: { children: ReactNode; action: ReactN
         </Box>
     );
 }
-export function LifeProductDesign({ workspace }: { workspace: AppContext }) {
+export function LifeProductDesign({
+    workspace,
+    presentation,
+}: {
+    workspace: AppContext;
+    presentation?: DeclarativePresentationSpec;
+}) {
     const { control, setValue } = useFormContext<ApplicationInput>();
     const { configuration, screenId } = useScreenConfiguration();
     const [course, currency, premiumMethod, receiptCurrency] = useWatch({
@@ -157,10 +162,7 @@ export function LifeProductDesign({ workspace }: { workspace: AppContext }) {
             'lifeDesign.receiptCurrency',
         ],
     });
-    const regular = course === 'regular';
     const foreign = !!currency && currency !== 'JPY';
-    const desired = premiumMethod === 'desired';
-    const direct = premiumMethod === 'direct';
     // The reference shows USD/JPY. A scoped catalogue can explicitly offer AUD (or another supported contract choice).
     const currencyConfig = useComponentPresentation('field.lifeDesign.currency');
     const currencyChoices = currencyOptions.filter(([value]) =>
@@ -168,12 +170,13 @@ export function LifeProductDesign({ workspace }: { workspace: AppContext }) {
             ? currencyConfig.options.includes(value)
             : value !== 'AUD' || currency === 'AUD',
     );
+    if (!presentation) throw Error('Life screen presentation required');
     return (
         <ConditionalPresentation
             scope={workspace}
             ancestry={tenantPath(workspace.tenantId)}
             facts={{ form: { currency, course, premiumMethod }, backend: {} }}
-            spec={lifeDesignPresentation}
+            spec={presentation}
         >
             <Stack spacing={1.5}>
                 <ConfiguredOrder
@@ -278,7 +281,6 @@ export function LifeProductDesign({ workspace }: { workspace: AppContext }) {
                                             label="Single-payment premium"
                                             unit={currency || undefined}
                                             inputMode="decimal"
-                                            disabled={!direct}
                                             hint={
                                                 currency === 'USD'
                                                     ? 'The reference indicates an increased accumulation rate for basic coverage of USD 400,000 or more.'
@@ -305,7 +307,6 @@ export function LifeProductDesign({ workspace }: { workspace: AppContext }) {
                                                 label="Foreign exchange rate"
                                                 unit={foreign ? `JPY / ${currency}` : undefined}
                                                 inputMode="decimal"
-                                                disabled={!foreign}
                                                 hint={
                                                     foreign
                                                         ? 'Reference uses this rate for JPY conversion simulations.'
@@ -334,7 +335,6 @@ export function LifeProductDesign({ workspace }: { workspace: AppContext }) {
                                                     label="Cross rate (1 AUD = USD)"
                                                     unit="USD"
                                                     inputMode="decimal"
-                                                    disabled={currency !== 'AUD'}
                                                 />
                                             </FieldAction>
                                         </Row>
@@ -351,7 +351,6 @@ export function LifeProductDesign({ workspace }: { workspace: AppContext }) {
                                             name="receiptCurrency"
                                             label="Periodic payment receipt currency"
                                             options={receiptOptions}
-                                            disabled={!regular}
                                         />
                                     </Row>
                                     <Row wide>
@@ -360,7 +359,6 @@ export function LifeProductDesign({ workspace }: { workspace: AppContext }) {
                                             label="Number of receipt installments"
                                             inputMode="numeric"
                                             unit="payments"
-                                            disabled={!regular}
                                         />
                                     </Row>
                                     <Row wide>
@@ -388,7 +386,6 @@ export function LifeProductDesign({ workspace }: { workspace: AppContext }) {
                                                           : undefined
                                                 }
                                                 inputMode="decimal"
-                                                disabled={!desired}
                                             />
                                         </FieldAction>
                                     </Row>

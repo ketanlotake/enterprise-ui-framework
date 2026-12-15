@@ -54,7 +54,13 @@ export function configurationForScreen(id: TemplateScreenId, rules: readonly Scr
             ? [{ tenantId: p.tenantId, productId: p.productId, operations: p.composition }]
             : [],
     );
+    const presentation = patches.flatMap((p) =>
+        p.presentation
+            ? [{ tenantId: p.tenantId, productId: p.productId, spec: p.presentation }]
+            : [],
+    );
     return Object.freeze({
+        presentation: indexScopedLayers(presentation),
         components: indexScopedLayers(components),
         templates: indexScopedLayers(templates),
         composition: indexScopedLayers(compositions),

@@ -917,6 +917,7 @@ test('workflow owns typed navigation, ignores stale receipt and protects complet
 import { selectTransition } from '#framework/workflow-transition';
 import {
     resolveConditionalPresentation,
+    evaluatePresentationCondition,
     type ConditionalPresentationSpec,
 } from '../../framework/configuration/src/index.ts';
 test('ordered workflow guards choose a destination from validated response, or no match', () => {
@@ -1391,4 +1392,61 @@ test('screen rule loading selects the requested product and tenant group only', 
     assert.ok(delta.some(({ when }) => when.productId === 'health'));
     assert.ok(delta.some(({ when }) => when.tenantGroup === 'delta'));
     assert.ok(delta.every(({ when }) => when.productId !== 'life'));
+});
+
+test('serializable presentation conditions handle missing values and reject unsafe paths', () => {
+    const facts = { form: { currency: 'USD', count: 0, confirmed: false } };
+    assert.equal(
+        evaluatePresentationCondition(
+            {
+                all: [
+                    { path: 'form.currency', operator: 'notEmpty' },
+                    { path: 'form.currency', operator: 'notEquals', value: 'JPY' },
+                ],
+            },
+            facts,
+        ),
+        true,
+    );
+    assert.equal(
+        evaluatePresentationCondition({ path: 'form.count', operator: 'notEmpty' }, facts),
+        true,
+    );
+    assert.equal(
+        evaluatePresentationCondition({ path: 'form.confirmed', operator: 'notEmpty' }, facts),
+        true,
+    );
+    assert.equal(
+        evaluatePresentationCondition(
+            { path: 'form.missing', operator: 'notEquals', value: 'JPY' },
+            facts,
+        ),
+        false,
+    );
+    assert.throws(
+        () => evaluatePresentationCondition({ path: 'constructor.name', operator: 'exists' }, facts),
+        /Invalid presentation fact path/,
+    );
+});
+
+test('selected Life conditions are serializable and do not leak into Health registration', async () => {
+    const life = await resolveApplicationScreen({ tenantId: 'alpha', productId: 'life' }, 'A101');
+    const health = await resolveApplicationScreen({ tenantId: 'alpha', productId: 'health' }, 'A101');
+    assert.ok(life.presentation);
+    assert.deepEqual(JSON.parse(JSON.stringify(life.presentation)), life.presentation);
+    assert.equal(health.presentation, undefined);
+    const scope = { tenantId: 'alpha', productId: 'life' };
+    const resolve = (currency: string) =>
+        resolveConditionalPresentation(
+            life.components,
+            'A101',
+            scope,
+            ['alpha'],
+            { form: { currency, course: '', premiumMethod: '' } },
+            life.presentation!,
+        );
+    assert.equal(resolve('USD')['A101.field.lifeDesign.exchangeRate']?.required, true);
+    assert.equal(resolve('JPY')['A101.field.lifeDesign.exchangeRate']?.disabled, true);
+    assert.equal(resolve('JPY')['A101.field.lifeDesign.exchangeRate']?.required, undefined);
+    assert.equal(resolve('AUD')['A101.field.lifeDesign.crossRate']?.visible, undefined);
 });

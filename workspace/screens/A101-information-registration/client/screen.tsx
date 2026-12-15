@@ -16,7 +16,7 @@ import {
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import { APPLICATION_STEPS } from '@workspace/application-workflow';
 import { FormProvider, useForm } from 'react-hook-form';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { ApplicationInput } from '@company/data-access';
 import { initialPanels, type Panel } from '@workspace/application-sections';
@@ -24,7 +24,12 @@ import { WorkflowFrame, WorkflowColumns, WorkflowActions } from '@company/screen
 import { AppButton, useUnsavedChangesWarning } from '@company/design-system';
 import { Alert, Box } from '@mui/material';
 import { useRegistrationActions } from './actions';
-import { RegistrationPolicy, RegistrationProvider } from './composition';
+import {
+    RegistrationPolicy,
+    RegistrationProvider,
+    renderRegistrationSections,
+    type RegistrationConfiguration,
+} from './composition';
 
 function RegistrationScreen({
     input,
@@ -109,8 +114,9 @@ const registrationDefinition = defineScreen({
     START: noInitialization,
 });
 
-/** The server selects this interactive entry and supplies its composed section slots. */
-export function RegistrationEntry({ sections }: { sections: ServerSections }) {
+/** The server supplies data; the client builds the section elements. */
+export function RegistrationEntry({ configuration }: { configuration: RegistrationConfiguration }) {
+    const sections = useMemo(() => renderRegistrationSections(configuration), [configuration]);
     const session = useWorkflowSession(SCREEN_IDS.registration);
     const variant = useApplicationVariant();
     const methods = useForm<ApplicationInput>({
