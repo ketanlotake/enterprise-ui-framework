@@ -82,7 +82,9 @@ for (const [id, descriptor] of Object.entries(screenMetadata)) {
     for (const kind of ['products', 'tenants']) {
         const directory = new URL(folder + '/configuration/' + kind + '/', screenRoot);
         const files = existsSync(directory)
-            ? readdirSync(directory).filter((name) => name.endsWith('.ts')).sort()
+            ? readdirSync(directory)
+                  .filter((name) => name.endsWith('.ts'))
+                  .sort()
             : [];
         const owners = Object.keys(screenRuleLoaders[id]?.[kind] ?? {});
         const registered = owners.map((name) => name + '.ts').sort();

@@ -1382,7 +1382,9 @@ test('dynamic presentation does not convert static read-only into disabled', () 
 });
 
 test('screen rule loading selects the requested product and tenant group only', async () => {
-    const alpha = await loadScreenRules('A101', { tenantId: 'alpha', productId: 'life' }, ['alpha']);
+    const alpha = await loadScreenRules('A101', { tenantId: 'alpha', productId: 'life' }, [
+        'alpha',
+    ]);
     assert.ok(alpha.every(({ when }) => when.productId === 'life'));
     const scope = { tenantId: 'delta-20', productId: 'health' };
     const delta = await loadScreenRules('A101', scope, ['delta', 'delta-20']);

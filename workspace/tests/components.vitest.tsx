@@ -528,7 +528,10 @@ test('customer START and real query refresh drive scoped UI without stale dynami
 });
 
 test('server-composed view consumes the composition plan before crossing the client boundary', async () => {
-    const configuration = await resolveApplicationEntry({ tenantId: 'delta-12', productId: 'life' });
+    const configuration = await resolveApplicationEntry({
+        tenantId: 'delta-12',
+        productId: 'life',
+    });
     const view = composeApplicationScreen(configuration.screen);
     expect(isValidElement(view)).toBe(true);
     expect(view.props).not.toHaveProperty('screen');

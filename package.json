@@ -23,7 +23,7 @@
     "format:frontend": "prettier --write \"**/*.{ts,tsx,js,jsx,mjs,cjs,json,yaml,yml,css,scss,html}\"",
     "format:java": "mvn -f workspace/backend/pom.xml spotless:apply",
     "format:check": "pnpm format:check:frontend && pnpm format:check:java",
-    "format:check:frontend": "prettier --check \"**/*.{ts,tsx,js,jsx,mjs,cjs,json,yaml,yml,css,scss,html}\" || (prettier --write \"tools/compile-configuration.mjs\" \"workspace/tests/components.vitest.tsx\" \"workspace/tests/core.node.test.ts\" && git diff -- tools/compile-configuration.mjs workspace/tests/components.vitest.tsx workspace/tests/core.node.test.ts && exit 1)",
+    "format:check:frontend": "prettier --check \"**/*.{ts,tsx,js,jsx,mjs,cjs,json,yaml,yml,css,scss,html}\"",
     "format:check:java": "mvn -f workspace/backend/pom.xml spotless:check",
     "review:architecture": "node tools/architecture-review.mjs",
     "test:architecture-review": "node --test tools/architecture-review.test.mjs",
