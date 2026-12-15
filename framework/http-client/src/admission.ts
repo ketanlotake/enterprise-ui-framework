@@ -13,34 +13,34 @@ export function createAdmissionGate(limits: { global: number; parent: number; te
         )
     )
         throw new Error('Invalid admission limit');
-    let total = 0;
-    const parents = new Map<string, number>();
-    const tenants = new Map<string, number>();
+    let activeRequests = 0;
+    const activeByParent = new Map<string, number>();
+    const activeByTenant = new Map<string, number>();
     const decrement = (map: Map<string, number>, key: string) => {
-        const n = (map.get(key) ?? 1) - 1;
-        if (n === 0) map.delete(key);
-        else map.set(key, n);
+        const remaining = (map.get(key) ?? 1) - 1;
+        if (remaining === 0) map.delete(key);
+        else map.set(key, remaining);
     };
     return Object.freeze({
         acquire(parent: string, tenant: string) {
-            if (total >= limits.global) throw new AdmissionError(503);
+            if (activeRequests >= limits.global) throw new AdmissionError(503);
             if (
-                (parents.get(parent) ?? 0) >= limits.parent ||
-                (tenants.get(tenant) ?? 0) >= limits.tenant
+                (activeByParent.get(parent) ?? 0) >= limits.parent ||
+                (activeByTenant.get(tenant) ?? 0) >= limits.tenant
             )
                 throw new AdmissionError(429);
-            total++;
-            parents.set(parent, (parents.get(parent) ?? 0) + 1);
-            tenants.set(tenant, (tenants.get(tenant) ?? 0) + 1);
+            activeRequests++;
+            activeByParent.set(parent, (activeByParent.get(parent) ?? 0) + 1);
+            activeByTenant.set(tenant, (activeByTenant.get(tenant) ?? 0) + 1);
             let released = false;
             return () => {
                 if (released) return;
                 released = true;
-                total--;
-                decrement(parents, parent);
-                decrement(tenants, tenant);
+                activeRequests--;
+                decrement(activeByParent, parent);
+                decrement(activeByTenant, tenant);
             };
         },
-        active: () => total,
+        active: () => activeRequests,
     });
 }

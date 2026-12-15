@@ -7,10 +7,13 @@ import { ComponentConfigurationProvider } from '@framework/design-system';
 import type { AppContext } from '@workspace/scope';
 import type { PageConfiguration } from '@workspace/configuration-types';
 import { getCustomers, type Customer } from '@company/data-access';
-type Input = undefined;
-type StartData = { customers: Customer[] };
+type CustomerSearchInput = undefined;
+type CustomerSearchStartData = { customers: Customer[] };
 import { customerSearchPresentation } from './presentation';
-function CustomerSearchContent({ context, startData }: ScreenProps<Input, AppContext, StartData>) {
+function CustomerSearchContent({
+    context,
+    startData,
+}: ScreenProps<CustomerSearchInput, AppContext, CustomerSearchStartData>) {
     return (
         <CustomersScreen
             ctx={context.workspace}
