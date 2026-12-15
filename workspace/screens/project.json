@@ -7,7 +7,7 @@
     "lint": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "eslint workspace/screens/registry workspace/screens/*/identity.ts workspace/screens/*/configuration.server.ts"
+        "command": "eslint workspace/screens/registry workspace/screens/*/identity.ts workspace/screens/*/configuration.server.ts workspace/screens/*/configuration"
       }
     }
   }

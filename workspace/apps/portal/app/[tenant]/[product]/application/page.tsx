@@ -13,7 +13,7 @@ export default async function Page({
 }) {
     const { tenant, product } = await params;
     const authorized = await requirePermission(tenant, product, 'application:create');
-    const configuration = resolveApplicationEntry(authorized);
+    const configuration = await resolveApplicationEntry(authorized);
     const ctx = toBrowserContext(authorized);
     return (
         <WorkspacePage ctx={ctx} brand={configuration.policy.brand}>

@@ -55,7 +55,7 @@ await writeFormatted(
 );
 await writeFormatted(
     join(dir, 'configuration.server.ts'),
-    `import {identity} from './identity.ts';\nimport {defineScreenMetadata} from '../registry/contracts.ts';\nexport default defineScreenMetadata({identity,templates:['dashboard-standard','dashboard-compact'] as const,sections:[] as const,componentIds:['screen'] as const,productComponents:{},overrides:[]});\n`,
+    `import {identity} from './identity.ts';\nimport {defineScreenMetadata} from '../registry/contracts.ts';\nexport default defineScreenMetadata({identity,templates:['dashboard-standard','dashboard-compact'] as const,sections:[] as const,componentIds:['screen'] as const,productComponents:{}});\n`,
 );
 console.log(
     'Created ' +
