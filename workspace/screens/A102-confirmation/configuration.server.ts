@@ -9,9 +9,6 @@ import {
     sectionIds,
     lifeDesignFields,
 } from '../registry/application-common.ts';
-import life from './configuration/products/life.ts';
-import delta from './configuration/tenants/delta.ts';
-import delta12 from './configuration/tenants/delta-12.ts';
 export default defineScreenMetadata({
     identity,
     templates: [
@@ -52,5 +49,4 @@ export default defineScreenMetadata({
         designSlot: { id: 'section.productDesign', rendererSuffix: '.productDesign' },
         coverage: { kind: 'fixed', renderer: 'coverage.summary' },
     },
-    overrides: [...life, ...delta, ...delta12],
 });

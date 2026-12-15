@@ -1,3 +1,6 @@
 export default [
-    { tenantId: 'delta-12', template: { templateId: 'completion-wide', maxWidth: 1000 } },
+    {
+        when: { tenantId: 'delta-12' },
+        apply: { template: { templateId: 'completion-wide', maxWidth: 1000 } },
+    },
 ] as const;
