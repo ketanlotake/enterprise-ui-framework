@@ -2,7 +2,7 @@ import 'server-only';
 import type { ActiveScreenConfiguration } from '@workspace/configuration-types';
 import { panelTitles } from '@workspace/application-sections';
 import { RegistrationEntry, type RegistrationConfiguration } from '@workspace/screen-registration';
-import { registrationActions } from '../configuration.server.ts';
+import { registrationActions } from '#workspace/screen-metadata';
 
 /** Transport only validated section descriptors; React composition belongs to the client. */
 export function composeRegistration(screen: ActiveScreenConfiguration) {

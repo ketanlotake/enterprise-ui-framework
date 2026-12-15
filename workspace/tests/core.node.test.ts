@@ -1403,12 +1403,15 @@ test('presentation conditions handle missing values and unsafe paths', () => {
         ],
     } as const;
     assert.equal(evaluatePresentationCondition(condition, facts), true);
-    for (const path of ['form.count', 'form.confirmed'])
-        assert.equal(evaluatePresentationCondition({ path, operator: 'notEmpty' }, facts), true);
+    const count = { path: 'form.count', operator: 'notEmpty' } as const;
+    const confirmed = { path: 'form.confirmed', operator: 'notEmpty' } as const;
+    assert.equal(evaluatePresentationCondition(count, facts), true);
+    assert.equal(evaluatePresentationCondition(confirmed, facts), true);
     const missing = { path: 'form.missing', operator: 'notEquals', value: 'JPY' } as const;
     assert.equal(evaluatePresentationCondition(missing, facts), false);
     const unsafe = { path: 'constructor.name', operator: 'exists' } as const;
-    assert.throws(() => evaluatePresentationCondition(unsafe, facts), /Invalid presentation fact path/);
+    const run = () => evaluatePresentationCondition(unsafe, facts);
+    assert.throws(run, /Invalid presentation fact path/);
 });
 
 test('Life presentation is serializable and isolated from Health', async () => {
@@ -1419,17 +1422,23 @@ test('Life presentation is serializable and isolated from Health', async () => {
     assert.ok(presentation);
     assert.deepEqual(JSON.parse(JSON.stringify(presentation)), presentation);
     assert.equal(health.presentation, undefined);
-    const resolve = (currency: string) =>
-        resolveConditionalPresentation(
+    function resolve(currency: string) {
+        const facts = { form: { currency, course: '', premiumMethod: '' } };
+        const config = resolveConditionalPresentation(
             life.components,
             'A101',
             scope,
             ['alpha'],
-            { form: { currency, course: '', premiumMethod: '' } },
-            presentation,
+            facts,
+            presentation!,
         );
-    assert.equal(resolve('USD')['A101.field.lifeDesign.exchangeRate']?.required, true);
-    assert.equal(resolve('JPY')['A101.field.lifeDesign.exchangeRate']?.disabled, true);
-    assert.equal(resolve('JPY')['A101.field.lifeDesign.exchangeRate']?.required, undefined);
-    assert.equal(resolve('AUD')['A101.field.lifeDesign.crossRate']?.visible, undefined);
+        return config;
+    }
+    const usd = resolve('USD');
+    const jpy = resolve('JPY');
+    const aud = resolve('AUD');
+    assert.equal(usd['A101.field.lifeDesign.exchangeRate']?.required, true);
+    assert.equal(jpy['A101.field.lifeDesign.exchangeRate']?.disabled, true);
+    assert.equal(jpy['A101.field.lifeDesign.exchangeRate']?.required, undefined);
+    assert.equal(aud['A101.field.lifeDesign.crossRate']?.visible, undefined);
 });

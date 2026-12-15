@@ -269,7 +269,7 @@ it('cancelled reads settle even if an adapter ignores the signal', async () => {
     work.resolve();
 });
 
-test('action definitions bind only registered handlers and retain read execution mode', () => {
+it('action definitions bind only registered handlers and retain read execution mode', () => {
     const execute = () => 'value';
     const definitions = { LOAD: { handler: 'load', loading: 'screen' } } as const;
     const handlers = { load: { execute, mode: 'latest-read' } } as const;
