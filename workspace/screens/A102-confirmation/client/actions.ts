@@ -9,12 +9,12 @@ export function useConfirmationActions(
     { state, dispatch, submit }: Pick<ConfirmationInput, 'state' | 'dispatch' | 'submit'>,
     confirmed: boolean,
 ) {
-    const editSection = useRef<string | undefined>(undefined);
+    const editSectionId = useRef<string | undefined>(undefined);
     const actions = useScreenActions({
         BACK: {
             loading: 'screen',
             execute: async () => {
-                const sectionId = editSection.current;
+                const sectionId = editSectionId.current;
                 await dispatch(sectionId ? { type: 'EDIT', sectionId } : { type: 'BACK' });
             },
         },
@@ -45,7 +45,7 @@ export function useConfirmationActions(
     const complete = state.step === 'completion';
     function edit(sectionId?: string) {
         if (complete || pending || actions.isExecuting()) return;
-        editSection.current = sectionId;
+        editSectionId.current = sectionId;
         void actions.run('BACK');
     }
     return { actions, pending, complete, edit };

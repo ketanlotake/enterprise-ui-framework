@@ -110,7 +110,10 @@ function ConfiguredFieldRenderer({
     );
 }
 
-function ConfiguredNodeRenderer({ node, ...bindings }: { node: ConfiguredComponent } & FormTreeBindings) {
+function ConfiguredNodeRenderer({
+    node,
+    ...bindings
+}: { node: ConfiguredComponent } & FormTreeBindings) {
     const presentation = useComponentPresentation(node.id);
     if (node.type === 'group') {
         const columns = presentation?.columns === 2 ? 'repeat(2,minmax(0,1fr))' : 'minmax(0,1fr)';

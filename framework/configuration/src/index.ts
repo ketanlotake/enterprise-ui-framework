@@ -98,7 +98,7 @@ export function resolveComponentConfiguration(
                     (key === 'options' &&
                         Array.isArray(value) &&
                         value.length > 0 &&
-                        value.every((v) => typeof v === 'string') &&
+                        value.every((option) => typeof option === 'string') &&
                         new Set(value).size === value.length)
                 ))
                     throw new Error('Invalid presentation property: ' + key);
@@ -107,7 +107,7 @@ export function resolveComponentConfiguration(
                 merged = { ...prior, ...patch };
             if (prior?.required) merged.required = true;
             if (prior?.options && patch.options)
-                merged.options = patch.options.filter((v) => prior.options!.includes(v));
+                merged.options = patch.options.filter((option) => prior.options!.includes(option));
             if (prior?.min !== undefined && patch.min !== undefined)
                 merged.min = Math.max(prior.min, patch.min);
             if (prior?.max !== undefined && patch.max !== undefined)
@@ -126,13 +126,19 @@ export function resolveComponentConfiguration(
             result[id] = Object.freeze(merged);
         }
     }
-    for (const [id, c] of Object.entries(result)) {
+    for (const [id, presentation] of Object.entries(result)) {
         if (
-            c.options?.length === 0 ||
-            (c.defaultValue !== undefined && c.options && !c.options.includes(c.defaultValue)) ||
-            (c.min !== undefined && c.max !== undefined && c.min > c.max) ||
-            (c.minLength !== undefined && c.maxLength !== undefined && c.minLength > c.maxLength) ||
-            (c.readOnly && c.defaultValue === undefined)
+            presentation.options?.length === 0 ||
+            (presentation.defaultValue !== undefined &&
+                presentation.options &&
+                !presentation.options.includes(presentation.defaultValue)) ||
+            (presentation.min !== undefined &&
+                presentation.max !== undefined &&
+                presentation.min > presentation.max) ||
+            (presentation.minLength !== undefined &&
+                presentation.maxLength !== undefined &&
+                presentation.minLength > presentation.maxLength) ||
+            (presentation.readOnly && presentation.defaultValue === undefined)
         )
             throw new Error('Conflicting component configuration: ' + id);
     }
@@ -146,7 +152,7 @@ export function configuredFieldIssues(
     screen: string,
 ): FieldIssue[] {
     const issues: FieldIssue[] = [];
-    for (const [id, c] of Object.entries(config)) {
+    for (const [id, presentation] of Object.entries(config)) {
         const prefix = screen + '.field.';
         if (!id.startsWith(prefix)) continue;
         const path = id.slice(prefix.length).split('.');
@@ -156,22 +162,25 @@ export function configuredFieldIssues(
                 value && typeof value === 'object' && Object.hasOwn(value, key)
                     ? (value as Record<string, unknown>)[key]
                     : undefined;
-        const str = String(value ?? ''),
-            num = Number(str);
-        const invalid = !str
-            ? !!c.required || (!!c.readOnly && str !== c.defaultValue)
-            : (!!c.options && !c.options.includes(str)) ||
-              (!!c.readOnly && str !== c.defaultValue) ||
-              (c.minLength !== undefined && str.length < c.minLength) ||
-              (c.maxLength !== undefined && str.length > c.maxLength) ||
-              (c.min !== undefined && (!Number.isFinite(num) || num < c.min)) ||
-              (c.max !== undefined && (!Number.isFinite(num) || num > c.max)) ||
-              (c.precision !== undefined &&
-                  (!/^\d+(\.\d+)?$/.test(str) || (str.split('.')[1]?.length ?? 0) > c.precision));
+        const textValue = String(value ?? '');
+        const numericValue = Number(textValue);
+        const invalid = !textValue
+            ? !!presentation.required || (!!presentation.readOnly && textValue !== presentation.defaultValue)
+            : (!!presentation.options && !presentation.options.includes(textValue)) ||
+              (!!presentation.readOnly && textValue !== presentation.defaultValue) ||
+              (presentation.minLength !== undefined && textValue.length < presentation.minLength) ||
+              (presentation.maxLength !== undefined && textValue.length > presentation.maxLength) ||
+              (presentation.min !== undefined &&
+                  (!Number.isFinite(numericValue) || numericValue < presentation.min)) ||
+              (presentation.max !== undefined &&
+                  (!Number.isFinite(numericValue) || numericValue > presentation.max)) ||
+              (presentation.precision !== undefined &&
+                  (!/^\d+(\.\d+)?$/.test(textValue) ||
+                      (textValue.split('.')[1]?.length ?? 0) > presentation.precision));
         if (invalid)
             issues.push({
                 path,
-                message: c.validationMessage ?? 'Value does not meet configured requirements',
+                message: presentation.validationMessage ?? 'Value does not meet configured requirements',
             });
     }
     return issues;
@@ -182,9 +191,9 @@ export function configuredDefaults<T extends object>(
     screen: string,
 ): T {
     const result = structuredClone(source);
-    for (const [id, c] of Object.entries(config)) {
+    for (const [id, presentation] of Object.entries(config)) {
         const prefix = screen + '.field.';
-        if (!id.startsWith(prefix) || c.defaultValue === undefined) continue;
+        if (!id.startsWith(prefix) || presentation.defaultValue === undefined) continue;
         const path = id.slice(prefix.length).split('.');
         let node: unknown = result;
         for (const key of path.slice(0, -1))
@@ -194,7 +203,7 @@ export function configuredDefaults<T extends object>(
                     : undefined;
         const key = path.at(-1)!;
         if (node && typeof node === 'object' && Object.hasOwn(node, key))
-            (node as Record<string, unknown>)[key] = c.defaultValue;
+            (node as Record<string, unknown>)[key] = presentation.defaultValue;
     }
     return result;
 }

@@ -100,12 +100,16 @@ type ActionState<K extends string> =
 /** One in-flight action per mounted controller; no module-global user state. */
 export function useScreenActions<A extends Readonly<Record<string, ScreenAction>>>(actions: A) {
     type K = Extract<keyof A, string>;
-    const active = useRef<{ controller: AbortController; id: K; read: boolean } | null>(null);
+    const activeAction = useRef<{
+        controller: AbortController;
+        id: K;
+        isLatestRead: boolean;
+    } | null>(null);
     const [state, setState] = useState<ActionState<K>>({ status: 'ready' });
     useEffect(
         () => () => {
-            active.current?.controller.abort();
-            active.current = null;
+            activeAction.current?.controller.abort();
+            activeAction.current = null;
         },
         [],
     );
@@ -119,24 +123,28 @@ export function useScreenActions<A extends Readonly<Record<string, ScreenAction>
         const loading = action.loading ?? 'button';
         if (typeof loading === 'object' && !loading.target.trim())
             throw Error('Section loading target required');
-        const read = action.mode === 'latest-read';
+        const isLatestRead = action.mode === 'latest-read';
         const timeoutMs = action.timeoutMs ?? 30_000;
         if (
             action.timeoutMs !== undefined &&
-            (!read || !Number.isFinite(timeoutMs) || timeoutMs <= 0)
+            (!isLatestRead || !Number.isFinite(timeoutMs) || timeoutMs <= 0)
         )
             throw Error('Only reads support a positive timeout');
-        if (active.current) {
-            if (!read || !active.current.read || active.current.id !== id)
+        if (activeAction.current) {
+            if (
+                !isLatestRead ||
+                !activeAction.current.isLatestRead ||
+                activeAction.current.id !== id
+            )
                 return { status: 'busy' };
-            active.current.controller.abort();
+            activeAction.current.controller.abort();
         }
         const controller = new AbortController();
-        const execution = { controller, id, read };
-        active.current = execution;
+        const execution = { controller, id, isLatestRead };
+        activeAction.current = execution;
         setState({ status: 'executing', action: id, loading });
         let timedOut = false;
-        const timer = read
+        const timer = isLatestRead
             ? setTimeout(() => {
                   timedOut = true;
                   controller.abort();
@@ -144,13 +152,13 @@ export function useScreenActions<A extends Readonly<Record<string, ScreenAction>
             : undefined;
         try {
             const work = action.execute(controller.signal);
-            const value = read ? await awaitAbortable(work, controller.signal) : await work;
-            if (active.current !== execution || controller.signal.aborted)
+            const value = isLatestRead ? await awaitAbortable(work, controller.signal) : await work;
+            if (activeAction.current !== execution || controller.signal.aborted)
                 return { status: 'obsolete' };
             setState({ status: 'ready' });
             return { status: 'success', value: value as Awaited<ReturnType<A[Id]['execute']>> };
         } catch (error) {
-            if (active.current !== execution) return { status: 'obsolete' };
+            if (activeAction.current !== execution) return { status: 'obsolete' };
             if (timedOut) {
                 setState({ status: 'error', action: id });
                 return { status: 'error' };
@@ -164,7 +172,7 @@ export function useScreenActions<A extends Readonly<Record<string, ScreenAction>
             return { status: 'error' };
         } finally {
             clearTimeout(timer);
-            if (active.current === execution) active.current = null;
+            if (activeAction.current === execution) activeAction.current = null;
         }
     }
 
@@ -172,9 +180,9 @@ export function useScreenActions<A extends Readonly<Record<string, ScreenAction>
         return (await runResult(id)).status === 'success';
     }
     function cancelRead(id: K) {
-        if (active.current?.id !== id || !active.current.read) return;
-        active.current.controller.abort();
-        active.current = null;
+        if (activeAction.current?.id !== id || !activeAction.current.isLatestRead) return;
+        activeAction.current.controller.abort();
+        activeAction.current = null;
         setState({ status: 'ready' });
     }
 
@@ -198,7 +206,7 @@ export function useScreenActions<A extends Readonly<Record<string, ScreenAction>
         clearError,
         busy: state.status === 'executing',
         isLoading,
-        isExecuting: () => active.current !== null,
+        isExecuting: () => activeAction.current !== null,
     };
 }
 

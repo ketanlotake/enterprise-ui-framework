@@ -32,7 +32,11 @@ export function createScreenResolver({
         const formComponents = runtimeLayers.flatMap((layer) => layer.formComponents ?? []);
         componentTreeIds(formComponents);
         return {
-            components: resolveComponentConfiguration(configurationLayers.components, scope, ancestry),
+            components: resolveComponentConfiguration(
+                configurationLayers.components,
+                scope,
+                ancestry,
+            ),
             presentation: mergeDeclarativePresentation(
                 runtimeLayers.flatMap((layer) => (layer.presentation ? [layer.presentation] : [])),
             ),

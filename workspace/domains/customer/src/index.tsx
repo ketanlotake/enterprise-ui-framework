@@ -69,11 +69,11 @@ export function CustomersScreen({
     presentation?: ConditionalPresentationSpec<CustomerPresentationFacts>;
 }) {
     const [filter, setFilter] = useState('');
-    const [data, setData] = useState(initialCustomers);
+    const [customers, setCustomers] = useState(initialCustomers);
     const actions = useScreenActions({
         REFRESH: resultAction({
             execute: (signal) => getCustomers(ctx, signal),
-            apply: setData,
+            apply: setCustomers,
             loading: { type: 'section', target: 'results' },
         }),
     });
@@ -81,7 +81,7 @@ export function CustomersScreen({
     const status = actions.state.status === 'error' ? 'error' : 'success';
     const content = (
         <CustomerResults
-            data={data}
+            customers={customers}
             isFetching={isFetching}
             isError={status === 'error'}
             onRefresh={() => void actions.run('REFRESH')}
@@ -93,7 +93,7 @@ export function CustomersScreen({
     const facts: CustomerPresentationFacts = {
         form: { filter },
         backend: {
-            count: status === 'error' ? undefined : data.length,
+            count: status === 'error' ? undefined : customers.length,
             status: isFetching ? 'pending' : status,
         },
     };
@@ -109,14 +109,14 @@ export function CustomersScreen({
     );
 }
 function CustomerResults({
-    data,
+    customers,
     isFetching,
     isError,
     onRefresh,
     filter,
     setFilter,
 }: {
-    data: Customer[];
+    customers: Customer[];
     isFetching: boolean;
     isError: boolean;
     onRefresh: () => void;
@@ -135,8 +135,8 @@ function CustomerResults({
         }))
         .filter((col) => col.id === 'name' || col.config?.visible !== false)
         .sort((a, b) => (a.config?.order ?? a.index * 10) - (b.config?.order ?? b.index * 10));
-    const rows = data.filter((c) =>
-        `${c.name} ${c.email}`.toLowerCase().includes(filter.toLowerCase()),
+    const rows = customers.filter((customer) =>
+        `${customer.name} ${customer.email}`.toLowerCase().includes(filter.toLowerCase()),
     );
     return (
         <SearchListTemplate
@@ -147,7 +147,7 @@ function CustomerResults({
                         configId="field.filter"
                         label="Search customers"
                         value={filter}
-                        onChange={(e) => setFilter(e.target.value)}
+                        onChange={(event) => setFilter(event.target.value)}
                     />
                     <AppButton
                         configId="action.clearFilter"

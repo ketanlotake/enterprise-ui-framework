@@ -11,7 +11,7 @@ import { SCREEN_IDS } from '#workspace/screen-identities';
 import { ComponentConfigurationProvider } from '@framework/design-system';
 import type { AppContext } from '@workspace/scope';
 import type { PageConfiguration } from '@workspace/configuration-types';
-type DashboardInput = { count: ReactNode };
+type DashboardInput = { customerCount: ReactNode };
 function DashboardContent({ context, input }: ScreenProps<DashboardInput, AppContext>) {
     const workspace = context.workspace;
     return (
@@ -20,7 +20,7 @@ function DashboardContent({ context, input }: ScreenProps<DashboardInput, AppCon
                 <p>
                     Tenant: {workspace.tenantId} · Product: {workspace.productId}
                 </p>
-                <p>Customer count: {input.count}</p>
+                <p>Customer count: {input.customerCount}</p>
                 <p>Permissions: {workspace.permissions.join(', ')}</p>
             </FormSection>
         </PageTemplate>
@@ -46,7 +46,11 @@ export function DashboardScreen({
             configuration={configuration.components}
         >
             <ScreenTemplateProvider configuration={configuration.template}>
-                <ScreenRuntime definition={dashboardDefinition} workspace={ctx} input={{ count }} />
+                <ScreenRuntime
+                    definition={dashboardDefinition}
+                    workspace={ctx}
+                    input={{ customerCount: count }}
+                />
             </ScreenTemplateProvider>
         </ComponentConfigurationProvider>
     );
