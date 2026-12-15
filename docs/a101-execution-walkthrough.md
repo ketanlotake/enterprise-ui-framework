@@ -24,7 +24,7 @@ Page()
         ├── Select product provider (life / health)
         ├── composeApplicationScreen(A101)
         │   └── composeRegistration()
-        │       └── prepareSections()
+        │       └── serializable common/dynamic section descriptors + rules + actions
         └── ProductUiProvider [client boundary]
             └── ApplicationWorkflow
                 ├── startApplication()
@@ -34,14 +34,15 @@ Page()
                     ├── ScreenTemplateProvider
                     └── ApplicationVariantProvider
                         └── RegistrationEntry
+                            ├── renderRegistrationSections() / prepareSections()
                             ├── useForm()
                             └── ScreenRuntime
                                 ├── START: noInitialization
                                 └── RegistrationScreen
                                     ├── useRegistrationActions()
                                     ├── WorkflowFrame / WorkflowColumns
-                                    └── Prepared section islands
-                                        └── Fields and local product rules
+                                    └── ConfiguredFormTree (common and Life fields)
+                                        └── ConditionalPresentation + registered actions
 ```
 
 ### NEXT — transition from A101 to A102
@@ -103,7 +104,8 @@ Paths are relative to the repository root.
 | createScreenResolver | `workspace/tenants/catalogue/src/configuration/screen-resolver.ts` |
 | resolvePolicy / resolveScreenComposition | `workspace/tenants/catalogue/src/configuration/policy.ts`, `workspace/tenants/catalogue/src/configuration/composition.ts` |
 | WorkspacePage / ApplicationComposition / composeApplicationScreen | `workspace/apps/portal/src/composition/workspace-page.tsx`, `workspace/apps/portal/src/composition/application-composition.tsx`, `workspace/apps/portal/src/composition/compose-application-screen.tsx` |
-| composeRegistration / prepareSections | `workspace/screens/A101-information-registration/server/compose.tsx`, `workspace/screen-templates/src/prepare-sections.ts` |
+| composeRegistration / renderRegistrationSections / prepareSections | `workspace/screens/A101-information-registration/server/compose.tsx`, `workspace/screens/A101-information-registration/client/composition.tsx`, `workspace/screen-templates/src/prepare-sections.ts` |
+| ConfiguredFormTree | `workspace/screen-templates/src/ConfiguredFormTree.tsx` |
 | ProductUiProvider / bindVariant | `workspace/apps/portal/src/composition/products/product-ui-provider.tsx` |
 | ApplicationWorkflow / ApplicationScreenView / dispatch / persist | `workspace/workflows/application/client/ApplicationWorkflow.tsx` |
 | startApplication / applicationTransition / beginReview | `workspace/workflows/application/workflow.ts` |
@@ -133,7 +135,7 @@ The current persisted destinations are fixed A101–A103; scoped branching and n
 | catalogue/src/configuration/screen-resolver.ts — createScreenResolver | Scope | Indexed component/template layers selected in global, product, parent, child precedence |
 | catalogue/src/configuration/composition.ts — resolveScreenComposition | Scope, ancestry, A101 | Validated ordered composition slots |
 
-Illustrative context: tenantId=alpha, productId=life, userId=alice, locale=en, permissions=[customer:read, application:create]. The browser receives only toBrowserContext's allowlisted fields. Entry contains {scope, ancestry, policy, screen}; screen contains {screenId: A101, components, template, composition}. A102/A103 are not resolved.
+Illustrative context: tenantId=alpha, productId=life, userId=alice, locale=en, permissions=[customer:read, application:create]. The browser receives only toBrowserContext's allowlisted fields. Entry contains {scope, ancestry, policy, screen}; screen contains {screenId: A101, components, template, composition, formComponents, presentation} for Life. A102/A103 are not resolved.
 
 ## 2. Server composition
 
@@ -143,18 +145,16 @@ sequenceDiagram
     participant A as ApplicationComposition
     participant C as composeApplicationScreen
     participant R as composeRegistration
-    participant S as prepareSections
     P->>A: ctx + A101 configuration
     A->>C: active screen configuration
     C->>R: screen
-    R->>S: sections + template + components
-    S-->>R: ordered, labeled React slots
-    R-->>C: RegistrationEntry + coverage renderer
+    R->>R: build serializable common/dynamic descriptors
+    R-->>C: RegistrationEntry(configuration) + coverage renderer
     C-->>A: ApplicationScreenView
     A-->>P: selected ProductUiProvider + initialView + bound server action
 ```
 
-Files: portal/src/composition/application-composition.tsx, compose-application-screen.tsx, screens/A101-information-registration/server/compose.tsx, screen-templates/src/prepare-sections.ts. Product fields are included only where the resolved composition requires them. The client receives prepared slots, not the raw composition plan. The page passes policy.brand to WorkspacePage so it does not resolve brand twice.
+Files: portal/src/composition/application-composition.tsx, compose-application-screen.tsx, screens/A101-information-registration/server/compose.tsx, screen-templates/src/prepare-sections.ts. Product fields are included only where the resolved composition requires them. The A101 client receives serializable commonComponents, dynamicComponents (including child field trees), rules and screenActions; it creates ordered React sections using renderRegistrationSections and prepareSections. Coverage remains a registered specialized component. The page passes policy.brand to WorkspacePage so it does not resolve brand twice.
 
 ## 3. Client entry and START
 
@@ -164,9 +164,10 @@ Files: portal/src/composition/application-composition.tsx, compose-application-s
 | product-ui-provider.tsx — bindVariant | Effective policy, active components, coverage renderer | Variant with scoped options, schema, defaults and product components |
 | workflows/application/client/ApplicationWorkflow.tsx — ApplicationWorkflow | Browser workspace, initial view, server action | Registration journey and mounted checkpoint/retry state |
 | ApplicationScreenView | Active components and template | Configuration, template and variant providers |
-| A101/client/screen.tsx — RegistrationEntry | Prepared sections, variant and optional restored draft | React Hook Form methods, panel state, RegistrationInput |
+| A101/client/screen.tsx — RegistrationEntry | Serializable section configuration, variant and optional restored draft | React Hook Form methods, panel state, RegistrationInput |
 | framework/client/screen-engine/src/ScreenRuntime.tsx | Definition, workspace, input | START executes once per mounted entry; A101 noInitialization is synchronous |
-| A101/client/composition.tsx | Panel, coverage and design bindings | Common party fields, shared StandardCoverage and product-specific design |
+| A101/client/composition.tsx | Component descriptors and registered coverage/design bindings | Ordered common and dynamic sections |
+| ConfiguredFormTree | Nested field/group/note descriptors, form and component presentation | React Hook Form fields using existing AppField and AppButton |
 
 Initial journey: review.step=registration, showReceiptDetails=false. Example initial form: empty party fields, coverage unset, payment monthly. Alpha Life currency is not preselected; scoped defaults apply in other tenants. No additional initialization API for A101.
 
