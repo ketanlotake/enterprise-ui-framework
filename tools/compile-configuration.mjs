@@ -69,6 +69,7 @@ import {
     resolveComponentConfiguration,
     resolveTemplateConfiguration,
     selectScopedLayers,
+    componentTreeIds,
 } from '../framework/configuration/src/index.ts';
 const catalogue = tenantCatalogue,
     hierarchy = createHierarchy(catalogue.tenants),
@@ -105,6 +106,17 @@ for (const [id, descriptor] of Object.entries(screenMetadata)) {
             throw Error('Unknown configuration scope: ' + id);
         for (const local of Object.keys(patch.components ?? {}))
             assertComponentId(id + '.' + local);
+        if (patch.formComponents)
+            for (const local of componentTreeIds(patch.formComponents))
+                assertComponentId(id + '.' + local);
+        if (patch.presentation) {
+            const declared = new Set(patch.presentation.ids);
+            for (const local of declared) assertComponentId(id + '.' + local);
+            for (const rule of patch.presentation.rules)
+                for (const local of Object.keys(rule.components))
+                    if (!declared.has(local))
+                        throw Error('Undeclared presentation target: ' + id + '.' + local);
+        }
         if (patch.composition && !Object.hasOwn(compositionDefinitions, id))
             throw Error('Unknown composition screen ' + id);
     }

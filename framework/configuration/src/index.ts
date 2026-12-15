@@ -204,3 +204,5 @@ export * from './templates.ts';
 export * from './composition.ts';
 
 export * from './conditional-presentation.ts';
+
+export * from './component-tree.ts';

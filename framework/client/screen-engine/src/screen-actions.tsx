@@ -12,6 +12,30 @@ export type ScreenAction = Readonly<{
     /** Optional bounded wait for explicitly read-only actions. */
     timeoutMs?: number;
 }>;
+/** Data-only action binding. Execution mode and timeouts stay owned by the handler. */
+export type ScreenActionBinding<Handler extends string = string> = Readonly<{
+    handler: Handler;
+    loading?: ActionLoading;
+}>;
+
+export function bindScreenActions<K extends string, H extends string>(
+    definitions: Readonly<Record<K, ScreenActionBinding<H>>>,
+    handlers: Readonly<Record<H, ScreenAction>>,
+): Readonly<Record<K, ScreenAction>> {
+    const actions = Object.create(null) as Record<K, ScreenAction>;
+    for (const id of Object.keys(definitions) as K[]) {
+        const definition = definitions[id];
+        if (!Object.hasOwn(handlers, definition.handler))
+            throw Error('Unregistered screen action handler: ' + definition.handler);
+        const handler = handlers[definition.handler];
+        actions[id] = {
+            ...handler,
+            loading: definition.loading ?? handler.loading,
+        };
+    }
+    return Object.freeze(actions);
+}
+
 export type ActionResult<T> =
     { status: 'success'; value: T } | { status: 'busy' | 'obsolete' | 'error' };
 

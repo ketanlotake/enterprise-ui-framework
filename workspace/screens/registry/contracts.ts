@@ -4,6 +4,8 @@ import type {
     CompositionOperation,
     CompositionRegistry,
     ComposedSection,
+    DeclarativePresentationSpec,
+    ConfiguredComponent,
 } from '#framework/configuration';
 export type ScreenOverride<
     Id extends string = string,
@@ -18,6 +20,8 @@ export type ScreenOverride<
     };
     components?: Readonly<Partial<Record<Id, ComponentPresentation>>>;
     composition?: readonly CompositionOperation[];
+    presentation?: DeclarativePresentationSpec;
+    formComponents?: readonly ConfiguredComponent[];
 }>;
 /** Declarative selectors select fragments explicitly, rather than inheriting UI patches. */
 export type ScreenRule = Readonly<{

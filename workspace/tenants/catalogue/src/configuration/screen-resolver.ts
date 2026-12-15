@@ -1,6 +1,9 @@
 import {
     resolveComponentConfiguration,
     resolveTemplateConfiguration,
+    mergeDeclarativePresentation,
+    selectScopedLayers,
+    componentTreeIds,
 } from '#framework/configuration';
 import { tenantPath, supportsScope, type TenantId, type ProductId } from '../scope.ts';
 import { templateDefinitions, type TemplateScreenId } from './contracts.ts';
@@ -25,8 +28,15 @@ export function createScreenResolver({
             throw Error('Unknown screen: ' + screenId);
         const def = templateDefinitions[screenId];
         const index = await loadConfigurationForScreen(screenId, scope, ancestry);
+        const runtime = selectScopedLayers(index.runtime, scope, ancestry);
+        const formComponents = runtime.flatMap((layer) => layer.formComponents ?? []);
+        componentTreeIds(formComponents);
         return {
             components: resolveComponentConfiguration(index.components, scope, ancestry),
+            presentation: mergeDeclarativePresentation(
+                runtime.flatMap((layer) => (layer.presentation ? [layer.presentation] : [])),
+            ),
+            formComponents: Object.freeze(formComponents),
             template: resolveTemplateConfiguration(
                 index.templates,
                 scope,

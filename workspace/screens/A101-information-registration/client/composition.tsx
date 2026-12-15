@@ -1,20 +1,14 @@
 'use client';
 import { useWatch, type Control } from 'react-hook-form';
-import { createContext, useContext, type ComponentType } from 'react';
+import { createContext, useContext } from 'react';
+import type { ConfiguredComponent } from '@framework/configuration';
+import type { ActiveScreenConfiguration } from '@workspace/configuration-types';
+import { prepareSections } from '@workspace/prepare-sections';
+import type { ScreenActionBinding } from '@company/screen-engine';
 import { type AppContext } from '@workspace/scope';
 import { Box, Stack } from '@mui/material';
-import { WorkflowSection, PolicyCard } from '@company/screen-templates';
-import {
-    CustomerSection,
-    AddressSection,
-    InsuredPersonInformation,
-    AgentInformation,
-} from '@company/customer';
-import {
-    PaymentSection,
-    type RegistrationInput,
-    type ApplicationVariant,
-} from '@workspace/application-model';
+import { WorkflowSection, PolicyCard, ConfiguredFormTree } from '@company/screen-templates';
+import type { RegistrationInput, ApplicationVariant } from '@workspace/application-model';
 import { panelTitles, type Panel } from '@workspace/application-sections';
 import type { ApplicationInput } from '@company/data-access';
 
@@ -29,35 +23,17 @@ function useRegistration() {
     return value;
 }
 
-function ContractorFields() {
-    return (
-        <Box
-            sx={{
-                display: 'grid',
-                gridTemplateColumns: { xs: '1fr', sm: 'minmax(0,1fr) minmax(0,1fr)' },
-                gap: 2,
-                '& > :first-of-type': { gridColumn: '1 / -1' },
-            }}
-        >
-            <CustomerSection />
-            <AddressSection />
-        </Box>
-    );
-}
-
-const panelContent: Record<Panel, ComponentType> = {
-    contractor: ContractorFields,
-    insured: InsuredPersonInformation,
-    agent: AgentInformation,
-    payment: PaymentSection,
-};
-
-/** Client island: server chooses the panel and its position, client owns interaction. */
-export function RegistrationPanel({ panel }: { panel: Panel }) {
+/** The resolved screen definition selects the panel; the client owns rendering and interaction. */
+export function RegistrationPanel({
+    panel,
+    nodes,
+}: {
+    panel: Panel;
+    nodes: readonly ConfiguredComponent[];
+}) {
     const { input } = useRegistration();
     const { variant, panels, openPanel } = input;
     const Fields = variant.panelExtensions?.[panel]?.Fields;
-    const Content = panelContent[panel];
     return (
         <WorkflowSection
             configId={'section.' + panel}
@@ -65,17 +41,89 @@ export function RegistrationPanel({ panel }: { panel: Panel }) {
             open={panels[panel]}
             onToggle={() => openPanel(panel)}
         >
-            <Content />
+            <Box
+                sx={{
+                    display: 'grid',
+                    gridTemplateColumns:
+                        panel === 'contractor'
+                            ? { xs: '1fr', sm: 'minmax(0,1fr) minmax(0,1fr)' }
+                            : '1fr',
+                    gap: 2,
+                }}
+            >
+                <ConfiguredFormTree nodes={nodes} />
+            </Box>
             {Fields && <Fields />}
         </WorkflowSection>
     );
 }
 
-export function RegistrationDesign() {
+export function RegistrationDesign({
+    presentation,
+    nodes,
+}: Pick<ActiveScreenConfiguration, 'presentation'> & {
+    nodes: readonly ConfiguredComponent[];
+}) {
     const current = useRegistration();
     const design = current.input.variant.design?.input;
     if (!design) throw Error('Product design required');
-    return <design.Component workspace={current.workspace} />;
+    return (
+        <design.Component workspace={current.workspace} presentation={presentation} nodes={nodes} />
+    );
+}
+
+type RegistrationComponent = ActiveScreenConfiguration['composition'][number] & {
+    position: number;
+    children: readonly ConfiguredComponent[];
+};
+
+/** Data-only boundary; no React elements are transported in the component tree. */
+export type RegistrationConfiguration = Pick<
+    ActiveScreenConfiguration,
+    'screenId' | 'template' | 'components'
+> & {
+    rules?: ActiveScreenConfiguration['presentation'];
+    commonComponents: readonly RegistrationComponent[];
+    dynamicComponents: readonly RegistrationComponent[];
+    screenActions: Readonly<{
+        START: ScreenActionBinding<'noInitialization'>;
+        NEXT: ScreenActionBinding<'review'>;
+        CLEAR: ScreenActionBinding<'clear'>;
+    }>;
+};
+
+/** Assemble the active screen using registered components and stable slot IDs. */
+export function renderRegistrationSections(configuration: RegistrationConfiguration) {
+    const sections = [...configuration.commonComponents, ...configuration.dynamicComponents]
+        .filter(({ id }) => id !== 'coverage')
+        .sort((a, b) => a.position - b.position)
+        .map(({ id, renderer, children }) => {
+            if (Object.hasOwn(panelTitles, renderer)) {
+                const panel = renderer as Panel;
+                return {
+                    id,
+                    label: panelTitles[panel].title,
+                    node: <RegistrationPanel panel={panel} nodes={children} />,
+                };
+            }
+            if (id === 'section.productFields') {
+                return {
+                    id,
+                    label: 'Product Design',
+                    labelConfigId: 'section.productDesign',
+                    node: (
+                        <RegistrationDesign presentation={configuration.rules} nodes={children} />
+                    ),
+                };
+            }
+            throw Error('Unregistered registration renderer: ' + renderer);
+        });
+    return prepareSections(
+        configuration.screenId,
+        sections,
+        configuration.template,
+        configuration.components,
+    );
 }
 
 /** Only this card subscribes to the coverage field; typing in other sections does not update it. */
