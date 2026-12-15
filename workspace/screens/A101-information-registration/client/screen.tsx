@@ -25,7 +25,7 @@ import { AppButton, useUnsavedChangesWarning } from '@company/design-system';
 import { Alert, Box } from '@mui/material';
 import { useRegistrationActions } from './actions';
 import {
-    RegistrationPolicy,
+    RegistrationCoverage,
     RegistrationProvider,
     renderRegistrationSections,
     type RegistrationConfiguration,
@@ -73,7 +73,7 @@ function RegistrationScreen({ input }: ScreenProps<RegistrationScreenInput, AppC
                                 id: 'coverage',
                                 label: 'Coverage',
                                 node: (
-                                    <RegistrationPolicy
+                                    <RegistrationCoverage
                                         control={methods.control}
                                         variant={variant}
                                     />

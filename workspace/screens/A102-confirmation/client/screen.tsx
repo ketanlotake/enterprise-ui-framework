@@ -19,7 +19,7 @@ import { SCREEN_IDS } from '#workspace/screen-identities';
 import { WorkflowFrame, WorkflowColumns, WorkflowActions } from '@company/screen-templates';
 import { AppButton, useComponentPresentation } from '@company/design-system';
 import { Alert, Box, Checkbox, FormControlLabel, Typography } from '@mui/material';
-import { ConfirmationPolicy, ReviewSectionProvider } from './composition';
+import { ConfirmationCoverageSummary, ReviewSectionProvider } from './composition';
 import { useConfirmationActions } from './actions';
 import { APPLICATION_STEPS } from '@workspace/application-workflow';
 type StartData = { payment: ApplicationInput['payment'] };
@@ -56,7 +56,7 @@ function ConfirmationScreen({
                             id: 'coverage',
                             label: 'Coverage',
                             node: (
-                                <ConfirmationPolicy
+                                <ConfirmationCoverageSummary
                                     variant={variant}
                                     data={state.snapshot}
                                     onEdit={complete ? undefined : () => edit('coverage')}
