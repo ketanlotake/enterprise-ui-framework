@@ -2,40 +2,43 @@ import { SCREEN_IDS } from '#workspace/screen-identities';
 import { Suspense } from 'react';
 import { resolvePageConfiguration } from '../../../src/composition/configuration';
 import { requireContext, type AuthorizedContext } from '../../../src/access/context';
-import { WorkspacePage } from '../../../src/composition/workspace-page';
+import { TenantProductLayout } from '../../../src/composition/tenant-product-layout';
 import { getCustomerCountServer } from '@company/data-access/server';
 import { DashboardScreen } from '@workspace/dashboard';
 import { can, toBrowserContext } from '@workspace/scope';
 import { measureServerStage } from '@framework/request-pipeline';
-async function CustomerCount({ ctx }: { ctx: AuthorizedContext }) {
+async function CustomerCount({ context }: { context: AuthorizedContext }) {
     const count = await measureServerStage('backend-customer-count', () =>
-        getCustomerCountServer(ctx),
+        getCustomerCountServer(context),
     ).catch(() => undefined);
     if (!count) return <span role="status">Unavailable — reload to retry.</span>;
     return <>{count.count}</>;
 }
-export default async function Dashboard({
+export default async function DashboardPage({
     params,
 }: {
     params: Promise<{ tenant: string; product: string }>;
 }) {
     const { tenant, product } = await params;
-    const authorized = await requireContext(tenant, product);
-    const ctx = toBrowserContext(authorized);
-    const count = can(authorized, 'customer:read') ? (
+    const authorizedContext = await requireContext(tenant, product);
+    const browserContext = toBrowserContext(authorizedContext);
+    const customerCount = can(authorizedContext, 'customer:read') ? (
         <Suspense fallback={<span role="status">Loading…</span>}>
-            <CustomerCount ctx={authorized} />
+            <CustomerCount context={authorizedContext} />
         </Suspense>
     ) : (
         <span>Not available</span>
     );
     return (
-        <WorkspacePage ctx={ctx}>
+        <TenantProductLayout context={browserContext}>
             <DashboardScreen
-                ctx={ctx}
-                count={count}
-                configuration={await resolvePageConfiguration(authorized, SCREEN_IDS.dashboard)}
+                ctx={browserContext}
+                count={customerCount}
+                configuration={await resolvePageConfiguration(
+                    authorizedContext,
+                    SCREEN_IDS.dashboard,
+                )}
             />
-        </WorkspacePage>
+        </TenantProductLayout>
     );
 }
