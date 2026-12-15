@@ -1153,6 +1153,27 @@ test('browser context projection drops server metadata and owns permissions', ()
     assert.deepEqual(server.permissions, ['customer:read']);
 });
 
+test('concurrent application entry preserves policy, screen, and scope isolation', async () => {
+    const scopes = [
+        { tenantId: 'alpha', productId: 'life' },
+        { tenantId: 'delta-12', productId: 'life' },
+        { tenantId: 'delta-20', productId: 'health' },
+        { tenantId: 'alpha', productId: 'life' },
+    ] as const;
+    const entries = await Promise.all(scopes.map((scope) => resolveApplicationEntry(scope)));
+    for (const [index, scope] of scopes.entries()) {
+        const entry = entries[index]!;
+        assert.deepEqual(entry.scope, scope);
+        assert.deepEqual(entry.ancestry, tenantPath(scope.tenantId));
+        assert.deepEqual(entry.policy, resolveTenantPolicy(scope.tenantId, scope.productId));
+        assert.deepEqual(entry.screen, await resolveApplicationScreen(scope, 'A101'));
+        assert.ok(Object.isFrozen(entry));
+    }
+    assert.deepEqual(entries[0], entries[3]);
+    assert.notEqual(entries[0], entries[3]);
+    assert.notEqual(entries[0]!.screen, entries[3]!.screen);
+});
+
 test('journey entry and transitions resolve only one screen and preserve scoped parity', async () => {
     const scope = { tenantId: 'delta-12', productId: 'life' } as const;
     const entry = await resolveApplicationEntry(scope);

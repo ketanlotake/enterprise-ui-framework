@@ -12,16 +12,18 @@ Use these two call trees as the quick reference for tracing the application in a
 Page()
 ├── requirePermission()
 │   └── resolveAuthorizedContext()
-├── resolveApplicationEntry() [portal delegates to catalogue]
-│   ├── createScreenResolver()
-│   ├── resolvePolicy()
-│   └── resolveActiveScreen()
-│       ├── resolver.resolve(A101)
-│       └── resolveScreenComposition()
 ├── toBrowserContext()
+├── Promise.all() [configuration + selected UI provider]
+│   ├── resolveApplicationEntry() [portal delegates to catalogue]
+│   │   ├── createScreenResolver()
+│   │   └── Promise.all()
+│   │       ├── resolveActiveScreen()
+│   │       │   ├── resolver.resolve(A101)
+│   │       │   └── resolveScreenComposition()
+│   │       └── resolvePolicy()
+│   └── loadProductUiProvider() [life / health]
 └── TenantProductLayout
     └── ApplicationWorkflowEntry()
-        ├── Select product provider (life / health)
         ├── composeApplicationScreen(A101)
         │   └── composeRegistration()
         │       └── serializable common/dynamic section descriptors + rules + actions
@@ -145,7 +147,7 @@ sequenceDiagram
     participant A as ApplicationWorkflowEntry
     participant C as composeApplicationScreen
     participant R as composeRegistration
-    P->>A: ctx + A101 configuration
+    P->>A: ctx + A101 configuration + selected product provider
     A->>C: active screen configuration
     C->>R: screen
     R->>R: build serializable common/dynamic descriptors

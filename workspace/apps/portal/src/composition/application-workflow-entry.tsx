@@ -9,14 +9,21 @@ const productProviders = {
     health: () => import('./products/health'),
 } satisfies Record<ProductId, () => Promise<{ default: typeof import('./products/life').default }>>;
 
-export async function ApplicationWorkflowEntry({
+/** Load only the selected product's UI module after authorization. */
+export async function loadProductUiProvider(productId: ProductId) {
+    return (await productProviders[productId]()).default;
+}
+
+/** Compose the resolved screen and its selected product binding. */
+export function ApplicationWorkflowEntry({
     context,
     configuration,
+    ProductUiProvider,
 }: {
     context: AppContext;
     configuration: ApplicationEntryConfiguration;
+    ProductUiProvider: Awaited<ReturnType<typeof loadProductUiProvider>>;
 }) {
-    const ProductUiProvider = (await productProviders[context.productId]()).default;
     const { title, coverageOptions, employerRequired, submitLabel } = configuration.policy;
     return (
         <ProductUiProvider
