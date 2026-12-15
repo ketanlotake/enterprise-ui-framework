@@ -1429,21 +1429,27 @@ test('dynamic presentation does not convert static read-only into disabled', () 
 test('scope packs isolate product, tenant and combination rules', async () => {
     const alphaScope = { tenantId: 'alpha', productId: 'life' };
     const alpha = await loadScreenRules('A101', alphaScope, ['alpha']);
-    assert.deepEqual(alpha.map(({ when }) => when), [{ productId: 'life' }]);
+    assert.deepEqual(
+        alpha.map(({ when }) => when),
+        [{ productId: 'life' }],
+    );
     const childScope = { tenantId: 'delta-12', productId: 'life' };
     const child = await loadScreenRules('A101', childScope, ['delta', 'delta-12']);
-    assert.deepEqual(child.map(({ when }) => when), [
-        { productId: 'life' },
-        { tenantGroup: 'delta' },
-        { productId: 'life', tenantGroup: 'delta' },
-        { productId: 'life', tenantId: 'delta-12' },
-    ]);
+    assert.deepEqual(
+        child.map(({ when }) => when),
+        [
+            { productId: 'life' },
+            { tenantGroup: 'delta' },
+            { productId: 'life', tenantGroup: 'delta' },
+            { productId: 'life', tenantId: 'delta-12' },
+        ],
+    );
     const otherScope = { tenantId: 'delta-20', productId: 'health' };
     const other = await loadScreenRules('A101', otherScope, ['delta', 'delta-20']);
-    assert.deepEqual(other.map(({ when }) => when), [
-        { tenantGroup: 'delta' },
-        { productId: 'health', tenantId: 'delta-20' },
-    ]);
+    assert.deepEqual(
+        other.map(({ when }) => when),
+        [{ tenantGroup: 'delta' }, { productId: 'health', tenantId: 'delta-20' }],
+    );
     const completion = await loadScreenRules('A103', alphaScope, ['alpha']);
     assert.deepEqual(completion, []);
 });
@@ -1453,13 +1459,10 @@ test('Life recipe projects five calculated rows and all registration fields', as
     const registration = await resolveApplicationScreen(scope, 'A101');
     const confirmation = await resolveApplicationScreen(scope, 'A102');
     assert.deepEqual(registration.summaryFields, confirmation.summaryFields);
-    assert.deepEqual(registration.summaryFields?.map(({ name }) => name), [
-        'insuredAmount',
-        'premiumAmount',
-        'exchangeRate',
-        'crossRate',
-        'accumulationRate',
-    ]);
+    assert.deepEqual(
+        registration.summaryFields?.map(({ name }) => name),
+        ['insuredAmount', 'premiumAmount', 'exchangeRate', 'crossRate', 'accumulationRate'],
+    );
     const ids = componentTreeIds(registration.formComponents ?? []);
     assert.equal(ids.filter((id) => id.startsWith('field.')).length, 13);
     const inputCurrency = registration.components['A101.field.lifeDesign.currency'];
