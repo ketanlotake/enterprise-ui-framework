@@ -33,7 +33,7 @@ export async function resolvePageConfiguration(
         template,
     });
 }
-async function activeScreen(
+async function resolveActiveScreen(
     resolver: ReturnType<typeof createScreenResolver>,
     screenId: ApplicationScreenId,
 ): Promise<ActiveScreenConfiguration> {
@@ -55,7 +55,7 @@ export async function resolveApplicationScreen(
     scope: ConfigurationScope,
     screenId: ApplicationScreenId,
 ): Promise<ActiveScreenConfiguration> {
-    return activeScreen(createScreenResolver(scope), screenId);
+    return resolveActiveScreen(createScreenResolver(scope), screenId);
 }
 
 /** Resolve shared context and registration only on first entry. */
@@ -68,6 +68,6 @@ export async function resolveApplicationEntry(
         scope: Object.freeze({ tenantId, productId }),
         ancestry: resolver.ancestry,
         policy: resolvePolicy(tenantCatalogue, tenantId, productId, resolver.ancestry),
-        screen: await activeScreen(resolver, APPLICATION_SCREEN_IDS[0]!),
+        screen: await resolveActiveScreen(resolver, APPLICATION_SCREEN_IDS[0]!),
     });
 }

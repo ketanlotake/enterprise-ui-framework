@@ -37,17 +37,17 @@ type RegistrationScreenInput = RegistrationInput & {
 };
 
 function RegistrationScreen({ input }: ScreenProps<RegistrationScreenInput, AppContext>) {
-    const { methods, variant, invalid, initialSection, sections } = input;
+    const { methods, variant, showValidationErrors, initialSection, sections } = input;
     const actions = useRegistrationActions(input);
     useUnsavedChangesWarning(methods.formState.isDirty);
     const fieldsRef = useRef<HTMLDivElement>(null);
     const { submitCount } = methods.formState;
     useEffect(() => {
-        if (!invalid || actions.busy || !submitCount) return;
+        if (!showValidationErrors || actions.busy || !submitCount) return;
         fieldsRef.current
             ?.querySelector<HTMLElement>('[aria-invalid="true"]:not([disabled])')
             ?.focus();
-    }, [invalid, actions.busy, submitCount]);
+    }, [showValidationErrors, actions.busy, submitCount]);
     return (
         <WorkflowFrame
             step={1}
@@ -66,7 +66,7 @@ function RegistrationScreen({ input }: ScreenProps<RegistrationScreenInput, AppC
                 >
                     <Box ref={fieldsRef} inert={actions.busy} aria-busy={actions.busy}>
                         <WorkflowColumns
-                            revealAll={invalid}
+                            revealAll={showValidationErrors}
                             initialSection={initialSection}
                             sections={sections}
                             aside={{
@@ -81,7 +81,7 @@ function RegistrationScreen({ input }: ScreenProps<RegistrationScreenInput, AppC
                             }}
                         />
                     </Box>
-                    {invalid && (
+                    {showValidationErrors && (
                         <Alert severity="error" sx={{ mt: 2 }}>
                             Please complete or correct the required fields before continuing.
                         </Alert>
@@ -113,7 +113,7 @@ function RegistrationScreen({ input }: ScreenProps<RegistrationScreenInput, AppC
 }
 const initializers = { noInitialization };
 
-function registrationDefinition(configuration: RegistrationConfiguration) {
+function createRegistrationDefinition(configuration: RegistrationConfiguration) {
     const handler = configuration.screenActions.START.handler;
     if (!Object.hasOwn(initializers, handler)) throw Error('Unregistered screen initializer');
     return defineScreen({
@@ -126,7 +126,10 @@ function registrationDefinition(configuration: RegistrationConfiguration) {
 /** The server supplies data; the client builds the section elements. */
 export function RegistrationEntry({ configuration }: { configuration: RegistrationConfiguration }) {
     const sections = useMemo(() => renderRegistrationSections(configuration), [configuration]);
-    const definition = useMemo(() => registrationDefinition(configuration), [configuration]);
+    const definition = useMemo(
+        () => createRegistrationDefinition(configuration),
+        [configuration],
+    );
     const session = useWorkflowSession(SCREEN_IDS.registration);
     const variant = useApplicationVariant();
     const methods = useForm<ApplicationInput>({
@@ -144,21 +147,22 @@ export function RegistrationEntry({ configuration }: { configuration: Registrati
         );
         return panel ? { ...previous, [panel]: true } : { ...previous };
     });
-    const [invalid, setInvalid] = useState(false);
+    const [showValidationErrors, setShowValidationErrors] = useState(false);
     if (session.navigation.review.step !== 'registration')
         throw Error('Registration state mismatch');
     const input: RegistrationInput = {
         methods,
         variant,
         panels,
-        invalid,
+        showValidationErrors,
         initialSection: session.initialSection,
         dispatch: async (event) => {
             if (event.type === 'REGISTRATION_COMPLETED') session.rememberPanels(panels);
             await session.dispatch(event);
         },
-        openPanel: (panel) => setPanels((old) => ({ ...old, [panel]: !old[panel] })),
-        setInvalid,
+        togglePanel: (panel) =>
+            setPanels((previous) => ({ ...previous, [panel]: !previous[panel] })),
+        setShowValidationErrors,
         setPanels,
     };
     return (

@@ -558,7 +558,7 @@ test('registration transports serializable component descriptors for client comp
     ]);
     expect(JSON.parse(JSON.stringify(definition))).toEqual(definition);
     expect(definition.rules).toBeDefined();
-    expect(definition.screenActions).toHaveProperty('NEXT.handler', 'review');
+    expect(definition.screenActions).toHaveProperty('NEXT.handler', 'validateAndContinue');
 });
 
 test('screen-owned composers reject incompatible slots and missing committed facts', async () => {

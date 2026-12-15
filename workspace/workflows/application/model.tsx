@@ -22,11 +22,11 @@ export type RegistrationInput = {
     methods: UseFormReturn<ApplicationInput>;
     variant: ApplicationVariant;
     panels: Record<ApplicationPanel, boolean>;
-    invalid: boolean;
+    showValidationErrors: boolean;
     initialSection?: string;
     dispatch: (event: ApplicationEvent<ApplicationInput>) => Promise<void>;
-    openPanel: (panel: ApplicationPanel) => void;
-    setInvalid: (value: boolean) => void;
+    togglePanel: (panel: ApplicationPanel) => void;
+    setShowValidationErrors: (value: boolean) => void;
     setPanels: (value: Record<ApplicationPanel, boolean>) => void;
 };
 export type ConfirmationInput = {

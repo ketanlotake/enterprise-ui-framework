@@ -17,7 +17,7 @@ const RegistrationContext = createContext<{
     workspace: AppContext;
 } | null>(null);
 export const RegistrationProvider = RegistrationContext.Provider;
-function useRegistration() {
+function useRegistrationContext() {
     const value = useContext(RegistrationContext);
     if (!value) throw Error('Registration provider required');
     return value;
@@ -31,15 +31,15 @@ export function RegistrationPanel({
     panel: Panel;
     nodes: readonly ConfiguredComponent[];
 }) {
-    const { input } = useRegistration();
-    const { variant, panels, openPanel } = input;
+    const { input } = useRegistrationContext();
+    const { variant, panels, togglePanel } = input;
     const Fields = variant.panelExtensions?.[panel]?.Fields;
     return (
         <WorkflowSection
             configId={'section.' + panel}
             {...panelTitles[panel]}
             open={panels[panel]}
-            onToggle={() => openPanel(panel)}
+            onToggle={() => togglePanel(panel)}
         >
             <Box
                 sx={{
@@ -64,15 +64,19 @@ export function RegistrationDesign({
 }: Pick<ActiveScreenConfiguration, 'presentation'> & {
     nodes: readonly ConfiguredComponent[];
 }) {
-    const current = useRegistration();
-    const design = current.input.variant.design?.input;
+    const registration = useRegistrationContext();
+    const design = registration.input.variant.design?.input;
     if (!design) throw Error('Product design required');
     return (
-        <design.Component workspace={current.workspace} presentation={presentation} nodes={nodes} />
+        <design.Component
+            workspace={registration.workspace}
+            presentation={presentation}
+            nodes={nodes}
+        />
     );
 }
 
-type RegistrationComponent = ActiveScreenConfiguration['composition'][number] & {
+type RegistrationSectionDefinition = ActiveScreenConfiguration['composition'][number] & {
     position: number;
     children: readonly ConfiguredComponent[];
 };
@@ -83,12 +87,12 @@ export type RegistrationConfiguration = Pick<
     'screenId' | 'template' | 'components'
 > & {
     rules?: ActiveScreenConfiguration['presentation'];
-    commonComponents: readonly RegistrationComponent[];
-    dynamicComponents: readonly RegistrationComponent[];
+    commonComponents: readonly RegistrationSectionDefinition[];
+    dynamicComponents: readonly RegistrationSectionDefinition[];
     screenActions: Readonly<{
         START: ScreenActionBinding<'noInitialization'>;
-        NEXT: ScreenActionBinding<'review'>;
-        CLEAR: ScreenActionBinding<'clear'>;
+        NEXT: ScreenActionBinding<'validateAndContinue'>;
+        CLEAR: ScreenActionBinding<'resetRegistration'>;
     }>;
 };
 

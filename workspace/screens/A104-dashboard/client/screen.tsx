@@ -11,17 +11,17 @@ import { SCREEN_IDS } from '#workspace/screen-identities';
 import { ComponentConfigurationProvider } from '@framework/design-system';
 import type { AppContext } from '@workspace/scope';
 import type { PageConfiguration } from '@workspace/configuration-types';
-type Input = { count: ReactNode };
-function DashboardContent({ context, input }: ScreenProps<Input, AppContext>) {
-    const ctx = context.workspace;
+type DashboardInput = { count: ReactNode };
+function DashboardContent({ context, input }: ScreenProps<DashboardInput, AppContext>) {
+    const workspace = context.workspace;
     return (
         <PageTemplate title="Dashboard">
             <FormSection configId="section.workspace" title="Current workspace">
                 <p>
-                    Tenant: {ctx.tenantId} · Product: {ctx.productId}
+                    Tenant: {workspace.tenantId} · Product: {workspace.productId}
                 </p>
                 <p>Customer count: {input.count}</p>
-                <p>Permissions: {ctx.permissions.join(', ')}</p>
+                <p>Permissions: {workspace.permissions.join(', ')}</p>
             </FormSection>
         </PageTemplate>
     );

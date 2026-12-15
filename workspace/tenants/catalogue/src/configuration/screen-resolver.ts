@@ -26,27 +26,27 @@ export function createScreenResolver({
     async function resolve(screenId: TemplateScreenId) {
         if (!Object.hasOwn(templateDefinitions, screenId))
             throw Error('Unknown screen: ' + screenId);
-        const def = templateDefinitions[screenId];
-        const index = await loadConfigurationForScreen(screenId, scope, ancestry);
-        const runtime = selectScopedLayers(index.runtime, scope, ancestry);
-        const formComponents = runtime.flatMap((layer) => layer.formComponents ?? []);
+        const templateDefinition = templateDefinitions[screenId];
+        const configurationLayers = await loadConfigurationForScreen(screenId, scope, ancestry);
+        const runtimeLayers = selectScopedLayers(configurationLayers.runtime, scope, ancestry);
+        const formComponents = runtimeLayers.flatMap((layer) => layer.formComponents ?? []);
         componentTreeIds(formComponents);
         return {
-            components: resolveComponentConfiguration(index.components, scope, ancestry),
+            components: resolveComponentConfiguration(configurationLayers.components, scope, ancestry),
             presentation: mergeDeclarativePresentation(
-                runtime.flatMap((layer) => (layer.presentation ? [layer.presentation] : [])),
+                runtimeLayers.flatMap((layer) => (layer.presentation ? [layer.presentation] : [])),
             ),
             formComponents: Object.freeze(formComponents),
             template: resolveTemplateConfiguration(
-                index.templates,
+                configurationLayers.templates,
                 scope,
                 ancestry,
                 screenId,
-                def.ids[0],
-                def.ids,
-                def.sections,
+                templateDefinition.ids[0],
+                templateDefinition.ids,
+                templateDefinition.sections,
             ),
-            composition: resolveScreenComposition(scope, ancestry, screenId, index),
+            composition: resolveScreenComposition(scope, ancestry, screenId, configurationLayers),
         };
     }
 
