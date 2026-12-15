@@ -32,7 +32,7 @@ export function resolvePolicy(
         const tenant = catalogue.tenants[id]!;
         if (tenant.brand) brand = { ...brand, ...tenant.brand };
         applyPolicyPatch(tenant.settings);
-        apply(tenant.products?.[productId]);
+        applyPolicyPatch(tenant.products?.[productId]);
     }
     if (
         !coverageOptions.length ||
