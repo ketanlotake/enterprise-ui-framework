@@ -1,12 +1,7 @@
 'use client';
 import { Controller, useFormContext } from 'react-hook-form';
 import { Box, InputAdornment, MenuItem, Stack, Typography } from '@mui/material';
-import {
-    AppButton,
-    AppField,
-    ConfiguredOrder,
-    useComponentPresentation,
-} from '@framework/design-system';
+import { AppButton, AppField, ConfiguredOrder, useComponentPresentation } from '@framework/design-system';
 import type { ConfiguredComponent, ConfiguredField } from '@framework/configuration';
 import { WorkflowSection } from './WorkflowLayout';
 
@@ -19,6 +14,7 @@ function Field({ node, units, runAction }: { node: ConfiguredField } & TreeBindi
     const { control } = useFormContext();
     const config = useComponentPresentation(node.id);
     const unit = units?.[node.id] ?? node.unit;
+    const adornment = unit ? <InputAdornment position="end">{unit}</InputAdornment> : undefined;
     const field = (
         <Controller
             name={node.name}
@@ -50,11 +46,7 @@ function Field({ node, units, runAction }: { node: ConfiguredField } & TreeBindi
                             ...(unit
                                 ? {
                                       input: {
-                                          endAdornment: (
-                                              <InputAdornment position="end">
-                                                  {unit}
-                                              </InputAdornment>
-                                          ),
+                                          endAdornment: adornment,
                                       },
                                   }
                                 : {}),
