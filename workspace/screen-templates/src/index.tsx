@@ -16,3 +16,4 @@ export { WorkflowSection, PolicyCard, SummaryRows } from './WorkflowLayout';
 export type { WorkflowStep, SectionIcon } from './WorkflowLayout';
 export { basicTemplateIds } from './basic-pages';
 export type { BasicTemplateProps } from './basic-pages';
+export { ConfiguredFormTree } from './ConfiguredFormTree';

@@ -63,7 +63,7 @@ The compiler deliberately loads all rule modules, validates ownership, scope, co
 
 ## Executable product ownership
 
-Registration-specific Life design and Health coverage renderers live under A101 client/products. Serializable Life presentation rules live in A101/configuration/products/life.ts and are included only for the resolved Life scope. A102 owns the Life review summary. Shared option labels, defaults and validation live under screens/shared/products. Portal product providers wire them into the existing workflow. Catalogue product definitions still own eligibility and policy.
+Registration-specific Life bindings and Health coverage renderers live under A101 client/products. The Life component tree and serializable rules live in A101/configuration/products/life.ts and are included only for the resolved Life scope. The shared ConfiguredFormTree renderer recursively creates standard fields and groups. A102 owns the Life review summary. Shared option labels, defaults and validation live under screens/shared/products. Portal product providers wire them into the existing workflow. Catalogue product definitions still own eligibility and policy.
 
 ## Developer workflow
 

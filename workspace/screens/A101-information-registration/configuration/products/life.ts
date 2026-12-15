@@ -177,7 +177,12 @@ const presentation = {
                     { path: 'form.currency', operator: 'notEquals', value: 'JPY' },
                 ],
             },
-            components: { 'field.lifeDesign.exchangeRate': { required: true } },
+            components: {
+                'field.lifeDesign.exchangeRate': {
+                    required: true,
+                    description: 'Reference uses this rate for JPY conversion simulations.',
+                },
+            },
         },
         {
             when: {
@@ -187,6 +192,15 @@ const presentation = {
                 ],
             },
             components: { 'field.lifeDesign.exchangeRate': { disabled: true } },
+        },
+        {
+            when: { path: 'form.currency', operator: 'equals', value: 'USD' },
+            components: {
+                'field.lifeDesign.singlePremium': {
+                    description:
+                        'The reference indicates an increased accumulation rate for basic coverage of USD 400,000 or more.',
+                },
+            },
         },
         {
             when: { path: 'form.premiumMethod', operator: 'equals', value: 'direct' },

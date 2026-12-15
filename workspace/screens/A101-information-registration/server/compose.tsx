@@ -2,18 +2,24 @@ import 'server-only';
 import type { ActiveScreenConfiguration } from '@workspace/configuration-types';
 import { panelTitles } from '@workspace/application-sections';
 import { RegistrationEntry, type RegistrationConfiguration } from '@workspace/screen-registration';
-import { registrationActions } from '#workspace/screen-metadata';
+import { registrationActions, registrationPanelFields } from '#workspace/screen-metadata';
+import { componentTreeIds } from '@framework/configuration';
 
 /** Transport only validated section descriptors; React composition belongs to the client. */
 export function composeRegistration(screen: ActiveScreenConfiguration) {
     const commonComponents: RegistrationConfiguration['commonComponents'][number][] = [];
     const dynamicComponents: RegistrationConfiguration['dynamicComponents'][number][] = [];
     for (const [position, section] of screen.composition.entries()) {
-        if (section.id === 'coverage') continue;
-        const component = { ...section, position };
-        if (Object.hasOwn(panelTitles, section.renderer)) commonComponents.push(component);
-        else if (section.id === 'section.productFields') dynamicComponents.push(component);
-        else throw Error('Unregistered registration renderer: ' + section.renderer);
+        if (Object.hasOwn(panelTitles, section.renderer)) {
+            const panel = section.renderer as keyof typeof registrationPanelFields;
+            const children = registrationPanelFields[panel];
+            componentTreeIds(children);
+            commonComponents.push({ ...section, position, children });
+        } else if (section.id === 'section.productFields') {
+            dynamicComponents.push({ ...section, position, children: screen.formComponents ?? [] });
+        } else if (section.id === 'coverage') {
+            dynamicComponents.push({ ...section, position, children: [] });
+        } else throw Error('Unregistered registration renderer: ' + section.renderer);
     }
     const coverageRenderer = screen.composition.find(({ id }) => id === 'coverage')?.renderer;
     if (!coverageRenderer) throw Error('Registration coverage required');
@@ -25,7 +31,7 @@ export function composeRegistration(screen: ActiveScreenConfiguration) {
                     screenId: screen.screenId,
                     template: screen.template,
                     components: screen.components,
-                    presentation: screen.presentation,
+                    ...(screen.presentation ? { rules: screen.presentation } : {}),
                     commonComponents,
                     dynamicComponents,
                     screenActions: registrationActions,

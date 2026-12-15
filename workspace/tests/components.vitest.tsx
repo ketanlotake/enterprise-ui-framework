@@ -541,7 +541,8 @@ test('registration transports serializable component descriptors for client comp
         configuration: {
             commonComponents: readonly { id: string }[];
             dynamicComponents: readonly { id: string }[];
-            presentation: unknown;
+            rules: unknown;
+            screenActions: unknown;
         };
     }>;
     const definition = entry.props.configuration;
@@ -551,9 +552,13 @@ test('registration transports serializable component descriptors for client comp
         'section.agent',
         'section.payment',
     ]);
-    expect(definition.dynamicComponents.map(({ id }) => id)).toEqual(['section.productFields']);
+    expect(definition.dynamicComponents.map(({ id }) => id)).toEqual([
+        'section.productFields',
+        'coverage',
+    ]);
     expect(JSON.parse(JSON.stringify(definition))).toEqual(definition);
-    expect(definition.presentation).toBeDefined();
+    expect(definition.rules).toBeDefined();
+    expect(definition.screenActions).toHaveProperty('NEXT.handler', 'review');
 });
 
 test('screen-owned composers reject incompatible slots and missing committed facts', async () => {

@@ -172,5 +172,4 @@ export function RegistrationEntry({ configuration }: { configuration: Registrati
     );
 }
 
-export { RegistrationPanel, RegistrationDesign } from './composition';
 export type { RegistrationConfiguration } from './composition';
