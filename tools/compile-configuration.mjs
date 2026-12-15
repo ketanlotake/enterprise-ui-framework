@@ -70,6 +70,7 @@ import {
     resolveTemplateConfiguration,
     selectScopedLayers,
     componentTreeIds,
+    summaryFieldIds,
 } from '../framework/configuration/src/index.ts';
 const catalogue = tenantCatalogue,
     hierarchy = createHierarchy(catalogue.tenants),
@@ -108,6 +109,9 @@ for (const [id, descriptor] of Object.entries(screenMetadata)) {
             assertComponentId(id + '.' + local);
         if (patch.formComponents)
             for (const local of componentTreeIds(patch.formComponents))
+                assertComponentId(id + '.' + local);
+        if (patch.summaryFields)
+            for (const local of summaryFieldIds(patch.summaryFields))
                 assertComponentId(id + '.' + local);
         if (patch.presentation) {
             const declared = new Set(patch.presentation.ids);

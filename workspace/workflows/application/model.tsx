@@ -1,5 +1,12 @@
 'use client';
-import { createContext, useContext, type ComponentType } from 'react';
+import {
+    createContext,
+    useContext,
+    type ComponentType,
+    type Dispatch,
+    type SetStateAction,
+} from 'react';
+import { z } from 'zod';
 import { SCREEN_IDS, type ApplicationScreenId } from '#workspace/screen-identities';
 import type { AppContext } from '@workspace/scope';
 import type { ApplicationEntryConfiguration } from '@workspace/configuration-types';
@@ -174,6 +181,32 @@ export function StandardCoverage({
     );
 }
 
+/** Provisional UI calculation result contract; not a production insurer API contract. */
+export const premiumCalculationSchema = z.object({
+    insuredAmount: z.number().positive(),
+    premiumAmount: z.number().positive(),
+    currency: z.enum(['JPY', 'USD', 'AUD']),
+    exchangeRate: z.number().positive().nullable(),
+    crossRate: z.number().positive().nullable(),
+    accumulationRate: z.number().nonnegative().nullable(),
+});
+export type PremiumCalculation = Readonly<z.infer<typeof premiumCalculationSchema>>;
+export type PremiumCalculationService = (
+    input: Readonly<ApplicationInput>,
+    signal: AbortSignal,
+) => Promise<unknown>;
+export type PremiumCalculationState = Readonly<
+    | { status: 'loading'; inputKey: string }
+    | { status: 'ready'; inputKey: string; result: PremiumCalculation }
+    | { status: 'error'; inputKey?: string }
+>;
+
+/** Compare canonical validated values, including every potentially quote-dependent input. */
+export function premiumCalculationKey(input: unknown): string | undefined {
+    const parsed = applicationSchema.safeParse(input);
+    return parsed.success ? JSON.stringify(parsed.data) : undefined;
+}
+
 /** Mounted journey state shared with the active screen, not server configuration. */
 export type ApplicationSession = {
     workspace: AppContext;
@@ -185,6 +218,9 @@ export type ApplicationSession = {
     submit: () => Promise<{ id: string }>;
     registrationPanels?: Record<ApplicationPanel, boolean>;
     rememberPanels: (panels: Record<ApplicationPanel, boolean>) => void;
+    calculatePremium?: PremiumCalculationService;
+    premiumCalculation?: PremiumCalculationState;
+    setPremiumCalculation: Dispatch<SetStateAction<PremiumCalculationState | undefined>>;
 };
 const SessionContext = createContext<ApplicationSession | null>(null);
 export const WorkflowSessionProvider = SessionContext.Provider;

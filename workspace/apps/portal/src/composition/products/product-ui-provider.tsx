@@ -12,7 +12,7 @@ import {
 } from '@company/application';
 import { EmploymentSection } from '@company/tenants';
 import type { WorkflowTransition } from '@company/data-access';
-import type { ProductPresentation } from '@workspace/application-model';
+import type { ProductPresentation, PremiumCalculationService } from '@workspace/application-model';
 import type { ComponentConfiguration } from '@framework/configuration';
 import { useCallback, type ReactNode } from 'react';
 import { scopeKey, type AppContext, type ProductId } from '@workspace/scope';
@@ -69,11 +69,13 @@ export function createProductUiProvider(definition: ProductUiDefinition) {
         presentation,
         initialView,
         transitionAction,
+        calculatePremium,
     }: {
         ctx: AppContext;
         presentation: ProductPresentation;
         initialView: ReactNode;
         transitionAction: (input: WorkflowTransition) => Promise<unknown>;
+        calculatePremium?: PremiumCalculationService;
     }) {
         const bind = useCallback(
             (configuration: ComponentConfiguration, renderer?: string) =>
@@ -88,6 +90,7 @@ export function createProductUiProvider(definition: ProductUiDefinition) {
                     workspace={ctx}
                     initialView={initialView}
                     transitionAction={transitionAction}
+                    calculatePremium={calculatePremium}
                 />
             </ProductBindingProvider>
         );

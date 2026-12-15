@@ -17,7 +17,7 @@ Current task branch implements ADR-022. Existing Spring Boot and OpenAPI contrac
 
 ## Working examples
 
-A105 customer refresh uses resultAction to apply typed existing API data only while mounted; existing response-driven presentation remains. A101 Life fields use opt-in rules for the same conditional requiredness already present in the product Zod schema. Financial buttons remain disabled pending approved service contracts.
+A105 customer refresh uses resultAction to apply typed existing API data only while mounted; existing response-driven presentation remains. A101 Life fields use opt-in rules for the same conditional requiredness already present in the product Zod schema. Financial buttons remain disabled in the actual portal pending approved service contracts; A101 Calculate premium can execute a supplied UI adapter in integration tests. The screen action uses the existing bounded read controller and a validated response, and updates the Policy summary without modifying configuration.
 
 Storybook Platform/Dynamic interactions is an isolated UI-only example, not a business screen or API. It demonstrates a mock validated lookup, response-derived dropdown choices, explicit invalidation, section validation, recognized errors, local skip/back history and repeated entry keys. No fake financial quote or committed workflow.
 
@@ -34,3 +34,5 @@ The application journey still uses the original NEXT/BACK/SUBMIT acknowledgement
 - Cancelled document uploads release the local wait even if the service ignores cancellation. They still require explicit reconciliation; a late acknowledgement does not update the UI.
 
 The dependency and field-lifecycle example is synthetic. Production applicability mappings and actual iPad/focus/performance acceptance require separate evidence.
+
+The calculation result is scoped to the mounted journey and its validated input key. Changes and Clear invalidate it; late or malformed responses cannot populate the summary. A102 displays the matched result after committed NEXT, with no extra calculation request. No durable insurer result or production API is implied.

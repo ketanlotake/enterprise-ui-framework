@@ -10,12 +10,13 @@ import {
     useWorkflowSession,
     useApplicationVariant,
     applicationDefaults,
+    premiumCalculationKey,
     type RegistrationInput,
     type RenderedSections,
 } from '@workspace/application-model';
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import { APPLICATION_STEPS } from '@workspace/application-workflow';
-import { FormProvider, useForm } from 'react-hook-form';
+import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { ApplicationInput } from '@company/data-access';
@@ -34,11 +35,14 @@ import {
 type RegistrationScreenInput = RegistrationInput & {
     sections: RenderedSections;
     screenActions: RegistrationConfiguration['screenActions'];
+    summaryFields?: RegistrationConfiguration['dynamicComponents'][number]['summaryFields'];
 };
 
 function RegistrationScreen({ input }: ScreenProps<RegistrationScreenInput, AppContext>) {
     const { methods, variant, showValidationErrors, initialSection, sections } = input;
     const actions = useRegistrationActions(input);
+    const { premiumCalculation } = useWorkflowSession(SCREEN_IDS.registration);
+    const calculating = premiumCalculation?.status === 'loading';
     useUnsavedChangesWarning(methods.formState.isDirty);
     const fieldsRef = useRef<HTMLDivElement>(null);
     const { submitCount } = methods.formState;
@@ -61,7 +65,7 @@ function RegistrationScreen({ input }: ScreenProps<RegistrationScreenInput, AppC
                     noValidate
                     onSubmit={(event) => {
                         event.preventDefault();
-                        void actions.run('NEXT');
+                        if (!calculating) void actions.run('NEXT');
                     }}
                 >
                     <Box ref={fieldsRef} inert={actions.busy} aria-busy={actions.busy}>
@@ -76,6 +80,7 @@ function RegistrationScreen({ input }: ScreenProps<RegistrationScreenInput, AppC
                                     <RegistrationCoverage
                                         control={methods.control}
                                         variant={variant}
+                                        summaryFields={input.summaryFields}
                                     />
                                 ),
                             }}
@@ -102,7 +107,11 @@ function RegistrationScreen({ input }: ScreenProps<RegistrationScreenInput, AppC
                         >
                             Clear
                         </AppButton>
-                        <AppButton configId="action.next" type="submit" disabled={actions.busy}>
+                        <AppButton
+                            configId="action.next"
+                            type="submit"
+                            disabled={actions.busy || calculating}
+                        >
                             {actions.isLoading('button') ? 'Saving…' : 'Next: Confirmation →'}
                         </AppButton>
                     </WorkflowActions>
@@ -121,6 +130,23 @@ function createRegistrationDefinition(configuration: RegistrationConfiguration) 
         Component: RegistrationScreen,
         START: initializers[handler],
     });
+}
+
+/** Subscribe only while a calculation exists; edits permanently invalidate its result. */
+function InvalidateCalculation({ methods }: { methods: RegistrationInput['methods'] }) {
+    const session = useWorkflowSession(SCREEN_IDS.registration);
+    const { premiumCalculation, setPremiumCalculation } = session;
+    const values = useWatch({ control: methods.control, defaultValue: methods.getValues() });
+    useEffect(() => {
+        if (
+            premiumCalculation?.inputKey &&
+            premiumCalculation.inputKey !== premiumCalculationKey(values)
+        )
+            setPremiumCalculation((current) =>
+                current === premiumCalculation ? undefined : current,
+            );
+    }, [values, premiumCalculation, setPremiumCalculation]);
+    return null;
 }
 
 /** The server supplies data; the client builds the section elements. */
@@ -145,6 +171,7 @@ export function RegistrationEntry({ configuration }: { configuration: Registrati
         return panel ? { ...previous, [panel]: true } : { ...previous };
     });
     const [showValidationErrors, setShowValidationErrors] = useState(false);
+    const coverageSection = configuration.dynamicComponents.find(({ id }) => id === 'coverage');
     if (session.navigation.review.step !== 'registration')
         throw Error('Registration state mismatch');
     const input: RegistrationInput = {
@@ -164,10 +191,16 @@ export function RegistrationEntry({ configuration }: { configuration: Registrati
     };
     return (
         <RegistrationProvider value={{ workspace: session.workspace, input }}>
+            {session.premiumCalculation?.inputKey && <InvalidateCalculation methods={methods} />}
             <ScreenRuntime
                 definition={definition}
                 workspace={session.workspace}
-                input={{ ...input, sections, screenActions: configuration.screenActions }}
+                input={{
+                    ...input,
+                    sections,
+                    screenActions: configuration.screenActions,
+                    summaryFields: coverageSection?.summaryFields,
+                }}
             />
         </RegistrationProvider>
     );

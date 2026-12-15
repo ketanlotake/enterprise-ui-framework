@@ -58,6 +58,11 @@ const productComponents = {
         'action.crossRate',
         'action.calculatePremium',
         'note.lifeDesign',
+        'row.policy.insuredAmount',
+        'row.policy.premiumAmount',
+        'row.policy.exchangeRate',
+        'row.policy.crossRate',
+        'row.policy.accumulationRate',
         ...prefixedIds('field.lifeDesign', lifeDesignFields),
     ] as const,
 };

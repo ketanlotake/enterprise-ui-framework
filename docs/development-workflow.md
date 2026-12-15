@@ -32,7 +32,7 @@ Examples: feature/platform/PLAT-101-config-resolver, feature/life/LIFE-205-premi
 1. Sync main, create a task branch, and commit one coherent change at a time.
 2. Open a PR early (draft if incomplete). Use a Conventional Commit PR title; the squash commit inherits it.
 3. Obtain review from the owning team(s), resolve discussions, and pass CI. For cross-boundary changes get both owners; contract changes need frontend and backend agreement. Use small PRs and a merge queue if the repository plan supports it; otherwise require an up-to-date branch and rerun CI.
-4. Squash merge to main and delete the task branch. Do not force-push shared history. Revert a bad merged commit with a reviewed revert PR.
+4. Squash merge to main (mandatory for every task/feature PR; one commit per PR, never merge-commit or rebase merge) and delete the task branch. Do not force-push shared history. Revert a bad merged commit with a reviewed revert PR.
 5. Main can deploy to development/integration using immutable commit-based builds. No production release is implied.
 
 Before requesting merge, inspect the architecture governance audit and request independent semantic review for material design or customization changes. See [Architecture Governance Agent](architecture-governance.md). Audit evidence complements, never replaces, existing CI and owner review.

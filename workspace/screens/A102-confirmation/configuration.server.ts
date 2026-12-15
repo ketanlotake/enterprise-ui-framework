@@ -39,6 +39,11 @@ export default defineScreenMetadata({
         life: [
             'section.productDesign',
             'section.productDesign.edit',
+            'row.policy.insuredAmount',
+            'row.policy.premiumAmount',
+            'row.policy.exchangeRate',
+            'row.policy.crossRate',
+            'row.policy.accumulationRate',
             ...prefixedIds('row.lifeDesign', lifeDesignFields),
         ] as const,
     },

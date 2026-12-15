@@ -1,7 +1,12 @@
 'use client';
 import { bindScreenActions, useScreenActions } from '@company/screen-engine';
 import type { RegistrationConfiguration } from './composition';
-import { applicationDefaults, type RegistrationInput } from '@workspace/application-model';
+import {
+    applicationDefaults,
+    useWorkflowSession,
+    type RegistrationInput,
+} from '@workspace/application-model';
+import { SCREEN_IDS } from '#workspace/screen-identities';
 import { initialPanels } from '@workspace/application-sections';
 
 /** Register local actions; NEXT emits a validated outcome, not a destination screen. */
@@ -18,6 +23,7 @@ export function useRegistrationActions({
 > & {
     screenActions: RegistrationConfiguration['screenActions'];
 }) {
+    const { setPremiumCalculation } = useWorkflowSession(SCREEN_IDS.registration);
     const validateAndContinue = methods.handleSubmit(
         async (data) => {
             setShowValidationErrors(false);
@@ -35,6 +41,7 @@ export function useRegistrationActions({
                 validateAndContinue: { execute: () => validateAndContinue() },
                 resetRegistration: {
                     execute: () => {
+                        setPremiumCalculation(undefined);
                         methods.reset(applicationDefaults(variant));
                         setShowValidationErrors(false);
                         setPanels(initialPanels(variant));

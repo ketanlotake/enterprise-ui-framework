@@ -12,7 +12,7 @@ export {
     registeredTemplateIds,
 } from './registry';
 export type { TemplateSection } from './layouts';
-export { WorkflowSection, PolicyCard, SummaryRows } from './WorkflowLayout';
+export { WorkflowSection, PolicyCard, SummaryRows, ConfiguredSummary } from './WorkflowLayout';
 export type { WorkflowStep, SectionIcon } from './WorkflowLayout';
 export { basicTemplateIds } from './basic-pages';
 export type { BasicTemplateProps } from './basic-pages';

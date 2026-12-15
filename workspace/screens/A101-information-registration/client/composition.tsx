@@ -7,8 +7,19 @@ import { prepareSections } from '@workspace/prepare-sections';
 import type { ScreenActionBinding } from '@company/screen-engine';
 import { type AppContext } from '@workspace/scope';
 import { Box, Stack } from '@mui/material';
-import { WorkflowSection, PolicyCard, ConfiguredFormTree } from '@company/screen-templates';
-import type { RegistrationInput, ApplicationVariant } from '@workspace/application-model';
+import {
+    WorkflowSection,
+    PolicyCard,
+    ConfiguredFormTree,
+    ConfiguredSummary,
+} from '@company/screen-templates';
+import {
+    premiumCalculationKey,
+    useWorkflowSession,
+    type RegistrationInput,
+    type ApplicationVariant,
+} from '@workspace/application-model';
+import { SCREEN_IDS } from '#workspace/screen-identities';
 import { panelTitles, type Panel } from '@workspace/application-sections';
 import type { ApplicationInput } from '@company/data-access';
 
@@ -79,6 +90,7 @@ export function RegistrationDesign({
 type RegistrationSectionDefinition = ActiveScreenConfiguration['composition'][number] & {
     position: number;
     children: readonly ConfiguredComponent[];
+    summaryFields?: ActiveScreenConfiguration['summaryFields'];
 };
 
 /** Data-only boundary; no React elements are transported in the component tree. */
@@ -134,23 +146,52 @@ export function renderRegistrationSections(configuration: RegistrationConfigurat
 export function RegistrationCoverage({
     control,
     variant,
+    summaryFields,
 }: {
     control: Control<ApplicationInput>;
     variant: ApplicationVariant;
+    summaryFields?: ActiveScreenConfiguration['summaryFields'];
 }) {
     const coverage = useWatch({ control, name: 'coverage' });
+    const { input } = useRegistrationContext();
+    const { premiumCalculation, calculatePremium } = useWorkflowSession(SCREEN_IDS.registration);
+    const calculation =
+        premiumCalculation?.inputKey &&
+        premiumCalculation.inputKey !== premiumCalculationKey(input.methods.getValues())
+            ? undefined
+            : premiumCalculation;
     const { Coverage, Extra } = variant;
     return (
-        <PolicyCard
-            title={variant.title}
-            subtitle={variant.coverageTitle}
-            valueLabel="Selected coverage"
-            value={coverage ? variant.coverageLabel(coverage) : 'Not selected'}
-        >
-            <Stack spacing={2}>
-                <Coverage options={variant.coverageOptions} />
-                {Extra && <Extra />}
-            </Stack>
-        </PolicyCard>
+        <Stack spacing={2}>
+            <PolicyCard
+                title={variant.title}
+                subtitle={variant.coverageTitle}
+                valueLabel="Selected coverage"
+                value={coverage ? variant.coverageLabel(coverage) : 'Not selected'}
+            >
+                <Stack spacing={2}>
+                    <Coverage options={variant.coverageOptions} />
+                    {Extra && <Extra />}
+                </Stack>
+            </PolicyCard>
+            {!!summaryFields?.length && (
+                <ConfiguredSummary
+                    title="Policy"
+                    fields={summaryFields}
+                    data={calculation?.status === 'ready' ? calculation.result : undefined}
+                    message={
+                        calculation?.status === 'loading'
+                            ? 'Calculating premium…'
+                            : calculation?.status === 'error'
+                              ? 'Calculation could not be completed. Check inputs and try again.'
+                              : calculation?.status === 'ready'
+                                ? 'Calculation completed.'
+                                : calculatePremium
+                                  ? 'Calculate premium to view policy details.'
+                                  : 'Premium calculation is not connected.'
+                    }
+                />
+            )}
+        </Stack>
     );
 }

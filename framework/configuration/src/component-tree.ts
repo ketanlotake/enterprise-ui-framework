@@ -86,3 +86,29 @@ export function componentTreeIds(nodes: readonly ConfiguredComponent[]): readonl
     nodes.forEach(visit);
     return Object.freeze([...ids]);
 }
+
+/** Read-only summary layout; values arrive separately from runtime state. */
+export type ConfiguredSummaryField = Readonly<{
+    id: string;
+    name: string;
+    label: string;
+    format?: 'currency' | 'decimal' | 'percent';
+}>;
+
+export function summaryFieldIds(fields: readonly ConfiguredSummaryField[]): readonly string[] {
+    const ids = new Set<string>();
+    for (const field of fields) {
+        if (
+            !/^row\.[-\w]+(?:\.[-\w]+)*$/.test(field.id) ||
+            !/^[-\w]+$/.test(field.name) ||
+            ['__proto__', 'constructor', 'prototype'].includes(field.name) ||
+            !field.label.trim() ||
+            (field.format !== undefined &&
+                !['currency', 'decimal', 'percent'].includes(field.format)) ||
+            ids.has(field.id)
+        )
+            throw Error('Invalid or duplicate summary field: ' + field.id);
+        ids.add(field.id);
+    }
+    return Object.freeze([...ids]);
+}

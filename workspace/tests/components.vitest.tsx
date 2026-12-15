@@ -162,7 +162,7 @@ test('equivalent branch variants are independent; specific component override re
 
 // Full multi-screen interaction test; allow for shared CI runner contention.
 test(
-    'review/edit waits for persistence and retains draft without final submission',
+    'review/edit waits for persistence and retains draft and calculated policy without final submission',
     { timeout: 15_000 },
     async () => {
         const Host = lifeUi.ProductUiProvider;
@@ -176,6 +176,14 @@ test(
             locale: 'en',
             permissions: ['application:create'],
         } as const;
+        const calculatePremium = vi.fn().mockResolvedValue({
+            insuredAmount: 15000000,
+            premiumAmount: 1000000,
+            currency: 'JPY',
+            exchangeRate: null,
+            crossRate: null,
+            accumulationRate: 3.5,
+        });
         const transitionAction = vi
             .fn<(input: WorkflowTransition) => Promise<unknown>>()
             .mockResolvedValueOnce({ rejected: true })
@@ -197,6 +205,7 @@ test(
                         ctx={{ ...ctx, permissions: [...ctx.permissions] }}
                         {...composedProps(await resolveApplicationEntry(ctx))}
                         transitionAction={transitionAction}
+                        calculatePremium={calculatePremium}
                     />
                 </QueryClientProvider>,
             );
@@ -205,6 +214,9 @@ test(
                     .getByRole('heading', { name: 'Information Registration' })
                     .closest('[data-screen-id]'),
             ).toHaveAttribute('data-screen-id', 'A101');
+            const initialPolicy = screen.getByRole('region', { name: 'Policy', exact: true });
+            expect(within(initialPolicy).getAllByText('—')).toHaveLength(5);
+            expect(calculatePremium).not.toHaveBeenCalled();
             fireEvent.change(screen.getByLabelText(/Full name/), {
                 target: { value: 'Customer A' },
             });
@@ -235,6 +247,18 @@ test(
             fireEvent.change(screen.getByLabelText(/Single-payment premium/), {
                 target: { value: '1000000' },
             });
+            const calculateButton = screen.getByRole('button', {
+                name: 'Calculate premium',
+                exact: true,
+            });
+            calculatePremium.mockResolvedValueOnce({ insuredAmount: 'invalid' });
+            fireEvent.click(calculateButton);
+            expect(
+                await within(initialPolicy).findByText(/Calculation could not be completed/),
+            ).toBeVisible();
+            expect(within(initialPolicy).getAllByText('—')).toHaveLength(5);
+            fireEvent.click(calculateButton);
+            expect(await within(initialPolicy).findByText('¥15,000,000')).toBeVisible();
             fireEvent.click(screen.getByRole('button', { name: /Next: Confirmation/ }));
             expect(
                 await screen.findByText('Could not complete the action. Please try again.'),
@@ -245,6 +269,9 @@ test(
             fireEvent.change(screen.getByLabelText(/Full name/), {
                 target: { value: 'Corrected Customer A' },
             });
+            await waitFor(() => expect(within(initialPolicy).getAllByText('—')).toHaveLength(5));
+            fireEvent.click(screen.getByRole('button', { name: 'Calculate premium', exact: true }));
+            expect(await within(initialPolicy).findByText('¥15,000,000')).toBeVisible();
             fireEvent.click(screen.getByRole('button', { name: /Next: Confirmation/ }));
             const retry = await screen.findByRole('button', { name: 'Retry saved operation' });
             expect(screen.getByLabelText(/Full name/)).toHaveValue('Corrected Customer A');
@@ -255,6 +282,9 @@ test(
             });
             expect(heading.closest('[data-screen-id]')).toHaveAttribute('data-screen-id', 'A102');
             expect(screen.getByText('1000000 JPY')).toBeVisible();
+            const confirmedPolicy = screen.getByRole('region', { name: 'Policy summary' });
+            expect(within(confirmedPolicy).getByText('¥15,000,000')).toBeVisible();
+            expect(calculatePremium).toHaveBeenCalledTimes(3);
             expect(screen.getByRole('button', { name: 'Submit application' })).toBeDisabled();
             expect(transitionAction).toHaveBeenCalledTimes(3);
             expect(transitionAction.mock.calls[2][0]).toEqual(transitionAction.mock.calls[1][0]);
