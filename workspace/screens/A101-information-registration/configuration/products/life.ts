@@ -11,7 +11,7 @@ import {
     riderOptions,
     methodOptions,
     receiptOptions,
-} from '#workspace/life-options';
+} from '../../../registry/life-options.ts';
 import type { lifeDesignFields } from '../../../registry/application-common.ts';
 
 function field(
