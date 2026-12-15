@@ -1394,7 +1394,7 @@ test('screen rule loading selects the requested product and tenant group only', 
     assert.ok(delta.every(({ when }) => when.productId !== 'life'));
 });
 
-test('serializable presentation conditions handle missing values and reject unsafe paths', () => {
+test('presentation conditions handle missing values and unsafe paths', () => {
     const facts = { form: { currency: 'USD', count: 0, confirmed: false } };
     const condition = {
         all: [
@@ -1407,13 +1407,11 @@ test('serializable presentation conditions handle missing values and reject unsa
         assert.equal(evaluatePresentationCondition({ path, operator: 'notEmpty' }, facts), true);
     const missing = { path: 'form.missing', operator: 'notEquals', value: 'JPY' } as const;
     assert.equal(evaluatePresentationCondition(missing, facts), false);
-    assert.throws(
-        () => evaluatePresentationCondition({ path: 'constructor.name', operator: 'exists' }, facts),
-        /Invalid presentation fact path/,
-    );
+    const unsafe = { path: 'constructor.name', operator: 'exists' } as const;
+    assert.throws(() => evaluatePresentationCondition(unsafe, facts), /Invalid presentation fact path/);
 });
 
-test('selected Life conditions are serializable and do not leak into Health registration', async () => {
+test('Life presentation is serializable and isolated from Health', async () => {
     const scope = { tenantId: 'alpha', productId: 'life' } as const;
     const life = await resolveApplicationScreen(scope, 'A101');
     const health = await resolveApplicationScreen({ ...scope, productId: 'health' }, 'A101');

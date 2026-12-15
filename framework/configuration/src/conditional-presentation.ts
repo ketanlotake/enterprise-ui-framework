@@ -98,10 +98,12 @@ export function mergeDeclarativePresentation(
 ): DeclarativePresentationSpec | undefined {
     if (!specs.length) return undefined;
     return Object.freeze({
-        ids: [...new Set(specs.flatMap((spec) => spec.ids))],
-        optionalVisibility: [...new Set(specs.flatMap((spec) => spec.optionalVisibility ?? []))],
-        dynamicFields: [...new Set(specs.flatMap((spec) => spec.dynamicFields ?? []))],
-        rules: specs.flatMap((spec) => spec.rules),
+        ids: Object.freeze([...new Set(specs.flatMap((spec) => spec.ids))]),
+        optionalVisibility: Object.freeze([
+            ...new Set(specs.flatMap((spec) => spec.optionalVisibility ?? [])),
+        ]),
+        dynamicFields: Object.freeze([...new Set(specs.flatMap((spec) => spec.dynamicFields ?? []))]),
+        rules: Object.freeze(specs.flatMap((spec) => spec.rules)),
     });
 }
 

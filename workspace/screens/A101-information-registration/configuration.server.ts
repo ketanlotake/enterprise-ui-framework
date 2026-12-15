@@ -9,6 +9,13 @@ import {
     sectionIds,
     lifeDesignFields,
 } from '../registry/application-common.ts';
+/** Common screen actions are data; the UI resolves their registered implementations. */
+export const registrationActions = {
+    START: { handler: 'noInitialization', loading: 'none' },
+    NEXT: { handler: 'review', loading: 'button' },
+    CLEAR: { handler: 'clear', loading: 'none' },
+} as const;
+
 const componentIds = [
     'screen',
     'layout',

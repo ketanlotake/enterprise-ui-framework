@@ -3,6 +3,7 @@ import { useWatch, type Control } from 'react-hook-form';
 import { createContext, useContext, type ComponentType } from 'react';
 import type { ActiveScreenConfiguration } from '@workspace/configuration-types';
 import { prepareSections } from '@workspace/prepare-sections';
+import type { ScreenActionBinding } from '@company/screen-engine';
 import { type AppContext } from '@workspace/scope';
 import { Box, Stack } from '@mui/material';
 import { WorkflowSection, PolicyCard } from '@company/screen-templates';
@@ -93,6 +94,11 @@ export type RegistrationConfiguration = Pick<
 > & {
     commonComponents: readonly RegistrationComponent[];
     dynamicComponents: readonly RegistrationComponent[];
+    screenActions: Readonly<{
+        START: ScreenActionBinding<'noInitialization'>;
+        NEXT: ScreenActionBinding<'review'>;
+        CLEAR: ScreenActionBinding<'clear'>;
+    }>;
 };
 
 /** Assemble the active screen using registered components and stable slot IDs. */

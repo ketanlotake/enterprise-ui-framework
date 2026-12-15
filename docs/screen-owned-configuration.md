@@ -17,7 +17,6 @@ workspace/screens/
     client/
       products/
         life.tsx
-        life-presentation.ts
         health.tsx
       screen.tsx
       composition.tsx
@@ -58,13 +57,13 @@ An exact tenant selector matches only that tenant. A tenantGroup selector explic
 
 ## Runtime
 
-The authorized request provides screen, product and tenant identity. The existing manager loads only the screen's product module and registered tenant-group/tenant modules, evaluates selectors, and composes matching fragments with the common screen descriptor. Dynamic imports use build-time-known paths; user input never constructs a filesystem path. Resolved snapshots remain request-local and serializable. Runtime form and API-response rules remain in the existing conditional presentation mechanism.
+The authorized request provides screen, product and tenant identity. The existing manager loads only the screen's product module and registered tenant-group/tenant modules, evaluates selectors, and composes matching fragments with the common screen descriptor. Dynamic imports use build-time-known paths; user input never constructs a filesystem path. Resolved snapshots remain request-local and serializable. Runtime form and API-response rules use the existing conditional presentation mechanism. A101 now transports common and dynamic section descriptors; RegistrationEntry assembles the React sections in the client. Common START, NEXT and CLEAR bindings select registered handlers.
 
 The compiler deliberately loads all rule modules, validates ownership, scope, components, templates and composition and resolves all combinations with the same runtime loader. Backend artifacts, eligibility and policy contracts are unchanged.
 
 ## Executable product ownership
 
-Registration-specific Life design and presentation rules and Health coverage customization live under A101 client/products. A102 owns the Life review summary. Shared option labels, defaults and validation live under screens/shared/products. Portal product providers wire them into the existing workflow. Catalogue product definitions still own eligibility and policy.
+Registration-specific Life design and Health coverage renderers live under A101 client/products. Serializable Life presentation rules live in A101/configuration/products/life.ts and are included only for the resolved Life scope. A102 owns the Life review summary. Shared option labels, defaults and validation live under screens/shared/products. Portal product providers wire them into the existing workflow. Catalogue product definitions still own eligibility and policy.
 
 ## Developer workflow
 

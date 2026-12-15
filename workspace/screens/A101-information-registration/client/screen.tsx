@@ -31,9 +31,12 @@ import {
     type RegistrationConfiguration,
 } from './composition';
 
-function RegistrationScreen({
-    input,
-}: ScreenProps<RegistrationInput & { sections: ServerSections }, AppContext>) {
+type RegistrationScreenInput = RegistrationInput & {
+    sections: ServerSections;
+    screenActions: RegistrationConfiguration['screenActions'];
+};
+
+function RegistrationScreen({ input }: ScreenProps<RegistrationScreenInput, AppContext>) {
     const { methods, variant, invalid, initialSection, sections } = input;
     const actions = useRegistrationActions(input);
     useUnsavedChangesWarning(methods.formState.isDirty);
@@ -108,15 +111,22 @@ function RegistrationScreen({
         </WorkflowFrame>
     );
 }
-const registrationDefinition = defineScreen({
-    id: SCREEN_IDS.registration,
-    Component: RegistrationScreen,
-    START: noInitialization,
-});
+const initializers = { noInitialization };
+
+function registrationDefinition(configuration: RegistrationConfiguration) {
+    const handler = configuration.screenActions.START.handler;
+    if (!Object.hasOwn(initializers, handler)) throw Error('Unregistered screen initializer');
+    return defineScreen({
+        id: SCREEN_IDS.registration,
+        Component: RegistrationScreen,
+        START: initializers[handler],
+    });
+}
 
 /** The server supplies data; the client builds the section elements. */
 export function RegistrationEntry({ configuration }: { configuration: RegistrationConfiguration }) {
     const sections = useMemo(() => renderRegistrationSections(configuration), [configuration]);
+    const definition = useMemo(() => registrationDefinition(configuration), [configuration]);
     const session = useWorkflowSession(SCREEN_IDS.registration);
     const variant = useApplicationVariant();
     const methods = useForm<ApplicationInput>({
@@ -154,12 +164,13 @@ export function RegistrationEntry({ configuration }: { configuration: Registrati
     return (
         <RegistrationProvider value={{ workspace: session.workspace, input }}>
             <ScreenRuntime
-                definition={registrationDefinition}
+                definition={definition}
                 workspace={session.workspace}
-                input={{ ...input, sections }}
+                input={{ ...input, sections, screenActions: configuration.screenActions }}
             />
         </RegistrationProvider>
     );
 }
 
 export { RegistrationPanel, RegistrationDesign } from './composition';
+export type { RegistrationConfiguration } from './composition';

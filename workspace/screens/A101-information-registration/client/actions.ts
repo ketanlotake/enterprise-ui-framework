@@ -1,5 +1,6 @@
 'use client';
-import { useScreenActions } from '@company/screen-engine';
+import { bindScreenActions, useScreenActions } from '@company/screen-engine';
+import type { RegistrationConfiguration } from './composition';
 import { applicationDefaults, type RegistrationInput } from '@workspace/application-model';
 import { initialPanels } from '@workspace/application-sections';
 
@@ -10,7 +11,10 @@ export function useRegistrationActions({
     dispatch,
     setInvalid,
     setPanels,
-}: Pick<RegistrationInput, 'methods' | 'variant' | 'dispatch' | 'setInvalid' | 'setPanels'>) {
+    screenActions,
+}: Pick<RegistrationInput, 'methods' | 'variant' | 'dispatch' | 'setInvalid' | 'setPanels'> & {
+    screenActions: RegistrationConfiguration['screenActions'];
+}) {
     const review = methods.handleSubmit(
         async (data) => {
             setInvalid(false);
@@ -21,15 +25,19 @@ export function useRegistrationActions({
             setInvalid(true);
         },
     );
-    return useScreenActions({
-        NEXT: { execute: () => review(), loading: 'button' },
-        CLEAR: {
-            execute: () => {
-                methods.reset(applicationDefaults(variant));
-                setInvalid(false);
-                setPanels(initialPanels(variant));
+    return useScreenActions(
+        bindScreenActions(
+            { NEXT: screenActions.NEXT, CLEAR: screenActions.CLEAR },
+            {
+                review: { execute: () => review() },
+                clear: {
+                    execute: () => {
+                        methods.reset(applicationDefaults(variant));
+                        setInvalid(false);
+                        setPanels(initialPanels(variant));
+                    },
+                },
             },
-            loading: 'none',
-        },
-    });
+        ),
+    );
 }
