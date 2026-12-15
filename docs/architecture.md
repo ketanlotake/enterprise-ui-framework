@@ -142,7 +142,7 @@ See [ADR-015](decisions/ADR-015.md) and [coding standards](coding-standards.md).
 Functions, classes and factory-created services are valid implementations under the same statelessness and explicit dependency rules. No functional-first mandate. Business data, context, credentials and drafts must not be persisted in browser localStorage or sessionStorage. See the coding standards for industry principles versus project decisions.
 
 ## Authorized page ownership
-See [ADR-016](decisions/ADR-016.md). Protected pages resolve access once, use an explicit browser context projection, and compose the page-scoped provider with WorkspacePage. The root layout retains main-brand chrome. A shared server-only access operation is also called independently by protected APIs; no result is reused across requests. Application branding comes from the already-resolved policy. ApplicationScreenView supplies active template/component providers; each owning screen derives its input, runs START and handles its own actions. Transport validation maps malformed successful responses to safe 502 errors.
+See [ADR-016](decisions/ADR-016.md). Protected pages resolve access once, use an explicit browser context projection, and compose the page-scoped provider with TenantProductLayout. The root layout retains main-brand chrome. A shared server-only access operation is also called independently by protected APIs; no result is reused across requests. Application branding comes from the already-resolved policy. ApplicationScreenView supplies active template/component providers; each owning screen derives its input, runs START and handles its own actions. Transport validation maps malformed successful responses to safe 502 errors.
 
 ## Hybrid consolidation
 

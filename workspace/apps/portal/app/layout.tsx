@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { AppRouterCacheProvider } from '@mui/material-nextjs/v15-appRouter';
 import { mainBrand } from '@workspace/main-brand';
-import { BrandShell } from '@company/platform-shell';
+import { MainBrandLayout } from '@company/platform-shell';
 export const metadata = {
     title: 'Enterprise UI starter',
     description: 'Multi-tenant reference application',
@@ -11,7 +11,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <html lang="en">
             <body style={{ margin: 0 }}>
                 <AppRouterCacheProvider>
-                    <BrandShell brand={mainBrand}>{children}</BrandShell>
+                    <MainBrandLayout brand={mainBrand}>{children}</MainBrandLayout>
                 </AppRouterCacheProvider>
             </body>
         </html>

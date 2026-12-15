@@ -58,7 +58,7 @@ Example Travel is illustrative, not currently registered.
 
 1. Add `configuration/products/travel/definition.ts` with business rules, optional design capability and exact optional `allowedTenants`.
 2. Register it once in `configuration/product-registry.ts`.
-3. Add `workspace/apps/portal/src/composition/products/travel.tsx` using `createProductUiProvider`; register its typed lazy import in `composition/application-composition.tsx`.
+3. Add `workspace/apps/portal/src/composition/products/travel.tsx` using `createProductUiProvider`; register its typed lazy import in `composition/application-workflow-entry.tsx`.
 4. Reuse standard coverage and A101–A103. Define coverage options only in the product policy, provide a label function to the UI provider and register a custom Coverage only for genuine differences.
 5. Update explicit transport product enums/contracts, Java validation and fixtures as necessary; compile configuration and test eligible/ineligible scope behavior.
 

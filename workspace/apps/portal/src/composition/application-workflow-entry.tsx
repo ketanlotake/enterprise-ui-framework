@@ -9,21 +9,21 @@ const productProviders = {
     health: () => import('./products/health'),
 } satisfies Record<ProductId, () => Promise<{ default: typeof import('./products/life').default }>>;
 
-export async function ApplicationComposition({
-    ctx,
+export async function ApplicationWorkflowEntry({
+    context,
     configuration,
 }: {
-    ctx: AppContext;
+    context: AppContext;
     configuration: ApplicationEntryConfiguration;
 }) {
-    const ProductUiProvider = (await productProviders[ctx.productId]()).default;
+    const ProductUiProvider = (await productProviders[context.productId]()).default;
     const { title, coverageOptions, employerRequired, submitLabel } = configuration.policy;
     return (
         <ProductUiProvider
-            ctx={ctx}
+            ctx={context}
             presentation={{ title, coverageOptions, employerRequired, submitLabel }}
             initialView={composeApplicationScreen(configuration.screen)}
-            transitionAction={advanceApplication.bind(null, ctx.tenantId, ctx.productId)}
+            transitionAction={advanceApplication.bind(null, context.tenantId, context.productId)}
         />
     );
 }

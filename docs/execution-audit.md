@@ -4,7 +4,7 @@ Baseline: PR #22 merged on main (066dc920); all checks passed on its task revisi
 
 | Area | Finding and action | Evidence / limits |
 | --- | --- | --- |
-| Application startup | Protected layout and page fetched equivalent context independently. Page owns WorkspacePage; root main-brand layout retained. Reuse application policy brand. | Fewer duplicate call sites; no measured latency claim. |
+| Application startup | Protected layout and page fetched equivalent context independently. Page owns TenantProductLayout; root main-brand layout retained. Reuse application policy brand. | Fewer duplicate call sites; no measured latency claim. |
 | Configuration resolution | Manager and screen resolver both validated scope; template wrapper duplicated validation. Single resolver scope validation. | Existing all-scope parity and invalid-scope tests remain. Separate authorization/config validation is intentional. |
 | Screen creation | Three branches repeated provider and Suspense composition. Shared WorkflowScreen inside journey controller. | Preserve typed screen inputs, START, current navigation, lazy definitions and form state. |
 | Context management | Explicit allowlisted toBrowserContext, server-only AuthorizedContext type, narrowed browser HTTP scope. | Projection tests; display identity and UI permissions retained, never trusted by API. |

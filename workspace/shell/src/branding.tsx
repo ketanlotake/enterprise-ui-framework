@@ -5,7 +5,7 @@ import { Box, Container, Typography } from '@mui/material';
 import { DesignProvider, type Brand } from '@company/design-system';
 
 /** Main-brand chrome surrounds all tenant providers and public pages. */
-export function BrandShell({ brand, children }: { brand: Brand; children: ReactNode }) {
+export function MainBrandLayout({ brand, children }: { brand: Brand; children: ReactNode }) {
     const chrome = {
         bgcolor: 'primary.main',
         color: 'primary.contrastText',
