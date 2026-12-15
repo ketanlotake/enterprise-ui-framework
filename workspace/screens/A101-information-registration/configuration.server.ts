@@ -80,4 +80,21 @@ export default defineScreenMetadata({
         designSlot: { id: 'section.productFields', rendererSuffix: '.productFields' },
         coverage: { kind: 'product' },
     },
+    ruleLoaders: {
+        products: {
+            life: () => import('./configuration/products/life.ts'),
+        },
+        tenants: {
+            delta: () => import('./configuration/tenants/delta.ts'),
+        },
+        overrides: {
+            health: {
+                'delta-20': () => import('./configuration/overrides/health.delta-20.ts'),
+            },
+            life: {
+                'delta-12': () => import('./configuration/overrides/life.delta-12.ts'),
+                delta: () => import('./configuration/overrides/life.delta.ts'),
+            },
+        },
+    },
 });

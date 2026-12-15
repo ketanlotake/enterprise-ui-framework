@@ -3,7 +3,7 @@ import confirmation from '../A102-confirmation/configuration.server.ts';
 import completion from '../A103-completion/configuration.server.ts';
 import dashboard from '../A104-dashboard/configuration.server.ts';
 import customers from '../A105-customer-search/configuration.server.ts';
-import type { ScreenRule, ScreenRulePack } from './contracts.ts';
+import type { ScreenRule } from './contracts.ts';
 /** Small explicit references, grouped by journey; no generated registries or executable UI. */
 export const applicationMetadata = Object.freeze({
     [registration.identity.id]: registration,
@@ -17,96 +17,63 @@ const standaloneMetadata = Object.freeze({
 export const screenMetadata = Object.freeze({ ...applicationMetadata, ...standaloneMetadata });
 
 type ScreenId = keyof typeof screenMetadata;
-type RuleLoader = () => Promise<{ default: ScreenRulePack }>;
-type Loaders = Readonly<Record<string, RuleLoader>>;
-
-/** Literal imports indexed by business scope, not by screen or a filesystem path. */
-export const scopeRuleLoaders: Readonly<{
-    products: Loaders;
-    tenants: Loaders;
-    overrides: Readonly<Record<string, Loaders>>;
-}> = Object.freeze({
-    products: Object.freeze({ life: () => import('./configuration/products/life.ts') }),
-    tenants: Object.freeze({
-        delta: () => import('./configuration/tenants/delta.ts'),
-        'delta-12': () => import('./configuration/tenants/delta-12.ts'),
-    }),
-    overrides: Object.freeze({
-        life: Object.freeze({
-            delta: () => import('./configuration/overrides/life.delta.ts'),
-            'delta-12': () => import('./configuration/overrides/life.delta-12.ts'),
-        }),
-        health: Object.freeze({
-            'delta-20': () => import('./configuration/overrides/health.delta-20.ts'),
-        }),
-    }),
-});
+type RuleLoader = () => Promise<{ default: ScreenRule }>;
 
 async function readRule(
     loader: RuleLoader,
-    id: ScreenId,
     productId?: string,
     tenant?: string,
     exactTenant?: string,
 ): Promise<readonly ScreenRule[]> {
-    const { when, screens } = (await loader()).default;
+    const rule = (await loader()).default;
+    const { when, apply } = rule;
     if (
         when.productId !== productId ||
         (when.tenantId ?? when.tenantGroup) !== tenant ||
-        (when.tenantId !== undefined && when.tenantGroup !== undefined)
+        (when.tenantId !== undefined && when.tenantGroup !== undefined) ||
+        !apply ||
+        !Object.keys(apply).length
     )
-        throw Error('Invalid scope rule pack: ' + productId + '/' + tenant);
-    // The compiler checks every screen key; requests only select the active screen.
-    if (
-        exactTenant === undefined &&
-        (!Object.keys(screens).length ||
-            Object.entries(screens).some(
-                ([screen, apply]) => !Object.hasOwn(screenMetadata, screen) || !apply,
-            ))
-    )
-        throw Error('Invalid screen entries in scope rule pack: ' + productId + '/' + tenant);
+        throw Error('Invalid screen scope rule: ' + productId + '/' + tenant);
     if (exactTenant !== undefined && when.tenantId !== undefined && when.tenantId !== exactTenant)
         return [];
-    const apply = Object.hasOwn(screens, id) ? screens[id] : undefined;
-    return apply ? [{ when, apply }] : [];
+    return [rule];
 }
 
+/** Select the screen before any scoped recipe imports are started. */
 export async function loadScreenRules(
     id: ScreenId,
     scope: { tenantId: string; productId: string },
     ancestry: readonly string[],
 ): Promise<readonly ScreenRule[]> {
-    const { products, tenants, overrides } = scopeRuleLoaders;
+    const { products, tenants, overrides } = screenMetadata[id].ruleLoaders ?? {};
     const tasks: Promise<readonly ScreenRule[]>[] = [];
-    if (Object.hasOwn(products, scope.productId))
-        tasks.push(
-            readRule(products[scope.productId]!, id, scope.productId, undefined, scope.tenantId),
-        );
-    const combined = Object.hasOwn(overrides, scope.productId)
-        ? overrides[scope.productId]
-        : undefined;
+    if (products && Object.hasOwn(products, scope.productId))
+        tasks.push(readRule(products[scope.productId]!, scope.productId, undefined, scope.tenantId));
+    const combined =
+        overrides && Object.hasOwn(overrides, scope.productId)
+            ? overrides[scope.productId]
+            : undefined;
     for (const tenant of ancestry) {
-        if (Object.hasOwn(tenants, tenant))
-            tasks.push(readRule(tenants[tenant]!, id, undefined, tenant, scope.tenantId));
+        if (tenants && Object.hasOwn(tenants, tenant))
+            tasks.push(readRule(tenants[tenant]!, undefined, tenant, scope.tenantId));
         if (combined && Object.hasOwn(combined, tenant))
-            tasks.push(readRule(combined[tenant]!, id, scope.productId, tenant, scope.tenantId));
+            tasks.push(readRule(combined[tenant]!, scope.productId, tenant, scope.tenantId));
     }
     return (await Promise.all(tasks)).flat();
 }
 
-/** Verification only: visit every registered scope pack, including ineligible scopes. */
+/** Verification only: visit all registered scope recipes for the owning screen. */
 export async function loadAllScreenRules(id: ScreenId): Promise<readonly ScreenRule[]> {
-    const { products, tenants, overrides } = scopeRuleLoaders;
+    const { products, tenants, overrides } = screenMetadata[id].ruleLoaders ?? {};
     return (
         await Promise.all([
-            ...Object.entries(products).map(([product, load]) => readRule(load, id, product)),
-            ...Object.entries(tenants).map(([tenant, load]) =>
-                readRule(load, id, undefined, tenant),
+            ...Object.entries(products ?? {}).map(([product, load]) => readRule(load, product)),
+            ...Object.entries(tenants ?? {}).map(([tenant, load]) =>
+                readRule(load, undefined, tenant),
             ),
-            ...Object.entries(overrides).flatMap(([product, byTenant]) =>
-                Object.entries(byTenant).map(([tenant, load]) =>
-                    readRule(load, id, product, tenant),
-                ),
+            ...Object.entries(overrides ?? {}).flatMap(([product, byTenant]) =>
+                Object.entries(byTenant).map(([tenant, load]) => readRule(load, product, tenant)),
             ),
         ])
     ).flat();

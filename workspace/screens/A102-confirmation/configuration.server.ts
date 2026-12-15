@@ -51,4 +51,17 @@ export default defineScreenMetadata({
         designSlot: { id: 'section.productDesign', rendererSuffix: '.productDesign' },
         coverage: { kind: 'fixed', renderer: 'coverage.summary' },
     },
+    ruleLoaders: {
+        products: {
+            life: () => import('./configuration/products/life.ts'),
+        },
+        tenants: {
+            delta: () => import('./configuration/tenants/delta.ts'),
+        },
+        overrides: {
+            life: {
+                'delta-12': () => import('./configuration/overrides/life.delta-12.ts'),
+            },
+        },
+    },
 });

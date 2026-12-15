@@ -1,6 +1,6 @@
 import type { ConfiguredComponent, DeclarativePresentationSpec } from '#framework/configuration';
-import { lifeFields, lifePolicyFields } from '../../life-model.ts';
-import type { ScreenRulePack } from '../../contracts.ts';
+import { lifeFields, lifePolicyFields } from '../../../registry/life-model.ts';
+import type { ScreenRule } from '../../../registry/contracts.ts';
 
 const formComponents = [
     {
@@ -135,39 +135,27 @@ const presentation = {
 
 export default {
     when: { productId: 'life' },
-    screens: {
-        A101: {
-            template: { showProgress: true },
-            presentation,
-            formComponents,
-            summaryFields: [
-                lifePolicyFields.insuredAmount,
-                lifePolicyFields.premiumAmount,
-                lifePolicyFields.exchangeRate,
-                lifePolicyFields.crossRate,
-                lifePolicyFields.accumulationRate,
-            ],
-            components: {
-                'field.lifeDesign.course': { component: 'radio' },
-                'field.lifeDesign.currency': { component: 'radio' },
-                'field.lifeDesign.guaranteePeriod': { component: 'radio' },
-                'field.lifeDesign.rider': { component: 'radio' },
-                'field.lifeDesign.premiumMethod': { component: 'radio' },
-                'field.lifeDesign.receiptCurrency': { component: 'radio' },
-                'section.productDesign': { label: 'Product Design' },
-                'section.premium': { columns: 2 },
-                'section.payout': { columns: 2 },
-            },
-        },
-        A102: {
-            template: { showProgress: true },
-            summaryFields: [
-                lifePolicyFields.insuredAmount,
-                lifePolicyFields.premiumAmount,
-                lifePolicyFields.exchangeRate,
-                lifePolicyFields.crossRate,
-                lifePolicyFields.accumulationRate,
-            ],
+    apply: {
+        template: { showProgress: true },
+        presentation,
+        formComponents,
+        summaryFields: [
+            lifePolicyFields.insuredAmount,
+            lifePolicyFields.premiumAmount,
+            lifePolicyFields.exchangeRate,
+            lifePolicyFields.crossRate,
+            lifePolicyFields.accumulationRate,
+        ],
+        components: {
+            'field.lifeDesign.course': { component: 'radio' },
+            'field.lifeDesign.currency': { component: 'radio' },
+            'field.lifeDesign.guaranteePeriod': { component: 'radio' },
+            'field.lifeDesign.rider': { component: 'radio' },
+            'field.lifeDesign.premiumMethod': { component: 'radio' },
+            'field.lifeDesign.receiptCurrency': { component: 'radio' },
+            'section.productDesign': { label: 'Product Design' },
+            'section.premium': { columns: 2 },
+            'section.payout': { columns: 2 },
         },
     },
-} as const satisfies ScreenRulePack;
+} as const satisfies ScreenRule;
