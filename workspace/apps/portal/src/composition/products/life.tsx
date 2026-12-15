@@ -1,11 +1,7 @@
 'use client';
-import {
-    lifeCoverageLabel,
-    lifeDesignSummary,
-    lifeDesignDefaults,
-    LifeProductDesign,
-    lifeApplicationIssues,
-} from '@company/life';
+import { lifeCoverageLabel, lifeDesignDefaults, lifeApplicationIssues } from '@workspace/shared-life';
+import { LifeProductDesign } from '@company/life';
+import { lifeDesignSummary } from '@workspace/life-review';
 import { createProductUiProvider } from './product-ui-provider';
 export const lifeUi = createProductUiProvider({
     id: 'life',

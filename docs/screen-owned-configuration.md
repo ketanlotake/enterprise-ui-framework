@@ -75,3 +75,7 @@ A new tenant or product still has a small explicit identity registration. API tr
 ## Evidence
 
 Existing scope/renderer tests and all-scope screen-local versus independently assembled unindexed descriptor parity tests protect behavior. CI must also verify existing generated artifacts and production performance. No local full build/browser measurements are claimed.
+
+## Screen-owned product implementations
+
+Registration-specific Life design, presentation rules and Health coverage variants belong to A101's `client/products/`. The Life review summary belongs to A102's `client/products/`. Defaults, option labels and validation shared by registration and confirmation belong to `screens/shared/products/life.ts`. Portal product providers only wire these implementations into the journey; catalogue product definitions still own eligibility and policy. The former standalone `workspace/products/` projects are removed. The shared screen feature library has no dependency on numbered screen projects.

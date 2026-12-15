@@ -11,7 +11,7 @@ const walk = (dir) =>
 for (const [alias, targets] of Object.entries(aliases))
     for (const target of targets)
         if (!existsSync(join(root, target))) throw Error('Missing alias ' + alias);
-const productNames = readdirSync(join(root, 'workspace/products'), { withFileTypes: true })
+const productNames = readdirSync(join(root, 'workspace/tenants/catalogue/src/configuration/products'), { withFileTypes: true })
     .filter((e) => e.isDirectory())
     .map((e) => e.name);
 const tenantNames = walk(join(root, 'workspace/tenants/catalogue/src/configuration/tenants'))

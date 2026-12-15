@@ -12,7 +12,7 @@ Start with the [architecture](architecture.md) and [A101 execution trace](a101-e
 | A101 NEXT/CLEAR behavior | `workspace/screens/A101-information-registration/client/actions.ts` |
 | Cross-screen edit restoration | `workspace/workflows/application/client/ApplicationWorkflow.tsx` (committed draft) and A101 `client/screen.tsx` (restoration) |
 | Shared customer/agent/insured fields | `workspace/domains/customer/src` |
-| Life product design | `workspace/products/life/src/index.tsx` |
+| Life product design | `workspace/screens/A101-information-registration/client/products/life.tsx` |
 | Tenant policy or brand | `workspace/tenants/catalogue/src/configuration/tenants/.../tenant.ts` |
 | Product capabilities or eligibility | `workspace/tenants/catalogue/src/configuration/products/<product>/definition.ts` |
 | Product React bindings | `workspace/apps/portal/src/composition/products/<product>.tsx` |

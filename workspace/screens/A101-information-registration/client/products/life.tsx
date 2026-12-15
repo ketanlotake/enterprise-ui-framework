@@ -12,61 +12,21 @@ import {
     ConditionalPresentation,
 } from '@company/design-system';
 import { WorkflowSection } from '@company/screen-templates';
-import { configuredDefaults, type FieldIssue } from '@framework/configuration';
+import { configuredDefaults } from '@framework/configuration';
 import { tenantPath, type AppContext } from '@workspace/scope';
-import { lifeDesignPresentation } from './presentation';
+import { lifeDesignPresentation } from './life-presentation';
 import type { ApplicationInput, LifeDesign } from '@company/data-access';
-const labels: Readonly<Record<string, string>> = Object.freeze({
-    '10m': '¥10 million',
-    '20m': '¥20 million',
-});
-export const lifeCoverageLabel = (value: string) => labels[value] ?? value;
-export const lifeDesignDefaults: Readonly<LifeDesign> = Object.freeze({
-    referenceDate: '',
-    course: '',
-    currency: '',
-    guaranteePeriod: '',
-    rider: '',
-    premiumMethod: '',
-    accumulationRate: '',
-    singlePremium: '',
-    exchangeRate: '',
-    crossRate: '',
-    receiptCurrency: '',
-    installments: '',
-    desiredPayment: '',
-});
-const courseOptions = [
-    ['regular', 'Regular payment course'],
-    ['optional', 'Optional receipt course'],
-    ['accumulation', 'Accumulation increase course'],
-] as const;
-const currencyOptions = [
-    ['USD', 'US dollar (USD)'],
-    ['AUD', 'Australian dollar (AUD)'],
-    ['JPY', 'Japanese yen (JPY)'],
-] as const;
-const guaranteeOptions = [
-    ['5', '5 years — rate reset'],
-    ['10', '10 years — rate reset'],
-    ['20', '20 years — rate reset'],
-    ['lifetime', 'Lifetime — no rate reset'],
-] as const;
-const riderOptions = [
-    ['none', 'No rider — selected currency'],
-    ['yen', 'JPY premium payment rider'],
-    ['foreign', 'Foreign currency payment rider (different from policy currency)'],
-] as const;
-const methodOptions = [
-    ['direct', 'Enter premium directly'],
-    ['desired', 'Calculate premium from desired amount per payment'],
-] as const;
-const receiptOptions = [
-    ['JPY', 'Japanese yen'],
-    ['foreign', 'Foreign currency'],
-] as const;
+import {
+    courseOptions,
+    currencyOptions,
+    guaranteeOptions,
+    riderOptions,
+    methodOptions,
+    receiptOptions,
+    lifeDesignDefaults,
+    type Choice,
+} from '@workspace/shared-life';
 type DesignKey = keyof LifeDesign;
-type Choice = readonly (readonly [string, string])[];
 function DesignField({
     name,
     label,
@@ -446,76 +406,4 @@ export function LifeProductDesign({ workspace }: { workspace: AppContext }) {
             </Stack>
         </ConditionalPresentation>
     );
-}
-export function lifeDesignSummary(
-    data: Readonly<ApplicationInput>,
-): readonly (readonly [string, string, string?])[] {
-    const d = data.lifeDesign;
-    if (!d) return [];
-    const label = (choices: Choice, value: string) =>
-        choices.find(([key]) => key === value)?.[1] ?? value;
-    return [
-        ['Premium effective date', d.referenceDate, 'lifeDesign.referenceDate'],
-        ['Course', label(courseOptions, d.course), 'lifeDesign.course'],
-        ['Currency', label(currencyOptions, d.currency), 'lifeDesign.currency'],
-        [
-            'Guarantee period',
-            label(guaranteeOptions, d.guaranteePeriod),
-            'lifeDesign.guaranteePeriod',
-        ],
-        ['Premium rider', label(riderOptions, d.rider), 'lifeDesign.rider'],
-        ['Premium input method', label(methodOptions, d.premiumMethod), 'lifeDesign.premiumMethod'],
-        [
-            'Accumulation interest rate',
-            d.accumulationRate ? d.accumulationRate + '%' : 'Not provided',
-            'lifeDesign.accumulationRate',
-        ],
-        ...(d.premiumMethod === 'direct'
-            ? [
-                  [
-                      'Single-payment premium',
-                      (d.singlePremium ?? '') + ' ' + d.currency,
-                      'lifeDesign.singlePremium',
-                  ] as const,
-              ]
-            : []),
-        ...(d.currency !== 'JPY'
-            ? [
-                  [
-                      'Foreign exchange rate',
-                      (d.exchangeRate ?? '') + ' JPY',
-                      'lifeDesign.exchangeRate',
-                  ] as const,
-              ]
-            : []),
-        ...(d.currency === 'AUD' && d.crossRate
-            ? [['Cross rate', '1 AUD = ' + d.crossRate + ' USD', 'lifeDesign.crossRate'] as const]
-            : []),
-        ...(d.course === 'regular'
-            ? ([
-                  [
-                      'Receipt currency',
-                      label(receiptOptions, d.receiptCurrency ?? ''),
-                      'lifeDesign.receiptCurrency',
-                  ],
-                  ['Receipt installments', d.installments ?? '', 'lifeDesign.installments'],
-              ] as const)
-            : []),
-        ...(d.premiumMethod === 'desired'
-            ? [
-                  [
-                      'Desired amount per payment',
-                      d.desiredPayment ?? '',
-                      'lifeDesign.desiredPayment',
-                  ] as const,
-              ]
-            : []),
-    ];
-}
-
-/** Product-owned presence validation; the common workflow delegates to this hook. */
-export function lifeApplicationIssues(data: Readonly<ApplicationInput>): readonly FieldIssue[] {
-    return data.lifeDesign
-        ? []
-        : [{ path: ['lifeDesign', 'referenceDate'], message: 'Complete product design' }];
 }
