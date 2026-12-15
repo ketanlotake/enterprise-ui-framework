@@ -25,6 +25,8 @@
 | [ADR-022 — Typed dynamic UI interactions](ADR-022.md) | Implemented on task branch; verification pending |
 | [ADR-023 — UI capability completeness and incremental integration](ADR-023.md) | Implemented in part on PR #37; verification pending |
 
+| [ADR-024 — Dependency-aware screen composition](ADR-024.md) | Implemented on task branch; verification pending |
+
 ADRs preserve the decision context at the time it was made. Current instructions are in [architecture](../architecture.md). Historical verification is not evidence of current CI. Use the [ADR template](template.md) for new material decisions.
 
 | [ADR-018 — Screen-owned rules and product UI](ADR-018.md) | Proposed in PR #44; CI required |
