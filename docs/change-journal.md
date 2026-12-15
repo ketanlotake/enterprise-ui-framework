@@ -124,3 +124,5 @@ Reviewed A101–A105 and their shared presentation consumers. Removed screen-to-
 
 
 2026-12-15 — Screen-owned rule composition (ADR-018, PR #44): removed standalone product UI packages, relocated implementations to owning screens, extracted shared helpers, and introduced explicit scope rules and lazy module loading. Existing backend contracts and generated policy export retained. CI and owner review required before merge. See [decision](decisions/ADR-018.md).
+
+- Dependency-aware screen composition (ADR-024): group existing responsibilities into four logical stages, overlap selected product UI loading with authorized configuration resolution, and start screen-rule loading before synchronous policy resolution. Preserve configuration shape, scoped rules, validation and committed navigation. Concurrent scope parity regression added; full CI and comparative performance evidence pending.
