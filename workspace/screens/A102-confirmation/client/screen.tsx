@@ -13,7 +13,7 @@ import {
     useWorkflowSession,
     useApplicationVariant,
     type ConfirmationInput,
-    type ServerSections,
+    type RenderedSections,
 } from '@workspace/application-model';
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import { WorkflowFrame, WorkflowColumns, WorkflowActions } from '@company/screen-templates';
@@ -25,7 +25,7 @@ import { APPLICATION_STEPS } from '@workspace/application-workflow';
 type StartData = { payment: ApplicationInput['payment'] };
 function ConfirmationScreen({
     input,
-}: ScreenProps<ConfirmationInput & { sections: ServerSections }, AppContext, StartData>) {
+}: ScreenProps<ConfirmationInput & { sections: RenderedSections }, AppContext, StartData>) {
     const { variant, state } = input;
     const [confirmed, setConfirmed] = useState(false);
     const { actions, pending, complete, edit } = useConfirmationActions(input, confirmed);
@@ -170,7 +170,7 @@ export function ConfirmationEntry({
     sections,
     payment,
 }: {
-    sections: ServerSections;
+    sections: RenderedSections;
     payment: ApplicationInput['payment'];
 }) {
     const session = useWorkflowSession(SCREEN_IDS.confirmation);

@@ -1,12 +1,12 @@
 import 'server-only';
 import {
-    resolveApplicationEntry as application,
-    resolvePageConfiguration as page,
+    resolveApplicationEntry as resolveEntryConfiguration,
+    resolvePageConfiguration as resolveScreenConfiguration,
 } from '@company/platform-context';
 import { measureServerStage } from '@framework/request-pipeline';
-export function resolveApplicationEntry(...args: Parameters<typeof application>) {
-    return measureServerStage('configuration-workflow', () => application(...args));
+export function resolveApplicationEntry(...args: Parameters<typeof resolveEntryConfiguration>) {
+    return measureServerStage('configuration-workflow', () => resolveEntryConfiguration(...args));
 }
-export function resolvePageConfiguration(...args: Parameters<typeof page>) {
-    return measureServerStage('configuration-page', () => page(...args));
+export function resolvePageConfiguration(...args: Parameters<typeof resolveScreenConfiguration>) {
+    return measureServerStage('configuration-page', () => resolveScreenConfiguration(...args));
 }

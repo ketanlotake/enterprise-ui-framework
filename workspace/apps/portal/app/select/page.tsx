@@ -4,21 +4,25 @@ import { getUser } from '../../src/access/session';
 import { redirect } from 'next/navigation';
 import { IntentLink } from '../../src/intent-link';
 import { TENANTS, eligibleProducts, rootTenant } from '@company/platform-context';
-export default async function Select() {
-    const user = await getUser();
-    if (!user) redirect('/login');
-    const allowed = demoTenantIds(user, TENANTS);
+export default async function ScopeSelectionPage() {
+    const userId = await getUser();
+    if (!userId) redirect('/login');
+    const allowedTenantIds = demoTenantIds(userId, TENANTS);
     return (
         <main style={{ maxWidth: 760, margin: '60px auto', padding: 24 }}>
             <h1>Select workspace</h1>
-            <p>Signed in as {user}</p>
-            {allowed.map((t) => (
-                <section key={t}>
-                    <h2>{t === rootTenant(t) ? t : `${rootTenant(t)} / ${t}`}</h2>
+            <p>Signed in as {userId}</p>
+            {allowedTenantIds.map((tenantId) => (
+                <section key={tenantId}>
+                    <h2>
+                        {tenantId === rootTenant(tenantId)
+                            ? tenantId
+                            : `${rootTenant(tenantId)} / ${tenantId}`}
+                    </h2>
                     <ul>
-                        {eligibleProducts(t).map((p) => (
-                            <li key={p}>
-                                <IntentLink href={`/${t}/${p}`}>{p}</IntentLink>
+                        {eligibleProducts(tenantId).map((productId) => (
+                            <li key={productId}>
+                                <IntentLink href={`/${tenantId}/${productId}`}>{productId}</IntentLink>
                             </li>
                         ))}
                     </ul>

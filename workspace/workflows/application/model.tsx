@@ -46,7 +46,7 @@ export type ProductPresentation = Pick<
     ApplicationEntryConfiguration['policy'],
     'title' | 'coverageOptions' | 'employerRequired' | 'submitLabel'
 >;
-export type ServerSections = readonly TemplateSection[];
+export type RenderedSections = readonly TemplateSection[];
 
 export type CoverageComponent = ComponentType<{ options: readonly string[] }>;
 export type RegistrationRenderer = Readonly<{

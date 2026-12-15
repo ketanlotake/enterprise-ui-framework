@@ -11,7 +11,7 @@ import {
     useApplicationVariant,
     applicationDefaults,
     type RegistrationInput,
-    type ServerSections,
+    type RenderedSections,
 } from '@workspace/application-model';
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import { APPLICATION_STEPS } from '@workspace/application-workflow';
@@ -32,7 +32,7 @@ import {
 } from './composition';
 
 type RegistrationScreenInput = RegistrationInput & {
-    sections: ServerSections;
+    sections: RenderedSections;
     screenActions: RegistrationConfiguration['screenActions'];
 };
 

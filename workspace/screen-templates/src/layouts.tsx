@@ -20,24 +20,24 @@ export type LayoutProps = {
     initialSection?: string;
 };
 
-function Main({ sections }: { sections: readonly TemplateSection[] }) {
+function SectionList({ sections }: { sections: readonly TemplateSection[] }) {
     return (
         <Stack spacing={1.5} sx={{ minWidth: 0 }}>
-            {sections.map((s) => (
-                <Box key={s.id} sx={{ minWidth: 0 }}>
-                    {s.node}
+            {sections.map((section) => (
+                <Box key={section.id} sx={{ minWidth: 0 }}>
+                    {section.node}
                 </Box>
             ))}
         </Stack>
     );
 }
-function Columns({ sections, aside, config }: LayoutProps, sideBySide: boolean) {
+function renderColumnLayout({ sections, aside, config }: LayoutProps, sideBySide: boolean) {
     const asideFirst =
         config.sidebarVisible &&
         (config.sidebarPosition === 'left' || config.sidebarPosition === 'top');
     return (
         <SplitPanel
-            main={<Main sections={sections} />}
+            main={<SectionList sections={sections} />}
             aside={aside.node}
             position={config.sidebarPosition}
             sideBySide={sideBySide && config.sidebarVisible}
@@ -47,10 +47,10 @@ function Columns({ sections, aside, config }: LayoutProps, sideBySide: boolean) 
     );
 }
 export function TwoColumn(props: LayoutProps) {
-    return Columns(props, true);
+    return renderColumnLayout(props, true);
 }
 export function SingleColumn(props: LayoutProps) {
-    return Columns(props, false);
+    return renderColumnLayout(props, false);
 }
 export function Tabbed({
     sections,
@@ -60,10 +60,10 @@ export function Tabbed({
     initialSection,
     deferInactiveSections = false,
 }: LayoutProps) {
-    const first =
+    const isAsideFirst =
         config.sidebarVisible &&
         (config.sidebarPosition === 'left' || config.sidebarPosition === 'top');
-    const items = first ? [aside, ...sections] : [...sections, aside];
+    const items = isAsideFirst ? [aside, ...sections] : [...sections, aside];
     // A workflow decides when every section must be visible, including on invalid review.
     return (
         <SectionExpansionContext.Provider value={true}>

@@ -13,7 +13,7 @@ Brand styling is separate from business policy, permissions and screen compositi
 | `workspace/tenants/catalogue/src/configuration/policy.ts` | Resolve default, parent and child overrides in ancestry order |
 | `workspace/shell/src/branding.tsx` | Main-brand header and footer, outside the tenant theme |
 | `workspace/apps/portal/app/layout.tsx` | Main-brand provider for every route |
-| `workspace/apps/portal/src/composition/workspace-page.tsx` | Effective tenant provider for authorized page only; application reuses snapshot policy brand |
+| `workspace/apps/portal/src/composition/tenant-product-layout.tsx` | Effective tenant provider for authorized page only; application reuses snapshot policy brand |
 
 ## Inheritance
 
