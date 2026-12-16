@@ -6,9 +6,4 @@ export default defineScreenMetadata({
     sections: [] as const,
     componentIds: ['screen', 'card.policy', 'message.success', 'action.details'] as const,
     productComponents: {},
-    ruleLoaders: {
-        tenants: {
-            'delta-12': () => import('./configuration/tenants/delta-12.ts'),
-        },
-    },
 });

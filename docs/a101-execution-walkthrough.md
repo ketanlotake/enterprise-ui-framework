@@ -112,7 +112,7 @@ Paths are relative to the repository root.
 | ApplicationWorkflow / ApplicationScreenView / dispatch / persist | `workspace/workflows/application/client/ApplicationWorkflow.tsx` |
 | startApplication / applicationTransition / beginReview | `workspace/workflows/application/workflow.ts` |
 | RegistrationEntry / RegistrationScreen | `workspace/screens/A101-information-registration/client/screen.tsx` |
-| useRegistrationActions | `workspace/screens/A101-information-registration/client/screen.tsx` |
+| useRegistrationActions | `workspace/screens/A101-information-registration/client/actions.ts` |
 | ScreenRuntime / START | `framework/client/screen-engine/src/ScreenRuntime.tsx` |
 | useScreenActions / run / runResult | `framework/client/screen-engine/src/screen-actions.tsx` |
 | advanceApplication | `workspace/apps/portal/src/composition/workflow-action.tsx` |
