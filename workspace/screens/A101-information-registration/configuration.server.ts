@@ -1,6 +1,6 @@
 import { identity } from './identity.ts';
 import { configuredField } from '#framework/configuration';
-import { defineScreenMetadata, prefixedIds } from '../registry/contracts.ts';
+import { defineScreenMetadata, prefixedIds } from '../metadata/contracts.ts';
 import {
     partySections,
     partyFields,
@@ -8,8 +8,8 @@ import {
     partyBase,
     requiredSections,
     sectionIds,
-    lifeDesignFields,
-} from '../registry/application-common.ts';
+} from '../metadata/application-common.ts';
+import { lifeDesignFields } from '../metadata/life-metadata.ts';
 /** Common screen actions are data; the UI resolves their registered implementations. */
 export const registrationActions = {
     START: { handler: 'noInitialization', loading: 'none' },

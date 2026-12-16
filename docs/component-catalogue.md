@@ -1,6 +1,6 @@
 # Configurable component catalogue
 
-The source of configurable IDs is the owning screen's metadata under `workspace/screens/registry/`. `configuration/component-ids.ts` derives IDs from local descriptors and validates them. IDs below are fully qualified for resolved configuration; author local IDs in screen overrides. A property is effective only when its renderer or validation adapter supports it. Raw MUI children do not automatically become configurable.
+The source of configurable IDs is the owning numbered screen's `configuration.server.ts`, with reused data-only descriptors under `workspace/screens/metadata/`. `configuration/component-ids.ts` derives IDs from local descriptors and validates them. IDs below are fully qualified for resolved configuration; author local IDs in screen overrides. A property is effective only when its renderer or validation adapter supports it. Raw MUI children do not automatically become configurable.
 
 | Component ID or pattern | Current adapter |
 | --- | --- |

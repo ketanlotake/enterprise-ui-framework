@@ -11,8 +11,8 @@ import {
     riderOptions,
     methodOptions,
     receiptOptions,
-} from '../../../registry/life-options.ts';
-import type { lifeDesignFields } from '../../../registry/application-common.ts';
+    type lifeDesignFields,
+} from '../../../metadata/life-metadata.ts';
 
 function field(
     name: (typeof lifeDesignFields)[number],

@@ -28,6 +28,7 @@
 | [ADR-024 — Dependency-aware screen composition](ADR-024.md) | Implemented on task branch; verification pending |
 
 | [ADR-025 — Screen-owned calculated output summaries](ADR-025.md) | Implemented on task branch; verification pending |
+| [ADR-026 — Retain screen-first composition and clarify metadata ownership](ADR-026.md) | Implemented on task branch; CI and owner review pending |
 
 ADRs preserve the decision context at the time it was made. Current instructions are in [architecture](../architecture.md). Historical verification is not evidence of current CI. Use the [ADR template](template.md) for new material decisions.
 
