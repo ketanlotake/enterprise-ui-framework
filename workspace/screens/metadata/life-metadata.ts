@@ -1,4 +1,20 @@
-/** Shared data-only Life option labels, usable by configuration and UI. */
+/** Shared data-only Life field identities and labels, usable by configuration and UI. */
+export const lifeDesignFields = [
+    'referenceDate',
+    'course',
+    'currency',
+    'guaranteePeriod',
+    'rider',
+    'premiumMethod',
+    'accumulationRate',
+    'singlePremium',
+    'exchangeRate',
+    'crossRate',
+    'receiptCurrency',
+    'installments',
+    'desiredPayment',
+] as const;
+
 export const courseOptions = [
     ['regular', 'Regular payment course'],
     ['optional', 'Optional receipt course'],
@@ -28,3 +44,4 @@ export const receiptOptions = [
     ['JPY', 'Japanese yen'],
     ['foreign', 'Foreign currency'],
 ] as const;
+export type Choice = readonly (readonly [string, string])[];

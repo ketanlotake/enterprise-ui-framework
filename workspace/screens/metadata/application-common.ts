@@ -19,18 +19,3 @@ export const partyRegistry = {
 } as const;
 export const partyBase = partySections.map((name) => ({ id: 'section.' + name, renderer: name }));
 export const requiredSections = [...sectionIds, 'coverage'] as const;
-export const lifeDesignFields = [
-    'referenceDate',
-    'course',
-    'currency',
-    'guaranteePeriod',
-    'rider',
-    'premiumMethod',
-    'accumulationRate',
-    'singlePremium',
-    'exchangeRate',
-    'crossRate',
-    'receiptCurrency',
-    'installments',
-    'desiredPayment',
-] as const;

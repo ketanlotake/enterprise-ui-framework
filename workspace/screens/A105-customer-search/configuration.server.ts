@@ -1,5 +1,5 @@
 import { identity } from './identity.ts';
-import { defineScreenMetadata } from '../registry/contracts.ts';
+import { defineScreenMetadata } from '../metadata/contracts.ts';
 export default defineScreenMetadata({
     identity,
     templates: ['search-stacked', 'search-side-filter'] as const,

@@ -20,15 +20,6 @@ export const lifeDesignDefaults: Readonly<LifeDesign> = Object.freeze({
     installments: '',
     desiredPayment: '',
 });
-export {
-    courseOptions,
-    currencyOptions,
-    guaranteeOptions,
-    riderOptions,
-    methodOptions,
-    receiptOptions,
-} from '#workspace/life-options';
-export type Choice = readonly (readonly [string, string])[];
 
 /** Product-owned presence validation; the common workflow delegates to this hook. */
 export function lifeApplicationIssues(data: Readonly<ApplicationInput>): readonly FieldIssue[] {

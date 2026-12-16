@@ -274,7 +274,7 @@ test('review snapshots are independent and only confirmed non-pending drafts can
     assert.throws(() => finishReview(first, ''));
 });
 
-import { screenIdentities as SCREEN_CATALOGUE } from '../screens/registry/identities.ts';
+import { screenIdentities as SCREEN_CATALOGUE } from '../screens/metadata/identities.ts';
 import { createHierarchy } from '../../framework/configuration/src/index.ts';
 test('screen catalogue is unique and sequential from A101', () => {
     assert.deepEqual(
@@ -458,7 +458,9 @@ import {
     resolvePageConfiguration,
     resolvePresentation,
 } from '../tenants/catalogue/src/index.ts';
-import { loadAllScreenRules, loadScreenRules } from '../screens/registry/catalogue.server.ts';
+import { loadAllScreenRules, loadScreenRules } from '../screens/metadata/catalogue.server.ts';
+import { lifeDesignFields } from '../screens/metadata/life-metadata.ts';
+import { lifeDesignDefaults } from '../screens/shared/products/life.ts';
 import { rulePatch } from '../tenants/catalogue/src/configuration/layers.ts';
 test('screen indexes match independent unindexed descriptor resolution for every scope', async () => {
     for (const screen of Object.keys(templateDefinitions) as TemplateScreenId[]) {
@@ -1424,6 +1426,10 @@ test('dynamic presentation does not convert static read-only into disabled', () 
     };
     const config = resolveConditionalPresentation(base, 'Example', scope, ['child'], {}, spec);
     assert.deepEqual(config['Example.field.code'], { readOnly: true, label: 'Code' });
+});
+
+test('shared Life field identities match the product defaults', () => {
+    assert.deepEqual(Object.keys(lifeDesignDefaults), [...lifeDesignFields]);
 });
 
 test('screen rule loading selects the requested product and tenant group only', async () => {

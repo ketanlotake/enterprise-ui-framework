@@ -32,12 +32,19 @@ workspace/screens/
   shared/
     products/
       life.ts
-  registry/
-    contracts.ts
+  metadata/
     catalogue.server.ts
+    identities.ts
+    contracts.ts
+    application-common.ts
+    life-metadata.ts
 ```
 
-The common screen descriptor contains no product/tenant rule imports. A small screen-local loader manifest registers only existing rule files using literal lazy imports. Product modules own all product-specific rules, including tenant-product conditions. Tenant modules own product-independent rules. No empty files are required. Data-only descriptors and manifests stay in the screen-metadata foundation project; executable screen code stays in nested feature projects.
+The common screen descriptor contains no product/tenant rule imports. A small screen-local loader manifest registers only existing rule files using literal lazy imports. Product modules own all product-specific rules, including tenant-product conditions. Tenant modules own product-independent rules. No empty files are required. Data-only descriptors and manifests stay in the screen-metadata foundation project; executable screen code stays in nested feature projects. The catalogue assembles base descriptors and lazy loader references only. Screen-local descriptors such as registration actions and panel fields are consumed directly from their owner by the screen composer; they are not catalogue exports.
+
+## Architecture selection
+
+Retain screen-first source ownership with tenant/product/screen-aware execution. For the planned 50 screens, 10 products and 4 root tenants, a full tenant-first matrix would have up to 2,000 combinations before subtenants; this is a planning maximum, not an implemented file count. Sparse local rules avoid duplicate product/screen definitions. See [ADR-026](decisions/ADR-026.md) for the comparative decision.
 
 ## Rule contract and precedence
 
@@ -63,7 +70,7 @@ The compiler deliberately loads all rule modules, validates ownership, scope, co
 
 ## Executable product ownership
 
-Registration-specific Life bindings and Health coverage renderers live under A101 client/products. The Life component tree and serializable rules live in A101/configuration/products/life.ts and are included only for the resolved Life scope. The shared ConfiguredFormTree renderer recursively creates standard fields and groups. A102 owns the Life review summary. Shared option labels, defaults and validation live under screens/shared/products. Portal product providers wire them into the existing workflow. Catalogue product definitions still own eligibility and policy.
+Registration-specific Life bindings and Health coverage renderers live under A101 client/products. The Life component tree and serializable rules live in A101/configuration/products/life.ts and are included only for the resolved Life scope. The shared ConfiguredFormTree renderer recursively creates standard fields and groups. A102 owns the Life review summary. Shared Life field identities and option labels live in metadata/life-metadata.ts and are consumed directly by configuration and review. Shared executable defaults, coverage formatting and validation live under screens/shared/products/life.ts. Portal product providers wire them into the existing workflow. Catalogue product definitions still own eligibility and policy.
 
 ## Developer workflow
 
