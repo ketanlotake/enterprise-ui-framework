@@ -36,3 +36,7 @@ The application journey still uses the original NEXT/BACK/SUBMIT acknowledgement
 The dependency and field-lifecycle example is synthetic. Production applicability mappings and actual iPad/focus/performance acceptance require separate evidence.
 
 The calculation result is scoped to the mounted journey and its validated input key. Changes and Clear invalidate it; late or malformed responses cannot populate the summary. A102 displays the matched result after committed NEXT, with no extra calculation request. No durable insurer result or production API is implied.
+
+## Screen-owned response composition (ADR-027)
+
+A101 Life supplies the matched, validated calculation status to existing declarative presentation for its action label/disabled state; stale input keys reset the facts. A105 selects one of its authorized registered template IDs and swaps table/empty/error content using the validated customer read. The parent composition owns filter and refresh state so local layout changes do not reset it. No generic runtime registry or insurer API has been introduced. See [ADR-027](decisions/ADR-027.md).

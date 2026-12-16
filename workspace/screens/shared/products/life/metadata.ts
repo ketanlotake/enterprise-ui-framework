@@ -1,3 +1,5 @@
+import type { ConfiguredSummaryField } from '#framework/configuration';
+
 /** Shared data-only Life field identities and labels, usable by configuration and UI. */
 export const lifeDesignFields = [
     'referenceDate',
@@ -45,3 +47,38 @@ export const receiptOptions = [
     ['foreign', 'Foreign currency'],
 ] as const;
 export type Choice = readonly (readonly [string, string])[];
+
+/** The shared policy summary shape; calculated values are always supplied by the mounted journey. */
+export const policySummaryFields = [
+    {
+        id: 'row.policy.insuredAmount',
+        name: 'insuredAmount',
+        label: 'Insured amount',
+        format: 'currency',
+    },
+    {
+        id: 'row.policy.premiumAmount',
+        name: 'premiumAmount',
+        label: 'Premium amount',
+        format: 'currency',
+    },
+    {
+        id: 'row.policy.exchangeRate',
+        name: 'exchangeRate',
+        label: 'Exchange rate',
+        format: 'decimal',
+    },
+    {
+        id: 'row.policy.crossRate',
+        name: 'crossRate',
+        label: 'Cross rate',
+        format: 'decimal',
+    },
+    {
+        id: 'row.policy.accumulationRate',
+        name: 'accumulationRate',
+        label: 'Accumulation rate',
+        format: 'percent',
+    },
+] as const satisfies readonly ConfiguredSummaryField[];
+export const policySummaryIds = policySummaryFields.map(({ id }) => id);

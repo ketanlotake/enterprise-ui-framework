@@ -7,7 +7,12 @@ import {
     ConditionalPresentation,
     EnterpriseTable,
 } from '@company/design-system';
-import { ErrorState, SearchListTemplate } from '@company/screen-templates';
+import {
+    ErrorState,
+    SearchListTemplate,
+    ScreenTemplateProvider,
+    useScreenTemplate,
+} from '@company/screen-templates';
 import { ActionRegion, resultAction, useScreenActions } from '@company/screen-engine';
 import { tenantPath, type AppContext } from '@workspace/scope';
 import type { ConditionalPresentationSpec, ScreenFacts } from '@framework/configuration';
@@ -25,6 +30,7 @@ export function CustomerSearchComposition({
     initialCustomers: Customer[];
     presentation?: ConditionalPresentationSpec<CustomerPresentationFacts>;
 }) {
+    const configuredTemplate = useScreenTemplate();
     const [filter, setFilter] = useState('');
     const [customers, setCustomers] = useState(initialCustomers);
     const actions = useScreenActions({
@@ -36,15 +42,27 @@ export function CustomerSearchComposition({
     });
     const isFetching = actions.busy;
     const status = actions.state.status === 'error' ? 'error' : 'success';
+    // Both search templates belong to this screen. An empty successful result needs no
+    // separate filter sidebar; keep the last result while refreshing, and restore the
+    // authorized configured layout on recovery or failure. The draft filter and action
+    // controller live above the layout, so changing templates cannot reset them.
+    const effectiveTemplate =
+        configuredTemplate.templateId === 'search-side-filter' &&
+        status === 'success' &&
+        customers.length === 0
+            ? { ...configuredTemplate, templateId: 'search-stacked' }
+            : configuredTemplate;
     const content = (
-        <CustomerResults
-            customers={customers}
-            isFetching={isFetching}
-            isError={status === 'error'}
-            onRefresh={() => void actions.run('REFRESH')}
-            filter={filter}
-            setFilter={setFilter}
-        />
+        <ScreenTemplateProvider configuration={effectiveTemplate}>
+            <CustomerResults
+                customers={customers}
+                isFetching={isFetching}
+                isError={status === 'error'}
+                onRefresh={() => void actions.run('REFRESH')}
+                filter={filter}
+                setFilter={setFilter}
+            />
+        </ScreenTemplateProvider>
     );
     if (!presentation) return content;
     const facts: CustomerPresentationFacts = {
@@ -123,6 +141,8 @@ function CustomerResults({
             <ActionRegion busy={isFetching} label="Refreshing customers…">
                 {isError ? (
                     <ErrorState message="Could not refresh customers. Refresh to retry." />
+                ) : customers.length === 0 ? (
+                    <p role="status">No customers found.</p>
                 ) : (
                     <EnterpriseTable
                         label="Customers"

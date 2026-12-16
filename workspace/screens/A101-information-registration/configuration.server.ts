@@ -1,6 +1,5 @@
 import { identity } from './identity.ts';
-import { configuredField } from '#framework/configuration';
-import { defineScreenMetadata, prefixedIds } from '../metadata/contracts.ts';
+import { defineScreenMetadata, prefixedIds } from '../catalogue/contracts.ts';
 import {
     partySections,
     partyFields,
@@ -8,36 +7,8 @@ import {
     partyBase,
     requiredSections,
     sectionIds,
-} from '../metadata/application-common.ts';
-import { lifeDesignFields } from '../metadata/life-metadata.ts';
-/** Common screen actions are data; the UI resolves their registered implementations. */
-export const registrationActions = {
-    START: { handler: 'noInitialization', loading: 'none' },
-    NEXT: { handler: 'validateAndContinue', loading: 'button' },
-    CLEAR: { handler: 'resetRegistration', loading: 'none' },
-} as const;
-
-export const registrationPanelFields = {
-    contractor: [
-        configuredField('name', { label: 'Full name', required: true, wide: true }),
-        configuredField('email', { label: 'Email', required: true, input: 'email' }),
-        configuredField('address', { label: 'Address', required: true }),
-    ],
-    insured: [
-        configuredField('insuredPersonName', { label: 'Insured person name', required: true }),
-    ],
-    agent: [configuredField('agentCode', { label: 'Agent code', required: true })],
-    payment: [
-        configuredField('payment', {
-            label: 'Payment frequency',
-            options: [
-                ['monthly', 'Monthly'],
-                ['annual', 'Annual'],
-            ],
-        }),
-    ],
-} as const;
-
+} from '../shared/common/application.ts';
+import { lifeDesignFields, policySummaryIds } from '../shared/products/life/metadata.ts';
 const componentIds = [
     'screen',
     'layout',
@@ -58,11 +29,7 @@ const productComponents = {
         'action.crossRate',
         'action.calculatePremium',
         'note.lifeDesign',
-        'row.policy.insuredAmount',
-        'row.policy.premiumAmount',
-        'row.policy.exchangeRate',
-        'row.policy.crossRate',
-        'row.policy.accumulationRate',
+        ...policySummaryIds,
         ...prefixedIds('field.lifeDesign', lifeDesignFields),
     ] as const,
 };

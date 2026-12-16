@@ -16,6 +16,8 @@ import type { ProductPresentation, PremiumCalculationService } from '@workspace/
 import type { ComponentConfiguration } from '@framework/configuration';
 import { useCallback, type ReactNode } from 'react';
 import { scopeKey, type AppContext, type ProductId } from '@workspace/scope';
+type ProductUiScope = Readonly<Pick<AppContext, 'tenantId' | 'productId'>>;
+
 /** Product-local executable registration; only the selected lazy host imports its implementations. */
 export interface ProductUiDefinition {
     readonly id: ProductId;
@@ -25,7 +27,7 @@ export interface ProductUiDefinition {
     readonly Coverage?: CoverageComponent;
     readonly coverageVariants?: Readonly<Record<string, CoverageComponent>>;
     readonly design?: ProductDesign;
-    readonly panelExtensions?: PanelExtensions;
+    readonly panelExtensions?: PanelExtensions | ((scope: ProductUiScope) => PanelExtensions);
     readonly defaults?: ApplicationVariant['productDefaults'];
     readonly validate?: ProductValidation;
 }
@@ -34,12 +36,18 @@ export function createProductUiProvider(definition: ProductUiDefinition) {
         <StandardCoverage options={options} label={definition.coverageLabel} />
     );
     const coverageVariants = Object.freeze({ ...definition.coverageVariants });
-    const panelExtensions = Object.freeze({ ...definition.panelExtensions });
     function bindVariant(
+        scope: ProductUiScope,
         policy: ProductPresentation,
         configuration: ComponentConfiguration,
         renderer?: string,
     ) {
+        if (scope.productId !== definition.id) throw Error('Product UI binding scope mismatch');
+        // Scope-aware extensions are paired for input/review, selected once per binding.
+        const extensions = definition.panelExtensions;
+        const panelExtensions = Object.freeze({
+            ...(typeof extensions === 'function' ? extensions(scope) : extensions),
+        });
         const title = policy.title ?? definition.title;
         const Coverage =
             !renderer || renderer === 'coverage.' + definition.id
@@ -77,10 +85,11 @@ export function createProductUiProvider(definition: ProductUiDefinition) {
         transitionAction: (input: WorkflowTransition) => Promise<unknown>;
         calculatePremium?: PremiumCalculationService;
     }) {
+        const { tenantId, productId } = ctx;
         const bind = useCallback(
             (configuration: ComponentConfiguration, renderer?: string) =>
-                bindVariant(presentation, configuration, renderer),
-            [presentation],
+                bindVariant({ tenantId, productId }, presentation, configuration, renderer),
+            [tenantId, productId, presentation],
         );
         if (ctx.productId !== definition.id) throw Error('Product UI provider scope mismatch');
         return (
