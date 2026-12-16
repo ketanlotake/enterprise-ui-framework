@@ -4,6 +4,7 @@ const fieldPrefix = SCREEN_IDS.registration + '.field.';
 import {
     screenMetadata,
     screenIdentities,
+    screenRuleLoaders,
     loadAllScreenRules,
 } from '../workspace/screens/registry/catalogue.server.ts';
 // Discovery validates author-owned descriptors; it does not generate registries.
@@ -75,34 +76,24 @@ const catalogue = tenantCatalogue,
     hierarchy = createHierarchy(catalogue.tenants),
     products = Object.keys(catalogue.products);
 const productTenants = buildProductTenantRestrictions(hierarchy.ids, productRegistrations);
-if (existsSync(new URL('registry/configuration/', screenRoot)))
-    throw Error('Cross-screen scope rule directory is no longer supported');
-// Validate the authored screen-local recipe modules, including ineligible scopes.
+// Validate every authored scope and component before resolving eligible screens.
 for (const [id, descriptor] of Object.entries(screenMetadata)) {
-    const { products: productLoaders, tenants, overrides } = descriptor.ruleLoaders ?? {};
-    const registered = {
-        products: Object.keys(productLoaders ?? {}),
-        tenants: Object.keys(tenants ?? {}),
-        overrides: Object.entries(overrides ?? {}).flatMap(([product, byTenant]) =>
-            Object.keys(byTenant).map((tenant) => product + '.' + tenant),
-        ),
-    };
-    const root = new URL(descriptor.identity.folder + '/configuration/', screenRoot);
-    if (existsSync(root)) {
-        const kinds = new Set(Object.keys(registered));
-        for (const name of readdirSync(root))
-            if (!kinds.has(name))
-                throw Error('Unknown screen configuration directory: ' + id + '/' + name);
-    }
-    for (const [kind, owners] of Object.entries(registered)) {
-        const directory = new URL(kind + '/', root);
-        const files = existsSync(directory) ? readdirSync(directory).sort() : [];
-        const expected = owners.map((name) => name + '.ts').sort();
-        if (JSON.stringify(files) !== JSON.stringify(expected))
-            throw Error('Unregistered screen scope recipe: ' + id + '/' + kind);
-    }
     const rules = await loadAllScreenRules(id);
     configurationForScreen(id, rules); // includes duplicate scope detection
+    const folder = descriptor.identity.folder;
+    for (const kind of ['products', 'tenants']) {
+        const directory = new URL(folder + '/configuration/' + kind + '/', screenRoot);
+        const files = existsSync(directory)
+            ? readdirSync(directory)
+                  .filter((name) => name.endsWith('.ts'))
+                  .sort()
+            : [];
+        const owners = Object.keys(screenRuleLoaders[id]?.[kind] ?? {});
+        const registered = owners.map((name) => name + '.ts').sort();
+        if (JSON.stringify(files) !== JSON.stringify(registered)) {
+            throw Error('Unregistered screen rule module: ' + id + '/' + kind);
+        }
+    }
     for (const product of Object.keys(descriptor.productComponents))
         if (!products.includes(product))
             throw Error('Unknown component product: ' + id + '/' + product);
