@@ -98,13 +98,5 @@ export async function loadConfigurationForScreen(
 ) {
     if (!Object.hasOwn(screenMetadata, id)) throw Error('Unknown screen: ' + id);
     const rules = await loadScreenRules(id, scope, ancestry);
-    return configurationForScreen(
-        id,
-        rules.filter(
-            ({ when }) =>
-                (!when.productId || when.productId === scope.productId) &&
-                (!when.tenantId || when.tenantId === scope.tenantId) &&
-                (!when.tenantGroup || ancestry.includes(when.tenantGroup)),
-        ),
-    );
+    return configurationForScreen(id, rules);
 }

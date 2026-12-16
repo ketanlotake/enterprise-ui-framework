@@ -16,7 +16,7 @@ import {
 import {
     APPLICATION_SCREEN_IDS,
     type ApplicationScreenId,
-} from '../screens/metadata/identities.ts';
+} from '../screens/catalogue/identities.ts';
 
 /** Test-only aggregate of independent per-screen resolvers for parity assertions. */
 export async function resolveApplicationConfiguration(scope: ConfigurationScope) {

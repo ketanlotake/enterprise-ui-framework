@@ -1,5 +1,5 @@
 import { identity } from './identity.ts';
-import { defineScreenMetadata, prefixedIds } from '../metadata/contracts.ts';
+import { defineScreenMetadata, prefixedIds } from '../catalogue/contracts.ts';
 import {
     partySections,
     partyFields,
@@ -7,8 +7,8 @@ import {
     partyBase,
     requiredSections,
     sectionIds,
-} from '../metadata/application-common.ts';
-import { lifeDesignFields } from '../metadata/life-metadata.ts';
+} from '../shared/common/application.ts';
+import { lifeDesignFields, policySummaryIds } from '../shared/products/life/metadata.ts';
 export default defineScreenMetadata({
     identity,
     templates: [

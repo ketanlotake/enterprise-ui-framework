@@ -5,6 +5,7 @@ import {
     type DeclarativePresentationSpec,
 } from '#framework/configuration';
 import {
+    policySummaryFields,
     courseOptions,
     currencyOptions,
     guaranteeOptions,
@@ -12,7 +13,7 @@ import {
     methodOptions,
     receiptOptions,
     type lifeDesignFields,
-} from '../../../metadata/life-metadata.ts';
+} from '../../shared/products/life/metadata.ts';
 
 function field(
     name: (typeof lifeDesignFields)[number],
@@ -151,6 +152,7 @@ const formComponents = [
 /** Runtime UI conditions travel as data with the selected Life screen configuration. */
 const presentation = {
     ids: [
+        'action.calculatePremium',
         'field.lifeDesign.crossRate',
         'field.lifeDesign.exchangeRate',
         'field.lifeDesign.singlePremium',
@@ -167,6 +169,16 @@ const presentation = {
     ],
     optionalVisibility: ['field.lifeDesign.crossRate'],
     rules: [
+        {
+            when: { path: 'backend.calculationStatus', operator: 'equals', value: 'ready' },
+            components: { 'action.calculatePremium': { label: 'Recalculate premium' } },
+        },
+        {
+            when: { path: 'backend.calculationStatus', operator: 'equals', value: 'loading' },
+            components: {
+                'action.calculatePremium': { label: 'Calculating premium…', disabled: true },
+            },
+        },
         {
             when: { not: { path: 'form.currency', operator: 'equals', value: 'AUD' } },
             components: { 'field.lifeDesign.crossRate': { visible: false, disabled: true } },
@@ -243,38 +255,7 @@ export default [
             template: { showProgress: true },
             presentation,
             formComponents,
-            summaryFields: [
-                {
-                    id: 'row.policy.insuredAmount',
-                    name: 'insuredAmount',
-                    label: 'Insured amount',
-                    format: 'currency',
-                },
-                {
-                    id: 'row.policy.premiumAmount',
-                    name: 'premiumAmount',
-                    label: 'Premium amount',
-                    format: 'currency',
-                },
-                {
-                    id: 'row.policy.exchangeRate',
-                    name: 'exchangeRate',
-                    label: 'Exchange rate',
-                    format: 'decimal',
-                },
-                {
-                    id: 'row.policy.crossRate',
-                    name: 'crossRate',
-                    label: 'Cross rate',
-                    format: 'decimal',
-                },
-                {
-                    id: 'row.policy.accumulationRate',
-                    name: 'accumulationRate',
-                    label: 'Accumulation rate',
-                    format: 'percent',
-                },
-            ],
+            summaryFields: policySummaryFields,
             components: {
                 'field.lifeDesign.course': { component: 'radio' },
                 'field.lifeDesign.currency': { component: 'radio' },

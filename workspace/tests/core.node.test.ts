@@ -274,7 +274,7 @@ test('review snapshots are independent and only confirmed non-pending drafts can
     assert.throws(() => finishReview(first, ''));
 });
 
-import { screenIdentities as SCREEN_CATALOGUE } from '../screens/metadata/identities.ts';
+import { screenIdentities as SCREEN_CATALOGUE } from '../screens/catalogue/identities.ts';
 import { createHierarchy } from '../../framework/configuration/src/index.ts';
 test('screen catalogue is unique and sequential from A101', () => {
     assert.deepEqual(
@@ -458,9 +458,9 @@ import {
     resolvePageConfiguration,
     resolvePresentation,
 } from '../tenants/catalogue/src/index.ts';
-import { loadAllScreenRules, loadScreenRules } from '../screens/metadata/catalogue.server.ts';
-import { lifeDesignFields } from '../screens/metadata/life-metadata.ts';
-import { lifeDesignDefaults } from '../screens/shared/products/life.ts';
+import { loadAllScreenRules, loadScreenRules } from '../screens/catalogue/catalogue.server.ts';
+import { lifeDesignFields, policySummaryFields } from '../screens/shared/products/life/metadata.ts';
+import { lifeDesignDefaults } from '../screens/shared/products/life/client/model.ts';
 import { rulePatch } from '../tenants/catalogue/src/configuration/layers.ts';
 test('screen indexes match independent unindexed descriptor resolution for every scope', async () => {
     for (const screen of Object.keys(templateDefinitions) as TemplateScreenId[]) {
@@ -1436,12 +1436,36 @@ test('screen rule loading selects the requested product and tenant group only', 
     const alpha = await loadScreenRules('A101', { tenantId: 'alpha', productId: 'life' }, [
         'alpha',
     ]);
-    assert.ok(alpha.every(({ when }) => when.productId === 'life'));
+    assert.deepEqual(
+        alpha.map(({ when }) => when),
+        [{ productId: 'life' }],
+    );
     const scope = { tenantId: 'delta-20', productId: 'health' };
     const delta = await loadScreenRules('A101', scope, ['delta', 'delta-20']);
     assert.ok(delta.some(({ when }) => when.productId === 'health'));
     assert.ok(delta.some(({ when }) => when.tenantGroup === 'delta'));
     assert.ok(delta.every(({ when }) => when.productId !== 'life'));
+    const child = await loadScreenRules(
+        'A101',
+        {
+            tenantId: 'delta-12',
+            productId: 'life',
+        },
+        ['delta', 'delta-12'],
+    );
+    assert.ok(child.some(({ when }) => when.productId === 'life' && when.tenantId === 'delta-12'));
+    const sibling = await loadScreenRules(
+        'A101',
+        {
+            tenantId: 'delta-13',
+            productId: 'life',
+        },
+        ['delta', 'delta-13'],
+    );
+    assert.ok(
+        sibling.some(({ when }) => when.productId === 'life' && when.tenantGroup === 'delta'),
+    );
+    assert.ok(sibling.every(({ when }) => when.tenantId !== 'delta-12'));
 });
 
 test('presentation conditions handle missing values and unsafe paths', () => {
@@ -1472,8 +1496,11 @@ test('Life presentation is serializable and isolated from Health', async () => {
     assert.ok(presentation);
     assert.deepEqual(JSON.parse(JSON.stringify(presentation)), presentation);
     assert.equal(health.presentation, undefined);
-    function resolve(currency: string) {
-        const facts = { form: { currency, course: '', premiumMethod: '' } };
+    function resolve(currency: string, calculationStatus = 'idle') {
+        const facts = {
+            form: { currency, course: '', premiumMethod: '' },
+            backend: { calculationStatus },
+        };
         const config = resolveConditionalPresentation(
             life.components,
             'A101',
@@ -1491,6 +1518,11 @@ test('Life presentation is serializable and isolated from Health', async () => {
     assert.equal(jpy['A101.field.lifeDesign.exchangeRate']?.disabled, true);
     assert.equal(jpy['A101.field.lifeDesign.exchangeRate']?.required, undefined);
     assert.equal(aud['A101.field.lifeDesign.crossRate']?.visible, undefined);
+    const action = 'A101.action.calculatePremium';
+    assert.equal(resolve('JPY', 'ready')[action]?.label, 'Recalculate premium');
+    assert.equal(resolve('JPY', 'loading')[action]?.disabled, true);
+    assert.equal(resolve('JPY', 'idle')[action]?.label, undefined);
+    assert.equal(resolve('JPY', 'error')[action]?.label, undefined);
 });
 
 test('component trees reject duplicate identities and invalid field paths', () => {
@@ -1546,4 +1578,25 @@ test('conditional rule buckets preserve scope precedence and authored order', ()
         'child-product',
     ]);
     assert.equal(result['Screen.field.name']?.label, 'child-product');
+});
+
+test('shared policy definitions and tenant labels are explicitly reused across screens without leakage', async () => {
+    for (const tenantId of ['alpha', 'delta-12', 'delta-13']) {
+        const life = { tenantId, productId: 'life' } as const;
+        const health = { tenantId, productId: 'health' } as const;
+        for (const screen of ['A101', 'A102'] as const) {
+            assert.deepEqual(
+                (await resolveApplicationScreen(life, screen)).summaryFields,
+                policySummaryFields,
+            );
+            assert.equal((await resolveApplicationScreen(health, screen)).summaryFields, undefined);
+        }
+        const registration = await resolveApplicationScreen(life, 'A101');
+        const confirmation = await resolveApplicationScreen(life, 'A102');
+        const expected = tenantId.startsWith('delta') ? 'Advisor code' : undefined;
+        assert.equal(registration.components['A101.field.agentCode']?.label, expected);
+        assert.equal(confirmation.components['A102.row.agentCode']?.label, expected);
+        assert.equal(registration.components['A102.row.agentCode'], undefined);
+        assert.equal(confirmation.components['A101.field.agentCode'], undefined);
+    }
 });

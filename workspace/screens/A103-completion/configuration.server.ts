@@ -1,5 +1,5 @@
 import { identity } from './identity.ts';
-import { defineScreenMetadata } from '../metadata/contracts.ts';
+import { defineScreenMetadata } from '../catalogue/contracts.ts';
 export default defineScreenMetadata({
     identity,
     templates: ['completion-centered', 'completion-wide'] as const,

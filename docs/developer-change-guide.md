@@ -7,7 +7,7 @@ Start with the [architecture](architecture.md) and [A101 execution trace](a101-e
 | Change | Edit |
 | --- | --- |
 | A101 common structure | `workspace/screens/A101-information-registration/configuration.server.ts` |
-| A101 scoped label, field default, options, layout or structure | `workspace/screens/A101-information-registration/configuration/products/` or `configuration/tenants/` |
+| A101 scoped label, field default, options, layout or structure | `workspace/screens/A101-information-registration/products/` or `tenants/` |
 | A101 screen behavior or START | `workspace/screens/A101-information-registration/client/screen.tsx` |
 | A101 section hierarchy and renderer mapping | `workspace/screens/A101-information-registration/server/compose.tsx` and `client/composition.tsx` |
 | A101 NEXT/CLEAR behavior | `workspace/screens/A101-information-registration/client/actions.ts` |
@@ -25,7 +25,7 @@ Start with the [architecture](architecture.md) and [A101 execution trace](a101-e
 
 ## 2. Change only one tenant/product presentation
 
-Open [A101 Life rules](../workspace/screens/A101-information-registration/configuration/products/life.ts). Edit the matching rule (do not duplicate a scope). Example excerpt:
+Open [A101 Life rules](../workspace/screens/A101-information-registration/products/life.ts). Edit the matching rule (do not duplicate a scope). Example excerpt:
 
 ```ts
 {
