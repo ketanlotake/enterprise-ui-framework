@@ -1,6 +1,5 @@
 'use client';
 import { useState } from 'react';
-import { useFormContext, useFormState } from 'react-hook-form';
 import {
     AppField,
     AppButton,
@@ -12,49 +11,7 @@ import { ErrorState, SearchListTemplate } from '@company/screen-templates';
 import { ActionRegion, resultAction, useScreenActions } from '@company/screen-engine';
 import { tenantPath, type AppContext } from '@workspace/scope';
 import type { ConditionalPresentationSpec, ScreenFacts } from '@framework/configuration';
-import { getCustomers, type Customer, type ApplicationInput } from '@company/data-access';
-export function CustomerSection() {
-    const { register, control } = useFormContext<ApplicationInput>();
-    const { errors } = useFormState({ control, name: ['name', 'email'], exact: true });
-    const { ref: nameRef, ...name } = register('name');
-    const { ref: emailRef, ...email } = register('email');
-    return (
-        <>
-            <AppField
-                required
-                label="Full name"
-                {...name}
-                inputRef={nameRef}
-                error={!!errors.name}
-                helperText={errors.name?.message}
-            />
-            <AppField
-                required
-                label="Email"
-                type="email"
-                {...email}
-                inputRef={emailRef}
-                error={!!errors.email}
-                helperText={errors.email?.message}
-            />
-        </>
-    );
-}
-export function AddressSection() {
-    const { register, control } = useFormContext<ApplicationInput>();
-    const { errors } = useFormState({ control, name: 'address', exact: true });
-    const { ref, ...address } = register('address');
-    return (
-        <AppField
-            required
-            label="Address"
-            {...address}
-            inputRef={ref}
-            error={!!errors.address}
-            helperText={errors.address?.message}
-        />
-    );
-}
+import { getCustomers, type Customer } from '@company/data-access';
 export type CustomerPresentationFacts = ScreenFacts<
     { filter: string },
     { count: number | undefined; status: 'pending' | 'success' | 'error' }
@@ -184,5 +141,3 @@ function CustomerResults({
         </SearchListTemplate>
     );
 }
-
-export { InsuredPersonInformation, AgentInformation } from './PartySections';
