@@ -13,10 +13,20 @@ import {
     ScreenTemplateProvider,
     useScreenTemplate,
 } from '@company/screen-templates';
-import { ActionRegion, resultAction, useScreenActions } from '@company/screen-engine';
+import { ActionRegion, apiAction, useScreenActions } from '@company/screen-engine';
 import { tenantPath, type AppContext } from '@workspace/scope';
 import type { ConditionalPresentationSpec, ScreenFacts } from '@framework/configuration';
 import { getCustomers, type Customer } from '@company/data-access';
+type CustomerRow = { id: string; displayName: string; emailAddress: string };
+
+function toCustomerRows(customers: Customer[]): CustomerRow[] {
+    return customers.map(({ id, name, email }) => ({
+        id,
+        displayName: name,
+        emailAddress: email,
+    }));
+}
+
 export type CustomerPresentationFacts = ScreenFacts<
     { filter: string },
     { count: number | undefined; status: 'pending' | 'success' | 'error' }
@@ -32,10 +42,12 @@ export function CustomerSearchComposition({
 }) {
     const configuredTemplate = useScreenTemplate();
     const [filter, setFilter] = useState('');
-    const [customers, setCustomers] = useState(initialCustomers);
+    const [customers, setCustomers] = useState(() => toCustomerRows(initialCustomers));
     const actions = useScreenActions({
-        REFRESH: resultAction({
-            execute: (signal) => getCustomers(ctx, signal),
+        REFRESH: apiAction({
+            api: getCustomers,
+            input: () => ({ tenantId: ctx.tenantId, productId: ctx.productId }),
+            mapResponse: toCustomerRows,
             apply: setCustomers,
             loading: { type: 'section', target: 'results' },
         }),
@@ -91,7 +103,7 @@ function CustomerResults({
     filter,
     setFilter,
 }: {
-    customers: Customer[];
+    customers: CustomerRow[];
     isFetching: boolean;
     isError: boolean;
     onRefresh: () => void;
@@ -111,7 +123,9 @@ function CustomerResults({
         .filter((col) => col.id === 'name' || col.config?.visible !== false)
         .sort((a, b) => (a.config?.order ?? a.index * 10) - (b.config?.order ?? b.index * 10));
     const rows = customers.filter((customer) =>
-        `${customer.name} ${customer.email}`.toLowerCase().includes(filter.toLowerCase()),
+        `${customer.displayName} ${customer.emailAddress}`
+            .toLowerCase()
+            .includes(filter.toLowerCase()),
     );
     return (
         <SearchListTemplate
@@ -149,7 +163,8 @@ function CustomerResults({
                         columns={columns.map((col) => ({
                             id: col.id,
                             label: col.config?.label ?? col.label,
-                            render: (customer: Customer) => customer[col.id],
+                            render: (customer: CustomerRow) =>
+                                col.id === 'name' ? customer.displayName : customer.emailAddress,
                         }))}
                         rows={rows}
                         rowId={(customer) => customer.id}

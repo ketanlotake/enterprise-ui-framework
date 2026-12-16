@@ -1,17 +1,31 @@
 import 'server-only';
+import axios from 'axios';
 import { createAdmissionGate, AdmissionError } from './admission';
 import { ApiError, readResponse, type Schema } from './response';
+
+type UpstreamRequest = Readonly<{
+    method?: 'GET' | 'POST';
+    data?: unknown;
+    headers: Readonly<Record<string, string>>;
+}>;
+
 export function createUpstreamClient(
     limits: { global: number; parent: number; tenant: number },
     timeoutMs: number,
 ) {
     const gate = createAdmissionGate(limits);
+    const transport = axios.create({
+        adapter: 'http',
+        maxRedirects: 0,
+        responseType: 'text',
+        validateStatus: () => true,
+    });
     return async function call<T>(
         parentId: string,
         tenantId: string,
         url: URL,
         schema: Schema<T>,
-        init: RequestInit,
+        init: UpstreamRequest,
     ): Promise<T> {
         let release: () => void;
         try {
@@ -22,15 +36,17 @@ export function createUpstreamClient(
         }
         const signal = AbortSignal.timeout(timeoutMs);
         try {
-            const response = await fetch(url, { ...init, signal, cache: 'no-store' });
-            if (!response.ok) {
-                await response.body?.cancel();
-                throw new ApiError(response.status);
-            }
-            return await readResponse(response, schema);
+            const response = await transport.request<string>({
+                ...init,
+                url: url.href,
+                headers: { ...init.headers, 'Cache-Control': 'no-store' },
+                signal,
+            });
+            return readResponse(response, schema);
         } catch (error) {
             if (signal.aborted) throw new ApiError(504, 'Upstream timeout');
-            throw error;
+            if (error instanceof ApiError) throw error;
+            throw new ApiError(502);
         } finally {
             release();
         }
