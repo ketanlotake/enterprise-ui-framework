@@ -43,7 +43,7 @@ Dependencies point from workspace toward framework. Framework must not import wo
 | Frontend | Next.js 16, React 19, TypeScript strict, Nx 22, MUI 7 |
 | Forms and validation | React Hook Form and Zod 4 |
 | Server state | Local React screen state and screen action controller; workspace-owned query provider available for compatible consumers, no retained inactive results |
-| HTTP | Native fetch through scoped adapters and generic request pipeline |
+| HTTP | Axios through centralized scoped browser/server clients; typed endpoints, Zod validation and the existing request pipeline |
 | Localization | next-intl 4, demo menu translations |
 | Backend | Spring Boot 3.5, Java 21, Maven |
 | Tests | Node core tests, Vitest, RTL, MSW, Storybook, Playwright, Spring tests |

@@ -1,6 +1,12 @@
 import { act, renderHook, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { ActionRegion, resultAction, useScreenActions, bindScreenActions } from './screen-actions';
+import {
+    ActionRegion,
+    apiAction,
+    resultAction,
+    useScreenActions,
+    bindScreenActions,
+} from './screen-actions';
 
 function deferred() {
     let resolve!: () => void;
@@ -276,4 +282,90 @@ it('action definitions bind only registered handlers and retain read execution m
     const bound = bindScreenActions(definitions, handlers);
     expect(bound.LOAD).toEqual({ execute, mode: 'latest-read', loading: 'screen' });
     expect(() => bindScreenActions(definitions, {} as typeof handlers)).toThrow(/Unregistered/);
+});
+
+describe('typed API action binding', () => {
+    it('captures the current input, maps the response and applies only the mapped output', async () => {
+        let field = 'first';
+        const api = vi.fn(async (input: { customer: string }) => ({
+            full_name: input.customer.toUpperCase(),
+            internal: 'ignored',
+        }));
+        const apply = vi.fn<(value: { name: string }) => void>();
+        const { result } = renderHook(() =>
+            useScreenActions({
+                LOOKUP: apiAction({
+                    api,
+                    input: () => ({ customer: field }),
+                    mapResponse: (response) => ({ name: response.full_name }),
+                    apply,
+                }),
+            }),
+        );
+        field = 'second';
+        await act(async () => {
+            expect(await result.current.runResult('LOOKUP')).toEqual({
+                status: 'success',
+                value: { name: 'SECOND' },
+            });
+        });
+        expect(api).toHaveBeenCalledWith({ customer: 'second' }, expect.anything());
+        expect(apply).toHaveBeenCalledOnce();
+        expect(apply).toHaveBeenCalledWith({ name: 'SECOND' });
+    });
+
+    it('supports direct binding and does not map or apply aborted responses', async () => {
+        const direct = vi.fn<(value: number) => void>();
+        const action = apiAction({
+            api: async (n: number) => n * 2,
+            input: () => 2,
+            apply: direct,
+        });
+        expect(await action.execute(new AbortController().signal)).toBe(4);
+        expect(direct).toHaveBeenCalledWith(4);
+        const work = deferred();
+        const mapResponse = vi.fn(() => 1);
+        const apply = vi.fn();
+        const { result, unmount } = renderHook(() =>
+            useScreenActions({
+                READ: apiAction({
+                    api: async () => work.promise,
+                    input: () => undefined,
+                    mapResponse,
+                    apply,
+                    mode: 'latest-read',
+                }),
+            }),
+        );
+        let run!: Promise<boolean>;
+        act(() => {
+            run = result.current.run('READ');
+        });
+        unmount();
+        work.resolve();
+        expect(await run).toBe(false);
+        expect(mapResponse).not.toHaveBeenCalled();
+        expect(apply).not.toHaveBeenCalled();
+    });
+
+    it('never applies a response after the screen invalidates its input or a mapper fails', async () => {
+        const apply = vi.fn();
+        const stale = apiAction({
+            api: async () => 5,
+            input: () => undefined,
+            isCurrent: () => false,
+            apply,
+        });
+        await expect(stale.execute(new AbortController().signal)).rejects.toBeDefined();
+        const invalid = apiAction({
+            api: async () => 5,
+            input: () => undefined,
+            mapResponse: () => {
+                throw Error('Invalid UI result');
+            },
+            apply,
+        });
+        await expect(invalid.execute(new AbortController().signal)).rejects.toBeDefined();
+        expect(apply).not.toHaveBeenCalled();
+    });
 });

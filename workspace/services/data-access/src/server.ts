@@ -28,7 +28,7 @@ async function call<T>(
     scope: Scope,
     endpoint: 'context' | 'customers' | 'customer-count' | 'applications' | 'workflow-transitions',
     schema: z.ZodType<T>,
-    init?: RequestInit,
+    init?: { method: 'POST'; data: unknown },
 ): Promise<T> {
     const base = process.env.BACKEND_URL,
         secret = process.env.BACKEND_DEMO_SECRET;
@@ -58,10 +58,10 @@ export const getCustomersServer = (scope: Scope) => call(scope, 'customers', cus
 const countSchema = z.object({ count: z.number().int().nonnegative() });
 export const getCustomerCountServer = (scope: Scope) => call(scope, 'customer-count', countSchema);
 export const createApplicationServer = (scope: Scope, body: ApplicationInput) =>
-    call(scope, 'applications', receiptSchema, { method: 'POST', body: JSON.stringify(body) });
+    call(scope, 'applications', receiptSchema, { method: 'POST', data: body });
 
 export const transitionApplicationServer = (scope: Scope, body: WorkflowTransition) =>
     call(scope, 'workflow-transitions', workflowAcknowledgementSchema, {
         method: 'POST',
-        body: JSON.stringify(body),
+        data: body,
     });

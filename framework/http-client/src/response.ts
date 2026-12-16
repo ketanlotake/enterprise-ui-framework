@@ -9,13 +9,12 @@ export class ApiError extends Error {
         super(message);
     }
 }
-export async function readResponse<T>(response: Response, schema: Schema<T>): Promise<T> {
-    if (!response.ok) {
-        await response.body?.cancel().catch(() => undefined);
-        throw new ApiError(response.status);
-    }
+
+/** Only validated JSON reaches callers; never expose upstream bodies or Axios errors. */
+export function readResponse<T>(response: { status: number; data: string }, schema: Schema<T>): T {
+    if (response.status < 200 || response.status >= 300) throw new ApiError(response.status);
     try {
-        return schema.parse(await response.json());
+        return schema.parse(JSON.parse(response.data));
     } catch {
         throw new ApiError(502, 'Invalid response');
     }

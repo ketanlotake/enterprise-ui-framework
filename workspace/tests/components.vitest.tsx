@@ -10,6 +10,7 @@ import { composeApplicationScreen } from '../apps/portal/src/composition/compose
 import type { AppContext } from '@workspace/scope';
 import type { ApplicationEntryConfiguration } from '@workspace/configuration-types';
 import type { WorkflowTransition } from '@company/data-access';
+import * as dataAccess from '@company/data-access';
 import {
     TENANTS,
     PRODUCTS,
@@ -520,26 +521,17 @@ test('customer START, refresh and retry drive scoped UI without stale dynamic pa
     } as const;
     const workspace = { ...ctx, permissions: [...ctx.permissions] };
     const query = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const fetchSpy = vi
-        .spyOn(globalThis, 'fetch')
-        .mockResolvedValueOnce(new Response(JSON.stringify([]), { status: 200 }))
-        .mockResolvedValueOnce(
-            new Response(
-                JSON.stringify([
-                    { id: 'one', name: 'Refreshed customer', email: 'one@example.test' },
-                ]),
-                { status: 200 },
-            ),
-        )
-        .mockResolvedValueOnce(new Response(JSON.stringify({}), { status: 503 }))
-        .mockResolvedValueOnce(
-            new Response(
-                JSON.stringify([
-                    { id: 'two', name: 'Recovered customer', email: 'two@example.test' },
-                ]),
-                { status: 200 },
-            ),
-        );
+    // Integration at the typed service boundary; HTTP behavior is covered by api.vitest.ts.
+    const customerSpy = vi
+        .spyOn(dataAccess, 'getCustomers')
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([
+            { id: 'one', name: 'Refreshed customer', email: 'one@example.test' },
+        ])
+        .mockRejectedValueOnce(new dataAccess.ApiError(503))
+        .mockResolvedValueOnce([
+            { id: 'two', name: 'Recovered customer', email: 'two@example.test' },
+        ]);
     try {
         render(
             <QueryClientProvider client={query}>
@@ -585,7 +577,7 @@ test('customer START, refresh and retry drive scoped UI without stale dynamic pa
         expect(filter).toHaveValue('');
         expect(within(table).getByText('Refreshed customer')).toBeVisible();
         expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument();
-        expect(fetchSpy).toHaveBeenCalledTimes(2);
+        expect(customerSpy).toHaveBeenCalledTimes(2);
         fireEvent.click(screen.getByRole('button', { name: 'Refresh customers' }));
         expect(
             await screen.findByText('Could not refresh customers. Refresh to retry.'),
@@ -597,9 +589,13 @@ test('customer START, refresh and retry drive scoped UI without stale dynamic pa
         fireEvent.click(screen.getByRole('button', { name: 'Refresh customers' }));
         expect(await screen.findByText('Recovered customer')).toBeVisible();
         expect(screen.queryByText('Could not refresh customers. Refresh to retry.')).toBeNull();
-        expect(fetchSpy).toHaveBeenCalledTimes(4);
+        expect(customerSpy).toHaveBeenCalledTimes(4);
+        expect(customerSpy).toHaveBeenLastCalledWith(
+            { tenantId: 'delta-12', productId: 'life' },
+            expect.anything(),
+        );
     } finally {
-        fetchSpy.mockRestore();
+        customerSpy.mockRestore();
         query.clear();
     }
 });
