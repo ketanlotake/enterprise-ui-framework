@@ -54,7 +54,6 @@
       "@workspace/dashboard": ["workspace/screens/A104-dashboard/client/screen.tsx"],
       "@workspace/customer-search": ["workspace/screens/A105-customer-search/client/screen.tsx"],
       "#framework/configuration": ["framework/configuration/src/index.ts"],
-      "@framework/screen-engine": ["framework/client/screen-engine/src/index.ts"],
       "@framework/design-system": ["framework/design-system/src/index.tsx"],
       "@framework/screen-templates": ["framework/screen-templates/src/index.tsx"],
       "@workspace/screen-templates": ["workspace/screen-templates/src/index.tsx"],

@@ -132,22 +132,6 @@ export function applicationDefaults(variant: ApplicationVariant): ApplicationInp
         SCREEN_IDS.registration,
     );
 }
-export function PaymentSection() {
-    const { control } = useFormContext<ApplicationInput>();
-    return (
-        <Controller
-            name="payment"
-            control={control}
-            render={({ field }) => (
-                <AppField select label="Payment frequency" {...field}>
-                    <MenuItem value="monthly">Monthly</MenuItem>
-                    <MenuItem value="annual">Annual</MenuItem>
-                </AppField>
-            )}
-        />
-    );
-}
-
 /** Default coverage for products with only different options and labels. */
 export function StandardCoverage({
     options,
