@@ -21,7 +21,6 @@
       "@company/design-system": ["framework/design-system/src/index.tsx"],
       "@company/screen-templates": ["workspace/screen-templates/src/index.tsx"],
       "@company/data-access": ["workspace/services/data-access/src/index.ts"],
-      "@company/customer": ["workspace/domains/customer/src/index.tsx"],
       "@company/application": ["workspace/workflows/application/client/ApplicationWorkflow.tsx"],
       "@workspace/application-model": ["workspace/workflows/application/model.tsx"],
       "@workspace/application-sections": ["workspace/workflows/application/sections.ts"],
