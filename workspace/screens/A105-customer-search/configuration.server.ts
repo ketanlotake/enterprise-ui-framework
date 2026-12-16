@@ -12,4 +12,14 @@ export default defineScreenMetadata({
         'column.email',
     ] as const,
     productComponents: {},
+    ruleLoaders: {
+        tenants: {
+            delta: () => import('./configuration/tenants/delta.ts'),
+        },
+        overrides: {
+            life: {
+                'delta-12': () => import('./configuration/overrides/life.delta-12.ts'),
+            },
+        },
+    },
 });

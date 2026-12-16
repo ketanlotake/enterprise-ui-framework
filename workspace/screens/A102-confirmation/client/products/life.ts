@@ -1,75 +1,40 @@
 import type { ApplicationInput } from '@company/data-access';
-import {
-    courseOptions,
-    currencyOptions,
-    guaranteeOptions,
-    riderOptions,
-    methodOptions,
-    receiptOptions,
-    type Choice,
-} from '@workspace/shared-life';
+import { lifeFields } from '#workspace/life-model';
+
 export function lifeDesignSummary(
     data: Readonly<ApplicationInput>,
 ): readonly (readonly [string, string, string?])[] {
     const d = data.lifeDesign;
     if (!d) return [];
-    const label = (choices: Choice, value: string) =>
-        choices.find(([key]) => key === value)?.[1] ?? value;
+    function row(name: keyof typeof lifeFields, value: string, label?: string) {
+        const field = lifeFields[name];
+        return [
+            label ?? field.label,
+            field.options?.find(([key]) => key === value)?.[1] ?? value,
+            field.name,
+        ] as const;
+    }
     return [
-        ['Premium effective date', d.referenceDate, 'lifeDesign.referenceDate'],
-        ['Course', label(courseOptions, d.course), 'lifeDesign.course'],
-        ['Currency', label(currencyOptions, d.currency), 'lifeDesign.currency'],
-        [
-            'Guarantee period',
-            label(guaranteeOptions, d.guaranteePeriod),
-            'lifeDesign.guaranteePeriod',
-        ],
-        ['Premium rider', label(riderOptions, d.rider), 'lifeDesign.rider'],
-        ['Premium input method', label(methodOptions, d.premiumMethod), 'lifeDesign.premiumMethod'],
-        [
-            'Accumulation interest rate',
-            d.accumulationRate ? d.accumulationRate + '%' : 'Not provided',
-            'lifeDesign.accumulationRate',
-        ],
+        row('referenceDate', d.referenceDate),
+        row('course', d.course),
+        row('currency', d.currency, 'Currency'),
+        row('guaranteePeriod', d.guaranteePeriod, 'Guarantee period'),
+        row('rider', d.rider, 'Premium rider'),
+        row('premiumMethod', d.premiumMethod),
+        row('accumulationRate', d.accumulationRate ? d.accumulationRate + '%' : 'Not provided'),
         ...(d.premiumMethod === 'direct'
-            ? [
-                  [
-                      'Single-payment premium',
-                      (d.singlePremium ?? '') + ' ' + d.currency,
-                      'lifeDesign.singlePremium',
-                  ] as const,
-              ]
+            ? [row('singlePremium', (d.singlePremium ?? '') + ' ' + d.currency)]
             : []),
-        ...(d.currency !== 'JPY'
-            ? [
-                  [
-                      'Foreign exchange rate',
-                      (d.exchangeRate ?? '') + ' JPY',
-                      'lifeDesign.exchangeRate',
-                  ] as const,
-              ]
-            : []),
+        ...(d.currency !== 'JPY' ? [row('exchangeRate', (d.exchangeRate ?? '') + ' JPY')] : []),
         ...(d.currency === 'AUD' && d.crossRate
-            ? [['Cross rate', '1 AUD = ' + d.crossRate + ' USD', 'lifeDesign.crossRate'] as const]
+            ? [row('crossRate', '1 AUD = ' + d.crossRate + ' USD', 'Cross rate')]
             : []),
         ...(d.course === 'regular'
-            ? ([
-                  [
-                      'Receipt currency',
-                      label(receiptOptions, d.receiptCurrency ?? ''),
-                      'lifeDesign.receiptCurrency',
-                  ],
-                  ['Receipt installments', d.installments ?? '', 'lifeDesign.installments'],
-              ] as const)
-            : []),
-        ...(d.premiumMethod === 'desired'
             ? [
-                  [
-                      'Desired amount per payment',
-                      d.desiredPayment ?? '',
-                      'lifeDesign.desiredPayment',
-                  ] as const,
+                  row('receiptCurrency', d.receiptCurrency ?? '', 'Receipt currency'),
+                  row('installments', d.installments ?? '', 'Receipt installments'),
               ]
             : []),
+        ...(d.premiumMethod === 'desired' ? [row('desiredPayment', d.desiredPayment ?? '')] : []),
     ];
 }

@@ -30,9 +30,13 @@ export type ScreenRule = Readonly<{
     when: Readonly<{ productId?: string; tenantId?: string; tenantGroup?: string }>;
     apply: Omit<ScreenOverride, 'tenantId' | 'productId'>;
 }>;
+type RuleLoader = () => Promise<{ default: ScreenRule }>;
+type RuleLoaders = Readonly<Record<string, RuleLoader>>;
+/** Optional, literal imports for the owning screen only. */
 export type ScreenRuleLoaders = Readonly<{
-    products: Readonly<Record<string, () => Promise<{ default: readonly ScreenRule[] }>>>;
-    tenants: Readonly<Record<string, () => Promise<{ default: readonly ScreenRule[] }>>>;
+    products?: RuleLoaders;
+    tenants?: RuleLoaders;
+    overrides?: Readonly<Record<string, RuleLoaders>>;
 }>;
 export type ProductSlot = Readonly<{ id: string; rendererSuffix: string }>;
 export type ScreenComposition = Readonly<{
@@ -62,7 +66,18 @@ export function defineScreenMetadata<
     componentIds: C;
     productComponents: P;
     composition?: O;
+    ruleLoaders?: ScreenRuleLoaders;
 }) {
+    const loaders = definition.ruleLoaders;
+    if (loaders) {
+        if (loaders.products) Object.freeze(loaders.products);
+        if (loaders.tenants) Object.freeze(loaders.tenants);
+        if (loaders.overrides) {
+            for (const byTenant of Object.values(loaders.overrides)) Object.freeze(byTenant);
+            Object.freeze(loaders.overrides);
+        }
+        Object.freeze(loaders);
+    }
     return Object.freeze(definition);
 }
 export function prefixedIds<P extends string, K extends string>(

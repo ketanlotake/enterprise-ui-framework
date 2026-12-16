@@ -34,3 +34,11 @@ export const lifeDesignFields = [
     'installments',
     'desiredPayment',
 ] as const;
+
+export const lifePolicyNames = [
+    'insuredAmount',
+    'premiumAmount',
+    'exchangeRate',
+    'crossRate',
+    'accumulationRate',
+] as const;
