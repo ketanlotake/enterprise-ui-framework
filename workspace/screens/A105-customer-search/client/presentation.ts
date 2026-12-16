@@ -1,5 +1,5 @@
 import type { ConditionalPresentationSpec } from '@framework/configuration';
-import type { CustomerPresentationFacts } from '@company/customer';
+import type { CustomerPresentationFacts } from './composition';
 
 /** Both local search input and the validated customer response drive presentation. */
 export const customerSearchPresentation = {

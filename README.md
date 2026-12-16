@@ -61,7 +61,7 @@ Application submissions require insuredPersonName and agentCode in addition to t
 - `framework/design-system`: MUI wrapper components and theme tokens.
 - `framework/screen-templates`: generic form section, loading and error primitives.
 - `workspace/screen-templates`: development-owned registration, confirmation, completion, dashboard and search templates; scoped renderer registry. See [template contract](docs/screen-templates.md).
-- `workspace/domains/customer`: shared form sections and table/query example.
+- `workspace/screens/A105-customer-search/client`: customer search, filtering, refresh and scoped presentation.
 - `workspace/workflows/application`: form orchestration, shared payment, validation and navigation; A102 owns submission.
 - `workspace/products/life`, `workspace/products/health`: product-specific coverage and overrides.
 - `workspace/tenants`: brand and business policy, eligibility, scoped configuration resolution and extension component.

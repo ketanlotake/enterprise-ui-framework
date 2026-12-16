@@ -64,7 +64,7 @@ Lazy preload caches module definitions, never START data or user context. The ac
 | A102 | Check the supplied review snapshot and prepare payment frequency facts |
 | A103 | Check receipt ID |
 | A104 | Explicit noInitialization; authorized count stays streamed from server |
-| A105 | Fetch required customers through shared scoped TanStack query options; fresh cache reused |
+| A105 | Fetch required customers through the scoped getCustomers read with the entry AbortSignal |
 
 Loading -> ready/error. On error the generic runtime renders a safe message and explicit Retry; on success the screen renders with original live input and typed startData. No irreversible operation belongs in START.
 
@@ -82,7 +82,7 @@ A101 validates locally before emitting its event. The workflow freezes the snaps
 
 ## Ordinary component API calls
 
-Use TanStack Query directly for independent operations, without registration in defineScreen or the workflow. A105 START and CustomersScreen share customerListOptions; the component uses query.refetch and ActionRegion for background refresh. Product-specific premium/rate operations remain disabled pending approved service contracts. For a future premium component, use a scoped mutation, input validation, stale-result protection and disabled conflicting controls; do not invent financial values.
+Use React hooks or TanStack Query directly for independent operations when appropriate, without registration in defineScreen or the workflow. A105 START and CustomerSearchComposition use the same scoped getCustomers read; the composition uses resultAction, local state and ActionRegion for cancellable refresh. Product-specific premium/rate operations remain disabled pending approved service contracts. For a future premium component, use a scoped mutation, input validation, stale-result protection and disabled conflicting controls; do not invent financial values.
 
 ```tsx
 const premium=useMutation({mutationFn:premiumService.calculate,retry:false});

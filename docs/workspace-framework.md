@@ -5,7 +5,7 @@ Platform and application development have different responsibilities. See [archi
 | Owner | Source | Responsibility |
 | --- | --- | --- |
 | Platform | framework/core, configuration, client, server, design-system, screen-templates | Generic contracts, scope/cache/merge, START/actions, query runtime, request execution, HTTP transport, UI controls and generic layouts/frames/display primitives |
-| Development | workspace/apps/portal, shell, screens, workflows, screen-templates, domains, products, tenants | Business routes, session/access integration, screen metadata, workflow, components, business template compositions, policy and product extensions |
+| Development | workspace/apps/portal, shell, screens, workflows, screen-templates, products, tenants | Business routes, session/access integration, screen metadata, workflow, components, business template compositions, policy and product extensions |
 | Shared frontend/backend | workspace/services/data-access, workspace/contracts | Transport, schema and API contract |
 | Backend | workspace/backend | Java service and independent authorization, validation and persistence semantics |
 | Release/QA | tools, workspace/tests, CI | Verification and delivery; feature owners maintain tests |
@@ -29,7 +29,7 @@ A101–A103 have separate definitions and one mounted application workflow. A104
 ## When adding functionality
 
 - Existing screen presentation: edit local metadata.
-- New business logic: change owning screen, product, domain or workflow.
+- New business logic: change the owning screen, product or workflow; extract a shared module only for demonstrated cross-screen use.
 - Generic capability: platform review, demonstrate repeated use or mandatory safety need.
 - API fields: agree both sides; keep server validation authoritative.
 - New screen: allocate next unused ID, run generator, register explicit references, authorize, specify and test. Do not scaffold placeholders for all planned screens.

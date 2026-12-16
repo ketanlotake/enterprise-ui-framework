@@ -43,7 +43,7 @@ Excerpt of A102. The runtime applies the rules after successful START; each serv
 
 ## Live response presentation
 
-A105 START returns customers from the existing scoped query. CustomersScreen uses the same query, passing its latest status and count to ConditionalPresentation. Rules belong to the A105 executable screen, not a server-side configuration list. When a successful response contains zero customers, search is disabled and a helper message is shown; Delta-12 Life receives policyholder wording. Refresh uses the existing read API; a nonempty response restores the inherited presentation. A failed refresh is not treated as an empty result.
+A105 START returns customers from the scoped getCustomers read. CustomerSearchComposition owns the mounted results and REFRESH action, passing the latest status and count to ConditionalPresentation. Rules belong to the A105 executable screen, not a server-side configuration list. When a successful response contains zero customers, search is disabled and a helper message is shown; Delta-12 Life receives policyholder wording. Refresh uses the existing read API; a nonempty response restores the inherited presentation. A failed refresh is not treated as an empty result.
 
 ```ts
 const presentation={

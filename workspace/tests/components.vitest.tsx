@@ -495,7 +495,7 @@ test('dynamic presentation targets declared screen-local component ids', () => {
     for (const id of confirmationDefinition.presentation?.ids ?? [])
         assertComponentId('A102.' + id);
 });
-test('customer START and real query refresh drive scoped UI without stale dynamic patch', async () => {
+test('customer START, refresh and retry drive scoped UI without stale dynamic patch', async () => {
     const ctx = {
         tenantId: 'delta-12',
         productId: 'life',
@@ -512,6 +512,15 @@ test('customer START and real query refresh drive scoped UI without stale dynami
             new Response(
                 JSON.stringify([
                     { id: 'one', name: 'Refreshed customer', email: 'one@example.test' },
+                ]),
+                { status: 200 },
+            ),
+        )
+        .mockResolvedValueOnce(new Response(JSON.stringify({}), { status: 503 }))
+        .mockResolvedValueOnce(
+            new Response(
+                JSON.stringify([
+                    { id: 'two', name: 'Recovered customer', email: 'two@example.test' },
                 ]),
                 { status: 200 },
             ),
@@ -551,6 +560,18 @@ test('customer START and real query refresh drive scoped UI without stale dynami
         expect(within(table).getByText('Refreshed customer')).toBeVisible();
         expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument();
         expect(fetchSpy).toHaveBeenCalledTimes(2);
+        fireEvent.click(screen.getByRole('button', { name: 'Refresh customers' }));
+        expect(
+            await screen.findByText('Could not refresh customers. Refresh to retry.'),
+        ).toBeVisible();
+        expect(filter).toBeEnabled();
+        expect(
+            screen.queryByText('No policyholders are currently available. Refresh to check again.'),
+        ).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Refresh customers' }));
+        expect(await screen.findByText('Recovered customer')).toBeVisible();
+        expect(screen.queryByText('Could not refresh customers. Refresh to retry.')).toBeNull();
+        expect(fetchSpy).toHaveBeenCalledTimes(4);
     } finally {
         fetchSpy.mockRestore();
         query.clear();
