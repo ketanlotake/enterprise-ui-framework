@@ -1,7 +1,7 @@
 import { tenantPath, supportsScope, type TenantId, type ProductId } from './scope.ts';
 import { tenantCatalogue } from './configuration/index.ts';
 import { resolvePolicy, type EffectivePolicy } from './configuration/policy.ts';
-import { createScreenResolver, templateDefinitions } from './configuration/screen-resolver.ts';
+import { resolveScreenConfiguration } from './configuration/screen-resolver.ts';
 import type { TemplateScreenId } from './configuration/contracts.ts';
 import { APPLICATION_SCREEN_IDS, type ApplicationScreenId } from '#workspace/screen-identities';
 import type {
@@ -21,10 +21,8 @@ export async function resolvePageConfiguration(
     scope: ConfigurationScope,
     screenId: TemplateScreenId,
 ): Promise<PageConfiguration> {
-    const resolver = createScreenResolver(scope);
-    if (!Object.hasOwn(templateDefinitions, screenId)) throw Error('Unknown screen');
     const { tenantId, productId } = scope;
-    const { components, template } = await resolver.resolve(screenId);
+    const { components, template } = await resolveScreenConfiguration(scope, screenId);
     return Object.freeze({
         scope: Object.freeze({ tenantId, productId }),
         screenId,
@@ -34,12 +32,12 @@ export async function resolvePageConfiguration(
     });
 }
 async function resolveActiveScreen(
-    resolver: ReturnType<typeof createScreenResolver>,
+    scope: ConfigurationScope,
     screenId: ApplicationScreenId,
 ): Promise<ActiveScreenConfiguration> {
     if (!APPLICATION_SCREEN_IDS.includes(screenId)) throw Error('Unknown application screen');
     const { components, template, composition, presentation, formComponents, summaryFields } =
-        await resolver.resolve(screenId);
+        await resolveScreenConfiguration(scope, screenId);
     return Object.freeze({
         screenId,
         // React Server Components require plain serializable objects, not null-prototype maps.
@@ -56,7 +54,7 @@ export async function resolveApplicationScreen(
     scope: ConfigurationScope,
     screenId: ApplicationScreenId,
 ): Promise<ActiveScreenConfiguration> {
-    return resolveActiveScreen(createScreenResolver(scope), screenId);
+    return resolveActiveScreen(scope, screenId);
 }
 
 /** Resolve shared context and registration only on first entry. */
@@ -64,17 +62,16 @@ export async function resolveApplicationEntry(
     scope: ConfigurationScope,
 ): Promise<ApplicationEntryConfiguration> {
     const { tenantId, productId } = scope;
-    const resolver = createScreenResolver(scope);
+    if (!supportsScope(tenantId, productId)) throw Error('Unknown configuration scope');
+    const ancestry = tenantPath(tenantId);
     // Start active-screen rule loading before the independent synchronous policy work.
     const [screen, policy] = await Promise.all([
-        resolveActiveScreen(resolver, APPLICATION_SCREEN_IDS[0]!),
-        Promise.resolve().then(() =>
-            resolvePolicy(tenantCatalogue, tenantId, productId, resolver.ancestry),
-        ),
+        resolveActiveScreen(scope, APPLICATION_SCREEN_IDS[0]!),
+        Promise.resolve().then(() => resolvePolicy(tenantCatalogue, tenantId, productId, ancestry)),
     ]);
     return Object.freeze({
         scope: Object.freeze({ tenantId, productId }),
-        ancestry: resolver.ancestry,
+        ancestry,
         policy,
         screen,
     });

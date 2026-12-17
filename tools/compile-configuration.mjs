@@ -5,6 +5,7 @@ import {
     screenMetadata,
     screenRuleLoaders,
     loadAllScreenRules,
+    loadScreenRules,
 } from '../workspace/screens/catalogue/catalogue.server.ts';
 // Discovery validates author-owned descriptors; it does not generate registries.
 const screenRoot = new URL('../workspace/screens/', import.meta.url);
@@ -59,15 +60,9 @@ import {
 import { templateDefinitions } from '../workspace/tenants/catalogue/src/configuration/contracts.ts';
 import { resolvePolicy } from '../workspace/tenants/catalogue/src/configuration/policy.ts';
 import {
-    configurationForScreen,
-    loadConfigurationForScreen,
-    rulePatch,
-} from '../workspace/tenants/catalogue/src/configuration/layers.ts';
-import {
     createHierarchy,
-    resolveComponentConfiguration,
-    resolveTemplateConfiguration,
-    selectScopedLayers,
+    mergeComponentConfiguration,
+    mergeTemplateConfiguration,
     componentTreeIds,
     summaryFieldIds,
 } from '../framework/configuration/src/index.ts';
@@ -78,7 +73,6 @@ const productTenants = buildProductTenantRestrictions(hierarchy.ids, productRegi
 // Validate every authored scope and component before resolving eligible screens.
 for (const [id, descriptor] of Object.entries(screenMetadata)) {
     const rules = await loadAllScreenRules(id);
-    configurationForScreen(id, rules); // includes duplicate scope detection
     const folder = descriptor.identity.folder;
     for (const kind of ['products', 'tenants']) {
         const directory = new URL(folder + '/' + kind + '/', screenRoot);
@@ -97,8 +91,8 @@ for (const [id, descriptor] of Object.entries(screenMetadata)) {
         if (!products.includes(product))
             throw Error('Unknown component product: ' + id + '/' + product);
     for (const rule of rules) {
-        const patch = rulePatch(rule);
-        const { tenantId, productId } = patch;
+        const patch = rule.apply;
+        const { tenantId, productId } = rule;
         if (
             (tenantId !== undefined && !hierarchy.has(tenantId)) ||
             (productId !== undefined && !products.includes(productId))
@@ -148,20 +142,20 @@ for (const tenantId of hierarchy.ids)
         const eligible = productAllowsTenant(productTenants, tenantId, productId);
         let registrationComponents;
         for (const [id, def] of Object.entries(templateDefinitions)) {
-            const index = await loadConfigurationForScreen(id, scope, ancestry);
+            const rules = await loadScreenRules(id, scope, ancestry);
             if (Object.hasOwn(compositionDefinitions, id)) {
-                resolveScreenComposition(scope, ancestry, id, index);
+                resolveScreenComposition(
+                    productId,
+                    id,
+                    rules.flatMap(({ apply }) => apply.composition ?? []),
+                );
             }
-            const components = resolveComponentConfiguration(
-                selectScopedLayers(index.components, scope, ancestry),
-                scope,
-                ancestry,
+            const components = mergeComponentConfiguration(
+                rules.flatMap((rule) => (rule.components ? [rule.components] : [])),
             );
             if (id === SCREEN_IDS.registration) registrationComponents = components;
-            resolveTemplateConfiguration(
-                selectScopedLayers(index.templates, scope, ancestry),
-                scope,
-                ancestry,
+            mergeTemplateConfiguration(
+                rules.flatMap(({ apply }) => (apply.template ? [apply.template] : [])),
                 id,
                 def.ids[0],
                 def.ids,

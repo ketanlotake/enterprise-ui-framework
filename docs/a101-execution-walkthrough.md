@@ -15,11 +15,12 @@ Page()
 ├── toBrowserContext()
 ├── Promise.all() [configuration + selected UI provider]
 │   ├── resolveApplicationEntry() [portal delegates to catalogue]
-│   │   ├── createScreenResolver()
+│   │   ├── Validate scope and read shared ancestry
 │   │   └── Promise.all()
 │   │       ├── resolveActiveScreen()
-│   │       │   ├── resolver.resolve(A101)
-│   │       │   └── resolveScreenComposition()
+│   │       │   ├── resolveScreenConfiguration(scope, A101)
+│   │       │   │   └── loadScreenRules() [shared immutable module indexes]
+│   │       │   └── resolveScreenComposition() [shared product base unless overridden]
 │   │       └── resolvePolicy()
 │   └── loadProductUiProvider() [life / health]
 └── TenantProductLayout
@@ -103,7 +104,7 @@ Paths are relative to the repository root.
 | requirePermission / resolveAuthorizedContext | `workspace/apps/portal/src/access/context.ts` |
 | Portal configuration entry | `workspace/apps/portal/src/composition/configuration.ts` |
 | resolveApplicationEntry / resolveActiveScreen / resolveApplicationScreen | `workspace/tenants/catalogue/src/manager.ts` |
-| createScreenResolver | `workspace/tenants/catalogue/src/configuration/screen-resolver.ts` |
+| resolveScreenConfiguration / resolvePresentation | `workspace/tenants/catalogue/src/configuration/screen-resolver.ts` |
 | resolvePolicy / resolveScreenComposition | `workspace/tenants/catalogue/src/configuration/policy.ts`, `workspace/tenants/catalogue/src/configuration/composition.ts` |
 | TenantProductLayout / ApplicationWorkflowEntry / composeApplicationScreen | `workspace/apps/portal/src/composition/tenant-product-layout.tsx`, `workspace/apps/portal/src/composition/application-workflow-entry.tsx`, `workspace/apps/portal/src/composition/compose-application-screen.tsx` |
 | composeRegistration / renderRegistrationSections / prepareSections | `workspace/screens/A101-information-registration/server/compose.tsx`, `workspace/screens/A101-information-registration/client/composition.tsx`, `workspace/screen-templates/src/prepare-sections.ts` |
@@ -134,8 +135,8 @@ The current persisted destinations are fixed A101–A103; scoped branching and n
 | portal src/access/context.ts — requirePermission / resolveAuthorizedContext | Scope, session | Authorized context; identity, permission and scope verified against existing service |
 | portal src/composition/configuration.ts — resolveApplicationEntry | Authorized scope | Timed call to catalogue |
 | catalogue/src/manager.ts — resolveApplicationEntry | Scope | Policy, ancestry and A101-only configuration |
-| catalogue/src/configuration/screen-resolver.ts — createScreenResolver | Scope | Indexed component/template layers selected in global, product, parent, child precedence |
-| catalogue/src/configuration/composition.ts — resolveScreenComposition | Scope, ancestry, A101 | Validated ordered composition slots |
+| catalogue/src/configuration/screen-resolver.ts — resolveScreenConfiguration | Scope, screen ID | Shared rule references selected in scope precedence; fresh effective configuration |
+| catalogue/src/configuration/composition.ts — resolveScreenComposition | Product, A101, selected composition operations | Shared product base or fresh modified slots |
 
 Illustrative context: tenantId=alpha, productId=life, userId=alice, locale=en, permissions=[customer:read, application:create]. The browser receives only toBrowserContext's allowlisted fields. Entry contains {scope, ancestry, policy, screen}; screen contains {screenId: A101, components, template, composition, formComponents, presentation} for Life. A102/A103 are not resolved.
 

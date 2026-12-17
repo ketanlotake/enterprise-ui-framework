@@ -49,7 +49,7 @@ These choices align with useful Clean Architecture, Hexagonal Architecture and T
 | --- | --- |
 | P01 | No application-managed runtime caches of resolved configuration, policy, variants or completed business responses. Immutable static indexes, normal module loading, static assets and bounded infrastructure are not business caches. |
 | P02 | No application use of browser localStorage or sessionStorage for business data, request context, credentials or drafts; use mounted screen/journey state and authoritative backend persistence where required. |
-| P03 | Functions, classes and factory-created services are equally permitted; choose the simplest implementation that honors statelessness, encapsulation and testability. No mandatory Singleton pattern or functional-first rule. |
+| P03 | Functions, classes and factory-created services are equally permitted; choose the simplest implementation that honors statelessness, encapsulation and testability. Prefer a module-level stateless function for pure resolution/validation/mapping; use a class or factory when it adds genuine encapsulation or injected dependencies. Do not create request-scoped service/resolver wrappers merely to pass context. |
 | P04 | Native TypeScript dependency injection; no external DI container or new generic execution layer without an approved ADR. |
 | P05 | Explicit verified server context; AsyncLocalStorage for infrastructure correlation rather than hidden business dependencies. Never trust browser authorization. |
 | P06 | Workspace depends on framework, never reverse. Server-only definitions must not enter browser bundles. |
@@ -70,7 +70,7 @@ These choices align with useful Clean Architecture, Hexagonal Architecture and T
 - Is any performance claim supported by comparative measurements?
 - Are current documentation, ADR and change journal updated when impacted?
 
-Synchronous configuration merging still consumes event-loop CPU. No cache is an owner requirement, not a claim of improved latency. Keep independent access checks and measure duplicate reads before redesigning route ownership. Existing code need not be rewritten merely to use a different programming paradigm.
+Prepare authored data-only rules once at module initialization and reuse frozen nested references; never remove defensive user-data snapshots or authorization. Synchronous configuration merging still consumes event-loop CPU. No cache is an owner requirement, not a claim of improved latency. Keep independent access checks and measure duplicate reads before redesigning route ownership. Existing code need not be rewritten merely to use a different programming paradigm.
 
 ## 5. Additional engineering principles and acceptance gates
 

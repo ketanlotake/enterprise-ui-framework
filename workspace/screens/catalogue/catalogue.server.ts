@@ -8,7 +8,8 @@ import confirmationRules from '../A102-confirmation/rules.server.ts';
 import completionRules from '../A103-completion/rules.server.ts';
 import dashboardRules from '../A104-dashboard/rules.server.ts';
 import customerRules from '../A105-customer-search/rules.server.ts';
-import type { ScreenRule, ScreenRuleLoaders } from './contracts.ts';
+import { configurationKey, selectScopedLayers } from '#framework/configuration';
+import type { PreparedScreenRule, ScreenRuleLoaders, ScreenRuleModule } from './contracts.ts';
 /** Small explicit references, grouped by journey; no generated registries or executable UI. */
 export const applicationMetadata = Object.freeze({
     [registration.identity.id]: registration,
@@ -35,62 +36,76 @@ type ScreenId = keyof typeof screenMetadata;
 type RuleLoader = ScreenRuleLoaders['products'][string];
 
 async function readRules(
+    id: ScreenId,
     loader: RuleLoader,
     owner: string,
     kind: 'products' | 'tenants',
-): Promise<readonly ScreenRule[]> {
+): Promise<ScreenRuleModule> {
     const rules = (await loader()).default;
-    if (!rules.length) throw Error('Empty screen rule module: ' + owner);
-    for (const { when } of rules) {
-        if (
-            (when.tenantId && when.tenantGroup) ||
-            (kind === 'products' && when.productId !== owner) ||
-            (kind === 'tenants' &&
-                (when.productId !== undefined || (when.tenantId ?? when.tenantGroup) !== owner))
-        )
-            throw Error('Invalid screen rule ownership: ' + owner);
-    }
+    if (rules.screenId !== id || rules.owner !== owner || rules.kind !== kind)
+        throw Error('Invalid screen rule ownership: ' + id + '/' + owner);
     return rules;
 }
 
+/** Select matching immutable rules directly from their module indexes in scope order. */
 export async function loadScreenRules(
     id: ScreenId,
     scope: { tenantId: string; productId: string },
     ancestry: readonly string[],
-): Promise<readonly ScreenRule[]> {
+): Promise<readonly PreparedScreenRule[]> {
+    if (!Object.hasOwn(screenMetadata, id)) throw Error('Unknown screen: ' + id);
     const loaders = screenRuleLoaders[id];
     if (!loaders) return [];
-    const tasks: Promise<readonly ScreenRule[]>[] = [];
+    const tasks: Promise<ScreenRuleModule>[] = [];
     if (Object.hasOwn(loaders.products, scope.productId))
-        tasks.push(readRules(loaders.products[scope.productId]!, scope.productId, 'products'));
+        tasks.push(readRules(id, loaders.products[scope.productId]!, scope.productId, 'products'));
     for (const tenant of ancestry)
         if (Object.hasOwn(loaders.tenants, tenant))
-            tasks.push(readRules(loaders.tenants[tenant]!, tenant, 'tenants'));
-    // Product modules can also contain exact-tenant and group exceptions.
-    // Match them here so callers receive only applicable fragments.
-    return (await Promise.all(tasks))
-        .flat()
-        .filter(
-            ({ when }) =>
-                (!when.productId || when.productId === scope.productId) &&
-                (!when.tenantId || when.tenantId === scope.tenantId) &&
-                (!when.tenantGroup || ancestry.includes(when.tenantGroup)),
-        );
+            tasks.push(readRules(id, loaders.tenants[tenant]!, tenant, 'tenants'));
+    const modules = await Promise.all(tasks);
+    return selectScopedLayers(
+        {
+            get(key) {
+                let selected: PreparedScreenRule | undefined;
+                for (const ruleModule of modules) {
+                    const rule = ruleModule.get(key);
+                    if (!rule || (rule.when.tenantId && rule.when.tenantId !== scope.tenantId))
+                        continue;
+                    if (selected) throw Error('Duplicate screen override: ' + id + '/' + key);
+                    selected = rule;
+                }
+                return selected;
+            },
+        },
+        scope,
+        ancestry,
+    );
 }
 
 /** Verification only: visit every registered module, including ineligible scopes. */
-export async function loadAllScreenRules(id: ScreenId): Promise<readonly ScreenRule[]> {
+export async function loadAllScreenRules(id: ScreenId): Promise<readonly PreparedScreenRule[]> {
     const loaders = screenRuleLoaders[id];
     if (!loaders) return [];
-    return (
-        await Promise.all([
-            ...Object.entries(loaders.products).map(([owner, load]) =>
-                readRules(load, owner, 'products'),
-            ),
-            ...Object.entries(loaders.tenants).map(([owner, load]) =>
-                readRules(load, owner, 'tenants'),
-            ),
-        ])
-    ).flat();
+    const modules = await Promise.all([
+        ...Object.entries(loaders.products).map(([owner, load]) =>
+            readRules(id, load, owner, 'products'),
+        ),
+        ...Object.entries(loaders.tenants).map(([owner, load]) =>
+            readRules(id, load, owner, 'tenants'),
+        ),
+    ]);
+    const rules = modules.flatMap((ruleModule) => ruleModule.rules);
+    const keys = new Set<string>();
+    for (const rule of rules) {
+        const key = configurationKey(rule.tenantId, rule.productId);
+        if (keys.has(key)) throw Error('Duplicate screen override: ' + id + '/' + key);
+        keys.add(key);
+    }
+    return rules;
 }
-export type { ScreenOverride, ScreenComposition, ScreenRule } from './contracts.ts';
+export type {
+    PreparedScreenRule,
+    ScreenOverride,
+    ScreenComposition,
+    ScreenRule,
+} from './contracts.ts';

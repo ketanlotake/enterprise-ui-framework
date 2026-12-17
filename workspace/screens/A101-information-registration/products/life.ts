@@ -1,3 +1,5 @@
+import { defineScreenRules } from '../../catalogue/contracts.ts';
+import { identity } from '../identity.ts';
 import {
     configuredField,
     type ConfiguredComponent,
@@ -248,7 +250,7 @@ const presentation = {
     ],
 } as const satisfies DeclarativePresentationSpec;
 
-export default [
+export default defineScreenRules(identity.id, [
     {
         when: { productId: 'life' },
         apply: {
@@ -310,4 +312,4 @@ export default [
             },
         },
     },
-] as const;
+]);

@@ -358,7 +358,7 @@ import {
     orderTemplateSections,
 } from '../../framework/configuration/src/templates.ts';
 import {
-    createScreenResolver,
+    resolveScreenConfiguration,
     resolveScreenTemplate,
     templateDefinitions,
     type TemplateScreenId,
@@ -461,11 +461,14 @@ import {
 import { loadAllScreenRules, loadScreenRules } from '../screens/catalogue/catalogue.server.ts';
 import { lifeDesignFields, policySummaryFields } from '../screens/shared/products/life/metadata.ts';
 import { lifeDesignDefaults } from '../screens/shared/products/life/client/model.ts';
-import { rulePatch } from '../tenants/catalogue/src/configuration/layers.ts';
 test('screen indexes match independent unindexed descriptor resolution for every scope', async () => {
     for (const screen of Object.keys(templateDefinitions) as TemplateScreenId[]) {
         const def = templateDefinitions[screen];
-        const patches = (await loadAllScreenRules(screen)).map(rulePatch);
+        const patches = (await loadAllScreenRules(screen)).map(({ when, apply }) => ({
+            tenantId: when.tenantId ?? when.tenantGroup,
+            productId: when.productId,
+            ...apply,
+        }));
         const components = patches.flatMap((p) =>
             p.components
                 ? [
@@ -1099,18 +1102,22 @@ test('main brand defaults and tenant overrides inherit without leaking across sc
 
 test('combined screen resolution preserves independent fresh scoped results', async () => {
     const scope = { tenantId: 'delta-12', productId: 'life' } as const;
-    const resolver = createScreenResolver(scope);
-    assert.deepEqual(resolver.ancestry, ['delta', 'delta-12']);
-    const screen = await resolver.resolve('A101');
+    const screen = await resolveScreenConfiguration(scope, 'A101');
     assert.deepEqual(screen.components, await resolvePresentation('delta-12', 'life', 'A101'));
-    assert.notEqual(screen.components, (await resolver.resolve('A101')).components);
+    assert.notEqual(
+        screen.components,
+        (await resolveScreenConfiguration(scope, 'A101')).components,
+    );
     assert.deepEqual(screen.template, await resolveScreenTemplate('delta-12', 'life', 'A101'));
     assert.equal(screen.template.templateId, 'registration-tabbed');
     const snapshot = await resolveApplicationConfiguration(scope);
     assert.deepEqual(snapshot.templates.A101, screen.template);
     assert.ok(Object.isFrozen(screen.components));
     assert.ok(Object.keys(screen.components).every((key) => key.startsWith('A101.')));
-    assert.throws(() => createScreenResolver({ ...scope, tenantId: 'unknown' }), /Unknown/);
+    await assert.rejects(
+        () => resolveScreenConfiguration({ ...scope, tenantId: 'unknown' }, 'A101'),
+        /Unknown/,
+    );
 });
 
 import { indexScopedLayers } from '../../framework/configuration/src/keys.ts';
@@ -1599,4 +1606,66 @@ test('shared policy definitions and tenant labels are explicitly reused across s
         assert.equal(registration.components['A102.row.agentCode'], undefined);
         assert.equal(confirmation.components['A101.field.agentCode'], undefined);
     }
+});
+
+test('prepared rule modules reuse immutable authored fragments across concurrent scopes', async () => {
+    const alpha = { tenantId: 'alpha', productId: 'life' } as const;
+    const child = { tenantId: 'delta-12', productId: 'life' } as const;
+    const health = { tenantId: 'delta-20', productId: 'health' } as const;
+    const [first, second, scoped] = await Promise.all([
+        loadScreenRules('A101', alpha, tenantPath(alpha.tenantId)),
+        loadScreenRules('A101', alpha, tenantPath(alpha.tenantId)),
+        loadScreenRules('A101', child, tenantPath(child.tenantId)),
+    ]);
+    assert.notEqual(first, second);
+    assert.equal(first[0], second[0]);
+    assert.equal(first[0], scoped[0]);
+    const rule = first[0]!;
+    assert.ok(Object.isFrozen(rule));
+    assert.ok(Object.isFrozen(rule.apply));
+    assert.ok(Object.isFrozen(rule.components));
+    const form = rule.apply.formComponents!;
+    assert.ok(Object.isFrozen(form));
+    assert.ok(form.every(Object.isFrozen));
+    assert.throws(() => Object.assign(rule.apply, { template: {} }), TypeError);
+
+    const expected = await Promise.all(
+        [alpha, child, health].map((scope) => resolveApplicationScreen(scope, 'A101')),
+    );
+    const calls = Array.from({ length: 100 }, (_, i) => [alpha, child, health][i % 3]!);
+    const results = await Promise.all(
+        calls.map((scope) => resolveApplicationScreen(scope, 'A101')),
+    );
+    for (const [i, screen] of results.entries()) {
+        assert.deepEqual(screen, expected[i % 3]);
+        assert.notEqual(screen, expected[i % 3]);
+        assert.ok(Object.isFrozen(screen.components));
+    }
+    // Unchanged presentation values and base composition share immutable references.
+    const [a, b] = [results[0]!, results[3]!];
+    const [field] = Object.keys(a.components);
+    assert.ok(field);
+    assert.equal(a.components[field!], b.components[field!]);
+    assert.ok(Object.isFrozen(a.components[field!]));
+    assert.equal(a.composition, b.composition);
+    assert.notEqual(a.components, b.components);
+    assert.notEqual(a.composition, results[2]!.composition);
+    assert.equal(results[2]!.composition.at(-1)?.renderer, 'coverage.health.delta20');
+});
+
+test('rule module preparation rejects duplicate scopes and mixed ownership', async () => {
+    const { defineScreenRules } = await import('../screens/catalogue/contracts.ts');
+    const rule = { when: { productId: 'product' }, apply: {} };
+    assert.throws(() => defineScreenRules('Example', [rule, rule]), /Duplicate/);
+    assert.throws(
+        () => defineScreenRules('Example', [rule, { when: { productId: 'other' }, apply: {} }]),
+        /ownership/,
+    );
+    assert.throws(
+        () =>
+            defineScreenRules('Example', [
+                { when: { tenantId: 'one', tenantGroup: 'one' }, apply: {} },
+            ]),
+        /ownership/,
+    );
 });
