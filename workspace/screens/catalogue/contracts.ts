@@ -1,12 +1,17 @@
-import type {
-    ComponentPresentation,
-    TemplatePatch,
-    CompositionOperation,
-    CompositionRegistry,
-    ComposedSection,
-    DeclarativePresentationSpec,
-    ConfiguredComponent,
-    ConfiguredSummaryField,
+import {
+    configurationKey,
+    freezeDefinition,
+    componentTreeIds,
+    summaryFieldIds,
+    type ComponentConfiguration,
+    type ComponentPresentation,
+    type TemplatePatch,
+    type CompositionOperation,
+    type CompositionRegistry,
+    type ComposedSection,
+    type DeclarativePresentationSpec,
+    type ConfiguredComponent,
+    type ConfiguredSummaryField,
 } from '#framework/configuration';
 export type ScreenOverride<
     Id extends string = string,
@@ -30,10 +35,68 @@ export type ScreenRule = Readonly<{
     when: Readonly<{ productId?: string; tenantId?: string; tenantGroup?: string }>;
     apply: Omit<ScreenOverride, 'tenantId' | 'productId'>;
 }>;
-export type ScreenRuleLoaders = Readonly<{
-    products: Readonly<Record<string, () => Promise<{ default: readonly ScreenRule[] }>>>;
-    tenants: Readonly<Record<string, () => Promise<{ default: readonly ScreenRule[] }>>>;
+export type PreparedScreenRule = ScreenRule &
+    Readonly<{
+        tenantId?: string;
+        productId?: string;
+        components?: ComponentConfiguration;
+    }>;
+type RuleOwner = 'products' | 'tenants';
+export type ScreenRuleModule = Readonly<{
+    screenId: string;
+    kind: RuleOwner;
+    owner: string;
+    rules: readonly PreparedScreenRule[];
+    get: (key: string) => PreparedScreenRule | undefined;
 }>;
+export type ScreenRuleLoaders = Readonly<{
+    products: Readonly<Record<string, () => Promise<{ default: ScreenRuleModule }>>>;
+    tenants: Readonly<Record<string, () => Promise<{ default: ScreenRuleModule }>>>;
+}>;
+
+/** Prepare only authored rules, once when their lazy module is evaluated. */
+export function defineScreenRules(
+    screenId: string,
+    rules: readonly ScreenRule[],
+): ScreenRuleModule {
+    const first = rules[0]?.when;
+    const kind = first?.productId ? 'products' : 'tenants';
+    const owner = first?.productId ?? first?.tenantId ?? first?.tenantGroup;
+    if (!owner) throw Error('Empty or unscoped screen rule module: ' + screenId);
+    const index = new Map<string, PreparedScreenRule>();
+    for (const rule of rules) {
+        const { when, apply } = rule;
+        const tenantId = when.tenantId ?? when.tenantGroup;
+        const productId = when.productId;
+        if (
+            (when.tenantId && when.tenantGroup) ||
+            (kind === 'products' && productId !== owner) ||
+            (kind === 'tenants' && (productId !== undefined || tenantId !== owner))
+        )
+            throw Error('Invalid screen rule ownership: ' + owner);
+        const key = configurationKey(tenantId, productId);
+        if (index.has(key)) throw Error('Duplicate screen override: ' + screenId + '/' + key);
+        if (apply.formComponents) componentTreeIds(apply.formComponents);
+        if (apply.summaryFields) summaryFieldIds(apply.summaryFields);
+        const components = apply.components
+            ? Object.fromEntries(
+                  Object.entries(apply.components)
+                      .filter(([, value]) => value !== undefined)
+                      .map(([id, value]) => [screenId + '.' + id, value!]),
+              )
+            : undefined;
+        // The authored graph is module-owned, data-only and shared by reference.
+        index.set(key, freezeDefinition({ ...rule, tenantId, productId, components }));
+    }
+    return Object.freeze({
+        screenId,
+        kind,
+        owner,
+        rules: Object.freeze([...index.values()]),
+        get: (key: string) => index.get(key),
+    });
+}
+
 export type ProductSlot = Readonly<{ id: string; rendererSuffix: string }>;
 export type ScreenComposition = Readonly<{
     registry: CompositionRegistry;
@@ -63,7 +126,7 @@ export function defineScreenMetadata<
     productComponents: P;
     composition?: O;
 }) {
-    return Object.freeze(definition);
+    return freezeDefinition(definition);
 }
 export function prefixedIds<P extends string, K extends string>(
     prefix: P,

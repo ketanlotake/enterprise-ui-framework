@@ -50,7 +50,7 @@ Real identity provider and access policies, persistent application/draft storage
 
 ## Typed configuration optimization
 
-The resolver indexes screen-local scope layers, selects only relevant ancestry patches without retaining resolved results. Route-specific server snapshots replace client-side full business catalogue imports. See [typed configuration](typed-configuration.md) for resolution and synthetic tests. Build-time validation still enumerates the known scope matrix. No production performance or memory benchmark is claimed.
+Each lazy rule module indexes and freezes its authored fragments once. The resolver selects relevant references, merges only required output, and shares the unmodified product-only base composition without retaining resolved tenant/user results. Route-specific server snapshots replace client-side full business catalogue imports. See [typed configuration](typed-configuration.md) for resolution and synthetic tests. Build-time validation still enumerates the known scope matrix. No production performance or memory benchmark is claimed.
 
 ## First-render performance
 

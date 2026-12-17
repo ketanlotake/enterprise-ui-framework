@@ -65,9 +65,46 @@ export function resolveTemplateConfiguration(
               })();
     const selected = selectScopedLayers(registry, scope, ancestry);
     // Array callers retain validation of every supplied layer; indexed runtime validates active layers.
-    for (const layer of 'get' in layers ? selected : layers) {
-        const patch = layer.screens[screenId];
-        if (!patch) continue;
+    const patches = selected.flatMap((layer) =>
+        layer.screens[screenId] ? [layer.screens[screenId]!] : [],
+    );
+    const validationPatches =
+        'get' in layers
+            ? patches
+            : layers.flatMap((layer) =>
+                  layer.screens[screenId] ? [layer.screens[screenId]!] : [],
+              );
+    return mergeTemplatePatches(
+        patches,
+        screenId,
+        defaultId,
+        allowedIds,
+        allowedSections,
+        validationPatches,
+    );
+}
+
+/** Merge already-selected template patches in precedence order. */
+export function mergeTemplateConfiguration(
+    patches: readonly TemplatePatch[],
+    screenId: string,
+    defaultId: string,
+    allowedIds: readonly string[],
+    allowedSections: readonly string[] = [],
+): ResolvedTemplate {
+    return mergeTemplatePatches(patches, screenId, defaultId, allowedIds, allowedSections, patches);
+}
+
+function mergeTemplatePatches(
+    patches: readonly TemplatePatch[],
+    screenId: string,
+    defaultId: string,
+    allowedIds: readonly string[],
+    allowedSections: readonly string[],
+    validationPatches: readonly TemplatePatch[],
+): ResolvedTemplate {
+    if (!allowedIds.includes(defaultId)) throw Error('Unregistered default template: ' + defaultId);
+    for (const patch of validationPatches) {
         for (const [prop, value] of Object.entries(patch)) {
             const valid =
                 (booleanKeys.includes(prop) && typeof value === 'boolean') ||
@@ -93,11 +130,10 @@ export function resolveTemplateConfiguration(
         }
     }
     let result: ResolvedTemplate = { ...templateDefaults, templateId: defaultId };
-    for (const layer of selected) {
-        const patch = layer.screens[screenId];
-        if (patch) result = { ...result, ...patch };
-    }
-    return Object.freeze({ ...result, sectionOrder: Object.freeze([...result.sectionOrder]) });
+    for (const patch of patches) Object.assign(result, patch);
+    if (!Object.isFrozen(result.sectionOrder))
+        result = { ...result, sectionOrder: Object.freeze([...result.sectionOrder]) };
+    return Object.freeze(result);
 }
 /** Explicit order is partial: unlisted mandatory slots are appended, never removed. */
 export function orderTemplateSections<T extends { id: string }>(

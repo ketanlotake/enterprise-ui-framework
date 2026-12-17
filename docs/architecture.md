@@ -81,7 +81,7 @@ A101 validates and emits an outcome; the client requests a committed NEXT transi
 | Live UI condition | React or local typed conditional presentation |
 | Journey transition | Owning workflow |
 
-The server resolves common → product → each tenant ancestor → ancestor/product layers; mandatory restrictions are protected. For application screens the resolved configuration stays server-side; prepared slots and provider props travel in the RSC view. The client binds interactive product components in the selected Product UI Provider. Screen-local descriptors replace older tenant-owned presentation and global indexes. Only minimal scope identity TypeScript and authoritative Java policy properties are generated; no application configuration JSON or generated global screen registry.
+The server resolves common → product → each tenant ancestor → ancestor/product layers; mandatory restrictions are protected. For application screens the resolved configuration stays server-side; prepared slots and provider props travel in the RSC view. The client binds interactive product components in the selected Product UI Provider. Screen-local descriptors replace older tenant-owned presentation and global indexes. Rule-module preparation runs once on lazy module evaluation; stateless functions select immutable fragments, reuse unchanged values, and construct only needed outputs. See [ADR-029](decisions/ADR-029.md). Only minimal scope identity TypeScript and authoritative Java policy properties are generated; no application configuration JSON or generated global screen registry.
 
 References: [typed configuration](typed-configuration.md), [screen metadata](screen-owned-configuration.md), [composition](screen-composition.md), [templates](screen-templates.md), [component IDs](component-catalogue.md).
 
@@ -89,7 +89,7 @@ References: [typed configuration](typed-configuration.md), [screen metadata](scr
 
 | Resource | Lifetime |
 | --- | --- |
-| Static definitions and finite lookup indexes | Module initialization, read-only; resolved configuration is per execution |
+| Static definitions and finite rule indexes, product-only base composition | Module initialization (lazy for rule modules), deeply immutable; effective configuration is per execution |
 | Browser API client and stateless server services | Module instance; never hold request-specific values |
 | QueryClient, theme, shell state | Mounted authorized workspace |
 | Draft form and panels: active A101; review snapshot, return preferences and navigation | Mounted application workflow |
@@ -120,7 +120,7 @@ Validation exists at UI, BFF and Java boundaries; frontend UI rules are not auth
 
 ## 8. Performance and resilience
 
-- Route-specific static snapshots and screen-local indexed merges; no runtime configuration caching.
+- Route-specific snapshots, shared immutable rule indexes and product base composition; no runtime configuration caching. Component-only server validation avoids resolving unrelated screen structures.
 - Lazy product UI providers and server-selected active screen views; no legacy client screen preload wrapper.
 - Screen-owned customer data lifetime, streamed dashboard count, no bulk speculative scope prefetch.
 - Per-process upstream admission, timeout, safe error handling, request correlation.

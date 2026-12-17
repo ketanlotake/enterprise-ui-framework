@@ -33,6 +33,8 @@
 
 | [ADR-028 — Axios transport and typed screen API action mapping](ADR-028.md) | Merged in PR #59; all four implementation workflows passed; detailed technology comparison recorded in ADR |
 
+| [ADR-029 — Immutable screen plans and stateless resolution](ADR-029.md) | Implemented on task branch; exact-revision CI and owner review pending |
+
 ADRs preserve the decision context at the time it was made. Current instructions are in [architecture](../architecture.md). Historical verification is not evidence of current CI. Use the [ADR template](template.md) for new material decisions.
 
 | [ADR-018 — Screen-owned rules and product UI](ADR-018.md) | Proposed in PR #44; CI required |

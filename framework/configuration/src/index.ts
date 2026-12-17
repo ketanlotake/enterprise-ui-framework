@@ -75,9 +75,18 @@ export function resolveComponentConfiguration(
                   }
                   return index;
               })();
+    return mergeComponentConfiguration(
+        selectScopedLayers(registry, scope, ancestry).map((layer) => layer.components),
+    );
+}
+
+/** Merge already-selected patches in precedence order, sharing immutable values when possible. */
+export function mergeComponentConfiguration(
+    layers: readonly ComponentConfiguration[],
+): ComponentConfiguration {
     const result: Record<string, ComponentPresentation> = Object.create(null);
-    for (const layer of selectScopedLayers(registry, scope, ancestry)) {
-        for (const [id, patch] of Object.entries(layer?.components ?? {})) {
+    for (const layer of layers) {
+        for (const [id, patch] of Object.entries(layer)) {
             if (!/^[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)+$/.test(id))
                 throw new Error('Invalid component ID: ' + id);
             for (const [key, value] of Object.entries(patch)) {
@@ -103,8 +112,17 @@ export function resolveComponentConfiguration(
                 ))
                     throw new Error('Invalid presentation property: ' + key);
             }
-            const prior = result[id],
-                merged = { ...prior, ...patch };
+            const prior = result[id];
+            if (
+                !prior &&
+                Object.isFrozen(patch) &&
+                Object.getPrototypeOf(patch) === Object.prototype &&
+                (!patch.options || Object.isFrozen(patch.options))
+            ) {
+                result[id] = patch;
+                continue;
+            }
+            const merged = { ...prior, ...patch };
             if (prior?.required) merged.required = true;
             if (prior?.options && patch.options) {
                 const allowed = new Set(prior.options);
@@ -124,7 +142,8 @@ export function resolveComponentConfiguration(
                 merged.readOnly = true;
                 merged.defaultValue = prior.defaultValue;
             }
-            if (merged.options) merged.options = Object.freeze([...merged.options]);
+            if (merged.options && !Object.isFrozen(merged.options))
+                merged.options = Object.freeze([...merged.options]);
             result[id] = Object.freeze(merged);
         }
     }

@@ -1,13 +1,12 @@
 import {
     resolveComposition,
-    selectScopedLayers,
+    freezeDefinition,
     type CompositionOperation,
     type ComposedSection,
 } from '#framework/configuration';
 import { applicationMetadata, type ScreenComposition } from '#workspace/screen-metadata';
 import type { ProductDefinition } from './product-contract.ts';
-import { getProductDefinition } from './product-registry.ts';
-import type { configurationForScreen } from './layers.ts';
+import { productRegistrations } from './product-registry.ts';
 type Metadata = typeof applicationMetadata;
 export type CompositionScreenId = {
     [S in keyof Metadata]: NonNullable<Metadata[S]['composition']> extends never ? never : S;
@@ -45,21 +44,48 @@ export function standardProductComposition(
     return { registry, base: sections, requiredSections: required };
 }
 
-/** Resolve only the requested screen; screens without composition use an empty plan. */
+// Product-only base plans are finite authored combinations, not a tenant/screen result cache.
+const basePlans = Object.freeze(
+    Object.fromEntries(
+        Object.entries(productRegistrations).map(([productId, product]) => [
+            productId,
+            Object.freeze(
+                Object.fromEntries(
+                    (Object.keys(compositionDefinitions) as CompositionScreenId[]).map((screen) => {
+                        const plan = freezeDefinition(
+                            standardProductComposition(productId, product, screen),
+                        );
+                        return [
+                            screen,
+                            Object.freeze({
+                                ...plan,
+                                base: resolveComposition(
+                                    plan.registry,
+                                    plan.base,
+                                    [],
+                                    plan.requiredSections,
+                                ),
+                            }),
+                        ];
+                    }),
+                ),
+            ),
+        ]),
+    ),
+);
+const emptyComposition: readonly ComposedSection[] = Object.freeze([]);
+
+/** Reuse the product base and allocate only when matching rules change the structure. */
 export function resolveScreenComposition(
-    scope: { tenantId: string; productId: string },
-    ancestry: readonly string[],
+    productId: string,
     screen: string,
-    index: ReturnType<typeof configurationForScreen>,
+    overrides: readonly CompositionOperation[],
 ): readonly ComposedSection[] {
-    if (!Object.hasOwn(compositionDefinitions, screen)) return Object.freeze([]);
-    const id = screen as CompositionScreenId;
-    const def = standardProductComposition(
-        scope.productId,
-        getProductDefinition(scope.productId),
-        id,
-    );
-    const layers = selectScopedLayers(index.composition, scope, ancestry);
-    const overrides = layers.flatMap<CompositionOperation>((layer) => layer.operations);
-    return resolveComposition(def.registry, def.base, overrides, def.requiredSections);
+    if (!Object.hasOwn(compositionDefinitions, screen)) return emptyComposition;
+    if (!Object.hasOwn(basePlans, productId))
+        throw Error('Unknown registered product: ' + productId);
+    const plan = basePlans[productId]![screen]!;
+    return overrides.length
+        ? resolveComposition(plan.registry, plan.base, overrides, plan.requiredSections)
+        : plan.base;
 }

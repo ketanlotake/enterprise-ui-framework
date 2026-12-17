@@ -15,7 +15,7 @@ export function indexScopedLayers<T extends { tenantId?: string; productId?: str
 }
 
 /** Index values are plain serializable configuration, never executable objects. */
-function freezeDefinition<T>(value: T): T {
+export function freezeDefinition<T>(value: T): T {
     if (value && typeof value === 'object') {
         for (const child of Object.values(value)) freezeDefinition(child);
         Object.freeze(value);

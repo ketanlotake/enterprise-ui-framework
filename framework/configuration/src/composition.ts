@@ -33,7 +33,7 @@ export function resolveComposition(
         validate(section.id, section.renderer);
         if (sections.some((existing) => existing.id === section.id))
             throw Error('Duplicate composition section: ' + section.id);
-        sections.push({ ...section });
+        sections.push(Object.isFrozen(section) ? section : Object.freeze({ ...section }));
     }
     for (const operation of operations) {
         switch (operation.kind) {
@@ -67,5 +67,6 @@ export function resolveComposition(
     for (const id of required)
         if (!sections.some((section) => section.id === id))
             throw Error('Required composition section missing: ' + id);
-    return Object.freeze(sections.map((section) => Object.freeze(section)));
+    for (const section of sections) Object.freeze(section);
+    return Object.freeze(sections);
 }

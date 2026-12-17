@@ -54,7 +54,7 @@ catalogue/src/
   configuration/layers.ts          → configuration/layers.ts
 ```
 
-Eight resolution files become five. This count excludes unrelated contracts, policies, tenant definitions and build metadata. The overall repository is not expected to have fewer files in every area.
+Eight resolution files became five in the historical consolidation; ADR-029 subsequently removes layers.ts and moves static rule preparation to the owning rule modules. This count excludes unrelated contracts, policies, tenant definitions and build metadata. The overall repository is not expected to have fewer files in every area.
 
 ## Screen hierarchy and responsibilities
 
