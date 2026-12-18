@@ -179,7 +179,12 @@ public class WorkflowService {
                 throw conflict();
             }
             return new Acknowledgement(
-                    request.workflowId(), 1, "A102", null, request.data().payment(), request.data());
+                    request.workflowId(),
+                    1,
+                    "A102",
+                    null,
+                    request.data().payment(),
+                    request.data());
         }
         // Safe replay of the immediately preceding operation after a lost response.
         if (old.version() - 1 == request.version()
