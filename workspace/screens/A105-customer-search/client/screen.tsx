@@ -4,12 +4,11 @@ import { ScreenTemplateProvider } from '@workspace/screen-templates';
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import { ComponentConfigurationProvider } from '@framework/design-system';
 import type { AppContext } from '@workspace/scope';
-import type { PageConfiguration } from '@workspace/configuration-types';
+import type { PageConfiguration, ScreenConfiguration } from '@workspace/configuration-types';
 import { getCustomers, type Customer } from '@company/data-access';
 import { CustomerSearchComposition } from './composition';
 import { customerSearchPresentation } from './rules';
-type CustomerSearchInput =
-    import('@workspace/configuration-types').ScreenConfiguration<'A105'>['screenActions'];
+type CustomerSearchInput = ScreenConfiguration<'A105'>['screenActions'];
 type CustomerSearchStartData = { customers: Customer[] };
 function CustomerSearchContent({
     context,

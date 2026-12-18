@@ -1,4 +1,5 @@
 'use client';
+import type { ScreenConfiguration } from '@workspace/configuration-types';
 import { useState } from 'react';
 import {
     AppField,
@@ -44,7 +45,7 @@ export function CustomerSearchComposition({
 }: {
     ctx: AppContext;
     initialCustomers: Customer[];
-    refresh: import('@workspace/configuration-types').ScreenConfiguration<'A105'>['screenActions']['REFRESH'];
+    refresh: ScreenConfiguration<'A105'>['screenActions']['REFRESH'];
     presentation?: ConditionalPresentationSpec<CustomerPresentationFacts>;
 }) {
     const configuredTemplate = useScreenTemplate();
