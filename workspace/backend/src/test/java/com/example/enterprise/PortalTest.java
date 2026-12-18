@@ -204,6 +204,18 @@ class PortalTest {
                                 .contentType("application/json")
                                 .content(prefix + "0,\"action\":\"SUBMIT\"}"))
                 .andExpect(status().isConflict());
+        // An ineligible destination must not commit the draft; the same version can be corrected.
+        mvc.perform(
+                        post(path)
+                                .header("X-Demo-Secret", SECRET)
+                                .header("X-Demo-User", "alice")
+                                .contentType("application/json")
+                                .content(
+                                        prefix
+                                                + "0,\"action\":\"NEXT\",\"requestedScreenId\":\"A103\",\"data\":"
+                                                + BODY
+                                                + "}"))
+                .andExpect(status().isBadRequest());
         for (int i = 0; i < 2; i++) {
             mvc.perform(
                             post(path)
@@ -229,7 +241,16 @@ class PortalTest {
                                 .contentType("application/json")
                                 .content(prefix + "1,\"action\":\"SUBMIT\"}"))
                 .andExpect(status().isConflict());
-        String submit = prefix + "1,\"action\":\"SUBMIT\"}";
+        mvc.perform(
+                        post(path)
+                                .header("X-Demo-Secret", SECRET)
+                                .header("X-Demo-User", "alice")
+                                .contentType("application/json")
+                                .content(
+                                        prefix
+                                                + "1,\"action\":\"SUBMIT\",\"requestedScreenId\":\"A101\"}"))
+                .andExpect(status().isBadRequest());
+        String submit = prefix + "1,\"action\":\"SUBMIT\",\"requestedScreenId\":\"A103\"}";
         String first =
                 mvc.perform(
                                 post(path)

@@ -10,6 +10,7 @@ import {
     customersSchema,
     workflowViewAcknowledgementSchema,
     workflowAcknowledgementSchema,
+    workflowTransitionSchema,
 } from '@company/data-access';
 
 const origin = 'http://localhost:3000';
@@ -156,5 +157,20 @@ test('view response acknowledgement contains no standalone screen configuration'
             payment: 'monthly',
             screen: {},
         }).success,
+    ).toBe(false);
+});
+
+test('screen event destination is optional and must name a known application screen', () => {
+    const request = {
+        workflowId: '36a18302-2be2-4d3e-99d3-7a0b62f07c15',
+        version: 1,
+        action: 'BACK',
+    };
+    expect(workflowTransitionSchema.parse(request)).not.toHaveProperty('requestedScreenId');
+    expect(
+        workflowTransitionSchema.parse({ ...request, requestedScreenId: 'A101' }).requestedScreenId,
+    ).toBe('A101');
+    expect(
+        workflowTransitionSchema.safeParse({ ...request, requestedScreenId: 'A105' }).success,
     ).toBe(false);
 });

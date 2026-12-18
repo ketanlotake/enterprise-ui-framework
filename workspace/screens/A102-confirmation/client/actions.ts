@@ -2,6 +2,7 @@
 import { useRef } from 'react';
 import { useScreenActions } from '@company/screen-engine';
 import { canSubmit } from '@workspace/application-workflow';
+import { SCREEN_IDS } from '#workspace/screen-identities';
 import type { ConfirmationInput } from '@workspace/application-model';
 
 /** Own submission, guarded review edits and mutation status for A102. */
@@ -12,15 +13,18 @@ export function useConfirmationActions(
     const editSectionId = useRef<string | undefined>(undefined);
     const actions = useScreenActions({
         BACK: {
-            loading: 'screen',
+            loading: state.step === 'completion' ? 'button' : 'screen',
             execute: async () => {
                 const sectionId = editSectionId.current;
-                await dispatch(sectionId ? { type: 'EDIT', sectionId } : { type: 'BACK' });
+                // The same screen's BACK event chooses a destination from the current state.
+                await dispatch(
+                    state.step === 'completion'
+                        ? { type: 'BACK_TO_COMPLETION', screenId: SCREEN_IDS.completion }
+                        : sectionId
+                          ? { type: 'EDIT', sectionId, screenId: SCREEN_IDS.registration }
+                          : { type: 'BACK', screenId: SCREEN_IDS.registration },
+                );
             },
-        },
-        BACK_TO_COMPLETION: {
-            loading: 'button',
-            execute: () => dispatch({ type: 'BACK_TO_COMPLETION' }),
         },
         SUBMIT: {
             loading: 'screen',

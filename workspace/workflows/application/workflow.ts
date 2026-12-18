@@ -1,4 +1,5 @@
 import { selectTransition } from '#framework/workflow-transition';
+import { SCREEN_IDS, type ApplicationScreenId } from '#workspace/screen-identities';
 /** Immutable, per-workflow transition model. No API calls or global mutable state. */
 export type ReviewState<T> =
     | { readonly step: 'registration' }
@@ -35,14 +36,17 @@ export const APPLICATION_STEPS = Object.freeze([
     'Completion',
 ] as const);
 
-/** Typed screen outcomes. Screens do not select destination IDs. */
-export type ApplicationEvent<T> =
+/** A screen event can propose a conditional destination; persistence must authorize it. */
+export type NavigationEvent<T> = (
     | { type: 'REGISTRATION_COMPLETED'; data: T }
     | { type: 'EDIT'; sectionId?: string }
     | { type: 'BACK' }
-    | { type: 'SUBMISSION_RESULT'; result: SubmissionResult; snapshot: Readonly<T> }
     | { type: 'VIEW_RECEIPT_DETAILS' }
-    | { type: 'BACK_TO_COMPLETION' };
+    | { type: 'BACK_TO_COMPLETION' }
+) & { readonly screenId?: ApplicationScreenId };
+export type ApplicationEvent<T> =
+    | NavigationEvent<T>
+    | { type: 'SUBMISSION_RESULT'; result: SubmissionResult; snapshot: Readonly<T> };
 
 export type SubmissionResult = Readonly<
     { status: 'success'; receipt: { id: string } } | { status: 'unconfirmed' }
@@ -63,7 +67,7 @@ export type ApplicationNavigation<T> = Readonly<{
     submissionUnconfirmed?: boolean;
 }>;
 
-/** The workflow owns START, screen selection and every journey transition. */
+/** The workflow owns START and the semantic state required by each application screen. */
 export function startApplication<T>(): ApplicationNavigation<T> {
     return { review: { step: 'registration' }, showReceiptDetails: false };
 }
@@ -105,4 +109,27 @@ export function applicationTransition<T extends object>(
                 ? { ...current, showReceiptDetails: false }
                 : current;
     }
+}
+
+/** The acknowledged view must match the resulting business state, not a caller-selected target. */
+export function applyCommittedApplicationTransition<T extends object>(
+    current: ApplicationNavigation<T>,
+    event: ApplicationEvent<T>,
+    screenId: ApplicationScreenId,
+): ApplicationNavigation<T> {
+    const next = applicationTransition(current, event);
+    if (next === current || next.submissionUnconfirmed)
+        throw Error('Ineligible workflow transition');
+    const eligibleScreen =
+        next.review.step === 'registration'
+            ? SCREEN_IDS.registration
+            : next.review.step === 'completion' && !next.showReceiptDetails
+              ? SCREEN_IDS.completion
+              : SCREEN_IDS.confirmation;
+    if (
+        screenId !== eligibleScreen ||
+        ('screenId' in event && event.screenId !== undefined && event.screenId !== screenId)
+    )
+        throw Error('Ineligible committed screen');
+    return next;
 }
