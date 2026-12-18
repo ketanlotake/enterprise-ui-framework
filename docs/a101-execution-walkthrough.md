@@ -40,7 +40,7 @@ Page()
                             ├── renderRegistrationSections() / prepareSections()
                             ├── useForm()
                             └── ScreenRuntime
-                                ├── START: noInitialization
+                                ├── START: initializeRegistration
                                 └── RegistrationScreen
                                     ├── useRegistrationActions()
                                     ├── WorkflowFrame / WorkflowColumns
@@ -168,7 +168,7 @@ Files: portal/src/composition/application-workflow-entry.tsx, compose-applicatio
 | workflows/application/client/ApplicationWorkflow.tsx — ApplicationWorkflow | Browser workspace, initial view, server action | Registration journey and mounted checkpoint/retry state |
 | ApplicationScreenView | Active components and template | Configuration, template and variant providers |
 | A101/client/screen.tsx — RegistrationEntry | Serializable section configuration, variant and optional restored draft | React Hook Form methods, panel state, RegistrationInput |
-| framework/client/screen-engine/src/ScreenRuntime.tsx | Definition, workspace, input | START executes once per mounted entry; A101 noInitialization is synchronous |
+| framework/client/screen-engine/src/ScreenRuntime.tsx | Definition, workspace, input | START executes once per mounted entry; A101 START selects a prepared saved model or scoped defaults before form mounting |
 | A101/client/composition.tsx | Component descriptors and registered coverage/design bindings | Ordered common and dynamic sections |
 | ConfiguredFormTree | Nested field/group/note descriptors, form and component presentation | React Hook Form fields using existing AppField and AppButton |
 
@@ -200,6 +200,6 @@ The Next server action is portal/src/composition/workflow-action.tsx. It uses th
 
 ## 5. BACK, EDIT and SUBMIT
 
-A102 actions call the same workflow controller. BACK/EDIT waits for a committed A101 acknowledgement; the runtime transfers the immutable snapshot and edit section, then RegistrationEntry restores its form and panels. SUBMIT requires confirmation and returns a committed receipt; the runtime installs A103 only after matching acknowledgement. A103 START checks receipt. Read-only details use committed VIEW_DETAILS and BACK_TO_COMPLETION. No browser business-data storage or refresh recovery.
+A102 actions call the same workflow controller. BACK/EDIT waits for a committed A101 acknowledgement; the runtime consumes the committed backend model and edit section; registration START restores its form and mounted panel preferences. SUBMIT requires confirmation and returns a committed receipt; the runtime installs A103 only after matching acknowledgement. A103 START checks receipt. Read-only details use committed VIEW_DETAILS and BACK_TO_COMPLETION. No browser business-data storage; authorized resume by opaque workflow ID retrieves the committed model and screen before START.
 
 For actual verification, inspect the exact revision's core, component, E2E and performance checks. Do not infer speedup from fewer source lines.

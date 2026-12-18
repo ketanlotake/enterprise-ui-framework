@@ -11,7 +11,7 @@ import {
     type ProductValidation,
 } from '@company/application';
 import { EmploymentSection } from '@company/tenants';
-import type { WorkflowTransition } from '@company/data-access';
+import type { WorkflowTransition, WorkflowViewCheckpoint } from '@company/data-access';
 import type { ProductPresentation, PremiumCalculationService } from '@workspace/application-model';
 import type { ComponentConfiguration } from '@framework/configuration';
 import { useCallback, type ReactNode } from 'react';
@@ -76,12 +76,14 @@ export function createProductUiProvider(definition: ProductUiDefinition) {
         ctx,
         presentation,
         initialView,
+        initialCheckpoint,
         transitionAction,
         calculatePremium,
     }: {
         ctx: AppContext;
         presentation: ProductPresentation;
         initialView: ReactNode;
+        initialCheckpoint?: WorkflowViewCheckpoint;
         transitionAction: (input: WorkflowTransition) => Promise<unknown>;
         calculatePremium?: PremiumCalculationService;
     }) {
@@ -95,9 +97,10 @@ export function createProductUiProvider(definition: ProductUiDefinition) {
         return (
             <ProductBindingProvider value={bind}>
                 <ApplicationWorkflow
-                    key={JSON.stringify(scopeKey(ctx))}
+                    key={JSON.stringify([scopeKey(ctx), initialCheckpoint?.workflowId])}
                     workspace={ctx}
                     initialView={initialView}
+                    initialCheckpoint={initialCheckpoint}
                     transitionAction={transitionAction}
                     calculatePremium={calculatePremium}
                 />

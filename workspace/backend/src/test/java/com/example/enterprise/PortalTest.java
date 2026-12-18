@@ -204,6 +204,11 @@ class PortalTest {
                                 .contentType("application/json")
                                 .content(prefix + "0,\"action\":\"SUBMIT\"}"))
                 .andExpect(status().isConflict());
+        mvc.perform(
+                        get(path + "/" + id)
+                                .header("X-Demo-Secret", SECRET)
+                                .header("X-Demo-User", "alice"))
+                .andExpect(status().isNotFound());
         // An ineligible destination must not commit the draft; the same version can be corrected.
         mvc.perform(
                         post(path)
@@ -225,8 +230,27 @@ class PortalTest {
                                     .content(next))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.version").value(1))
-                    .andExpect(jsonPath("$.screenId").value("A102"));
+                    .andExpect(jsonPath("$.screenId").value("A102"))
+                    .andExpect(jsonPath("$.model.name").value("New Alpha"));
+            mvc.perform(
+                            get(path + "/" + id)
+                                    .header("X-Demo-Secret", SECRET)
+                                    .header("X-Demo-User", "alice"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.version").value(1))
+                    .andExpect(jsonPath("$.screenId").value("A102"))
+                    .andExpect(jsonPath("$.model.name").value("New Alpha"));
         }
+        mvc.perform(
+                        get("/api/v1/beta/life/workflow-transitions/" + id)
+                                .header("X-Demo-Secret", SECRET)
+                                .header("X-Demo-User", "alice"))
+                .andExpect(status().isNotFound());
+        mvc.perform(
+                        get(path + "/" + id)
+                                .header("X-Demo-Secret", SECRET)
+                                .header("X-Demo-User", "bob"))
+                .andExpect(status().isForbidden());
         mvc.perform(
                         post(path)
                                 .header("X-Demo-Secret", SECRET)
@@ -271,5 +295,28 @@ class PortalTest {
                                 .content(submit))
                 .andExpect(status().isOk())
                 .andExpect(content().json(first));
+        mvc.perform(
+                        get(path + "/" + id)
+                                .header("X-Demo-Secret", SECRET)
+                                .header("X-Demo-User", "alice"))
+                .andExpect(status().isOk())
+                .andExpect(content().json(first));
+        mvc.perform(
+                        post(path)
+                                .header("X-Demo-Secret", SECRET)
+                                .header("X-Demo-User", "alice")
+                                .contentType("application/json")
+                                .content(prefix + "2,\"action\":\"VIEW_DETAILS\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.screenId").value("A102"));
+        mvc.perform(
+                        get(path + "/" + id)
+                                .header("X-Demo-Secret", SECRET)
+                                .header("X-Demo-User", "alice"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(3))
+                .andExpect(jsonPath("$.screenId").value("A102"))
+                .andExpect(jsonPath("$.receiptId").isNotEmpty())
+                .andExpect(jsonPath("$.model.name").value("New Alpha"));
     }
 }

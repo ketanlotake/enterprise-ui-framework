@@ -2,9 +2,9 @@
 import type { AppContext } from '@company/platform-context';
 import {
     defineScreen,
-    noInitialization,
     ScreenRuntime,
     type ScreenProps,
+    type ScreenStartContext,
 } from '@company/screen-engine';
 import {
     useWorkflowSession,
@@ -12,6 +12,7 @@ import {
     applicationDefaults,
     premiumCalculationKey,
     type RegistrationInput,
+    type ApplicationVariant,
     type RenderedSections,
 } from '@workspace/application-model';
 import { SCREEN_IDS } from '#workspace/screen-identities';
@@ -120,14 +121,26 @@ function RegistrationScreen({ input }: ScreenProps<RegistrationScreenInput, AppC
         </WorkflowFrame>
     );
 }
-const initializers = { noInitialization };
+type RegistrationStartInput = {
+    configuration: RegistrationConfiguration;
+    variant: ApplicationVariant;
+    savedModel?: Readonly<ApplicationInput>;
+};
+
+/** The authorized server entry supplies persisted values; START never writes or fetches twice. */
+function initializeRegistration({ input }: ScreenStartContext<RegistrationStartInput, AppContext>) {
+    return input.savedModel
+        ? structuredClone(input.savedModel)
+        : applicationDefaults(input.variant);
+}
+const initializers = { initializeRegistration };
 
 function createRegistrationDefinition(configuration: RegistrationConfiguration) {
     const handler = configuration.screenActions.START.handler;
     if (!Object.hasOwn(initializers, handler)) throw Error('Unregistered screen initializer');
     return defineScreen({
         id: SCREEN_IDS.registration,
-        Component: RegistrationScreen,
+        Component: InitializedRegistrationScreen,
         START: initializers[handler],
     });
 }
@@ -149,17 +162,17 @@ function InvalidateCalculation({ methods }: { methods: RegistrationInput['method
     return null;
 }
 
-/** The server supplies data; the client builds the section elements. */
-export function RegistrationEntry({ configuration }: { configuration: RegistrationConfiguration }) {
+/** Mount editable controls only after START has selected the initial model. */
+function InitializedRegistrationScreen({
+    input: { configuration, variant },
+    startData,
+    context,
+}: ScreenProps<RegistrationStartInput, AppContext, ApplicationInput>) {
     const sections = useMemo(() => renderRegistrationSections(configuration), [configuration]);
-    const definition = useMemo(() => createRegistrationDefinition(configuration), [configuration]);
     const session = useWorkflowSession(SCREEN_IDS.registration);
-    const variant = useApplicationVariant();
     const methods = useForm<ApplicationInput>({
         resolver: zodResolver(variant.schema),
-        defaultValues: session.draft
-            ? structuredClone(session.draft)
-            : applicationDefaults(variant),
+        defaultValues: startData,
         shouldUnregister: false,
         shouldFocusError: false,
     });
@@ -192,9 +205,9 @@ export function RegistrationEntry({ configuration }: { configuration: Registrati
     return (
         <RegistrationProvider value={{ workspace: session.workspace, input }}>
             {session.premiumCalculation?.inputKey && <InvalidateCalculation methods={methods} />}
-            <ScreenRuntime
-                definition={definition}
-                workspace={session.workspace}
+            <RegistrationScreen
+                context={context}
+                startData={undefined}
                 input={{
                     ...input,
                     sections,
@@ -203,6 +216,20 @@ export function RegistrationEntry({ configuration }: { configuration: Registrati
                 }}
             />
         </RegistrationProvider>
+    );
+}
+
+/** The server supplies current-screen data; START initializes the mounted form. */
+export function RegistrationEntry({ configuration }: { configuration: RegistrationConfiguration }) {
+    const definition = useMemo(() => createRegistrationDefinition(configuration), [configuration]);
+    const session = useWorkflowSession(SCREEN_IDS.registration);
+    const variant = useApplicationVariant();
+    return (
+        <ScreenRuntime
+            definition={definition}
+            workspace={session.workspace}
+            input={{ configuration, variant, savedModel: session.draft }}
+        />
     );
 }
 

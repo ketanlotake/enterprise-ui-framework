@@ -33,7 +33,12 @@ public class WorkflowService {
             String requestedScreenId) {}
 
     public record Acknowledgement(
-            UUID workflowId, long version, String screenId, String receiptId, String payment) {}
+            UUID workflowId,
+            long version,
+            String screenId,
+            String receiptId,
+            String payment,
+            ApplicationInput model) {}
 
     private record Checkpoint(
             long version, String step, String payload, String lastAction, String receiptId) {}
@@ -96,6 +101,38 @@ public class WorkflowService {
                     HttpStatus.BAD_REQUEST, "Ineligible workflow destination");
     }
 
+    @Transactional(readOnly = true)
+    public Acknowledgement resume(Context ctx, UUID workflowId) {
+        var rows =
+                jdbc.query(
+                        """
+                        select version_no, step, payload, last_action, receipt_id
+                        from application_workflow
+                        where tenant_id=? and product_id=? and user_id=? and workflow_id=?
+                        """,
+                        (rs, n) ->
+                                new Checkpoint(
+                                        rs.getLong(1),
+                                        rs.getString(2),
+                                        rs.getString(3),
+                                        rs.getString(4),
+                                        rs.getString(5)),
+                        ctx.tenantId(),
+                        ctx.productId(),
+                        ctx.userId(),
+                        workflowId.toString());
+        if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        Checkpoint saved = rows.getFirst();
+        ApplicationInput model = decode(saved.payload());
+        return new Acknowledgement(
+                workflowId,
+                saved.version(),
+                screen(saved.step()),
+                saved.receiptId(),
+                model.payment(),
+                model);
+    }
+
     @Transactional
     public Acknowledgement transition(Context ctx, Transition request) {
         String id = request.workflowId().toString();
@@ -142,19 +179,21 @@ public class WorkflowService {
                 throw conflict();
             }
             return new Acknowledgement(
-                    request.workflowId(), 1, "A102", null, request.data().payment());
+                    request.workflowId(), 1, "A102", null, request.data().payment(), request.data());
         }
         // Safe replay of the immediately preceding operation after a lost response.
         if (old.version() - 1 == request.version()
                 && old.lastAction().equals(action.name())
                 && (action != Action.NEXT || decode(old.payload()).equals(request.data()))) {
             requireEligibleDestination(request, old.step());
+            ApplicationInput saved = decode(old.payload());
             return new Acknowledgement(
                     request.workflowId(),
                     old.version(),
                     screen(old.step()),
                     old.receiptId(),
-                    decode(old.payload()).payment());
+                    saved.payment(),
+                    saved);
         }
         if (old.version() != request.version()) throw conflict();
 
@@ -208,6 +247,6 @@ public class WorkflowService {
                 ctx.userId(),
                 id);
         return new Acknowledgement(
-                request.workflowId(), version, screen(step), receipt, data.payment());
+                request.workflowId(), version, screen(step), receipt, data.payment(), data);
     }
 }

@@ -9,7 +9,8 @@ import {
     type ReactNode,
 } from 'react';
 import {
-    workflowViewAcknowledgementSchema,
+    workflowViewCheckpointSchema,
+    type WorkflowViewCheckpoint,
     type ApplicationInput,
     type WorkflowTransition,
 } from '@company/data-access';
@@ -22,6 +23,7 @@ import { ScreenTemplateProvider } from '@workspace/screen-templates';
 import { ComponentConfigurationProvider } from '@framework/design-system';
 import {
     startApplication,
+    restoreApplication,
     applicationTransition,
     applyCommittedApplicationTransition,
     type ApplicationEvent,
@@ -66,27 +68,48 @@ type Journey = {
     initialSection?: string;
 };
 
+/** Native history updates retain the mounted RSC journey; only the opaque ID is in the URL. */
+function setWorkflowUrl(workflowId?: string) {
+    const url = new URL(window.location.href);
+    if (!url.pathname.endsWith('/application')) return;
+    if (workflowId) url.searchParams.set('workflowId', workflowId);
+    else url.searchParams.delete('workflowId');
+    window.history.replaceState(null, '', url);
+}
+
 export function ApplicationWorkflow({
     workspace,
     initialView,
+    initialCheckpoint,
     transitionAction,
     calculatePremium,
 }: {
     workspace: AppContext;
     initialView: ReactNode;
+    initialCheckpoint?: WorkflowViewCheckpoint;
     transitionAction: (input: WorkflowTransition) => Promise<unknown>;
     calculatePremium?: PremiumCalculationService;
 }) {
     const [journey, setJourney] = useState<Journey>(() => ({
-        navigation: startApplication<ApplicationInput>(),
-        screenId: SCREEN_IDS.registration,
+        navigation: initialCheckpoint
+            ? restoreApplication(initialCheckpoint)
+            : startApplication<ApplicationInput>(),
+        screenId: initialCheckpoint?.screenId ?? SCREEN_IDS.registration,
         view: initialView,
+        draft:
+            initialCheckpoint?.screenId === SCREEN_IDS.registration
+                ? initialCheckpoint.model
+                : undefined,
     }));
     const { navigation, screenId, view, draft, initialSection } = journey;
     const state = navigation.review;
     const [registrationPanels, rememberPanels] = useState<Record<Panel, boolean>>();
     const [premiumCalculation, setPremiumCalculation] = useState<PremiumCalculationState>();
-    const checkpoint = useRef<{ id: string; version: number } | undefined>(undefined);
+    const checkpoint = useRef<{ id: string; version: number } | undefined>(
+        initialCheckpoint
+            ? { id: initialCheckpoint.workflowId, version: initialCheckpoint.version }
+            : undefined,
+    );
     const pending = useRef<WorkflowTransition | undefined>(undefined);
     const retryOperation = useRef<(() => Promise<unknown>) | undefined>(undefined);
     const [uncertain, setUncertain] = useState(false);
@@ -137,6 +160,8 @@ export function ApplicationWorkflow({
             if (pending.current && JSON.stringify(request) !== JSON.stringify(pending.current))
                 throw Error('Resolve the pending workflow operation before changing it');
             const exact = (pending.current ??= structuredClone(request));
+            // Preserve only the opaque ID even if the first write's response is lost.
+            if (current.version === 0) setWorkflowUrl(current.id);
             const response = await transitionAction(exact);
             if (
                 response &&
@@ -147,6 +172,7 @@ export function ApplicationWorkflow({
                 if (!replay) {
                     pending.current = undefined;
                     retryOperation.current = undefined;
+                    if (current.version === 0) setWorkflowUrl();
                 }
                 throw Error('Workflow validation rejected');
             }
@@ -159,6 +185,7 @@ export function ApplicationWorkflow({
                 if (!replay) {
                     pending.current = undefined;
                     retryOperation.current = undefined;
+                    if (current.version === 0) setWorkflowUrl();
                 }
                 window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
                 throw Error('Session expired');
@@ -171,7 +198,7 @@ export function ApplicationWorkflow({
             )
                 throw Error('Missing server-composed view');
             const { view: destination, ...acknowledgement } = response;
-            const result = workflowViewAcknowledgementSchema.parse(acknowledgement);
+            const result = workflowViewCheckpointSchema.parse(acknowledgement);
             validateCommittedDestination(result, {
                 workflowId: current.id,
                 version: current.version,
@@ -188,11 +215,21 @@ export function ApplicationWorkflow({
                           snapshot: event.snapshot,
                       }
                     : event;
-            const committedNavigation = applyCommittedApplicationTransition(
+            const expectedNavigation = applyCommittedApplicationTransition(
                 navigation,
                 committedEvent,
                 result.screenId,
             );
+            const committedNavigation = restoreApplication(result);
+            if (
+                expectedNavigation.review.step !== committedNavigation.review.step ||
+                expectedNavigation.showReceiptDetails !== committedNavigation.showReceiptDetails ||
+                (expectedNavigation.review.step === 'completion' &&
+                    (committedNavigation.review.step !== 'completion' ||
+                        expectedNavigation.review.receiptId !==
+                            committedNavigation.review.receiptId))
+            )
+                throw Error('Committed workflow state mismatch');
             checkpoint.current = { id: current.id, version: result.version };
             pending.current = undefined;
             retryOperation.current = undefined;
@@ -202,6 +239,7 @@ export function ApplicationWorkflow({
                 view: destination as ReactNode,
                 receiptId: result.receiptId,
                 navigation: committedNavigation,
+                draft: result.screenId === SCREEN_IDS.registration ? result.model : undefined,
             };
         } catch (error) {
             setUncertain(Boolean(pending.current));
@@ -240,7 +278,7 @@ export function ApplicationWorkflow({
             screenId: destination.screenId,
             view: destination.view,
             navigation: destination.navigation,
-            draft: returning ? state.snapshot : undefined,
+            draft: destination.draft,
             initialSection: returning && event.type === 'EDIT' ? event.sectionId : undefined,
         });
     }
@@ -285,7 +323,8 @@ export function ApplicationWorkflow({
                     }
                 >
                     The previous operation may have been saved. Retry the original operation without
-                    changing it. Leaving or reloading this page loses the mounted recovery state.
+                    changing it. Reopening this workflow URL retrieves the last committed progress,
+                    but unsaved edits and the pending retry payload are lost.
                 </Alert>
             )}
             <Box inert={uncertain}>

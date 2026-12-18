@@ -2,7 +2,7 @@ import { configuredField } from '#framework/configuration';
 
 /** Common screen actions are data; the UI resolves their registered implementations. */
 export const registrationActions = {
-    START: { handler: 'noInitialization', loading: 'none' },
+    START: { handler: 'initializeRegistration', loading: 'none' },
     NEXT: { handler: 'validateAndContinue', loading: 'button' },
     CLEAR: { handler: 'resetRegistration', loading: 'none' },
 } as const;
