@@ -8,6 +8,7 @@ import {
 } from '@company/screen-engine';
 import {
     useWorkflowSession,
+    RegistrationSharedRegion,
     useApplicationVariant,
     applicationDefaults,
     premiumCalculationKey,
@@ -16,7 +17,6 @@ import {
     type RenderedSections,
 } from '@workspace/application-model';
 import { SCREEN_IDS } from '#workspace/screen-identities';
-import { APPLICATION_STEPS } from '@workspace/application-workflow';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -55,8 +55,7 @@ function RegistrationScreen({ input }: ScreenProps<RegistrationScreenInput, AppC
     }, [showValidationErrors, actions.busy, submitCount]);
     return (
         <WorkflowFrame
-            step={1}
-            steps={APPLICATION_STEPS}
+            sharedComponents={<RegistrationSharedRegion control={methods.control} />}
             title="Information Registration"
             subtitle="Enter the required information to apply for insurance."
         >

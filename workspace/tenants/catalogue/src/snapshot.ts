@@ -16,12 +16,15 @@ export type PageConfiguration = Readonly<{
     screenId: TemplateScreenId;
     components: ComponentConfiguration;
     template: ResolvedTemplate;
+    sharedComponents: readonly ComposedSection[];
+    sharedPresentation?: DeclarativePresentationSpec;
 }>;
 /** Serializable configuration for exactly one application screen. */
 export type ActiveScreenConfiguration = Readonly<{
     screenId: ApplicationScreenId;
     components: ComponentConfiguration;
     template: ResolvedTemplate;
+    sharedComponents: readonly ComposedSection[];
     composition: readonly ComposedSection[];
     presentation?: DeclarativePresentationSpec;
     formComponents?: readonly ConfiguredComponent[];

@@ -875,6 +875,7 @@ import {
     applicationTransition,
     applyCommittedApplicationTransition,
     restoreApplication,
+    applicationProgress,
 } from '../workflows/application/workflow.ts';
 test('workflow owns typed navigation, ignores stale receipt and protects completed review', () => {
     const initial = startApplication<{ name: string }>();
@@ -1280,6 +1281,7 @@ test('journey entry and transitions resolve only one screen and preserve scoped 
             'composition',
             ...(screenId === 'A101' ? ['formComponents', 'presentation'] : []),
             'screenId',
+            'sharedComponents',
             ...(screenId !== 'A103' ? ['summaryFields'] : []),
             'template',
         ]);
@@ -1749,4 +1751,51 @@ test('rule module preparation rejects duplicate scopes and mixed ownership', asy
             ]),
         /ownership/,
     );
+});
+
+test('shared application components are separate from sections and support scoped replacement', async () => {
+    const scope = { tenantId: 'alpha', productId: 'life' } as const;
+    for (const id of ['A101', 'A102', 'A103'] as const) {
+        const screen = await resolveApplicationScreen(scope, id);
+        assert.deepEqual(screen.sharedComponents, [
+            { id: 'shared.progress', renderer: 'workflow.progress' },
+        ]);
+        assert.ok(!screen.composition.some(({ id }) => id === 'shared.progress'));
+        assert.ok(Object.isFrozen(screen.sharedComponents));
+    }
+    assert.deepEqual((await resolvePageConfiguration(scope, 'A104')).sharedComponents, []);
+    const { resolveSharedComponents } =
+        await import('../tenants/catalogue/src/configuration/composition.ts');
+    assert.deepEqual(
+        resolveSharedComponents('A101', [
+            { kind: 'replace', id: 'shared.progress', renderer: 'workflow.progress.compact' },
+        ]),
+        [{ id: 'shared.progress', renderer: 'workflow.progress.compact' }],
+    );
+    assert.deepEqual(
+        resolveSharedComponents('A103', [{ kind: 'remove', id: 'shared.progress' }]),
+        [],
+    );
+    assert.throws(
+        () =>
+            resolveSharedComponents('A102', [
+                { kind: 'replace', id: 'shared.progress', renderer: 'unregistered' },
+            ]),
+        /Incompatible/,
+    );
+});
+
+test('progress follows committed business stage including resume, back and receipt details', () => {
+    const model = { name: 'example' };
+    const status = (state: ReturnType<typeof startApplication<typeof model>>) =>
+        applicationProgress(state).map(({ status }) => status);
+    const initial = startApplication<typeof model>();
+    assert.deepEqual(status(initial), ['current', 'pending', 'pending']);
+    const review = restoreApplication({ screenId: 'A102', model });
+    assert.deepEqual(status(review), ['completed', 'current', 'pending']);
+    assert.deepEqual(status(applicationTransition(review, { type: 'BACK' })), status(initial));
+    const completion = restoreApplication({ screenId: 'A103', model, receiptId: 'receipt' });
+    const details = restoreApplication({ screenId: 'A102', model, receiptId: 'receipt' });
+    assert.deepEqual(status(completion), ['completed', 'completed', 'current']);
+    assert.deepEqual(status(details), status(completion));
 });

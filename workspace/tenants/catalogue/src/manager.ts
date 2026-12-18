@@ -1,3 +1,4 @@
+import { selectDeclarativePresentation } from '#framework/configuration';
 import { tenantPath, supportsScope, type TenantId, type ProductId } from './scope.ts';
 import { tenantCatalogue } from './configuration/index.ts';
 import { resolvePolicy, type EffectivePolicy } from './configuration/policy.ts';
@@ -22,13 +23,19 @@ export async function resolvePageConfiguration(
     screenId: TemplateScreenId,
 ): Promise<PageConfiguration> {
     const { tenantId, productId } = scope;
-    const { components, template } = await resolveScreenConfiguration(scope, screenId);
+    const { components, template, sharedComponents, presentation } =
+        await resolveScreenConfiguration(scope, screenId);
+    const sharedPresentation = selectDeclarativePresentation(presentation, (id) =>
+        sharedComponents.some((component) => component.id === id),
+    );
     return Object.freeze({
         scope: Object.freeze({ tenantId, productId }),
         screenId,
         // React Server Components require plain serializable objects, not null-prototype maps.
         components: Object.freeze({ ...components }),
         template,
+        sharedComponents,
+        ...(sharedPresentation ? { sharedPresentation } : {}),
     });
 }
 async function resolveActiveScreen(
@@ -36,14 +43,22 @@ async function resolveActiveScreen(
     screenId: ApplicationScreenId,
 ): Promise<ActiveScreenConfiguration> {
     if (!APPLICATION_SCREEN_IDS.includes(screenId)) throw Error('Unknown application screen');
-    const { components, template, composition, presentation, formComponents, summaryFields } =
-        await resolveScreenConfiguration(scope, screenId);
+    const {
+        components,
+        template,
+        composition,
+        presentation,
+        formComponents,
+        summaryFields,
+        sharedComponents,
+    } = await resolveScreenConfiguration(scope, screenId);
     return Object.freeze({
         screenId,
         // React Server Components require plain serializable objects, not null-prototype maps.
         components: Object.freeze({ ...components }),
         template,
         composition,
+        sharedComponents,
         ...(presentation ? { presentation } : {}),
         ...(formComponents.length ? { formComponents } : {}),
         ...(summaryFields ? { summaryFields } : {}),

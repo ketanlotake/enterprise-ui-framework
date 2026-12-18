@@ -18,7 +18,12 @@ import { validateCommittedDestination } from '@company/screen-engine';
 import { SESSION_EXPIRED_EVENT } from '@framework/contracts';
 import type { AppContext } from '@workspace/scope';
 import type { ApplicationScreenId } from '#workspace/screen-identities';
-import type { ComponentConfiguration, ResolvedTemplate } from '@framework/configuration';
+import type {
+    ComponentConfiguration,
+    ResolvedTemplate,
+    ComposedSection,
+    DeclarativePresentationSpec,
+} from '@framework/configuration';
 import { ScreenTemplateProvider } from '@workspace/screen-templates';
 import { ComponentConfigurationProvider } from '@framework/design-system';
 import {
@@ -339,12 +344,16 @@ export function ApplicationScreenView({
     screenId,
     template,
     components,
+    sharedComponents,
+    sharedPresentation,
     coverageRenderer,
     children,
 }: {
     screenId: ApplicationScreenId;
     template: ResolvedTemplate;
     components: ComponentConfiguration;
+    sharedComponents: readonly ComposedSection[];
+    sharedPresentation?: DeclarativePresentationSpec;
     coverageRenderer?: string;
     children: ReactNode;
 }) {
@@ -357,7 +366,11 @@ export function ApplicationScreenView({
     );
     return (
         <ComponentConfigurationProvider screenId={screenId} configuration={components}>
-            <ScreenTemplateProvider configuration={template}>
+            <ScreenTemplateProvider
+                configuration={template}
+                sharedComponents={sharedComponents}
+                sharedPresentation={sharedPresentation}
+            >
                 <ApplicationVariantProvider value={variant}>{children}</ApplicationVariantProvider>
             </ScreenTemplateProvider>
         </ComponentConfigurationProvider>

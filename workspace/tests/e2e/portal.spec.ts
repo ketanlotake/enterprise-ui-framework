@@ -18,6 +18,9 @@ test('tablet registration, review, edit and actual submission', async ({ page })
     await page.goto('/beta/health/application');
     await expect(page.getByRole('heading', { name: 'Information Registration' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Beta health application' })).toBeVisible();
+    const progress = page.getByRole('list', { name: 'Application progress' });
+    const currentStage = progress.locator('[aria-current="step"]');
+    await expect(currentStage).toContainText('Information Registration');
     let writes = 0;
     page.on('request', (req) => {
         if (req.method() === 'POST' && req.headers()['next-action']) writes++;
@@ -44,6 +47,7 @@ test('tablet registration, review, edit and actual submission', async ({ page })
     expect(response.status()).toBe(200);
     expect(response.headers()['content-type']).toContain('text/x-component');
     await expect(page.getByRole('heading', { name: 'Confirm Your Information' })).toBeVisible();
+    await expect(currentStage).toContainText('Confirmation');
     await expect(page.getByText('Playwright Customer', { exact: true })).toBeVisible();
     await expect(page.getByText('Premium', { exact: true })).toBeVisible();
     expect(writes).toBe(1);
@@ -51,6 +55,7 @@ test('tablet registration, review, edit and actual submission', async ({ page })
     const resumeUrl = page.url();
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Confirm Your Information' })).toBeVisible();
+    await expect(currentStage).toContainText('Confirmation');
     await expect(page.getByText('Playwright Customer', { exact: true })).toBeVisible();
     expect(writes).toBe(1);
     await expect(page.getByRole('button', { name: 'Send for review' })).toBeDisabled();
@@ -58,6 +63,7 @@ test('tablet registration, review, edit and actual submission', async ({ page })
     await expect(page.getByLabel(/Full name/)).toHaveValue('Playwright Customer');
     await page.goto(resumeUrl);
     await expect(page.getByLabel(/Full name/)).toHaveValue('Playwright Customer');
+    await expect(currentStage).toContainText('Information Registration');
     await page.getByLabel(/Address/).fill('Tokyo, Japan');
     await page.getByRole('button', { name: 'Next: Confirmation' }).click();
     await expect(page.getByText('Tokyo, Japan', { exact: true })).toBeVisible();
@@ -76,12 +82,14 @@ test('tablet registration, review, edit and actual submission', async ({ page })
     await page.getByRole('checkbox', { name: /I confirm/ }).check();
     await page.getByRole('button', { name: 'Send for review' }).click();
     await expect(page.getByRole('heading', { name: 'Application confirmed.' })).toBeVisible();
+    await expect(currentStage).toContainText('Completion');
     await expect(page.getByText(/Application saved:/)).toBeVisible();
     expect(writes).toBe(4);
     await page.getByRole('button', { name: /View application details/ }).click();
     await expect(page.getByRole('heading', { name: 'Application Details' })).toBeVisible();
     await page.goto(resumeUrl);
     await expect(page.getByRole('heading', { name: 'Application Details' })).toBeVisible();
+    await expect(currentStage).toContainText('Completion');
     await expect(page.getByText('Tokyo, Japan', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Edit Contractor Information' })).toHaveCount(0);
     await page.goto('/beta/health/customers');

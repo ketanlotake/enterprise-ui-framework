@@ -41,7 +41,11 @@ export function CustomerSearchScreen({
             screenId={SCREEN_IDS.customers}
             configuration={configuration.components}
         >
-            <ScreenTemplateProvider configuration={configuration.template}>
+            <ScreenTemplateProvider
+                configuration={configuration.template}
+                sharedComponents={configuration.sharedComponents}
+                sharedPresentation={configuration.sharedPresentation}
+            >
                 <ScreenRuntime
                     definition={customerSearchDefinition}
                     workspace={ctx}

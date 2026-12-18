@@ -1,6 +1,7 @@
 import { identity } from './identity.ts';
 import { defineScreenMetadata, prefixedIds } from '../catalogue/contracts.ts';
 import {
+    applicationSharedComponents,
     partySections,
     partyFields,
     partyRegistry,
@@ -11,6 +12,7 @@ import {
 import { lifeDesignFields, policySummaryIds } from '../shared/products/life/metadata.ts';
 export default defineScreenMetadata({
     identity,
+    sharedComponents: applicationSharedComponents,
     templates: [
         'confirmation-two-column',
         'confirmation-single-column',
@@ -19,6 +21,7 @@ export default defineScreenMetadata({
     sections: [...sectionIds, 'section.productDesign'] as const,
     componentIds: [
         'screen',
+        'shared.progress',
         'layout',
         'card.policy',
         ...prefixedIds('section', partySections),

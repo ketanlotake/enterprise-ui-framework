@@ -45,7 +45,11 @@ export function DashboardScreen({
             screenId={SCREEN_IDS.dashboard}
             configuration={configuration.components}
         >
-            <ScreenTemplateProvider configuration={configuration.template}>
+            <ScreenTemplateProvider
+                configuration={configuration.template}
+                sharedComponents={configuration.sharedComponents}
+                sharedPresentation={configuration.sharedPresentation}
+            >
                 <ScreenRuntime
                     definition={dashboardDefinition}
                     workspace={ctx}

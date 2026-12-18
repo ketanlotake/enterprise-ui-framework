@@ -49,22 +49,24 @@ export function StepFrame({
     templateId,
     step,
     steps,
+    sharedComponents,
     subtitle,
     progressLabel,
     showProgress = true,
     showSubtitle = true,
 }: FrameProps & {
-    step: number;
-    steps: readonly string[];
+    step?: number;
+    steps?: readonly string[];
+    sharedComponents?: ReactNode;
     subtitle: string;
-    progressLabel: string;
+    progressLabel?: string;
     showProgress?: boolean;
     showSubtitle?: boolean;
 }) {
     const heading = useRef<HTMLHeadingElement>(null);
     useEffect(() => {
         heading.current?.focus();
-    }, [step]);
+    }, [step, title]);
     return (
         <Box data-screen-template={templateId} sx={{ maxWidth, mx: 'auto', minWidth: 0 }}>
             <Typography
@@ -94,87 +96,127 @@ export function StepFrame({
                     {subtitle}
                 </Typography>
             )}
-            {showProgress && (
-                <Box
-                    component="ol"
-                    aria-label={progressLabel}
-                    sx={{
-                        listStyle: 'none',
-                        px: 0,
-                        py: { xs: 2, sm: 3 },
-                        m: 0,
-                        mb: 1.5,
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: { xs: 1, sm: 2 },
-                    }}
-                >
-                    {steps.map((label, index) => (
-                        <Box
-                            component="li"
-                            key={index}
-                            aria-current={step === index + 1 ? 'step' : undefined}
-                            sx={{
-                                minWidth: 0,
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: { xs: 0.75, sm: 1.25 },
-                                flex: index < steps.length - 1 ? 1 : '0 1 auto',
-                            }}
-                        >
-                            <Box
-                                component="span"
-                                aria-hidden="true"
-                                sx={{
-                                    display: 'grid',
-                                    placeItems: 'center',
-                                    width: 32,
-                                    height: 32,
-                                    flexShrink: 0,
-                                    borderRadius: '50%',
-                                    bgcolor:
-                                        step >= index + 1
-                                            ? 'primary.main'
-                                            : 'action.disabledBackground',
-                                    color:
-                                        step >= index + 1
-                                            ? 'primary.contrastText'
-                                            : 'text.secondary',
-                                    fontWeight: 600,
-                                }}
-                            >
-                                {step > index + 1 ? '✓' : index + 1}
-                            </Box>
-                            <Typography
-                                component="span"
-                                sx={{
-                                    color: step === index + 1 ? 'primary.main' : 'text.secondary',
-                                    fontWeight: step === index + 1 ? 650 : 400,
-                                    fontSize: { xs: 11, sm: 14 },
-                                    overflowWrap: 'anywhere',
-                                }}
-                            >
-                                {label}
-                            </Typography>
-                            {index < steps.length - 1 && (
-                                <Box
-                                    aria-hidden="true"
-                                    sx={{
-                                        height: '1px',
-                                        flex: 1,
-                                        minWidth: 4,
-                                        bgcolor: step > index + 1 ? 'primary.main' : 'divider',
-                                    }}
-                                />
-                            )}
-                        </Box>
-                    ))}
-                </Box>
-            )}
+            {sharedComponents ??
+                (showProgress && steps && step !== undefined && (
+                    <ProgressIndicator
+                        label={progressLabel ?? 'Progress'}
+                        stages={steps.map((label, index) => ({
+                            id: String(index),
+                            label,
+                            status:
+                                step > index + 1
+                                    ? 'completed'
+                                    : step === index + 1
+                                      ? 'current'
+                                      : 'pending',
+                        }))}
+                    />
+                ))}
             {children}
         </Box>
     );
 }
+/** A display-only component: consumers supply actual milestone statuses. */
+export type ProgressStage = Readonly<{
+    id: string;
+    label: string;
+    status: 'pending' | 'current' | 'completed' | 'skipped';
+}>;
+export function ProgressIndicator({
+    stages,
+    label,
+    compact = false,
+}: {
+    stages: readonly ProgressStage[];
+    label: string;
+    compact?: boolean;
+}) {
+    if (!stages.length) return null;
+    return (
+        <Box
+            component="ol"
+            aria-label={label}
+            sx={{
+                listStyle: 'none',
+                px: 0,
+                py: compact ? 1 : { xs: 2, sm: 3 },
+                m: 0,
+                mb: 1.5,
+                display: 'flex',
+                alignItems: 'center',
+                gap: { xs: 1, sm: 2 },
+            }}
+        >
+            {stages.map((stage, index) => (
+                <Box
+                    component="li"
+                    key={stage.id}
+                    aria-current={stage.status === 'current' ? 'step' : undefined}
+                    data-stage-status={stage.status}
+                    aria-label={`${stage.label}: ${stage.status}`}
+                    sx={{
+                        minWidth: 0,
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: { xs: 0.75, sm: 1.25 },
+                        flex: index < stages.length - 1 ? 1 : '0 1 auto',
+                    }}
+                >
+                    <Box
+                        component="span"
+                        aria-hidden="true"
+                        sx={{
+                            display: 'grid',
+                            placeItems: 'center',
+                            width: compact ? 24 : 32,
+                            height: compact ? 24 : 32,
+                            flexShrink: 0,
+                            borderRadius: '50%',
+                            bgcolor:
+                                stage.status === 'current' || stage.status === 'completed'
+                                    ? 'primary.main'
+                                    : 'action.disabledBackground',
+                            color:
+                                stage.status === 'current' || stage.status === 'completed'
+                                    ? 'primary.contrastText'
+                                    : 'text.secondary',
+                            fontWeight: 600,
+                        }}
+                    >
+                        {stage.status === 'completed'
+                            ? '✓'
+                            : stage.status === 'skipped'
+                              ? '–'
+                              : index + 1}
+                    </Box>
+                    <Typography
+                        component="span"
+                        sx={{
+                            color: stage.status === 'current' ? 'primary.main' : 'text.secondary',
+                            fontWeight: stage.status === 'current' ? 650 : 400,
+                            fontSize: { xs: 11, sm: 14 },
+                            overflowWrap: 'anywhere',
+                        }}
+                    >
+                        {stage.label}
+                    </Typography>
+                    {index < stages.length - 1 && (
+                        <Box
+                            aria-hidden="true"
+                            sx={{
+                                height: '1px',
+                                flex: 1,
+                                minWidth: 4,
+                                bgcolor: stage.status === 'completed' ? 'primary.main' : 'divider',
+                            }}
+                        />
+                    )}
+                </Box>
+            ))}
+        </Box>
+    );
+}
+
 export function ActionBar({
     children,
     sticky = false,

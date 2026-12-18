@@ -726,6 +726,9 @@ test('registration transports serializable component descriptors for client comp
     expect(view.props).not.toHaveProperty('screen');
     expect(view.props).not.toHaveProperty('composition');
     expect(view.props.template.sectionOrder).toEqual([]);
+    expect(view.props.sharedComponents).toEqual([
+        { id: 'shared.progress', renderer: 'workflow.progress' },
+    ]);
     const entry = view.props.children as ReactElement<{
         configuration: {
             commonComponents: readonly { id: string }[];
@@ -766,4 +769,54 @@ test('screen-owned composers reject incompatible slots and missing committed fac
     const completion = await resolveApplicationScreen(scope, 'A103');
     expect(() => composeApplicationScreen(confirmation)).toThrow(/payment/);
     expect(() => composeApplicationScreen(completion)).toThrow(/receipt/);
+});
+
+test('shared progress rules resolve from live registration model and workflow facts without changing screen content', async () => {
+    const Host = healthUi.ProductUiProvider;
+    const ctx = {
+        tenantId: 'beta',
+        productId: 'health',
+        userId: 'alice',
+        locale: 'en',
+        permissions: ['application:create'],
+    } as const;
+    const configuration = await resolveApplicationEntry(ctx);
+    const initialView = composeApplicationScreen({
+        ...configuration.screen,
+        presentation: {
+            ids: ['shared.progress'],
+            optionalVisibility: ['shared.progress'],
+            rules: [
+                {
+                    when: {
+                        all: [
+                            { path: 'model.email', operator: 'equals', value: 'test@example.test' },
+                            { path: 'workflow.step', operator: 'equals', value: 'registration' },
+                            {
+                                path: 'backend.calculationStatus',
+                                operator: 'equals',
+                                value: 'idle',
+                            },
+                        ],
+                    },
+                    components: { 'shared.progress': { label: 'Updated application progress' } },
+                },
+            ],
+        },
+    });
+    render(
+        <QueryClientProvider client={new QueryClient()}>
+            <Host
+                ctx={{ ...ctx, permissions: [...ctx.permissions] }}
+                {...composedProps(configuration)}
+                initialView={initialView}
+            />
+        </QueryClientProvider>,
+    );
+    expect(await screen.findByRole('list', { name: 'Application progress' })).toBeVisible();
+    fireEvent.change(screen.getByLabelText(/Email/), { target: { value: 'test@example.test' } });
+    expect(await screen.findByRole('list', { name: 'Updated application progress' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Information Registration' })).toBeVisible();
+    fireEvent.change(screen.getByLabelText(/Email/), { target: { value: '' } });
+    expect(await screen.findByRole('list', { name: 'Application progress' })).toBeVisible();
 });

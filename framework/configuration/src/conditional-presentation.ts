@@ -109,6 +109,29 @@ export function mergeDeclarativePresentation(
     });
 }
 
+/** Select rule targets for a rendering region, preserving authored order and conditions. */
+export function selectDeclarativePresentation(
+    spec: DeclarativePresentationSpec | undefined,
+    includes: (id: string) => boolean,
+): DeclarativePresentationSpec | undefined {
+    if (!spec) return undefined;
+    const ids = spec.ids.filter(includes);
+    if (!ids.length) return undefined;
+    const selected = new Set(ids);
+    const rules = spec.rules.flatMap((rule) => {
+        const components = Object.fromEntries(
+            Object.entries(rule.components).filter(([id]) => selected.has(id)),
+        );
+        return Object.keys(components).length ? [{ ...rule, components }] : [];
+    });
+    return {
+        ids,
+        optionalVisibility: spec.optionalVisibility?.filter((id) => selected.has(id)),
+        dynamicFields: spec.dynamicFields?.filter((id) => selected.has(id)),
+        rules,
+    };
+}
+
 /** Denial-only constraints run after scoped presentation rules. */
 export type PresentationGuard<Facts, Id extends string> = Readonly<{
     when: (facts: Readonly<Facts>) => boolean;
