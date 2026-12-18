@@ -66,7 +66,7 @@ Do not choose an identity provider, database or retention policy before the rele
 
 | ID | Task | Priority | Suggested owner | Acceptance criteria |
 | --- | --- | --- | --- | --- |
-| [ ] OPS-09 | Production persisted workflow resume | P1 | Workspace / backend | Demo implements opaque workflow ID, authorized read, committed model/position, START restoration and refresh. Production Cosmos DB adapter, application-list discovery, expiry/retention, incomplete draft persistence and full integrated verification remain open. See ADR-031. |
+| [ ] OPS-09 | Production persisted workflow resume | P1 | Workspace / backend | Demo implements opaque workflow ID, authorized read, committed model/position, START restoration and refresh. Production Cosmos DB adapter, application-list discovery, expiry/retention, incomplete draft persistence (coordinate UI-02) and full integrated verification remain open. See ADR-031. |
 | [ ] OPS-01 | Structured observability | P1 | Platform / DevOps | Correlated sanitized logs, metrics and distributed traces; no customer payloads or credentials in telemetry. |
 | [ ] OPS-02 | Health, readiness and failure recovery | P1 | Backend / DevOps | Dependency health and readiness, recovery/failure drills, timeouts and degraded paths; circuit breakers only if justified. |
 | [ ] OPS-03 | Load, memory and fault-isolation verification | P0 | Platform / DevOps | Representative tenant and product workload, concurrent requests, memory stabilization, p95/p99 latency, overload and noisy-neighbor tests; evaluate deployment-wide admission if needed. Depends on ARCH-03 and production topology. |
@@ -84,11 +84,23 @@ Do not choose an identity provider, database or retention policy before the rele
 | [ ] SCALE-02 | Developer onboarding and ownership handoff | P1 | Team leads | New developer can trace a request, extend configuration and add a screen from current docs; ownership, review paths and conventions accepted. |
 | [ ] SCALE-03 | Production acceptance review | P0 | All owners | Approved business, security, persistence, delivery, UX and SLO evidence; all relevant blockers closed or explicitly accepted by responsible owners. Passing demo CI alone is insufficient. |
 
+## F. Remaining UI framework capabilities
+
+Use the existing screen, model, action, configuration and workflow ownership boundaries. These are open backlog items, not approved runtime designs. Production service contracts remain separate from UI capability verification.
+
+| ID | Task | Priority | Suggested owner | Acceptance criteria |
+| --- | --- | --- | --- | --- |
+| [ ] UI-01 | Typed component event configuration | P1 | Platform / workspace | Support explicit, typed screen-owned bindings for applicable component events (change, blur, focus and click) with validated payloads, existing action coordination and cancellation. Preserve ordinary React handlers, registered component capabilities and required validation. Demonstrate multiple dependent-field updates and a cancellable API-triggered event without adding an unrestricted event bus or action registry. Depends on UI-05 for the shared model update convention. |
+| [ ] UI-02 | Save and Save and Exit | P1 | Workspace / backend | Provide explicit save actions independent of NEXT/BACK, supporting authorized incomplete draft persistence without bypassing mandatory final validation. SAVE keeps the current screen; SAVE_AND_EXIT leaves only after a matching committed acknowledgement. Retain the current workflow ID, version and model, handle failures and uncertain writes, and verify resume, dirty-state handling and tenant isolation. Do not store business data in browser storage. UI fixtures may use injected services; coordinate the approved production draft contract with OPS-09 and PROD-04. |
+| [ ] UI-03 | Authorized direct workflow screen entry | P2 | Workspace / backend | Support entry to an explicitly requested eligible screen within an existing workflow, with scope/user authorization and authoritative workflow-state and transition eligibility checks before displaying it. Reject unknown, inaccessible or ineligible destinations without exposing data; restore the committed model, version and receipt as applicable and run START. Preserve resume by workflow ID and committed navigation; do not allow arbitrary screen IDs to bypass required steps. |
+| [ ] UI-04 | Configuration schema and screen-view compatibility | P2 | Platform / workspace | Define explicit compatibility expectations for configuration schema and resolved screen-view formats, validate supported versions and fail safely on unsupported combinations. Test compatible changes, incompatible inputs and coordinated deployment/rollback; record migration guidance where required. Retain the current V1 labels until an approved change, existing type/schema guards, immutable definitions and stateless resolution. No runtime configuration server or refresh cache required. |
+| [ ] UI-05 | Complete cross-field model synchronization verification | P1 | Platform / workspace / QA | PR #65 is open; verify and merge only after required CI and owner review. Confirm typed updates within one mounted React Hook Form model, independent application instances, registered field eligibility, validated response mapping, no-op/dirty handling and validation of the final updated combination. Preserve acknowledged NEXT/BACK/resume and immutable committed review; mark complete only for the verified scope. |
+
 ## Recommended execution order
 
 1. ARCH-01, ARCH-02: finalize the existing baseline and check its UX trade-offs.
 2. ARCH-03/04, ENG-01/04/05: collect performance evidence and improve reproducibility/security gates.
-3. ARCH-06–10, ENG-03/06–12, SCALE-01/02: strengthen the framework and engineering workflow before expanding the catalogue. ARCH-05 is a profiling task, not a mandate to cache schemas.
+3. ARCH-06–10, ENG-03/06–12, SCALE-01/02: strengthen the framework and engineering workflow before expanding the catalogue. Complete UI-05, then UI-01 and UI-02 (subject to the draft contract); address UI-03/04 according to demonstrated workflow and compatibility requirements. ARCH-05 is a profiling task, not a mandate to cache schemas.
 4. PROD-01 first; then approve identity, persistence, quotation and privacy contracts; implement PROD-02–07 in dependency order.
 5. OPS-01–08 and SCALE-03: operational and UX acceptance before production release. Some activities can proceed in parallel where dependencies permit.
 
