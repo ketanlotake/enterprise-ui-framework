@@ -10,9 +10,25 @@ import { z } from 'zod';
 import { SCREEN_IDS, type ApplicationScreenId } from '#workspace/screen-identities';
 import type { AppContext } from '@workspace/scope';
 import type { ApplicationEntryConfiguration } from '@workspace/configuration-types';
-import { useFormContext, Controller, type UseFormReturn } from 'react-hook-form';
+import {
+    useFormContext,
+    Controller,
+    useWatch,
+    type Control,
+    type DeepPartial,
+    type UseFormReturn,
+} from 'react-hook-form';
 import { MenuItem } from '@mui/material';
-import { AppField } from '@company/design-system';
+import { AppField, useComponentPresentation } from '@company/design-system';
+import { ProgressIndicator } from '@framework/screen-templates';
+import {
+    SharedComponents,
+    useScreenTemplate,
+    useSharedComponentConfiguration,
+    type SharedComponentRenderer,
+} from '@company/screen-templates';
+import { tenantPath } from '@workspace/scope';
+import { applicationProgress } from './workflow';
 import {
     configuredDefaults,
     configuredFieldIssues,
@@ -220,4 +236,114 @@ export function useApplicationVariant() {
     const variant = useContext(VariantContext);
     if (!variant) throw Error('Product UI bindings required');
     return variant;
+}
+
+/** Explicit current-screen facts; no arbitrary component instance access or separate data store. */
+export type ApplicationSharedFacts = Readonly<{
+    model: Readonly<DeepPartial<ApplicationInput>> | undefined;
+    committedModel: Readonly<ApplicationInput> | undefined;
+    componentData: Readonly<{ confirmationAccepted?: boolean }>;
+    backend: Readonly<{ calculationStatus: string; calculation?: PremiumCalculation }>;
+    workflow: Readonly<{
+        step: ReviewState<ApplicationInput>['step'];
+        screenId: ApplicationScreenId;
+        stages: ReturnType<typeof applicationProgress>;
+        showReceiptDetails: boolean;
+    }>;
+}>;
+function Progress({
+    configId,
+    facts,
+    compact = false,
+}: {
+    configId: string;
+    facts: ApplicationSharedFacts;
+    compact?: boolean;
+}) {
+    const config = useComponentPresentation(configId);
+    const template = useScreenTemplate();
+    if (!template.showProgress) return null;
+    return (
+        <ProgressIndicator
+            stages={facts.workflow.stages}
+            label={config?.label ?? 'Application progress'}
+            compact={compact}
+        />
+    );
+}
+const sharedRenderers: Readonly<Record<string, SharedComponentRenderer<ApplicationSharedFacts>>> =
+    Object.freeze({
+        'workflow.progress': Progress,
+        'workflow.progress.compact': (props) => <Progress {...props} compact />,
+    });
+export function ApplicationSharedRegion({
+    screenId,
+    model,
+    componentData = {},
+}: {
+    screenId: ApplicationScreenId;
+    model?: DeepPartial<ApplicationInput>;
+    componentData?: ApplicationSharedFacts['componentData'];
+}) {
+    const session = useWorkflowSession(screenId);
+    const { components, presentation } = useSharedComponentConfiguration();
+    const committedModel =
+        session.navigation.review.step === 'registration'
+            ? session.draft
+            : session.navigation.review.snapshot;
+    const calculation = session.premiumCalculation;
+    const validCalculation =
+        calculation?.inputKey &&
+        calculation.inputKey === premiumCalculationKey(model ?? committedModel)
+            ? calculation
+            : undefined;
+    const facts: ApplicationSharedFacts = {
+        model: model ?? committedModel,
+        committedModel,
+        componentData,
+        backend: {
+            calculationStatus: validCalculation?.status ?? 'idle',
+            ...(validCalculation?.status === 'ready'
+                ? { calculation: validCalculation.result }
+                : {}),
+        },
+        workflow: {
+            step: session.navigation.review.step,
+            screenId,
+            stages: applicationProgress(session.navigation),
+            showReceiptDetails: session.navigation.showReceiptDetails,
+        },
+    };
+    return (
+        <SharedComponents
+            components={components}
+            renderers={sharedRenderers}
+            facts={facts}
+            scope={session.workspace}
+            ancestry={tenantPath(session.workspace.tenantId)}
+            presentation={presentation}
+        />
+    );
+}
+/** Subscribe only the shared region, not the whole registration screen, to changing form facts. */
+function LiveRegistrationSharedRegion({ control }: { control: Control<ApplicationInput> }) {
+    const model = useWatch({ control });
+    return <ApplicationSharedRegion screenId={SCREEN_IDS.registration} model={model} />;
+}
+export function RegistrationSharedRegion({ control }: { control: Control<ApplicationInput> }) {
+    const { components, presentation } = useSharedComponentConfiguration();
+    if (!components.length) return null;
+    // Static progress consumes only committed workflow facts. Other renderers and any
+    // authored shared presentation rules can observe the live model in an isolated region.
+    const requiresModel =
+        presentation?.rules.length ||
+        components.some(
+            ({ renderer }) =>
+                renderer !== 'workflow.progress' && renderer !== 'workflow.progress.compact',
+        );
+    return requiresModel ? (
+        <LiveRegistrationSharedRegion control={control} />
+    ) : (
+        <ApplicationSharedRegion screenId={SCREEN_IDS.registration} />
+    );
 }

@@ -56,6 +56,7 @@ import { assertComponentId } from '../workspace/tenants/catalogue/src/configurat
 import {
     compositionDefinitions,
     resolveScreenComposition,
+    resolveSharedComponents,
 } from '../workspace/tenants/catalogue/src/configuration/composition.ts';
 import { templateDefinitions } from '../workspace/tenants/catalogue/src/configuration/contracts.ts';
 import { resolvePolicy } from '../workspace/tenants/catalogue/src/configuration/policy.ts';
@@ -73,6 +74,11 @@ const productTenants = buildProductTenantRestrictions(hierarchy.ids, productRegi
 // Validate every authored scope and component before resolving eligible screens.
 for (const [id, descriptor] of Object.entries(screenMetadata)) {
     const rules = await loadAllScreenRules(id);
+    for (const local of Object.keys(descriptor.sharedComponents?.registry ?? {})) {
+        if (!local.startsWith('shared.'))
+            throw Error('Shared component ID must use shared. prefix: ' + local);
+        assertComponentId(id + '.' + local);
+    }
     const folder = descriptor.identity.folder;
     for (const kind of ['products', 'tenants']) {
         const directory = new URL(folder + '/' + kind + '/', screenRoot);
@@ -150,6 +156,10 @@ for (const tenantId of hierarchy.ids)
                     rules.flatMap(({ apply }) => apply.composition ?? []),
                 );
             }
+            resolveSharedComponents(
+                id,
+                rules.flatMap(({ apply }) => apply.sharedComponents ?? []),
+            );
             const components = mergeComponentConfiguration(
                 rules.flatMap((rule) => (rule.components ? [rule.components] : [])),
             );

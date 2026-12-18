@@ -44,6 +44,7 @@ export {
     LayoutPanel,
 } from './layouts';
 export type { TabItem } from './layouts';
-export { PageFrame, StepFrame, ActionBar } from './frames';
+export { PageFrame, StepFrame, ActionBar, ProgressIndicator } from './frames';
+export type { ProgressStage } from './frames';
 export { ComparisonTable, Timeline } from './display';
 export type { ComparisonColumn, ComparisonRow, TimelineEntry } from './display';

@@ -12,6 +12,7 @@ import {
 } from '@company/screen-engine';
 import {
     useWorkflowSession,
+    ApplicationSharedRegion,
     useApplicationVariant,
     type ConfirmationInput,
     type RenderedSections,
@@ -22,7 +23,6 @@ import { AppButton, useComponentPresentation } from '@company/design-system';
 import { Alert, Box, Checkbox, FormControlLabel, Typography } from '@mui/material';
 import { ConfirmationCoverageSummary, ReviewSectionProvider } from './composition';
 import { useConfirmationActions } from './actions';
-import { APPLICATION_STEPS } from '@workspace/application-workflow';
 type StartData = { payment: ApplicationInput['payment'] };
 function ConfirmationScreen({
     input,
@@ -41,8 +41,12 @@ function ConfirmationScreen({
     return (
         <ActionRegion busy={pending && !complete} label="Submitting application…">
             <WorkflowFrame
-                step={complete ? 3 : 2}
-                steps={APPLICATION_STEPS}
+                sharedComponents={
+                    <ApplicationSharedRegion
+                        screenId={SCREEN_IDS.confirmation}
+                        componentData={{ confirmationAccepted: confirmed }}
+                    />
+                }
                 title={complete ? 'Application Details' : 'Confirm Your Information'}
                 subtitle={
                     complete

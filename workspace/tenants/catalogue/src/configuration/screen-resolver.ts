@@ -7,7 +7,7 @@ import {
 import { loadScreenRules, type PreparedScreenRule } from '#workspace/screen-metadata';
 import { tenantPath, supportsScope, type TenantId, type ProductId } from '../scope.ts';
 import { templateDefinitions, type TemplateScreenId } from './contracts.ts';
-import { resolveScreenComposition } from './composition.ts';
+import { resolveScreenComposition, resolveSharedComponents } from './composition.ts';
 export { templateDefinitions, type TemplateScreenId };
 
 type Scope = Readonly<{ tenantId: TenantId; productId: ProductId }>;
@@ -43,6 +43,10 @@ export async function resolveScreenConfiguration(scope: Scope, screenId: Templat
     for (const { apply } of rules) if (apply.summaryFields) summaryFields = apply.summaryFields;
     return {
         summaryFields,
+        sharedComponents: resolveSharedComponents(
+            screenId,
+            rules.flatMap(({ apply }) => apply.sharedComponents ?? []),
+        ),
         components: componentsFor(rules),
         presentation: mergeDeclarativePresentation(
             rules.flatMap(({ apply }) => (apply.presentation ? [apply.presentation] : [])),

@@ -4,10 +4,16 @@ import type { ReactNode } from 'react';
 import { useComponentPresentation } from '@framework/design-system';
 import { PageFrame, SplitPanel, CenteredLayout } from '@framework/screen-templates';
 import { useScreenTemplate } from './context';
-export type PageProps = { title: string; actions?: ReactNode; children: ReactNode };
+export type PageProps = {
+    title: string;
+    actions?: ReactNode;
+    sharedComponents?: ReactNode;
+    children: ReactNode;
+};
 function PageBody({
     title,
     actions,
+    sharedComponents,
     children,
     compact = false,
 }: PageProps & { compact?: boolean }) {
@@ -22,6 +28,7 @@ function PageBody({
             maxWidth={template.maxWidth}
             compact={compact || template.density === 'compact'}
         >
+            {sharedComponents}
             {children}
         </PageFrame>
     );
@@ -32,20 +39,25 @@ export function StandardPage(props: PageProps) {
 export function CompactPage(props: PageProps) {
     return <PageBody {...props} compact />;
 }
-export type SearchProps = { title: string; filters: ReactNode; children: ReactNode };
-export function StackedSearch({ title, filters, children }: SearchProps) {
+export type SearchProps = {
+    title: string;
+    filters: ReactNode;
+    sharedComponents?: ReactNode;
+    children: ReactNode;
+};
+export function StackedSearch({ title, filters, sharedComponents, children }: SearchProps) {
     return (
-        <PageBody title={title}>
+        <PageBody title={title} sharedComponents={sharedComponents}>
             <Paper sx={{ p: 2 }}>{filters}</Paper>
             <Paper sx={{ overflowX: 'auto' }}>{children}</Paper>
         </PageBody>
     );
 }
-export function SideFilterSearch({ title, filters, children }: SearchProps) {
+export function SideFilterSearch({ title, filters, sharedComponents, children }: SearchProps) {
     const template = useScreenTemplate();
     const right = template.sidebarVisible && template.sidebarPosition === 'right';
     return (
-        <PageBody title={title}>
+        <PageBody title={title} sharedComponents={sharedComponents}>
             <SplitPanel
                 main={<Paper sx={{ overflowX: 'auto' }}>{children}</Paper>}
                 aside={<Paper sx={{ p: 2 }}>{filters}</Paper>}

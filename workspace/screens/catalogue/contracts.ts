@@ -26,6 +26,7 @@ export type ScreenOverride<
     };
     components?: Readonly<Partial<Record<Id, ComponentPresentation>>>;
     composition?: readonly CompositionOperation[];
+    sharedComponents?: readonly CompositionOperation[];
     presentation?: DeclarativePresentationSpec;
     formComponents?: readonly ConfiguredComponent[];
     summaryFields?: readonly ConfiguredSummaryField[];
@@ -125,6 +126,10 @@ export function defineScreenMetadata<
     componentIds: C;
     productComponents: P;
     composition?: O;
+    sharedComponents?: Readonly<{
+        registry: CompositionRegistry;
+        base: readonly ComposedSection[];
+    }>;
 }) {
     return freezeDefinition(definition);
 }
