@@ -73,3 +73,34 @@ without changing the adopted screen configuration structure, trust boundaries or
 No comparative performance improvement is claimed. Backend implementation, localization,
 generated configuration and dependency lockfile are untouched. Full CI and independent owner
 review remain required before squash merge.
+
+## 2026-12-18 — Repository-wide redundancy audit after component events
+
+Baseline main: `734a2b1fb831c6878a7d1e6ae42c4fbae8fff8ce` (PR #68); 370 tracked
+files, each matched against its Git blob SHA. Baseline push CI 50231730013 and
+Architecture governance 50231729985 completed successfully. Review source references,
+aliases, lazy module loaders, test/story entry points, build configuration and dependency
+consumers; backend implementation and localization are intentionally unchanged.
+
+| Finding (cleanup mode) | Evidence | Resolution |
+| --- | --- | --- |
+| Unused mounted query provider (B/G/K/L; medium, confirmed) | Only the shell and component test harness referenced the provider/client; no runtime or test invoked a query/mutation hook. A105 refresh uses the existing action controller and typed service. | Remove provider, lifecycle effect, test wrappers and the two otherwise unreferenced dependency lock entries. Retain all test assertions, mounted state, service cancellation and scope isolation. |
+| Two paths for configured button actions (E/H/L; medium, confirmed) | The generic component tree and renderer accepted both inline button.action and scoped events; only the Life calculation still used inline action. | Migrate calculation to scoped onClick, remove fallback and validate all enabled buttons uniformly against the owning screen's action allowlist. Preserve unconnected disabled buttons. |
+| Forwarding-only resolver / service wiring (D/L; low, confirmed) | resolveApplicationScreen forwarded to resolveActiveScreen; the private service factories were called exactly once at module assembly and route execute lambdas only forwarded arguments. | Export the implementation directly and assemble stateless typed service bindings once. Leave validation, access, correlation, no-store policy and timing wrappers intact. |
+| Unconsumed implementation exports (L; low, confirmed) | RegistrationPanel, RegistrationDesign and the registration component event tables have no consumer outside their owning modules. | Keep the implementations private; no change to the active screen configuration or rendering. |
+
+No entire tracked directory was found to be safe to delete: numbered-screen and tenant
+folders are registered; shared descriptors have multiple real consumers; lazy modules,
+Nx projects, templates, tooling and test fixtures have ownership or verification roles.
+Do not remove these just because they are short or not mounted in the current demo.
+ADR-035 records the source-level migration and superseded query-provider decision.
+
+Verification on the candidate: 64 core tests, 4 PR-policy tests, compiler parity across
+360 screen scopes and 72 backend policy scopes (both generated artifacts unchanged),
+layout, documentation and version guards passed. Source scan confirms zero query-library
+imports or legacy button.action references, and the lockfile removes only the two
+query packages/snapshots and one root dependency specifier. Local dependency installation
+was unavailable (offline registry metadata missing); dependency-dependent formatting,
+config-boundary, typecheck, lint, component tests, builds, browser tests and architecture
+evidence remain pending CI. No full semantic governance approval or performance
+improvement is claimed; independent owner review is required.

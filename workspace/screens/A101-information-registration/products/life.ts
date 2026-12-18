@@ -137,7 +137,6 @@ const formComponents = [
                 button: {
                     id: 'action.calculatePremium',
                     label: 'Calculate premium',
-                    action: 'CALCULATE_PREMIUM',
                     placement: 'below',
                 },
             }),
@@ -259,6 +258,11 @@ export default defineScreenRules(identity.id, [
             formComponents,
             events: [
                 { componentId: 'action.resetDesign', event: 'onClick', action: 'RESET_DESIGN' },
+                {
+                    componentId: 'action.calculatePremium',
+                    event: 'onClick',
+                    action: 'CALCULATE_PREMIUM',
+                },
             ] as const satisfies readonly ComponentEventBinding<
                 'RESET_DESIGN' | 'CALCULATE_PREMIUM'
             >[],

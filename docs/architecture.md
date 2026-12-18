@@ -42,7 +42,7 @@ Dependencies point from workspace toward framework. Framework must not import wo
 | --- | --- |
 | Frontend | Next.js 16, React 19, TypeScript strict, Nx 22, MUI 7 |
 | Forms and validation | React Hook Form and Zod 4 |
-| Server state | Local React screen state and screen action controller; workspace-owned query provider available for compatible consumers, no retained inactive results |
+| Server state | Mounted React screen state and screen action controller; typed cancellable service functions; no query provider or retained inactive results |
 | HTTP | Axios through centralized scoped browser/server clients; typed endpoints, Zod validation and the existing request pipeline |
 | Localization | next-intl 4, demo menu translations |
 | Backend | Spring Boot 3.5, Java 21, Maven |
@@ -91,7 +91,7 @@ References: [typed configuration](typed-configuration.md), [screen metadata](scr
 | --- | --- |
 | Static definitions and finite rule indexes, product-only base composition | Module initialization (lazy for rule modules), deeply immutable; effective configuration is per execution |
 | Browser API client and stateless server services | Module instance; never hold request-specific values |
-| QueryClient, theme, shell state | Mounted authorized workspace |
+| Theme and shell state | Mounted authorized workspace |
 | Draft form and panels: active A101; review snapshot, return preferences and navigation | Mounted application workflow |
 | Screen context and START result | Mounted screen entry |
 | HTTP request ID, verified identity and permissions | Individual request |

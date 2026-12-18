@@ -142,7 +142,7 @@ function ConfiguredFieldRenderer({
     );
     const button = node.button;
     if (!button) return fieldElement;
-    const clickAction = componentEventAction(events, button.id, 'onClick') ?? button.action;
+    const clickAction = componentEventAction(events, button.id, 'onClick');
     const actionButton = (
         <AppButton
             configId={button.id}

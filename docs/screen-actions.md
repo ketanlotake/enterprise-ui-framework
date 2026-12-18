@@ -52,7 +52,7 @@ const definition=defineScreen({
 
 The second snippet is illustrative; WorkspaceContext and loadRequiredData are supplied by the caller. START may return synchronous or asynchronous typed data; startData is passed only after success. Non-no-op handlers run after commit, not during render. No-op renders immediately; even other synchronous handlers run through the committed entry lifecycle and may briefly show loading.
 
-START runs once per mounted entry (including return to a previous screen), not on normal prop changes. Use entryKey for an explicit new business entry with the same screen ID. Retry repeats the original entry inputs. Scope changes remount the entry using screen/user/tenant/product/locale/permission identity. Callers must unmount or key a new entry when repeating the same screen for a different business purpose. Strict Mode may replay setup; handlers must be safe to repeat and read-only. AbortSignal is cancelled on exit; late results cannot update the old runtime. Shared query-cache reads follow TanStack Query's own lifetime and must not be cancelled indiscriminately if another consumer needs them. No automatic form reset or repeated writes on START.
+START runs once per mounted entry (including return to a previous screen), not on normal prop changes. Use entryKey for an explicit new business entry with the same screen ID. Retry repeats the original entry inputs. Scope changes remount the entry using screen/user/tenant/product/locale/permission identity. Callers must unmount or key a new entry when repeating the same screen for a different business purpose. Strict Mode may replay setup; handlers must be safe to repeat and read-only. AbortSignal is cancelled on exit; late results cannot update the old runtime. Independent reads belong to their mounted consumer; cancel obsolete requests without cancelling unrelated work. No automatic form reset or repeated writes on START.
 
 Lazy preload caches module definitions, never START data or user context. The actual START is executed on entry, not on preloading. Initial Next.js route and dashboard streaming still use existing Suspense boundaries.
 
@@ -100,15 +100,7 @@ The demo still supports A101–A103; the actual conditional BACK action reuses t
 
 ## Ordinary component API calls
 
-Use React hooks or TanStack Query directly for independent operations when appropriate, without registration in defineScreen or the workflow. A105 START and CustomerSearchComposition use the same scoped getCustomers read; the composition uses apiAction (built on resultAction), local state and ActionRegion for cancellable refresh. Product-specific premium/rate operations remain disabled pending approved service contracts. For a future premium component, use a scoped mutation, input validation, stale-result protection and disabled conflicting controls; do not invent financial values.
-
-```tsx
-const premium=useMutation({mutationFn:premiumService.calculate,retry:false});
-// Illustrative only, real service required.
-<ActionRegion busy={premium.isPending} label="Calculating premium…">
-    {/* Existing fields and validated result */}
-</ActionRegion>
-```
+Use local React hooks and typed service functions directly for independent operations when appropriate, without registration in defineScreen or the workflow. A105 START and CustomerSearchComposition use the same scoped getCustomers read; the composition uses apiAction (built on resultAction), local state and ActionRegion for cancellable refresh. Product-specific premium/rate operations remain disabled pending approved service contracts. For a future premium component, use a scoped typed service, input validation, stale-result protection and disabled conflicting controls; do not invent financial values.
 
 ## Typed API actions
 
@@ -135,13 +127,12 @@ required shape omit mapResponse. apply receives only the inferred mapped output 
 mounted screen state, explicit React Hook Form fields via applyFormResponse, or a workflow-owned
 result via its existing setter. Use a validated snapshot and isCurrent for input-dependent results;
 do not apply stale or aborted values or interpret a mapper as business authorization. No new
-state store, API registry, query cache or workflow controller. Independent operations may still
-use TanStack Query with the shell's no-retry/no-retained-result policy. Do not wrap a committed
+state store, API registry, query cache or workflow controller. Independent operations use local state and typed services, with cancellation and no automatic write retry. Do not wrap a committed
 Server Action transition in a new HTTP API, and do not invent premium or rate endpoints.
 
 ## Optional coordinated actions
 
-useScreenActions({ACTION:{execute,loading}}) remains an optional helper for coordinated screen actions. It provides typed keys, synchronous duplicate lock, safe error state, AbortSignal and stale completion protection. execute may return a typed result or a promise. run(id) retains its boolean result; runResult(id) returns success with the inferred value, or busy, obsolete, or error. resultAction applies a validated result only if the signal is live and its optional isCurrent check passes. Opt in to latest-read only for a read; the same read can supersede itself and cancelRead invalidates it. Writes keep the synchronous exclusive lock. See [dynamic UI interactions](dynamic-ui-interactions.md). isExecuting() checks the synchronous lock inside event handlers. Ordinary React event handlers and TanStack Query operations need no wrapper.
+useScreenActions({ACTION:{execute,loading}}) remains an optional helper for coordinated screen actions. It provides typed keys, synchronous duplicate lock, safe error state, AbortSignal and stale completion protection. execute may return a typed result or a promise. run(id) retains its boolean result; runResult(id) returns success with the inferred value, or busy, obsolete, or error. resultAction applies a validated result only if the signal is live and its optional isCurrent check passes. Opt in to latest-read only for a read; the same read can supersede itself and cancelRead invalidates it. Writes keep the synchronous exclusive lock. See [dynamic UI interactions](dynamic-ui-interactions.md). isExecuting() checks the synchronous lock inside event handlers. Ordinary React event handlers and local typed service operations need no wrapper.
 
 | Mode | Rendering convention |
 | --- | --- |

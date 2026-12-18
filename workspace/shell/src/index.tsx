@@ -1,6 +1,5 @@
 'use client';
 import { useState, useEffect, type ReactNode } from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider, useTranslations } from 'next-intl';
 import { Alert, Box, Button, Container, Stack, Toolbar, Typography } from '@mui/material';
 import Link from 'next/link';
@@ -198,36 +197,19 @@ export function TenantApplicationShell({
         window.addEventListener(SESSION_EXPIRED_EVENT, expire);
         return () => window.removeEventListener(SESSION_EXPIRED_EVENT, expire);
     }, []);
-    const [queryClient] = useState(
-        () =>
-            new QueryClient({
-                defaultOptions: {
-                    queries: { staleTime: 0, gcTime: 0, retry: false },
-                    mutations: { retry: false, gcTime: 0 },
-                },
-            }),
-    );
-    useEffect(
-        () => () => {
-            void queryClient.cancelQueries();
-        },
-        [queryClient],
-    );
     return (
-        <QueryClientProvider client={queryClient}>
-            <NextIntlClientProvider locale={context.locale} messages={messages[context.locale]}>
-                <DesignProvider brand={brand} baseline={false}>
-                    <TenantNavigationLayout context={context} brand={brand}>
-                        {children}
-                    </TenantNavigationLayout>
-                    <SessionExpiredDialog
-                        open={isSessionExpired}
-                        message="Sign in again. Leaving loses any unsaved changes; pending writes are not automatically retried."
-                        onSignIn={() => window.location.assign('/login')}
-                    />
-                </DesignProvider>
-            </NextIntlClientProvider>
-        </QueryClientProvider>
+        <NextIntlClientProvider locale={context.locale} messages={messages[context.locale]}>
+            <DesignProvider brand={brand} baseline={false}>
+                <TenantNavigationLayout context={context} brand={brand}>
+                    {children}
+                </TenantNavigationLayout>
+                <SessionExpiredDialog
+                    open={isSessionExpired}
+                    message="Sign in again. Leaving loses any unsaved changes; pending writes are not automatically retried."
+                    onSignIn={() => window.location.assign('/login')}
+                />
+            </DesignProvider>
+        </NextIntlClientProvider>
     );
 }
 
