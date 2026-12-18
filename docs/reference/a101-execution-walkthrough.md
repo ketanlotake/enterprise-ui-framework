@@ -40,15 +40,14 @@ Page()
 └── TenantProductLayout
     └── ApplicationWorkflowEntry()
         ├── composeApplicationScreen(A101)
-        │   └── screenEntry()
+        │   └── entries[A101] → RegistrationEntry
         │       └── serializable common/dynamic section descriptors + rules + actions
         └── ProductUiProvider [client boundary]
             └── ApplicationWorkflow
                 ├── startApplication()
                 └── ApplicationScreenView
                     ├── bindVariant()
-                    ├── ComponentConfigurationProvider
-                    ├── ScreenTemplateProvider
+                    ├── ScreenRenderer (component and template providers)
                     └── ApplicationVariantProvider
                         └── RegistrationEntry
                             ├── renderRegistrationSections() / prepareSections()
@@ -91,7 +90,7 @@ RegistrationScreen (form submit)
                         │       ├── Receive committed acknowledgement
                         │       ├── resolveApplicationScreen(A102)
                         │       └── composeApplicationScreen(A102)
-                        │           └── screenEntry() → ConfirmationEntry
+                        │           └── entries[A102] → ConfirmationEntry
                         ├── Parse acknowledgement
                         ├── validateCommittedDestination()
                         ├── Update checkpoint and clear pending operation
@@ -100,7 +99,7 @@ RegistrationScreen (form submit)
                     ├── applicationTransition()
                     │   └── beginReview() [clone and freeze snapshot]
                     └── setJourney()
-                        └── ApplicationScreenView (A102)
+                        └── ApplicationScreenView (A102) → ScreenRenderer
                             └── ConfirmationEntry
                                 └── ScreenRuntime
                                     ├── START (committed snapshot payment)
@@ -124,10 +123,11 @@ Paths are relative to the repository root.
 | resolveApplicationEntry / resolveApplicationScreen | `workspace/tenants/catalogue/src/manager.ts` |
 | resolveScreenConfiguration / resolvePresentation | `workspace/tenants/catalogue/src/configuration/screen-resolver.ts` |
 | resolvePolicy / resolveScreenComposition | `workspace/tenants/catalogue/src/configuration/policy.ts`, `workspace/tenants/catalogue/src/configuration/composition.ts` |
-| TenantProductLayout / ApplicationWorkflowEntry / composeApplicationScreen | `workspace/apps/portal/src/composition/tenant-product-layout.tsx`, `workspace/apps/portal/src/composition/application-workflow-entry.tsx`, `workspace/apps/portal/src/composition/compose-application-screen.tsx` |
+| TenantProductLayout / ApplicationWorkflowEntry / composeApplicationScreen | `workspace/apps/portal/src/composition/tenant-product-layout.tsx`, `workspace/apps/portal/src/composition/application-workflow-entry.tsx`, `workspace/workflows/application/client/entries.server.tsx` |
 | resolveScreenConfiguration / renderRegistrationSections / prepareSections | `workspace/tenants/catalogue/src/configuration/screen-resolver.ts`, `workspace/screens/A101-information-registration/client/composition.tsx`, `workspace/screen-templates/src/prepare-sections.ts` |
 | ConfiguredFormTree | `workspace/screen-templates/src/ConfiguredFormTree.tsx` |
 | ProductUiProvider / bindVariant | `workspace/apps/portal/src/composition/products/product-ui-provider.tsx` |
+| ScreenRenderer | `workspace/screen-templates/src/ScreenRenderer.tsx` |
 | ApplicationWorkflow / ApplicationScreenView / dispatch / persist | `workspace/workflows/application/client/ApplicationWorkflow.tsx` |
 | startApplication / applicationTransition / beginReview | `workspace/workflows/application/workflow.ts` |
 | RegistrationEntry / RegistrationScreen | `workspace/screens/A101-information-registration/client/screen.tsx` |
@@ -179,7 +179,7 @@ sequenceDiagram
     A-->>P: selected ProductUiProvider + initialView + bound server action
 ```
 
-Files: portal/src/composition/application-workflow-entry.tsx, compose-application-screen.tsx, tenants/catalogue/src/configuration/screen-resolver.ts, screen-templates/src/prepare-sections.ts. Product fields are included only where the resolved composition requires them. The A101 client receives serializable commonComponents, dynamicComponents (including child field trees), rules (presentation and events) and screenActions; it creates ordered React sections using renderRegistrationSections and prepareSections. Coverage remains a registered specialized component. The page passes policy.brand to TenantProductLayout so it does not resolve brand twice.
+Files: portal/src/composition/application-workflow-entry.tsx, workflows/application/client/entries.server.tsx, tenants/catalogue/src/configuration/screen-resolver.ts, screen-templates/src/prepare-sections.ts. Product fields are included only where the resolved composition requires them. The A101 client receives serializable commonComponents, dynamicComponents (including child field trees), rules (presentation and events) and screenActions; it creates ordered React sections using renderRegistrationSections and prepareSections. Coverage remains a registered specialized component. The page passes policy.brand to TenantProductLayout so it does not resolve brand twice.
 
 <a name="a101-execution-walkthrough--3-client-entry-and-start"></a>
 
@@ -190,7 +190,8 @@ Files: portal/src/composition/application-workflow-entry.tsx, compose-applicatio
 | composition/products/life.tsx — lifeUi | Product definition, label and Life design extension | Executable bindings |
 | product-ui-provider.tsx — bindVariant | Effective policy, active components, coverage renderer | Variant with scoped options, schema, defaults and product components |
 | workflows/application/client/ApplicationWorkflow.tsx — ApplicationWorkflow | Browser workspace, initial view, server action | Registration journey and mounted checkpoint/retry state |
-| ApplicationScreenView | Active components and template | Configuration, template and variant providers |
+| ApplicationScreenView | Active components and coverage binding | Product variant provider around the selected entry |
+| ScreenRenderer | Active template, component settings and shared presentation | Scoped component and template providers |
 | A101/client/screen.tsx — RegistrationEntry | Serializable section configuration, variant and optional restored draft | React Hook Form methods, panel state, RegistrationInput |
 | framework/client/screen-engine/src/ScreenRuntime.tsx | Definition, workspace, input | START executes once per mounted entry; A101 START selects a prepared saved model or scoped defaults before form mounting |
 | A101/client/composition.tsx | Component descriptors and registered coverage/design bindings | Ordered common and dynamic sections |

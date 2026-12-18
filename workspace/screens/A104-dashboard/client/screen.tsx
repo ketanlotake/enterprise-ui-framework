@@ -6,9 +6,8 @@ import {
     type ScreenProps,
 } from '@company/screen-engine';
 import type { ReactNode } from 'react';
-import { PageTemplate, FormSection, ScreenTemplateProvider } from '@company/screen-templates';
+import { PageTemplate, FormSection, ScreenRenderer } from '@company/screen-templates';
 import { SCREEN_IDS } from '#workspace/screen-identities';
-import { ComponentConfigurationProvider } from '@framework/design-system';
 import type { AppContext } from '@workspace/scope';
 import type { PageConfiguration } from '@workspace/configuration-types';
 type DashboardInput = { customerCount: ReactNode };
@@ -41,21 +40,18 @@ export function DashboardScreen({
     configuration: PageConfiguration;
 }) {
     return (
-        <ComponentConfigurationProvider
+        <ScreenRenderer
             screenId={SCREEN_IDS.dashboard}
-            configuration={configuration.components}
+            components={configuration.components}
+            template={configuration.template}
+            sharedComponents={configuration.sharedComponents}
+            sharedPresentation={configuration.rules.sharedPresentation}
         >
-            <ScreenTemplateProvider
-                configuration={configuration.template}
-                sharedComponents={configuration.sharedComponents}
-                sharedPresentation={configuration.rules.sharedPresentation}
-            >
-                <ScreenRuntime
-                    definition={dashboardDefinition}
-                    workspace={ctx}
-                    input={{ customerCount: count }}
-                />
-            </ScreenTemplateProvider>
-        </ComponentConfigurationProvider>
+            <ScreenRuntime
+                definition={dashboardDefinition}
+                workspace={ctx}
+                input={{ customerCount: count }}
+            />
+        </ScreenRenderer>
     );
 }

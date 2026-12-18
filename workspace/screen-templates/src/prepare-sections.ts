@@ -5,13 +5,28 @@ import {
 } from '@framework/configuration';
 import type { TemplateSection } from './layouts';
 
-/** Pure server composition helper; the interactive layout consumes these prepared slots. */
-export function prepareSections(
-    screenId: string,
-    sections: readonly TemplateSection[],
-    template: ResolvedTemplate,
-    components: ComponentConfiguration,
+// Dedicated slots (such as a sidebar) are rendered separately by the owning screen.
+export function prepareSections<T extends { id: string; position: number }>(
+    {
+        screenId,
+        commonComponents,
+        dynamicComponents,
+        template,
+        components,
+    }: {
+        screenId: string;
+        commonComponents: readonly T[];
+        dynamicComponents: readonly T[];
+        template: ResolvedTemplate;
+        components: ComponentConfiguration;
+    },
+    dedicatedSlot: string,
+    render: (section: T) => TemplateSection,
 ): TemplateSection[] {
+    const sections = [...commonComponents, ...dynamicComponents]
+        .filter(({ id }) => id !== dedicatedSlot)
+        .sort((a, b) => a.position - b.position)
+        .map(render);
     return orderTemplateSections(
         sections,
         template.sectionOrder,

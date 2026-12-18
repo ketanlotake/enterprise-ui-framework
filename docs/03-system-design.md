@@ -246,7 +246,7 @@ Functions, classes and factory-created services are valid implementations under 
 <a name="architecture--authorized-page-ownership"></a>
 
 ### Authorized page ownership
-See [ADR-016](decisions/ADR-016.md). Protected pages resolve access once, use an explicit browser context projection, and compose the page-scoped provider with TenantProductLayout. The root layout retains main-brand chrome. A shared server-only access operation is also called independently by protected APIs; no result is reused across requests. Application branding comes from the already-resolved policy. ApplicationScreenView supplies active template/component providers; each owning screen derives its input, runs START and handles its own actions. Transport validation maps malformed successful responses to safe 502 errors.
+See [ADR-016](decisions/ADR-016.md). Protected pages resolve access once, use an explicit browser context projection, and compose the page-scoped provider with TenantProductLayout. The root layout retains main-brand chrome. A shared server-only access operation is also called independently by protected APIs; no result is reused across requests. Application branding comes from the already-resolved policy. The workflow selects its registered entry on the server. ApplicationScreenView binds the product variant. ScreenRenderer supplies active template and component providers for workflow and standalone screens; each owning screen derives its input, runs START and handles its own actions. Transport validation maps malformed successful responses to safe 502 errors.
 
 <a name="architecture--hybrid-consolidation"></a>
 

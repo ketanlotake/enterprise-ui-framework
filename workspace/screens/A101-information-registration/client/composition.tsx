@@ -167,48 +167,39 @@ export type RegistrationConfiguration = Extract<ActiveScreenConfiguration, { scr
 
 /** Assemble the active screen using registered components and stable slot IDs. */
 export function renderRegistrationSections(configuration: RegistrationConfiguration) {
-    const sections = [...configuration.commonComponents, ...configuration.dynamicComponents]
-        .filter(({ id }) => id !== 'coverage')
-        .sort((a, b) => a.position - b.position)
-        .map(({ id, renderer, children }) => {
-            if (Object.hasOwn(panelTitles, renderer)) {
-                const events = configuration.rules?.events;
-                const ids = componentTreeIds(children, events);
-                const panelEvents = events?.filter(
-                    ({ componentId }) => componentId === id || ids.includes(componentId),
-                );
-                const panel = renderer as Panel;
-                return {
-                    id,
-                    label: panelTitles[panel].title,
-                    node: <RegistrationPanel panel={panel} nodes={children} events={panelEvents} />,
-                };
-            }
-            if (id === 'section.productFields') {
-                const events = configuration.rules?.events;
-                const ids = componentTreeIds(children, events);
-                const designEvents = events?.filter(({ componentId }) => ids.includes(componentId));
-                return {
-                    id,
-                    label: 'Product Design',
-                    labelConfigId: 'section.productDesign',
-                    node: (
-                        <RegistrationDesign
-                            presentation={configuration.rules?.presentation}
-                            nodes={children}
-                            events={designEvents}
-                        />
-                    ),
-                };
-            }
-            throw Error('Unregistered registration renderer: ' + renderer);
-        });
-    return prepareSections(
-        configuration.screenId,
-        sections,
-        configuration.template,
-        configuration.components,
-    );
+    return prepareSections(configuration, 'coverage', ({ id, renderer, children }) => {
+        if (Object.hasOwn(panelTitles, renderer)) {
+            const events = configuration.rules?.events;
+            const ids = componentTreeIds(children, events);
+            const panelEvents = events?.filter(
+                ({ componentId }) => componentId === id || ids.includes(componentId),
+            );
+            const panel = renderer as Panel;
+            return {
+                id,
+                label: panelTitles[panel].title,
+                node: <RegistrationPanel panel={panel} nodes={children} events={panelEvents} />,
+            };
+        }
+        if (id === 'section.productFields') {
+            const events = configuration.rules?.events;
+            const ids = componentTreeIds(children, events);
+            const designEvents = events?.filter(({ componentId }) => ids.includes(componentId));
+            return {
+                id,
+                label: 'Product Design',
+                labelConfigId: 'section.productDesign',
+                node: (
+                    <RegistrationDesign
+                        presentation={configuration.rules?.presentation}
+                        nodes={children}
+                        events={designEvents}
+                    />
+                ),
+            };
+        }
+        throw Error('Unregistered registration renderer: ' + renderer);
+    });
 }
 
 /** Only this card subscribes to the coverage field; typing in other sections does not update it. */

@@ -50,6 +50,7 @@
 | [ADR-036 — Consistent screen component, rule and action ownership](ADR-036.md) | Implemented on task branch; exact-revision CI and owner review required |
 
 | [ADR-037 — Unified screen configuration](ADR-037.md) | Implemented on branch, pending review |
+| [ADR-038 — Shared screen renderer and workflow entries](ADR-038.md) | Implemented on branch, pending review |
 
 ADRs preserve the decision context at the time it was made. Current instructions are in [architecture](../03-system-design.md#architecture). Historical verification is not evidence of current CI. Use the [ADR template](template.md) for new material decisions.
 
