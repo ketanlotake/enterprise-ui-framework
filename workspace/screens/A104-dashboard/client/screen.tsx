@@ -48,7 +48,7 @@ export function DashboardScreen({
             <ScreenTemplateProvider
                 configuration={configuration.template}
                 sharedComponents={configuration.sharedComponents}
-                sharedPresentation={configuration.sharedPresentation}
+                sharedPresentation={configuration.rules.sharedPresentation}
             >
                 <ScreenRuntime
                     definition={dashboardDefinition}

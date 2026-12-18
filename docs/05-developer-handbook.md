@@ -32,13 +32,13 @@ Start with the [architecture](03-system-design.md#architecture) and [A101 execut
 | --- | --- |
 | A101 common sections and their children | `workspace/screens/A101-information-registration/components/common.ts` |
 | A101 allowed templates and stable IDs | `workspace/screens/A101-information-registration/configuration.server.ts` |
-| A101 scoped label, field default, options, layout or structure | `workspace/screens/A101-information-registration/rules/products/` or `rules/tenants/` |
+| A101 scoped label, field default, options, layout or structure | `workspace/screens/A101-information-registration/rules/scope/products/` or `rules/scope/tenants/` |
 | A101 screen behavior or START | `workspace/screens/A101-information-registration/client/screen.tsx` |
-| A101 section hierarchy and renderer mapping | `workspace/screens/A101-information-registration/server/compose.tsx` and `client/composition.tsx` |
+| A101 section hierarchy and renderer mapping | `workspace/tenants/catalogue/src/configuration/screen-resolver.ts` and `client/composition.tsx` |
 | A101 NEXT/CLEAR behavior | `workspace/screens/A101-information-registration/client/actions.ts` |
 | Cross-screen edit restoration | `workspace/workflows/application/client/ApplicationWorkflow.tsx` (committed draft) and A101 `client/screen.tsx` (restoration) |
 | A101 screen actions and event bindings | `workspace/screens/A101-information-registration/actions.ts` |
-| A101 live Life visibility/required/disabled rules | `workspace/screens/A101-information-registration/rules/life-presentation.ts` |
+| A101 live Life visibility/required/disabled rules | `workspace/screens/A101-information-registration/rules/presentation/life.ts` |
 | A102 common review sections and rows | `workspace/screens/A102-confirmation/components/common.ts` |
 | A105 customer search, results and refresh | `workspace/screens/A105-customer-search/client/composition.tsx` |
 | A105 response-driven UI rules | `workspace/screens/A105-customer-search/client/rules.ts` |
@@ -56,7 +56,7 @@ Start with the [architecture](03-system-design.md#architecture) and [A101 execut
 
 ### 2. Change only one tenant/product presentation
 
-Open [A101 Life rules](../workspace/screens/A101-information-registration/rules/products/life.ts). Edit the matching rule (do not duplicate a scope). Example excerpt:
+Open [A101 Life rules](../workspace/screens/A101-information-registration/rules/scope/products/life.ts). Edit the matching rule (do not duplicate a scope). Example excerpt:
 
 ```ts
 {
@@ -114,7 +114,7 @@ See [composition recipe](reference/screen-configuration.md#screen-composition). 
 
 ### 6. Add a numbered screen
 
-Run `pnpm generate:screen A106 policy-details` using the next unused ID (A106 at this baseline). Inspect generated files: local identity, configuration.server.ts, client/screen.tsx and the client's Nx project.json. Finish the executable component and mandatory START. For a server-composed journey screen, add the screen-owned server/compose.tsx and its Nx server feature registration, plus one explicit composer reference in the portal registry. Add composition/actions modules only when they clarify substantial screen logic. Register small identity/metadata references in the owning assembly and wire the route or workflow, permission and applicable templates. Generation alone does not grant access or complete registration. Add [screen specification](screens/template.md), update its catalogue and relevant tests. Do not introduce global generated registries.
+Run `pnpm generate:screen A106 policy-details` using the next unused ID (A106 at this baseline). Inspect generated files: local identity, configuration.server.ts, client/screen.tsx and the client's Nx project.json. Finish the executable component and mandatory START. Register the screen entry and any required committed facts in the portal’s compose-application-screen.tsx. The resolver supplies the shared ScreenConfiguration contract. Add composition/actions modules only when they clarify substantial screen logic. Register small identity/metadata references in the owning assembly and wire the route or workflow, permission and applicable templates. Generation alone does not grant access or complete registration. Add [screen specification](screens/template.md), update its catalogue and relevant tests. Do not introduce global generated registries.
 
 <a name="developer-change-guide--7-add-initial-data-apis-or-navigation"></a>
 

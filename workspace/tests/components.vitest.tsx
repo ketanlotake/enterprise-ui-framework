@@ -416,30 +416,33 @@ test('resume committed registration model and confirmation independently without
             initialView={composeApplicationScreen(
                 {
                     ...confirmation,
-                    presentation: {
-                        ids: ['shared.progress'],
-                        optionalVisibility: ['shared.progress'],
-                        rules: [
-                            {
-                                when: {
-                                    all: [
-                                        {
-                                            path: 'componentData.confirmationAccepted',
-                                            operator: 'equals',
-                                            value: true,
-                                        },
-                                        {
-                                            path: 'committedModel.payment',
-                                            operator: 'equals',
-                                            value: 'annual',
-                                        },
-                                    ],
+                    rules: {
+                        ...confirmation.rules,
+                        sharedPresentation: {
+                            ids: ['shared.progress'],
+                            optionalVisibility: ['shared.progress'],
+                            rules: [
+                                {
+                                    when: {
+                                        all: [
+                                            {
+                                                path: 'componentData.confirmationAccepted',
+                                                operator: 'equals',
+                                                value: true,
+                                            },
+                                            {
+                                                path: 'committedModel.payment',
+                                                operator: 'equals',
+                                                value: 'annual',
+                                            },
+                                        ],
+                                    },
+                                    components: {
+                                        'shared.progress': { label: 'Confirmed review progress' },
+                                    },
                                 },
-                                components: {
-                                    'shared.progress': { label: 'Confirmed review progress' },
-                                },
-                            },
-                        ],
+                            ],
+                        },
                     },
                 },
                 model.payment,
@@ -775,19 +778,20 @@ test('registration transports serializable component descriptors for client comp
         'coverage',
     ]);
     expect(JSON.parse(JSON.stringify(definition))).toEqual(definition);
+    expect(definition).toBe(configuration.screen);
     expect(definition.rules).toBeDefined();
     expect(definition.screenActions).toHaveProperty('NEXT.handler', 'validateAndContinue');
 });
 
-test('screen-owned composers reject incompatible slots and missing committed facts', async () => {
+test('server entry rejects incompatible slots and missing committed facts', async () => {
     const scope = { tenantId: 'alpha', productId: 'life' } as const;
     const registration = await resolveApplicationScreen(scope, 'A101');
     expect(() =>
         composeApplicationScreen({
             ...registration,
-            composition: [
-                { id: 'section.unknown', renderer: 'unknown' },
-                ...registration.composition,
+            commonComponents: [
+                { id: 'section.unknown', renderer: 'unknown', children: [], position: 0 },
+                ...registration.commonComponents,
             ],
         }),
     ).toThrow(/Unregistered/);
@@ -809,25 +813,38 @@ test('shared progress rules resolve from live registration model and workflow fa
     const configuration = await resolveApplicationEntry(ctx);
     const initialView = composeApplicationScreen({
         ...configuration.screen,
-        presentation: {
-            ids: ['shared.progress'],
-            optionalVisibility: ['shared.progress'],
-            rules: [
-                {
-                    when: {
-                        all: [
-                            { path: 'model.email', operator: 'equals', value: 'test@example.test' },
-                            { path: 'workflow.step', operator: 'equals', value: 'registration' },
-                            {
-                                path: 'backend.calculationStatus',
-                                operator: 'equals',
-                                value: 'idle',
-                            },
-                        ],
+        rules: {
+            ...configuration.screen.rules,
+            sharedPresentation: {
+                ids: ['shared.progress'],
+                optionalVisibility: ['shared.progress'],
+                rules: [
+                    {
+                        when: {
+                            all: [
+                                {
+                                    path: 'model.email',
+                                    operator: 'equals',
+                                    value: 'test@example.test',
+                                },
+                                {
+                                    path: 'workflow.step',
+                                    operator: 'equals',
+                                    value: 'registration',
+                                },
+                                {
+                                    path: 'backend.calculationStatus',
+                                    operator: 'equals',
+                                    value: 'idle',
+                                },
+                            ],
+                        },
+                        components: {
+                            'shared.progress': { label: 'Updated application progress' },
+                        },
                     },
-                    components: { 'shared.progress': { label: 'Updated application progress' } },
-                },
-            ],
+                ],
+            },
         },
     });
     render(

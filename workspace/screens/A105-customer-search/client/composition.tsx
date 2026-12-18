@@ -13,7 +13,12 @@ import {
     ScreenTemplateProvider,
     useScreenTemplate,
 } from '@company/screen-templates';
-import { ActionRegion, apiAction, useScreenActions } from '@company/screen-engine';
+import {
+    ActionRegion,
+    apiAction,
+    bindScreenActions,
+    useScreenActions,
+} from '@company/screen-engine';
 import { tenantPath, type AppContext } from '@workspace/scope';
 import type { ConditionalPresentationSpec, ScreenFacts } from '@framework/configuration';
 import { getCustomers, type Customer } from '@company/data-access';
@@ -34,24 +39,31 @@ export type CustomerPresentationFacts = ScreenFacts<
 export function CustomerSearchComposition({
     ctx,
     initialCustomers,
+    refresh,
     presentation,
 }: {
     ctx: AppContext;
     initialCustomers: Customer[];
+    refresh: import('@workspace/configuration-types').ScreenConfiguration<'A105'>['screenActions']['REFRESH'];
     presentation?: ConditionalPresentationSpec<CustomerPresentationFacts>;
 }) {
     const configuredTemplate = useScreenTemplate();
     const [filter, setFilter] = useState('');
     const [customers, setCustomers] = useState(() => toCustomerRows(initialCustomers));
-    const actions = useScreenActions({
-        REFRESH: apiAction({
-            api: getCustomers,
-            input: () => ({ tenantId: ctx.tenantId, productId: ctx.productId }),
-            mapResponse: toCustomerRows,
-            apply: setCustomers,
-            loading: { type: 'section', target: 'results' },
-        }),
-    });
+    const actions = useScreenActions(
+        bindScreenActions(
+            { REFRESH: refresh },
+            {
+                getCustomers: apiAction({
+                    api: getCustomers,
+                    input: () => ({ tenantId: ctx.tenantId, productId: ctx.productId }),
+                    mapResponse: toCustomerRows,
+                    apply: setCustomers,
+                    loading: refresh.loading,
+                }),
+            },
+        ),
+    );
     const isFetching = actions.busy;
     const status = actions.state.status === 'error' ? 'error' : 'success';
     // Both search templates belong to this screen. An empty successful result needs no

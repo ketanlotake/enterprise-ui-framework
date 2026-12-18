@@ -31,7 +31,11 @@ export async function resolveApplicationConfiguration(scope: ConfigurationScope)
         Object.assign(components, screen.components);
         templates[id] = screen.template;
         if (Object.hasOwn(compositionDefinitions, id))
-            composition[id as CompositionScreenId] = screen.composition;
+            composition[id as CompositionScreenId] = Object.freeze(
+                [...screen.commonComponents, ...screen.dynamicComponents].sort(
+                    (a, b) => a.position - b.position,
+                ),
+            );
     }
     return Object.freeze({
         scope: Object.freeze({ tenantId, productId }),

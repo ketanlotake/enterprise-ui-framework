@@ -1,4 +1,3 @@
-import { selectDeclarativePresentation } from '#framework/configuration';
 import { tenantPath, supportsScope, type TenantId, type ProductId } from './scope.ts';
 import { tenantCatalogue } from './configuration/index.ts';
 import { resolvePolicy, type EffectivePolicy } from './configuration/policy.ts';
@@ -23,48 +22,18 @@ export async function resolvePageConfiguration(
     screenId: TemplateScreenId,
 ): Promise<PageConfiguration> {
     const { tenantId, productId } = scope;
-    const { components, template, sharedComponents, presentation } =
-        await resolveScreenConfiguration(scope, screenId);
-    const sharedPresentation = selectDeclarativePresentation(presentation, (id) =>
-        sharedComponents.some((component) => component.id === id),
-    );
-    return Object.freeze({
-        scope: Object.freeze({ tenantId, productId }),
-        screenId,
-        // React Server Components require plain serializable objects, not null-prototype maps.
-        components: Object.freeze({ ...components }),
-        template,
-        sharedComponents,
-        ...(sharedPresentation ? { sharedPresentation } : {}),
-    });
+    const screen = await resolveScreenConfiguration(scope, screenId);
+    return Object.freeze({ ...screen, scope: Object.freeze({ tenantId, productId }) });
 }
-export async function resolveApplicationScreen(
+export async function resolveApplicationScreen<S extends ApplicationScreenId>(
     scope: ConfigurationScope,
-    screenId: ApplicationScreenId,
-): Promise<ActiveScreenConfiguration> {
+    screenId: S,
+): Promise<Extract<ActiveScreenConfiguration, { screenId: S }>> {
     if (!APPLICATION_SCREEN_IDS.includes(screenId)) throw Error('Unknown application screen');
-    const {
-        components,
-        template,
-        composition,
-        presentation,
-        formComponents,
-        events,
-        summaryFields,
-        sharedComponents,
-    } = await resolveScreenConfiguration(scope, screenId);
-    return Object.freeze({
-        screenId,
-        // React Server Components require plain serializable objects, not null-prototype maps.
-        components: Object.freeze({ ...components }),
-        template,
-        composition,
-        sharedComponents,
-        ...(presentation ? { presentation } : {}),
-        ...(formComponents.length ? { formComponents } : {}),
-        ...(events.length ? { events } : {}),
-        ...(summaryFields ? { summaryFields } : {}),
-    });
+    return (await resolveScreenConfiguration(scope, screenId)) as Extract<
+        ActiveScreenConfiguration,
+        { screenId: S }
+    >;
 }
 
 /** Resolve shared context and exactly one active screen on entry. */

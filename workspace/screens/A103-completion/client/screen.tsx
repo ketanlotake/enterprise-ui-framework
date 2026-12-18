@@ -3,6 +3,7 @@ import type { AppContext } from '@company/platform-context';
 import {
     defineScreen,
     ScreenRuntime,
+    bindScreenActions,
     useScreenActions,
     type ScreenProps,
 } from '@company/screen-engine';
@@ -16,14 +17,22 @@ import { SCREEN_IDS } from '#workspace/screen-identities';
 import { WorkflowFrame, PolicyCard, CompletionBody } from '@company/screen-templates';
 import { AppButton, useComponentPresentation } from '@company/design-system';
 import { Alert, Box, Typography, alpha } from '@mui/material';
-function CompletionScreen({ input }: ScreenProps<CompletionInput, AppContext>) {
+import type { ScreenConfiguration } from '@workspace/configuration-types';
+type CompletionActions = ScreenConfiguration<'A103'>['screenActions'];
+function CompletionScreen({
+    input,
+}: ScreenProps<CompletionInput & { screenActions: CompletionActions }, AppContext>) {
     const { variant, state, dispatch } = input;
-    const actions = useScreenActions({
-        DETAILS: {
-            loading: 'button',
-            execute: () => dispatch({ type: 'VIEW_RECEIPT_DETAILS' }),
-        },
-    });
+    const actions = useScreenActions(
+        bindScreenActions(
+            { DETAILS: input.screenActions.DETAILS },
+            {
+                viewDetails: {
+                    execute: () => dispatch({ type: 'VIEW_RECEIPT_DETAILS' }),
+                },
+            },
+        ),
+    );
     const message = useComponentPresentation('message.success');
     return (
         <WorkflowFrame
@@ -97,7 +106,7 @@ const completionDefinition = defineScreen({
     },
 });
 
-export function CompletionEntry() {
+export function CompletionEntry({ screenActions }: { screenActions: CompletionActions }) {
     const session = useWorkflowSession(SCREEN_IDS.completion);
     const variant = useApplicationVariant();
     const state = session.navigation.review;
@@ -107,7 +116,7 @@ export function CompletionEntry() {
         <ScreenRuntime
             definition={completionDefinition}
             workspace={session.workspace}
-            input={{ variant, state, dispatch: session.dispatch }}
+            input={{ variant, state, screenActions, dispatch: session.dispatch }}
         />
     );
 }
