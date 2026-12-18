@@ -9,7 +9,7 @@ import {
 } from '@framework/configuration';
 import type { ActiveScreenConfiguration } from '@workspace/configuration-types';
 import { prepareSections } from '@workspace/prepare-sections';
-import type { ScreenActionBinding } from '@company/screen-engine';
+
 import { useRegistrationComponentActions } from './actions';
 import { type AppContext } from '@workspace/scope';
 import { Alert, Box, Stack } from '@mui/material';
@@ -146,7 +146,7 @@ function RegistrationDesign({
     presentation,
     nodes,
     events,
-}: Pick<ActiveScreenConfiguration, 'presentation'> & {
+}: Pick<ActiveScreenConfiguration['rules'], 'presentation'> & {
     nodes: readonly ConfiguredComponent[];
     events?: readonly ComponentEventBinding[];
 }) {
@@ -163,29 +163,7 @@ function RegistrationDesign({
     );
 }
 
-type RegistrationSectionDefinition = ActiveScreenConfiguration['composition'][number] & {
-    position: number;
-    children: readonly ConfiguredComponent[];
-    summaryFields?: ActiveScreenConfiguration['summaryFields'];
-};
-
-/** Data-only boundary; no React elements are transported in the component tree. */
-export type RegistrationConfiguration = Pick<
-    ActiveScreenConfiguration,
-    'screenId' | 'template' | 'components'
-> & {
-    rules?: Readonly<{
-        presentation?: ActiveScreenConfiguration['presentation'];
-        events?: readonly ComponentEventBinding[];
-    }>;
-    commonComponents: readonly RegistrationSectionDefinition[];
-    dynamicComponents: readonly RegistrationSectionDefinition[];
-    screenActions: Readonly<{
-        START: ScreenActionBinding<'initializeRegistration'>;
-        NEXT: ScreenActionBinding<'validateAndContinue'>;
-        CLEAR: ScreenActionBinding<'resetRegistration'>;
-    }>;
-};
+export type RegistrationConfiguration = Extract<ActiveScreenConfiguration, { screenId: 'A101' }>;
 
 /** Assemble the active screen using registered components and stable slot IDs. */
 export function renderRegistrationSections(configuration: RegistrationConfiguration) {
@@ -241,7 +219,7 @@ export function RegistrationCoverage({
 }: {
     control: Control<ApplicationInput>;
     variant: ApplicationVariant;
-    summaryFields?: ActiveScreenConfiguration['summaryFields'];
+    summaryFields?: RegistrationConfiguration['dynamicComponents'][number]['summaryFields'];
 }) {
     const coverage = useWatch({ control, name: 'coverage' });
     const { input } = useRegistrationContext();

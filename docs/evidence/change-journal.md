@@ -11,6 +11,8 @@
 
 ## V1 change journal
 
+- [ADR-037](../decisions/ADR-037.md) unifies resolved screen descriptors, separates scope and presentation paths, and removes the three screen server projects. Configuration validation covered 360 screen scopes and 72 policy scopes. Core tests passed locally. CI and review remain required.
+
 Material development changes only. Git is the full history; entries below are descriptive milestones, not releases. Add actual evidence and open issues as work progresses.
 
 | Date | Change | References / evidence |

@@ -1,9 +1,9 @@
-import { defineScreenRules } from '../../../catalogue/contracts.ts';
-import { identity } from '../../identity.ts';
-import { policySummaryFields } from '../../../shared/products/life/metadata.ts';
-import { lifeFormComponents, lifeComponentProperties } from '../../components/life.ts';
-import { lifePresentation } from '../life-presentation.ts';
-import { lifeComponentEvents } from '../../actions.ts';
+import { defineScreenRules } from '../../../../catalogue/contracts.ts';
+import { identity } from '../../../identity.ts';
+import { policySummaryFields } from '../../../../shared/products/life/metadata.ts';
+import { lifeFormComponents, lifeComponentProperties } from '../../../components/life.ts';
+import { lifePresentation } from '../../presentation/life.ts';
+import { lifeComponentEvents } from '../../../actions.ts';
 
 export default defineScreenRules(identity.id, [
     {

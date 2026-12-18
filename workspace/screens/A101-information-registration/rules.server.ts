@@ -2,10 +2,10 @@ import type { ScreenRuleLoaders } from '../catalogue/contracts.ts';
 
 export default {
     products: {
-        life: () => import('./rules/products/life.ts'),
-        health: () => import('./rules/products/health.ts'),
+        life: () => import('./rules/scope/products/life.ts'),
+        health: () => import('./rules/scope/products/health.ts'),
     },
     tenants: {
-        delta: () => import('./rules/tenants/delta.ts'),
+        delta: () => import('./rules/scope/tenants/delta.ts'),
     },
 } satisfies ScreenRuleLoaders;

@@ -1,11 +1,17 @@
 import {
+    selectDeclarativePresentation,
     mergeComponentConfiguration,
     mergeTemplateConfiguration,
     mergeDeclarativePresentation,
     componentTreeIds,
     mergeComponentEvents,
 } from '#framework/configuration';
-import { loadScreenRules, type PreparedScreenRule } from '#workspace/screen-metadata';
+import type { ScreenSection, ScreenConfiguration } from '../snapshot.ts';
+import {
+    screenMetadata,
+    loadScreenRules,
+    type PreparedScreenRule,
+} from '#workspace/screen-metadata';
 import { tenantPath, supportsScope, type TenantId, type ProductId } from '../scope.ts';
 import { templateDefinitions, type TemplateScreenId } from './contracts.ts';
 import { resolveScreenComposition, resolveSharedComponents } from './composition.ts';
@@ -36,7 +42,10 @@ function templateFor(screenId: TemplateScreenId, rules: readonly PreparedScreenR
 }
 
 /** Stateless resolution; only immutable authored fragments are shared across calls. */
-export async function resolveScreenConfiguration(scope: Scope, screenId: TemplateScreenId) {
+export async function resolveScreenConfiguration<S extends TemplateScreenId>(
+    scope: Scope,
+    screenId: S,
+): Promise<ScreenConfiguration<S>> {
     const rules = await selectedRules(scope, screenId);
     const formComponents = rules.flatMap(({ apply }) => apply.formComponents ?? []);
     const events = mergeComponentEvents(
@@ -45,25 +54,62 @@ export async function resolveScreenConfiguration(scope: Scope, screenId: Templat
     componentTreeIds(formComponents, events);
     let summaryFields: PreparedScreenRule['apply']['summaryFields'];
     for (const { apply } of rules) if (apply.summaryFields) summaryFields = apply.summaryFields;
-    return {
-        summaryFields,
-        sharedComponents: resolveSharedComponents(
-            screenId,
-            rules.flatMap(({ apply }) => apply.sharedComponents ?? []),
-        ),
-        components: componentsFor(rules),
-        presentation: mergeDeclarativePresentation(
-            rules.flatMap(({ apply }) => (apply.presentation ? [apply.presentation] : [])),
-        ),
-        formComponents: Object.freeze(formComponents),
-        events,
+    const metadata = screenMetadata[screenId];
+    const sharedComponents = resolveSharedComponents(
+        screenId,
+        rules.flatMap(({ apply }) => apply.sharedComponents ?? []),
+    );
+    const presentation = mergeDeclarativePresentation(
+        rules.flatMap(({ apply }) => (apply.presentation ? [apply.presentation] : [])),
+    );
+    const shared = selectDeclarativePresentation(presentation, (id) =>
+        sharedComponents.some((item) => item.id === id),
+    );
+    const local = selectDeclarativePresentation(presentation, (id) => !id.startsWith('shared.'));
+    const slots = resolveScreenComposition(
+        scope.productId,
+        screenId,
+        rules.flatMap(({ apply }) => apply.composition ?? []),
+    );
+    const commonComponents: ScreenSection[] = [];
+    const dynamicComponents: ScreenSection[] = [];
+    const design = metadata.composition?.designSlot?.id;
+    for (const [position, slot] of slots.entries()) {
+        const isDesign = slot.id === design;
+        const dynamic = isDesign || slot.id === 'coverage';
+        const children = isDesign
+            ? formComponents
+            : (metadata.fields?.[slot.renderer]?.children ?? []);
+        const target = dynamic ? dynamicComponents : commonComponents;
+        target.push(
+            Object.freeze({
+                ...slot,
+                position,
+                children: Object.freeze(children),
+                ...(slot.id === 'coverage' && summaryFields ? { summaryFields } : {}),
+            }),
+        );
+    }
+    const bindings =
+        metadata.resolveEvents?.(
+            commonComponents,
+            design && slots.some((slot) => slot.id === design) ? formComponents : [],
+            events,
+        ) ?? events;
+    return Object.freeze({
+        screenId,
+        components: Object.freeze({ ...componentsFor(rules) }),
         template: templateFor(screenId, rules),
-        composition: resolveScreenComposition(
-            scope.productId,
-            screenId,
-            rules.flatMap(({ apply }) => apply.composition ?? []),
-        ),
-    };
+        sharedComponents,
+        commonComponents: Object.freeze(commonComponents),
+        dynamicComponents: Object.freeze(dynamicComponents),
+        rules: Object.freeze({
+            ...(local ? { presentation: local } : {}),
+            ...(shared ? { sharedPresentation: shared } : {}),
+            events: bindings,
+        }),
+        screenActions: metadata.screenActions,
+    });
 }
 
 /** Validation needs component constraints, not template, form tree or composition. */

@@ -1,3 +1,4 @@
+import { registrationActions, resolveRegistrationEvents } from './actions.ts';
 import { identity } from './identity.ts';
 import { defineScreenMetadata, prefixedIds } from '../catalogue/contracts.ts';
 import {
@@ -38,6 +39,9 @@ const productComponents = {
 };
 export default defineScreenMetadata({
     identity,
+    screenActions: registrationActions,
+    fields: registrationCommonComponents,
+    resolveEvents: resolveRegistrationEvents,
     sharedComponents: applicationSharedComponents,
     templates: [
         'registration-two-column',

@@ -1,5 +1,6 @@
 'use client';
 import { useRef } from 'react';
+import type { ScreenConfiguration } from '@workspace/configuration-types';
 import { useScreenActions } from '@company/screen-engine';
 import { canSubmit } from '@workspace/application-workflow';
 import { SCREEN_IDS } from '#workspace/screen-identities';
@@ -9,8 +10,11 @@ import type { ConfirmationInput } from '@workspace/application-model';
 export function useConfirmationActions(
     { state, dispatch, submit }: Pick<ConfirmationInput, 'state' | 'dispatch' | 'submit'>,
     confirmed: boolean,
+    bindings: ScreenConfiguration<'A102'>['screenActions'],
 ) {
     const editSectionId = useRef<string | undefined>(undefined);
+    if (bindings.BACK.handler !== 'back' || bindings.SUBMIT.handler !== 'submit')
+        throw Error('Unregistered confirmation action');
     const actions = useScreenActions({
         BACK: {
             loading: state.step === 'completion' ? 'button' : 'screen',
@@ -27,7 +31,7 @@ export function useConfirmationActions(
             },
         },
         SUBMIT: {
-            loading: 'screen',
+            loading: bindings.SUBMIT.loading,
             execute: async (signal) => {
                 if (!canSubmit(state, confirmed, false)) return;
                 const snapshot = state.snapshot;

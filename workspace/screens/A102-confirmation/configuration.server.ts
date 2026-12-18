@@ -12,6 +12,11 @@ import { lifeDesignFields } from '../shared/products/life/metadata.ts';
 import { confirmationCommonComponents } from './components/common.ts';
 export default defineScreenMetadata({
     identity,
+    screenActions: {
+        START: { handler: 'initializeConfirmation', loading: 'none' },
+        BACK: { handler: 'back' },
+        SUBMIT: { handler: 'submit', loading: 'screen' },
+    } as const,
     sharedComponents: applicationSharedComponents,
     templates: [
         'confirmation-two-column',

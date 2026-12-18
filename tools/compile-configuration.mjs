@@ -84,7 +84,7 @@ for (const [id, descriptor] of Object.entries(screenMetadata)) {
     }
     const folder = descriptor.identity.folder;
     for (const kind of ['products', 'tenants']) {
-        const directory = new URL(folder + '/rules/' + kind + '/', screenRoot);
+        const directory = new URL(folder + '/rules/scope/' + kind + '/', screenRoot);
         const files = existsSync(directory)
             ? readdirSync(directory)
                   .filter((name) => name.endsWith('.ts'))

@@ -120,9 +120,26 @@ export function defineScreenMetadata<
     S extends readonly string[],
     C extends readonly string[],
     P extends Readonly<Record<string, readonly string[]>>,
+    A extends Readonly<
+        Record<
+            string,
+            {
+                handler: string;
+                loading?:
+                    'none' | 'button' | 'screen' | Readonly<{ type: 'section'; target: string }>;
+            }
+        >
+    >,
     O extends ScreenComposition | undefined = undefined,
 >(definition: {
     identity: I;
+    screenActions: A;
+    fields?: Readonly<Record<string, { children: readonly ConfiguredComponent[] }>>;
+    resolveEvents?: (
+        sections: readonly { id: string; children: readonly ConfiguredComponent[] }[],
+        nodes: readonly ConfiguredComponent[],
+        events: readonly ComponentEventBinding[],
+    ) => readonly ComponentEventBinding[];
     templates: T;
     sections: S;
     componentIds: C;

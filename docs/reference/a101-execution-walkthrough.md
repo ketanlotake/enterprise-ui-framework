@@ -40,7 +40,7 @@ Page()
 └── TenantProductLayout
     └── ApplicationWorkflowEntry()
         ├── composeApplicationScreen(A101)
-        │   └── composeRegistration()
+        │   └── screenEntry()
         │       └── serializable common/dynamic section descriptors + rules + actions
         └── ProductUiProvider [client boundary]
             └── ApplicationWorkflow
@@ -91,7 +91,7 @@ RegistrationScreen (form submit)
                         │       ├── Receive committed acknowledgement
                         │       ├── resolveApplicationScreen(A102)
                         │       └── composeApplicationScreen(A102)
-                        │           └── composeConfirmation()
+                        │           └── screenEntry() → ConfirmationEntry
                         ├── Parse acknowledgement
                         ├── validateCommittedDestination()
                         ├── Update checkpoint and clear pending operation
@@ -125,7 +125,7 @@ Paths are relative to the repository root.
 | resolveScreenConfiguration / resolvePresentation | `workspace/tenants/catalogue/src/configuration/screen-resolver.ts` |
 | resolvePolicy / resolveScreenComposition | `workspace/tenants/catalogue/src/configuration/policy.ts`, `workspace/tenants/catalogue/src/configuration/composition.ts` |
 | TenantProductLayout / ApplicationWorkflowEntry / composeApplicationScreen | `workspace/apps/portal/src/composition/tenant-product-layout.tsx`, `workspace/apps/portal/src/composition/application-workflow-entry.tsx`, `workspace/apps/portal/src/composition/compose-application-screen.tsx` |
-| composeRegistration / renderRegistrationSections / prepareSections | `workspace/screens/A101-information-registration/server/compose.tsx`, `workspace/screens/A101-information-registration/client/composition.tsx`, `workspace/screen-templates/src/prepare-sections.ts` |
+| resolveScreenConfiguration / renderRegistrationSections / prepareSections | `workspace/tenants/catalogue/src/configuration/screen-resolver.ts`, `workspace/screens/A101-information-registration/client/composition.tsx`, `workspace/screen-templates/src/prepare-sections.ts` |
 | ConfiguredFormTree | `workspace/screen-templates/src/ConfiguredFormTree.tsx` |
 | ProductUiProvider / bindVariant | `workspace/apps/portal/src/composition/products/product-ui-provider.tsx` |
 | ApplicationWorkflow / ApplicationScreenView / dispatch / persist | `workspace/workflows/application/client/ApplicationWorkflow.tsx` |
@@ -138,7 +138,7 @@ Paths are relative to the repository root.
 | workflowService / validateRegistration | `workspace/apps/portal/src/api/services.ts` |
 | transitionApplicationServer | `workspace/services/data-access/src/server.ts` |
 | validateCommittedDestination | `framework/client/screen-engine/src/workflow-transition.ts` |
-| composeConfirmation | `workspace/screens/A102-confirmation/server/compose.tsx` |
+| renderConfirmationSections | `workspace/screens/A102-confirmation/client/composition.tsx` |
 | ConfirmationEntry / confirmationDefinition.START | `workspace/screens/A102-confirmation/client/screen.tsx` |
 
 The current persisted destinations are fixed A101–A103; scoped branching and nested workflow helpers do not change this execution path. See [dynamic UI interactions](workflow-and-interactions.md#dynamic-ui-interactions) for the distinction between integrated behavior and reusable capabilities.
@@ -158,7 +158,7 @@ The current persisted destinations are fixed A101–A103; scoped branching and n
 | catalogue/src/configuration/screen-resolver.ts — resolveScreenConfiguration | Scope, screen ID | Shared rule references selected in scope precedence; fresh effective configuration |
 | catalogue/src/configuration/composition.ts — resolveScreenComposition | Product, A101, selected composition operations | Shared product base or fresh modified slots |
 
-Illustrative context: tenantId=alpha, productId=life, userId=alice, locale=en, permissions=[customer:read, application:create]. The browser receives only toBrowserContext's allowlisted fields. Entry contains {scope, ancestry, policy, screen}; screen contains {screenId: A101, components, template, composition, formComponents, presentation} for Life. A102/A103 are not resolved.
+Illustrative context: tenantId=alpha, productId=life, userId=alice, locale=en, permissions=[customer:read, application:create]. The browser receives only toBrowserContext's allowlisted fields. Entry contains {scope, ancestry, policy, screen}; screen contains {screenId: A101, components, template, sharedComponents, commonComponents, dynamicComponents, rules, screenActions} for Life. A102/A103 are not resolved.
 
 <a name="a101-execution-walkthrough--2-server-composition"></a>
 
@@ -169,17 +169,17 @@ sequenceDiagram
     participant P as Authorized page
     participant A as ApplicationWorkflowEntry
     participant C as composeApplicationScreen
-    participant R as composeRegistration
+    participant R as screenEntry
     P->>A: ctx + A101 configuration + selected product provider
     A->>C: active screen configuration
     C->>R: screen
-    R->>R: build serializable common/dynamic descriptors
+    R->>R: validate entry and forward resolved descriptors
     R-->>C: RegistrationEntry(configuration) + coverage renderer
     C-->>A: ApplicationScreenView
     A-->>P: selected ProductUiProvider + initialView + bound server action
 ```
 
-Files: portal/src/composition/application-workflow-entry.tsx, compose-application-screen.tsx, screens/A101-information-registration/server/compose.tsx, screen-templates/src/prepare-sections.ts. Product fields are included only where the resolved composition requires them. The A101 client receives serializable commonComponents, dynamicComponents (including child field trees), rules (presentation and events) and screenActions; it creates ordered React sections using renderRegistrationSections and prepareSections. Coverage remains a registered specialized component. The page passes policy.brand to TenantProductLayout so it does not resolve brand twice.
+Files: portal/src/composition/application-workflow-entry.tsx, compose-application-screen.tsx, tenants/catalogue/src/configuration/screen-resolver.ts, screen-templates/src/prepare-sections.ts. Product fields are included only where the resolved composition requires them. The A101 client receives serializable commonComponents, dynamicComponents (including child field trees), rules (presentation and events) and screenActions; it creates ordered React sections using renderRegistrationSections and prepareSections. Coverage remains a registered specialized component. The page passes policy.brand to TenantProductLayout so it does not resolve brand twice.
 
 <a name="a101-execution-walkthrough--3-client-entry-and-start"></a>
 
