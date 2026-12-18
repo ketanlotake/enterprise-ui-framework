@@ -57,7 +57,7 @@ Application submissions require insuredPersonName and agentCode in addition to t
 - `workspace/apps/portal/src/composition/application-workflow-entry.tsx`: application composition root, lazy product hosts and coverage renderer registrations.
 - `framework/configuration/src/composition.ts`: generic immutable structural resolver and renderer materialization; `framework/client/screen-engine/src/ScreenRuntime.tsx`: scoped execution.
 - `workspace/tenants/catalogue/src/configuration/composition.ts`: derives plans from screen-owned metadata and product capabilities. See the numbered `workspace/screens/<screen>/configuration.server.ts` files for actual local IDs and sparse overrides; `screens/metadata/catalogue.server.ts` assembles small descriptor and loader references.
-- `workspace/shell`: theme, navigation, tenant context, per-scope TanStack Query provider and local React navigation state, next-intl menu translations.
+- `workspace/shell`: theme, navigation, tenant context, local React navigation state, next-intl menu translations.
 - `framework/design-system`: MUI wrapper components and theme tokens.
 - `framework/screen-templates`: generic form section, loading and error primitives.
 - `workspace/screen-templates`: development-owned registration, confirmation, completion, dashboard and search templates; scoped renderer registry. See [template contract](docs/screen-templates.md).
@@ -101,7 +101,7 @@ Do not manually reformat generated scope metadata, backend properties, OpenAPI c
 
 ## Framework choices and limitations
 
-Next.js 16, React 19, Nx 22, MUI 7, TanStack Query 5, Axios 1, React Hook Form, Zod 4, next-intl 4, Storybook 9, Vitest 3 and Spring Boot 3.5 / Java 21. These are baseline version ranges, not claims of the latest secure versions. Review security updates and create a lockfile before using this as a company baseline. Nx tasks use explicit `nx:run-commands` targets and project tags, not inferred Next.js plugin targets. The V1 development baseline uses dynamic product-host imports; actual production bundle splitting and performance must be measured. The first shared UI patterns are implemented; dashboard charts, complex wizards and master-detail templates are candidates for later extensions. Full application copy is English; the menu demonstrates localization. Observability, real identity federation, persistent tenant isolation and visual regression infrastructure are not implemented. See `docs/architecture.md` for the production migration checklist and conventions.
+Next.js 16, React 19, Nx 22, MUI 7, Axios 1, React Hook Form, Zod 4, next-intl 4, Storybook 9, Vitest 3 and Spring Boot 3.5 / Java 21. These are baseline version ranges, not claims of the latest secure versions. Review security updates and create a lockfile before using this as a company baseline. Nx tasks use explicit `nx:run-commands` targets and project tags, not inferred Next.js plugin targets. The V1 development baseline uses dynamic product-host imports; actual production bundle splitting and performance must be measured. The first shared UI patterns are implemented; dashboard charts, complex wizards and master-detail templates are candidates for later extensions. Full application copy is English; the menu demonstrates localization. Observability, real identity federation, persistent tenant isolation and visual regression infrastructure are not implemented. See `docs/architecture.md` for the production migration checklist and conventions.
 
 ## Verification
 
@@ -111,7 +111,7 @@ See [historical verification evidence](VERIFICATION.md) and the exact revision's
 
 - Shared initial screen: contractor, insured person, agent and payment; resolve only the product information variant.
 - Product variant binds UI, validation and action labels together. Beta adds employer information without cloning the screen.
-- Scope: immutable screen definitions, per-mounted-screen context/form, per-workspace QueryClient and local UI state and per-request server context.
+- Scope: immutable screen definitions, per-mounted-screen context/form, per-workspace local UI state and per-request server context.
 - Common protected business API pipeline: access adapter, scope/permission validation, bounded JSON parsing, stateless services, request IDs and safe errors. Session endpoints remain separate.
 - Real enterprise authentication/authorization is not integrated: the demo adapter must be replaced with the actual external interface. The backend still only stores a demo customer, not a full application.
 - See docs/architecture.md for the screen runtime architecture and VERIFICATION.md for actual checks.

@@ -1865,14 +1865,20 @@ test('component events enforce renderer capabilities, local action ids and scope
             ]),
         /Duplicate component event/,
     );
-    const legacy = configuredField('code', {
-        label: 'Code',
-        button: { id: 'action.lookup', label: 'Lookup', action: 'OTHER' },
-    });
     assert.throws(
-        () => validateComponentEvents([legacy], [bindings[2]], allowed),
-        /Conflicting component event action/,
+        () =>
+            validateComponentEvents(
+                nodes,
+                [{ componentId: 'action.lookup', event: 'onClick', action: 'UNKNOWN' }],
+                allowed,
+            ),
+        /Unregistered component event action/,
     );
+    const unavailable = configuredField('code', {
+        label: 'Code',
+        button: { id: 'action.lookup', label: 'Lookup', disabled: true },
+    });
+    assert.doesNotThrow(() => validateComponentEvents([unavailable], [], []));
 });
 
 test('product event bindings resolve only for the selected active screen and scope', async () => {
@@ -1880,6 +1886,11 @@ test('product event bindings resolve only for the selected active screen and sco
         const life = await resolveApplicationScreen({ tenantId, productId: 'life' }, 'A101');
         assert.deepEqual(life.events, [
             { componentId: 'action.resetDesign', event: 'onClick', action: 'RESET_DESIGN' },
+            {
+                componentId: 'action.calculatePremium',
+                event: 'onClick',
+                action: 'CALCULATE_PREMIUM',
+            },
         ]);
         const health = await resolveApplicationScreen({ tenantId, productId: 'health' }, 'A101');
         assert.equal(health.events, undefined);

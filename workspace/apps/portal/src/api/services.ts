@@ -21,26 +21,18 @@ async function validateRegistration(context: RequestContext<AppContext>, input: 
         throw new RequestError(400);
 }
 
-// Dependencies are assembled once; every invocation owns its context and input.
-function createCustomerService(
-    load: typeof getCustomersServer,
-): Service<undefined, Customer[], AppContext> {
-    return {
-        executionDomain: (context) => load(context),
-    };
-}
-function createApplicationService(
-    save: typeof createApplicationServer,
-): Service<ApplicationInput, { id: string }, AppContext> {
-    return {
-        async executionDomain(context, input) {
-            await validateRegistration(context, input);
-            return save(context, input);
-        },
-    };
-}
-export const customerService = Object.freeze(createCustomerService(getCustomersServer));
-export const applicationService = Object.freeze(createApplicationService(createApplicationServer));
+// Stateless service bindings; context is provided independently on every invocation.
+export const customerService = Object.freeze<Service<undefined, Customer[], AppContext>>({
+    executionDomain: getCustomersServer,
+});
+export const applicationService = Object.freeze<
+    Service<ApplicationInput, { id: string }, AppContext>
+>({
+    async executionDomain(context, input) {
+        await validateRegistration(context, input);
+        return createApplicationServer(context, input);
+    },
+});
 
 export const workflowService = Object.freeze({
     async executionDomain(context: RequestContext<AppContext>, input: WorkflowTransition) {

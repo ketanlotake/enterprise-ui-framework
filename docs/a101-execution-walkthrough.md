@@ -17,7 +17,7 @@ Page()
 │   ├── resolveApplicationEntry() [portal delegates to catalogue]
 │   │   ├── Validate scope and read shared ancestry
 │   │   └── Promise.all()
-│   │       ├── resolveActiveScreen()
+│   │       ├── resolveApplicationScreen()
 │   │       │   ├── resolveScreenConfiguration(scope, A101)
 │   │       │   │   └── loadScreenRules() [shared immutable module indexes]
 │   │       │   └── resolveScreenComposition() [shared product base unless overridden]
@@ -103,7 +103,7 @@ Paths are relative to the repository root.
 | Page | `workspace/apps/portal/app/[tenant]/[product]/application/page.tsx` |
 | requirePermission / resolveAuthorizedContext | `workspace/apps/portal/src/access/context.ts` |
 | Portal configuration entry | `workspace/apps/portal/src/composition/configuration.ts` |
-| resolveApplicationEntry / resolveActiveScreen / resolveApplicationScreen | `workspace/tenants/catalogue/src/manager.ts` |
+| resolveApplicationEntry / resolveApplicationScreen | `workspace/tenants/catalogue/src/manager.ts` |
 | resolveScreenConfiguration / resolvePresentation | `workspace/tenants/catalogue/src/configuration/screen-resolver.ts` |
 | resolvePolicy / resolveScreenComposition | `workspace/tenants/catalogue/src/configuration/policy.ts`, `workspace/tenants/catalogue/src/configuration/composition.ts` |
 | TenantProductLayout / ApplicationWorkflowEntry / composeApplicationScreen | `workspace/apps/portal/src/composition/tenant-product-layout.tsx`, `workspace/apps/portal/src/composition/application-workflow-entry.tsx`, `workspace/apps/portal/src/composition/compose-application-screen.tsx` |

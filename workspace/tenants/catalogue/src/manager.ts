@@ -38,7 +38,7 @@ export async function resolvePageConfiguration(
         ...(sharedPresentation ? { sharedPresentation } : {}),
     });
 }
-async function resolveActiveScreen(
+export async function resolveApplicationScreen(
     scope: ConfigurationScope,
     screenId: ApplicationScreenId,
 ): Promise<ActiveScreenConfiguration> {
@@ -67,13 +67,6 @@ async function resolveActiveScreen(
     });
 }
 
-export async function resolveApplicationScreen(
-    scope: ConfigurationScope,
-    screenId: ApplicationScreenId,
-): Promise<ActiveScreenConfiguration> {
-    return resolveActiveScreen(scope, screenId);
-}
-
 /** Resolve shared context and exactly one active screen on entry. */
 export async function resolveApplicationEntry(
     scope: ConfigurationScope,
@@ -84,7 +77,7 @@ export async function resolveApplicationEntry(
     const ancestry = tenantPath(tenantId);
     // Start active-screen rule loading before the independent synchronous policy work.
     const [screen, policy] = await Promise.all([
-        resolveActiveScreen(scope, screenId),
+        resolveApplicationScreen(scope, screenId),
         Promise.resolve().then(() => resolvePolicy(tenantCatalogue, tenantId, productId, ancestry)),
     ]);
     return Object.freeze({

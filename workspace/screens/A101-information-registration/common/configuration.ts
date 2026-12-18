@@ -16,8 +16,8 @@ export const registrationActions = {
 } as const;
 
 /** Only the owning screen can name executable actions. The renderer owns event semantics. */
-export const registrationComponentActionIds = ['USE_CONTRACTOR_NAME'] as const;
-export const registrationComponentEvents = freezeDefinition([
+const registrationComponentActionIds = ['USE_CONTRACTOR_NAME'] as const;
+const registrationComponentEvents = freezeDefinition([
     { componentId: 'action.useContractorName', event: 'onClick', action: 'USE_CONTRACTOR_NAME' },
 ] as const satisfies readonly ComponentEventBinding<
     (typeof registrationComponentActionIds)[number]

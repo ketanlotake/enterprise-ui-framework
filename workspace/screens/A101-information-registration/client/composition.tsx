@@ -70,7 +70,7 @@ function InsuredFields({
 }
 
 /** The resolved screen definition selects the panel; the client owns rendering and interaction. */
-export function RegistrationPanel({
+function RegistrationPanel({
     panel,
     nodes,
     events,
@@ -142,7 +142,7 @@ export function RegistrationPanel({
     );
 }
 
-export function RegistrationDesign({
+function RegistrationDesign({
     presentation,
     nodes,
     events,
