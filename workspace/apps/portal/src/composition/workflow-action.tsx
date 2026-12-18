@@ -37,10 +37,14 @@ export async function advanceApplication(tenant: string, product: string, input:
             return { rejected: true } as const;
         throw error;
     }
-    const { payment, ...acknowledgement } = committed;
-    const screen = await resolveApplicationScreen(context, acknowledgement.screenId);
+    const { workflowId, version, screenId, receiptId, model } = committed;
+    const screen = await resolveApplicationScreen(context, screenId);
     return {
-        ...acknowledgement,
-        view: composeApplicationScreen(screen, payment, acknowledgement.receiptId),
+        workflowId,
+        version,
+        screenId,
+        receiptId,
+        model,
+        view: composeApplicationScreen(screen),
     };
 }

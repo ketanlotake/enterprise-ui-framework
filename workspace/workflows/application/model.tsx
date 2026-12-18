@@ -59,7 +59,6 @@ export type ConfirmationInput = {
     submissionUnconfirmed?: boolean;
     dispatch: (event: ApplicationEvent<ApplicationInput>) => Promise<void>;
     submit: (screenId?: ApplicationScreenId) => Promise<{ id: string }>;
-    serverPayment?: ApplicationInput['payment'];
 };
 export type CompletionInput = {
     variant: ApplicationVariant;

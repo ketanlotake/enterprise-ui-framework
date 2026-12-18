@@ -2008,3 +2008,19 @@ test('all registered screens return one serializable scoped descriptor contract'
                 assert.deepEqual(JSON.parse(JSON.stringify(screen)), screen);
             }
 });
+
+test('registration composition rejects unknown panel renderers and missing coverage before delivery', async () => {
+    const { resolveScreenComposition } =
+        await import('../tenants/catalogue/src/configuration/composition.ts');
+    assert.throws(
+        () =>
+            resolveScreenComposition('life', 'A101', [
+                { kind: 'replace', id: 'section.contractor', renderer: 'unknown' },
+            ]),
+        /renderer/i,
+    );
+    assert.throws(
+        () => resolveScreenComposition('life', 'A101', [{ kind: 'remove', id: 'coverage' }]),
+        /required/i,
+    );
+});

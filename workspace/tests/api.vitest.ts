@@ -215,6 +215,15 @@ test('persisted checkpoint requires saved model and consistent position, payment
             receiptId: 'receipt',
         }).success,
     ).toBe(false);
+    const review = { ...metadata, screenId: 'A102', model };
+    expect(workflowCheckpointSchema.safeParse(review).success).toBe(false);
+    const completion = { ...review, screenId: 'A103', payment: model.payment };
+    expect(workflowCheckpointSchema.safeParse({ ...completion, receiptId: '   ' }).success).toBe(
+        false,
+    );
+    expect(
+        workflowCheckpointSchema.safeParse({ ...completion, receiptId: 'receipt' }).success,
+    ).toBe(true);
     expect(workflowViewCheckpointSchema.safeParse({ ...metadata, model }).success).toBe(true);
     expect(workflowViewCheckpointSchema.safeParse(metadata).success).toBe(false);
 });
