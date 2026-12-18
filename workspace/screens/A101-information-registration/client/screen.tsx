@@ -54,12 +54,12 @@ function RegistrationScreen({ input }: ScreenProps<RegistrationScreenInput, AppC
             ?.focus();
     }, [showValidationErrors, actions.busy, submitCount]);
     return (
-        <WorkflowFrame
-            sharedComponents={<RegistrationSharedRegion control={methods.control} />}
-            title="Information Registration"
-            subtitle="Enter the required information to apply for insurance."
-        >
-            <FormProvider {...methods}>
+        <FormProvider {...methods}>
+            <WorkflowFrame
+                sharedComponents={<RegistrationSharedRegion control={methods.control} />}
+                title="Information Registration"
+                subtitle="Enter the required information to apply for insurance."
+            >
                 <Box
                     component="form"
                     noValidate
@@ -116,8 +116,8 @@ function RegistrationScreen({ input }: ScreenProps<RegistrationScreenInput, AppC
                         </AppButton>
                     </WorkflowActions>
                 </Box>
-            </FormProvider>
-        </WorkflowFrame>
+            </WorkflowFrame>
+        </FormProvider>
     );
 }
 type RegistrationStartInput = {

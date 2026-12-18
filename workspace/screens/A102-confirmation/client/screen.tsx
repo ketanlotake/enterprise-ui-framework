@@ -41,7 +41,12 @@ function ConfirmationScreen({
     return (
         <ActionRegion busy={pending && !complete} label="Submitting application…">
             <WorkflowFrame
-                sharedComponents={<ApplicationSharedRegion screenId={SCREEN_IDS.confirmation} />}
+                sharedComponents={
+                    <ApplicationSharedRegion
+                        screenId={SCREEN_IDS.confirmation}
+                        componentData={{ confirmationAccepted: confirmed }}
+                    />
+                }
                 title={complete ? 'Application Details' : 'Confirm Your Information'}
                 subtitle={
                     complete

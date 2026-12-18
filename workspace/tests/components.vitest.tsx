@@ -396,19 +396,50 @@ test('resume committed registration model and confirmation independently without
     expect(screen.getByLabelText(/Email/)).toHaveValue(model.email);
     expect(transitionAction).not.toHaveBeenCalled();
     registration.unmount();
+    const confirmation = await resolveApplicationScreen(workspace, 'A102');
     render(
         <Host
             ctx={workspace}
             {...composedProps(entry)}
             initialCheckpoint={{ workflowId, version: 3, screenId: 'A102', model }}
             initialView={composeApplicationScreen(
-                await resolveApplicationScreen(workspace, 'A102'),
+                {
+                    ...confirmation,
+                    presentation: {
+                        ids: ['shared.progress'],
+                        optionalVisibility: ['shared.progress'],
+                        rules: [
+                            {
+                                when: {
+                                    all: [
+                                        {
+                                            path: 'componentData.confirmationAccepted',
+                                            operator: 'equals',
+                                            value: true,
+                                        },
+                                        {
+                                            path: 'committedModel.payment',
+                                            operator: 'equals',
+                                            value: 'annual',
+                                        },
+                                    ],
+                                },
+                                components: {
+                                    'shared.progress': { label: 'Confirmed review progress' },
+                                },
+                            },
+                        ],
+                    },
+                },
                 model.payment,
             )}
             transitionAction={transitionAction}
         />,
     );
     expect(await screen.findByText(model.name, { exact: true })).toBeVisible();
+    expect(screen.getByRole('list', { name: 'Application progress' })).toBeVisible();
+    fireEvent.click(screen.getByRole('checkbox', { name: /I confirm/i }));
+    expect(await screen.findByRole('list', { name: 'Confirmed review progress' })).toBeVisible();
     expect(transitionAction).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Edit Contractor Information' }));
     expect(await screen.findByLabelText(/Full name/)).toHaveValue(model.name);

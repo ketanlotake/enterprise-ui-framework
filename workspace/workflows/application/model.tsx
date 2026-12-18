@@ -242,6 +242,7 @@ export function useApplicationVariant() {
 export type ApplicationSharedFacts = Readonly<{
     model: Readonly<DeepPartial<ApplicationInput>> | undefined;
     committedModel: Readonly<ApplicationInput> | undefined;
+    componentData: Readonly<{ confirmationAccepted?: boolean }>;
     backend: Readonly<{ calculationStatus: string; calculation?: PremiumCalculation }>;
     workflow: Readonly<{
         step: ReviewState<ApplicationInput>['step'];
@@ -278,9 +279,11 @@ const sharedRenderers: Readonly<Record<string, SharedComponentRenderer<Applicati
 export function ApplicationSharedRegion({
     screenId,
     model,
+    componentData = {},
 }: {
     screenId: ApplicationScreenId;
     model?: DeepPartial<ApplicationInput>;
+    componentData?: ApplicationSharedFacts['componentData'];
 }) {
     const session = useWorkflowSession(screenId);
     const { components, presentation } = useSharedComponentConfiguration();
@@ -297,6 +300,7 @@ export function ApplicationSharedRegion({
     const facts: ApplicationSharedFacts = {
         model: model ?? committedModel,
         committedModel,
+        componentData,
         backend: {
             calculationStatus: validCalculation?.status ?? 'idle',
             ...(validCalculation?.status === 'ready'
