@@ -1,6 +1,6 @@
-import { defineScreenRules } from '../../catalogue/contracts.ts';
-import { identity } from '../identity.ts';
-import { advisorCodeLabel } from '../../shared/tenants/delta/metadata.ts';
+import { defineScreenRules } from '../../../catalogue/contracts.ts';
+import { identity } from '../../identity.ts';
+import { advisorCodeLabel } from '../../../shared/tenants/delta/metadata.ts';
 
 export default defineScreenRules(identity.id, [
     {

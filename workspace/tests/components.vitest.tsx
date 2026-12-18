@@ -648,7 +648,7 @@ test('a common panel can receive paired input and review extensions without repl
 });
 
 import { CustomerSearchScreen } from '../screens/A105-customer-search/client/screen';
-import { customerSearchPresentation } from '../screens/A105-customer-search/client/presentation';
+import { customerSearchPresentation } from '../screens/A105-customer-search/client/rules';
 import { confirmationDefinition } from '../screens/A102-confirmation/client/screen';
 import { resolvePageConfiguration } from '@company/platform-context';
 import { assertComponentId } from '../tenants/catalogue/src/configuration/component-ids';

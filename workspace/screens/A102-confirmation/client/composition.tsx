@@ -17,6 +17,7 @@ import {
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import { panelTitles, type Panel } from '@workspace/application-sections';
 import { createContext, useContext } from 'react';
+import { confirmationCommonComponents } from '#workspace/confirmation-components';
 
 const paymentLabel = (value: ApplicationInput['payment']) =>
     value === 'annual' ? 'Annual' : 'Monthly';
@@ -99,16 +100,10 @@ function useReviewSections() {
 }
 export function ReviewPanel({ panel }: { panel: Panel }) {
     const { variant, data, edit, pending } = useReviewSections();
-    const rows: Record<Panel, readonly (readonly [string, string, string?])[]> = {
-        contractor: [
-            ['Full name', data.name, 'name'],
-            ['Email address', data.email, 'email'],
-            ['Address', data.address, 'address'],
-        ],
-        insured: [['Full name', data.insuredPersonName, 'insuredPersonName']],
-        agent: [['Agent code', data.agentCode, 'agentCode']],
-        payment: [['Payment frequency', paymentLabel(data.payment), 'payment']],
-    };
+    const rows = confirmationCommonComponents[panel].children.map(
+        ({ label, field }) =>
+            [label, field === 'payment' ? paymentLabel(data[field]) : data[field], field] as const,
+    );
     return (
         <WorkflowSection
             configId={'section.' + panel}
@@ -117,10 +112,7 @@ export function ReviewPanel({ panel }: { panel: Panel }) {
             disabled={pending}
         >
             <SummaryRows
-                rows={[
-                    ...rows[panel],
-                    ...(variant.panelExtensions?.[panel]?.reviewRows(data) ?? []),
-                ]}
+                rows={[...rows, ...(variant.panelExtensions?.[panel]?.reviewRows(data) ?? [])]}
             />
         </WorkflowSection>
     );

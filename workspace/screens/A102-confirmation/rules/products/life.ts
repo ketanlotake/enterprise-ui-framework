@@ -1,6 +1,6 @@
-import { defineScreenRules } from '../../catalogue/contracts.ts';
-import { identity } from '../identity.ts';
-import { policySummaryFields } from '../../shared/products/life/metadata.ts';
+import { defineScreenRules } from '../../../catalogue/contracts.ts';
+import { identity } from '../../identity.ts';
+import { policySummaryFields } from '../../../shared/products/life/metadata.ts';
 
 export default defineScreenRules(identity.id, [
     {

@@ -30,16 +30,21 @@ Start with the [architecture](03-system-design.md#architecture) and [A101 execut
 
 | Change | Edit |
 | --- | --- |
-| A101 common structure | `workspace/screens/A101-information-registration/configuration.server.ts` |
-| A101 scoped label, field default, options, layout or structure | `workspace/screens/A101-information-registration/products/` or `tenants/` |
+| A101 common sections and their children | `workspace/screens/A101-information-registration/components/common.ts` |
+| A101 allowed templates and stable IDs | `workspace/screens/A101-information-registration/configuration.server.ts` |
+| A101 scoped label, field default, options, layout or structure | `workspace/screens/A101-information-registration/rules/products/` or `rules/tenants/` |
 | A101 screen behavior or START | `workspace/screens/A101-information-registration/client/screen.tsx` |
 | A101 section hierarchy and renderer mapping | `workspace/screens/A101-information-registration/server/compose.tsx` and `client/composition.tsx` |
 | A101 NEXT/CLEAR behavior | `workspace/screens/A101-information-registration/client/actions.ts` |
 | Cross-screen edit restoration | `workspace/workflows/application/client/ApplicationWorkflow.tsx` (committed draft) and A101 `client/screen.tsx` (restoration) |
-| A101 contractor/insured/agent fields | `workspace/screens/A101-information-registration/configuration.server.ts` |
+| A101 screen actions and event bindings | `workspace/screens/A101-information-registration/actions.ts` |
+| A101 live Life visibility/required/disabled rules | `workspace/screens/A101-information-registration/rules/life-presentation.ts` |
+| A102 common review sections and rows | `workspace/screens/A102-confirmation/components/common.ts` |
 | A105 customer search, results and refresh | `workspace/screens/A105-customer-search/client/composition.tsx` |
-| A105 response-driven UI rules | `workspace/screens/A105-customer-search/client/presentation.ts` |
-| Life product design | `workspace/screens/A101-information-registration/client/products/life.tsx` |
+| A105 response-driven UI rules | `workspace/screens/A105-customer-search/client/rules.ts` |
+| Life product design fields/layout properties (all tenants) | `workspace/screens/A101-information-registration/components/life.ts` |
+| Life product React renderer | `workspace/screens/A101-information-registration/client/products/life.tsx` |
+| Life premium calculation and reset handlers | `workspace/screens/A101-information-registration/client/life-actions.ts` |
 | Tenant policy or brand | `workspace/tenants/catalogue/src/configuration/tenants/.../tenant.ts` |
 | Product capabilities or eligibility | `workspace/tenants/catalogue/src/configuration/products/<product>/definition.ts` |
 | Product React bindings | `workspace/apps/portal/src/composition/products/<product>.tsx` |
@@ -51,7 +56,7 @@ Start with the [architecture](03-system-design.md#architecture) and [A101 execut
 
 ### 2. Change only one tenant/product presentation
 
-Open [A101 Life rules](../workspace/screens/A101-information-registration/products/life.ts). Edit the matching rule (do not duplicate a scope). Example excerpt:
+Open [A101 Life rules](../workspace/screens/A101-information-registration/rules/products/life.ts). Edit the matching rule (do not duplicate a scope). Example excerpt:
 
 ```ts
 {
@@ -76,7 +81,7 @@ Retain existing unrelated properties. IDs are local in metadata and become A101-
 
 ### 3. Add a field or product-specific panel
 
-1. Decide whether the field is shared, a product-only extension or a distinct design. Reuse common React fields first.
+1. Decide whether the field is common, a product-only extension or a distinct design. Edit the complete section in components/common.ts or the product tree in components/<product>.ts. For an extra component present only under a scope, use the existing rule selector and sparse composition patch; for model/API conditions on optional fields, edit the presentation rule. Reuse common React fields first.
 2. Establish the approved field contract and validation; update Zod, OpenAPI and Java mapping/checks if transported.
 3. Implement the input and corresponding review row. For a common-panel extension use paired `Fields` and `reviewRows`; for product design use paired input/review and `design:true` in product definition.
 4. Declare only actual configurable IDs in owning screen metadata (and review metadata if applicable).
