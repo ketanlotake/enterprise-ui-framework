@@ -1900,3 +1900,56 @@ test('product event bindings resolve only for the selected active screen and sco
         );
     }
 });
+
+test('common section descriptors and product components stay independent of tenant exceptions', async () => {
+    const { registrationCommonComponents } =
+        await import('../screens/A101-information-registration/components/common.ts');
+    const { confirmationCommonComponents } =
+        await import('../screens/A102-confirmation/components/common.ts');
+    const { resolveRegistrationEvents } =
+        await import('../screens/A101-information-registration/actions.ts');
+    const { lifeFormComponents } =
+        await import('../screens/A101-information-registration/components/life.ts');
+    const common = Object.values(registrationCommonComponents);
+    const confirmation = Object.values(confirmationCommonComponents);
+    assert.deepEqual(
+        common.map(({ id }) => id),
+        confirmation.map(({ id }) => id),
+    );
+    assert.ok(common.every(({ children }) => Object.isFrozen(children)));
+    assert.ok(confirmation.every(({ children }) => Object.isFrozen(children)));
+    for (const tenantId of TENANTS) {
+        for (const productId of PRODUCTS) {
+            const scope = { tenantId, productId };
+            const registration = await resolveScreenConfiguration(scope, 'A101');
+            const review = await resolveScreenConfiguration(scope, 'A102');
+            for (const { id, renderer } of common) {
+                assert.ok(
+                    registration.composition.some(
+                        (section) => section.id === id && section.renderer === renderer,
+                    ),
+                );
+                assert.ok(
+                    review.composition.some(
+                        (section) => section.id === id && section.renderer === renderer,
+                    ),
+                );
+            }
+            assert.deepEqual(
+                registration.formComponents,
+                productId === 'life' ? lifeFormComponents : [],
+            );
+            const events = resolveRegistrationEvents(
+                common,
+                registration.formComponents,
+                registration.events,
+            );
+            assert.deepEqual(
+                events.map(({ action }) => action),
+                productId === 'life'
+                    ? ['USE_CONTRACTOR_NAME', 'RESET_DESIGN', 'CALCULATE_PREMIUM']
+                    : ['USE_CONTRACTOR_NAME'],
+            );
+        }
+    }
+});

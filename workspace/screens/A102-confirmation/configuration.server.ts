@@ -5,11 +5,11 @@ import {
     partySections,
     partyFields,
     partyRegistry,
-    partyBase,
     requiredSections,
     sectionIds,
 } from '../shared/common/application.ts';
-import { lifeDesignFields, policySummaryIds } from '../shared/products/life/metadata.ts';
+import { lifeDesignFields } from '../shared/products/life/metadata.ts';
+import { confirmationCommonComponents } from './components/common.ts';
 export default defineScreenMetadata({
     identity,
     sharedComponents: applicationSharedComponents,
@@ -52,7 +52,10 @@ export default defineScreenMetadata({
     },
     composition: {
         registry: partyRegistry,
-        base: partyBase,
+        base: Object.values(confirmationCommonComponents).map(({ id, renderer }) => ({
+            id,
+            renderer,
+        })),
         requiredSections,
         designSlot: { id: 'section.productDesign', rendererSuffix: '.productDesign' },
         coverage: { kind: 'fixed', renderer: 'coverage.summary' },

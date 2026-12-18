@@ -17,7 +17,6 @@ export const partyRegistry = {
     'section.agent': ['agent'],
     'section.payment': ['payment'],
 } as const;
-export const partyBase = partySections.map((name) => ({ id: 'section.' + name, renderer: name }));
 export const requiredSections = [...sectionIds, 'coverage'] as const;
 
 /** Optional top-region components shared by every application screen. */

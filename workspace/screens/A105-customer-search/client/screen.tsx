@@ -7,7 +7,7 @@ import type { AppContext } from '@workspace/scope';
 import type { PageConfiguration } from '@workspace/configuration-types';
 import { getCustomers, type Customer } from '@company/data-access';
 import { CustomerSearchComposition } from './composition';
-import { customerSearchPresentation } from './presentation';
+import { customerSearchPresentation } from './rules';
 type CustomerSearchInput = undefined;
 type CustomerSearchStartData = { customers: Customer[] };
 function CustomerSearchContent({

@@ -1,28 +1,19 @@
 'use client';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { Stack } from '@mui/material';
-import { useScreenConfiguration, ConditionalPresentation } from '@company/design-system';
+import { ConditionalPresentation } from '@company/design-system';
 import { ConfiguredFormTree } from '@company/screen-templates';
-import { awaitAbortable, updateFormModel, useScreenActions } from '@company/screen-engine';
 import {
-    configuredDefaults,
     type ConfiguredComponent,
     type ComponentEventBinding,
     type DeclarativePresentationSpec,
 } from '@framework/configuration';
 import { tenantPath, type AppContext } from '@workspace/scope';
 import type { ApplicationInput } from '@company/data-access';
-import { lifeDesignDefaults } from '@workspace/shared-life';
-import {
-    useApplicationVariant,
-    useWorkflowSession,
-    premiumCalculationKey,
-    premiumCalculationSchema,
-    type PremiumCalculationState,
-} from '@workspace/application-model';
-import { SCREEN_IDS } from '#workspace/screen-identities';
+import { premiumCalculationKey } from '@workspace/application-model';
+import { useLifeDesignActions } from '../life-actions';
 
-/** Product-specific display units and registered reset/calculation actions. */
+/** Product-specific display units and presentation; screen actions are separately owned. */
 export function LifeProductDesign({
     workspace,
     presentation,
@@ -36,11 +27,6 @@ export function LifeProductDesign({
 }) {
     const form = useFormContext<ApplicationInput>();
     const { control, getValues } = form;
-    const variant = useApplicationVariant();
-    const { calculatePremium, premiumCalculation, setPremiumCalculation } = useWorkflowSession(
-        SCREEN_IDS.registration,
-    );
-    const { configuration, screenId } = useScreenConfiguration();
     const [course, currency, premiumMethod, receiptCurrency] = useWatch({
         control,
         name: [
@@ -50,60 +36,7 @@ export function LifeProductDesign({
             'lifeDesign.receiptCurrency',
         ],
     });
-    const actions = useScreenActions({
-        RESET_DESIGN: {
-            loading: 'none',
-            execute: () => {
-                setPremiumCalculation(undefined);
-                const defaults = configuredDefaults(
-                    { lifeDesign: { ...lifeDesignDefaults } },
-                    configuration,
-                    screenId,
-                );
-                return updateFormModel(form, (_get, set) => {
-                    set('lifeDesign', defaults.lifeDesign);
-                });
-            },
-        },
-        CALCULATE_PREMIUM: {
-            loading: 'button',
-            mode: 'latest-read',
-            execute: async (signal) => {
-                if (!calculatePremium) return;
-                const input = variant.schema.safeParse(getValues());
-                if (!input.success) {
-                    setPremiumCalculation({ status: 'error' });
-                    return;
-                }
-                const inputKey = premiumCalculationKey(input.data);
-                if (!inputKey) throw Error('Invalid calculation input');
-                const pending: PremiumCalculationState = { status: 'loading', inputKey };
-                setPremiumCalculation(pending);
-                try {
-                    const result = premiumCalculationSchema.parse(
-                        await awaitAbortable(
-                            calculatePremium(structuredClone(input.data), signal),
-                            signal,
-                        ),
-                    );
-                    if (result.currency !== input.data.lifeDesign?.currency)
-                        throw Error('Calculation currency mismatch');
-                    if (signal.aborted) return;
-                    setPremiumCalculation((current) =>
-                        current !== pending
-                            ? current
-                            : premiumCalculationKey(getValues()) === inputKey
-                              ? { status: 'ready', inputKey, result: Object.freeze(result) }
-                              : undefined,
-                    );
-                } catch {
-                    setPremiumCalculation((current) =>
-                        current === pending ? { status: 'error', inputKey } : current,
-                    );
-                }
-            },
-        },
-    });
+    const { actions, calculatePremium, premiumCalculation } = useLifeDesignActions(form);
     if (!presentation || !nodes?.length) throw Error('Life screen definition required');
     const foreign = !!currency && currency !== 'JPY';
     const receiptUnit =

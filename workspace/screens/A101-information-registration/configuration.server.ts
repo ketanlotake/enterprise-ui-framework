@@ -5,11 +5,11 @@ import {
     partySections,
     partyFields,
     partyRegistry,
-    partyBase,
     requiredSections,
     sectionIds,
 } from '../shared/common/application.ts';
 import { lifeDesignFields, policySummaryIds } from '../shared/products/life/metadata.ts';
+import { registrationCommonComponents } from './components/common.ts';
 const componentIds = [
     'screen',
     'shared.progress',
@@ -49,7 +49,10 @@ export default defineScreenMetadata({
     productComponents,
     composition: {
         registry: partyRegistry,
-        base: partyBase,
+        base: Object.values(registrationCommonComponents).map(({ id, renderer }) => ({
+            id,
+            renderer,
+        })),
         requiredSections,
         designSlot: { id: 'section.productFields', rendererSuffix: '.productFields' },
         coverage: { kind: 'product' },
