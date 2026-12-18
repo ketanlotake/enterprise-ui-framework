@@ -169,8 +169,8 @@ export const confirmationDefinition = defineScreen({
     Component: ConfirmationScreen,
     START: ({ input }) => {
         if (!input.state.snapshot) throw Error('Review snapshot required');
-        if (!input.serverPayment) throw Error('Committed payment frequency required');
-        return { payment: input.serverPayment };
+        if (!input.state.snapshot.payment) throw Error('Committed payment frequency required');
+        return { payment: input.state.snapshot.payment };
     },
     presentation: {
         ancestry: (workspace) => tenantPath(workspace.tenantId),
@@ -191,10 +191,8 @@ export const confirmationDefinition = defineScreen({
 
 export function ConfirmationEntry({
     configuration,
-    payment,
 }: {
     configuration: ScreenConfiguration<'A102'>;
-    payment: ApplicationInput['payment'];
 }) {
     const sections = useMemo(() => renderConfirmationSections(configuration), [configuration]);
     const summaryFields = configuration.dynamicComponents.find(
@@ -220,7 +218,6 @@ export function ConfirmationEntry({
                 submissionUnconfirmed: session.navigation.submissionUnconfirmed,
                 sections,
                 screenActions: configuration.screenActions,
-                serverPayment: payment,
                 summaryFields,
             }}
         />

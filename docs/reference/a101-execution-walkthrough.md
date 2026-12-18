@@ -103,7 +103,7 @@ RegistrationScreen (form submit)
                         └── ApplicationScreenView (A102)
                             └── ConfirmationEntry
                                 └── ScreenRuntime
-                                    ├── START (committed payment)
+                                    ├── START (committed snapshot payment)
                                     ├── ConditionalPresentation
                                     └── ConfirmationScreen
 ```
@@ -173,7 +173,7 @@ sequenceDiagram
     P->>A: ctx + A101 configuration + selected product provider
     A->>C: active screen configuration
     C->>R: screen
-    R->>R: validate entry and forward resolved descriptors
+    R->>R: select React entry and forward resolved descriptors
     R-->>C: RegistrationEntry(configuration) + coverage renderer
     C-->>A: ApplicationScreenView
     A-->>P: selected ProductUiProvider + initialView + bound server action
@@ -222,7 +222,7 @@ sequenceDiagram
     W-->>B: install A102 + frozen review snapshot
 ```
 
-The Next server action is portal/src/composition/workflow-action.tsx. It uses the existing stateless workflowService and typed transport. Valid NEXT from version 0 returns version 1, screenId=A102 and prepared React view. A102 START consumes committed payment. Browser route remains unchanged. A definite rejection leaves A101 editable; an uncertain result keeps the original pending operation and offers explicit retry. No speculative navigation.
+The Next server action is portal/src/composition/workflow-action.tsx. It uses the existing stateless workflowService and typed transport. Valid NEXT from version 0 returns version 1, screenId=A102 and prepared React view. A102 START reads the committed snapshot payment. Browser route remains unchanged. A definite rejection leaves A101 editable; an uncertain result keeps the original pending operation and offers explicit retry. No speculative navigation.
 
 <a name="a101-execution-walkthrough--5-back-edit-and-submit"></a>
 
