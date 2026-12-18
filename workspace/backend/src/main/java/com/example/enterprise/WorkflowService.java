@@ -29,7 +29,8 @@ public class WorkflowService {
             @NotNull UUID workflowId,
             @PositiveOrZero long version,
             @NotNull Action action,
-            @Valid ApplicationInput data) {}
+            @Valid ApplicationInput data,
+            String requestedScreenId) {}
 
     public record Acknowledgement(
             UUID workflowId, long version, String screenId, String receiptId, String payment) {}
@@ -88,6 +89,13 @@ public class WorkflowService {
         };
     }
 
+    private static void requireEligibleDestination(Transition request, String step) {
+        if (request.requestedScreenId() != null
+                && !request.requestedScreenId().equals(screen(step)))
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Ineligible workflow destination");
+    }
+
     @Transactional
     public Acknowledgement transition(Context ctx, Transition request) {
         String id = request.workflowId().toString();
@@ -117,6 +125,7 @@ public class WorkflowService {
         if (old == null) {
             if (request.version() != 0 || action != Action.NEXT) throw conflict();
             applications.validate(ctx, request.data());
+            requireEligibleDestination(request, "confirmation");
             try {
                 jdbc.update(
                         """
@@ -138,13 +147,15 @@ public class WorkflowService {
         // Safe replay of the immediately preceding operation after a lost response.
         if (old.version() - 1 == request.version()
                 && old.lastAction().equals(action.name())
-                && (action != Action.NEXT || decode(old.payload()).equals(request.data())))
+                && (action != Action.NEXT || decode(old.payload()).equals(request.data()))) {
+            requireEligibleDestination(request, old.step());
             return new Acknowledgement(
                     request.workflowId(),
                     old.version(),
                     screen(old.step()),
                     old.receiptId(),
                     decode(old.payload()).payment());
+        }
         if (old.version() != request.version()) throw conflict();
 
         String step = old.step();
@@ -176,6 +187,7 @@ public class WorkflowService {
                 step = "completion";
             }
         }
+        requireEligibleDestination(request, step);
         long version = old.version() + 1;
         jdbc.update(
                 """

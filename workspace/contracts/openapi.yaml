@@ -175,6 +175,10 @@ components:
         version: { type: integer, minimum: 0 }
         action: { type: string, enum: [NEXT, BACK, SUBMIT, VIEW_DETAILS, BACK_TO_COMPLETION] }
         data: { $ref: '#/components/schemas/ApplicationInput' }
+        requestedScreenId:
+          type: string
+          enum: [A101, A102, A103]
+          description: Optional destination proposed by the screen event; rejected before commit if ineligible.
     WorkflowAcknowledgement:
       type: object
       required: [workflowId, version, screenId, payment]

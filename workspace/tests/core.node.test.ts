@@ -870,7 +870,11 @@ test('restricted product availability is exact, validated and defaults to existi
     assert.equal(supportsScope('beta', 'unknown'), false);
 });
 
-import { startApplication, applicationTransition } from '../workflows/application/workflow.ts';
+import {
+    startApplication,
+    applicationTransition,
+    applyCommittedApplicationTransition,
+} from '../workflows/application/workflow.ts';
 test('workflow owns typed navigation, ignores stale receipt and protects completed review', () => {
     const initial = startApplication<{ name: string }>();
     assert.equal(applicationTransition(initial, { type: 'VIEW_RECEIPT_DETAILS' }), initial);
@@ -916,6 +920,62 @@ test('workflow owns typed navigation, ignores stale receipt and protects complet
     assert.equal(
         applicationTransition(review, { type: 'EDIT', sectionId: 'section.example' }).review.step,
         'registration',
+    );
+});
+
+test('committed application destinations are accepted only with compatible workflow state', () => {
+    const initial = startApplication<{ name: string }>();
+    const next = { type: 'REGISTRATION_COMPLETED', data: { name: 'Example' } } as const;
+    assert.throws(() => applyCommittedApplicationTransition(initial, next, 'A103'), /Ineligible/);
+    assert.throws(() => applyCommittedApplicationTransition(initial, next, 'A101'), /Ineligible/);
+    assert.throws(
+        () => applyCommittedApplicationTransition(initial, { ...next, screenId: 'A103' }, 'A102'),
+        /Ineligible/,
+    );
+    const review = applyCommittedApplicationTransition(initial, next, 'A102');
+    assert.equal(review.review.step, 'confirmation');
+    if (review.review.step !== 'confirmation') throw Error('Expected review');
+    assert.throws(
+        () => applyCommittedApplicationTransition(review, { type: 'BACK' }, 'A102'),
+        /Ineligible/,
+    );
+    assert.equal(
+        applyCommittedApplicationTransition(review, { type: 'EDIT' }, 'A101').review.step,
+        'registration',
+    );
+    const submission = {
+        type: 'SUBMISSION_RESULT',
+        result: { status: 'success', receipt: { id: 'receipt' } },
+        snapshot: review.review.snapshot,
+    } as const;
+    assert.throws(
+        () => applyCommittedApplicationTransition(review, submission, 'A102'),
+        /Ineligible/,
+    );
+    assert.throws(
+        () =>
+            applyCommittedApplicationTransition(
+                review,
+                { ...submission, snapshot: { name: 'Stale' } },
+                'A103',
+            ),
+        /Ineligible/,
+    );
+    const complete = applyCommittedApplicationTransition(review, submission, 'A103');
+    const details = applyCommittedApplicationTransition(
+        complete,
+        { type: 'VIEW_RECEIPT_DETAILS' },
+        'A102',
+    );
+    assert.equal(details.showReceiptDetails, true);
+    assert.throws(
+        () => applyCommittedApplicationTransition(details, { type: 'BACK' }, 'A101'),
+        /Ineligible/,
+    );
+    assert.equal(
+        applyCommittedApplicationTransition(details, { type: 'BACK_TO_COMPLETION' }, 'A103')
+            .showReceiptDetails,
+        false,
     );
 });
 

@@ -9,7 +9,7 @@
 | Ownership | Framework/workspace split and module boundaries — [architecture](architecture.md) |
 | Scope | Four root tenants, 32 Delta children, Life and Health; exact eligibility and authorization |
 | Screens | A101–A105; [catalogue](screens/README.md); next ID A106 |
-| Workflow | Persistence-gated Server Action, immutable review, active screen view, receipt/version guard |
+| Workflow | Persistence-gated Server Action, response-selected active view, semantic destination eligibility, immutable review, receipt/version guard; conditional A102 BACK selects an eligible destination; further branch-specific business rules not implemented |
 | START and actions | Mandatory START for all five screens; generic lifecycle and typed apiAction for screen-owned response mapping |
 | API transport | Centralized Axios browser/upstream clients; scoped requests, runtime schema validation, no retained business cache, safe errors and cancellation |
 | Conditional flow | Guarded submission results, annual payment reminder, shared reactive form/backend facts, A101 currency visibility/calculation status and A105 combined search rules with response-selected registered layout |
