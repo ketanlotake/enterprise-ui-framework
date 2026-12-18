@@ -17,6 +17,7 @@ const componentIds = [
     'card.policy',
     ...prefixedIds('section', partySections),
     ...prefixedIds('field', [...partyFields, 'coverage', 'employer'] as const),
+    'action.useContractorName',
     'action.clear',
     'action.next',
 ] as const;

@@ -4,9 +4,10 @@ import { createContext, useContext } from 'react';
 import type { ConfiguredComponent } from '@framework/configuration';
 import type { ActiveScreenConfiguration } from '@workspace/configuration-types';
 import { prepareSections } from '@workspace/prepare-sections';
-import type { ScreenActionBinding } from '@company/screen-engine';
+import { updateFormModel, type ScreenActionBinding } from '@company/screen-engine';
 import { type AppContext } from '@workspace/scope';
 import { Box, Stack } from '@mui/material';
+import { useComponentPresentation } from '@company/design-system';
 import {
     WorkflowSection,
     PolicyCard,
@@ -32,6 +33,37 @@ function useRegistrationContext() {
     const value = useContext(RegistrationContext);
     if (!value) throw Error('Registration provider required');
     return value;
+}
+
+/** The explicit copy action reads and updates the same form across independently rendered panels. */
+function InsuredFields({ nodes }: { nodes: readonly ConfiguredComponent[] }) {
+    const {
+        input: { methods },
+    } = useRegistrationContext();
+    const name = useWatch({ control: methods.control, name: 'name', exact: true });
+    const presentation = useComponentPresentation('field.insuredPersonName');
+    const target = nodes.find((node) => node.type === 'field' && node.name === 'insuredPersonName');
+    const canCopy = Boolean(
+        name?.trim() &&
+        target?.type === 'field' &&
+        !target.disabled &&
+        !presentation?.disabled &&
+        !presentation?.readOnly,
+    );
+    return (
+        <ConfiguredFormTree
+            nodes={nodes}
+            disabledActions={canCopy ? [] : ['USE_CONTRACTOR_NAME']}
+            runAction={(action) => {
+                if (action !== 'USE_CONTRACTOR_NAME') throw Error('Unregistered insured action');
+                if (!canCopy) return;
+                void updateFormModel(methods, (get, set) => {
+                    const contractor = get('name');
+                    if (contractor.trim()) set('insuredPersonName', contractor);
+                });
+            }}
+        />
+    );
 }
 
 /** The resolved screen definition selects the panel; the client owns rendering and interaction. */
@@ -62,7 +94,11 @@ export function RegistrationPanel({
                     gap: 2,
                 }}
             >
-                <ConfiguredFormTree nodes={nodes} />
+                {panel === 'insured' ? (
+                    <InsuredFields nodes={nodes} />
+                ) : (
+                    <ConfiguredFormTree nodes={nodes} />
+                )}
             </Box>
             {Fields && <Fields />}
         </WorkflowSection>

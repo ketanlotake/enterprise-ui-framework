@@ -14,7 +14,16 @@ export const registrationPanelFields = {
         configuredField('address', { label: 'Address', required: true }),
     ],
     insured: [
-        configuredField('insuredPersonName', { label: 'Insured person name', required: true }),
+        configuredField('insuredPersonName', {
+            label: 'Insured person name',
+            required: true,
+            button: {
+                id: 'action.useContractorName',
+                label: 'Use contractor name',
+                action: 'USE_CONTRACTOR_NAME',
+                placement: 'below',
+            },
+        }),
     ],
     agent: [configuredField('agentCode', { label: 'Agent code', required: true })],
     payment: [
