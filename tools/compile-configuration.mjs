@@ -1,4 +1,8 @@
 import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync } from 'node:fs';
+import {
+    registrationPanelFields,
+    resolveRegistrationEvents,
+} from '../workspace/screens/A101-information-registration/common/configuration.ts';
 import { SCREEN_IDS, screenIdentities } from '../workspace/screens/catalogue/identities.ts';
 const fieldPrefix = SCREEN_IDS.registration + '.field.';
 import {
@@ -65,6 +69,7 @@ import {
     mergeComponentConfiguration,
     mergeTemplateConfiguration,
     componentTreeIds,
+    mergeComponentEvents,
     summaryFieldIds,
 } from '../framework/configuration/src/index.ts';
 const catalogue = tenantCatalogue,
@@ -107,8 +112,12 @@ for (const [id, descriptor] of Object.entries(screenMetadata)) {
         for (const local of Object.keys(patch.components ?? {}))
             assertComponentId(id + '.' + local);
         if (patch.formComponents)
-            for (const local of componentTreeIds(patch.formComponents))
+            for (const local of componentTreeIds(patch.formComponents, patch.events))
                 assertComponentId(id + '.' + local);
+        if (patch.events) {
+            mergeComponentEvents([patch.events]);
+            for (const binding of patch.events) assertComponentId(id + '.' + binding.componentId);
+        }
         if (patch.summaryFields)
             for (const local of summaryFieldIds(patch.summaryFields))
                 assertComponentId(id + '.' + local);
@@ -150,11 +159,28 @@ for (const tenantId of hierarchy.ids)
         for (const [id, def] of Object.entries(templateDefinitions)) {
             const rules = await loadScreenRules(id, scope, ancestry);
             if (Object.hasOwn(compositionDefinitions, id)) {
-                resolveScreenComposition(
+                const composition = resolveScreenComposition(
                     productId,
                     id,
                     rules.flatMap(({ apply }) => apply.composition ?? []),
                 );
+                if (id === SCREEN_IDS.registration) {
+                    const commonSections = composition
+                        .filter(({ renderer }) => Object.hasOwn(registrationPanelFields, renderer))
+                        .map(({ id, renderer }) => ({
+                            id,
+                            children: registrationPanelFields[renderer],
+                        }));
+                    resolveRegistrationEvents(
+                        commonSections,
+                        composition.some(({ id }) => id === 'section.productFields')
+                            ? rules.flatMap(({ apply }) => apply.formComponents ?? [])
+                            : [],
+                        mergeComponentEvents(
+                            rules.flatMap(({ apply }) => (apply.events ? [apply.events] : [])),
+                        ),
+                    );
+                }
             }
             resolveSharedComponents(
                 id,

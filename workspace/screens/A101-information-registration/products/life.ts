@@ -3,6 +3,7 @@ import { identity } from '../identity.ts';
 import {
     configuredField,
     type ConfiguredComponent,
+    type ComponentEventBinding,
     type ConfiguredField,
     type DeclarativePresentationSpec,
 } from '#framework/configuration';
@@ -63,7 +64,6 @@ const formComponents = [
                 button: {
                     id: 'action.resetDesign',
                     label: 'Reset product design',
-                    action: 'RESET_DESIGN',
                     placement: 'below',
                 },
             }),
@@ -257,6 +257,11 @@ export default defineScreenRules(identity.id, [
             template: { showProgress: true },
             presentation,
             formComponents,
+            events: [
+                { componentId: 'action.resetDesign', event: 'onClick', action: 'RESET_DESIGN' },
+            ] as const satisfies readonly ComponentEventBinding<
+                'RESET_DESIGN' | 'CALCULATE_PREMIUM'
+            >[],
             summaryFields: policySummaryFields,
             components: {
                 'field.lifeDesign.course': { component: 'radio' },

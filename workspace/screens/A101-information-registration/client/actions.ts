@@ -1,5 +1,5 @@
 'use client';
-import { bindScreenActions, useScreenActions } from '@company/screen-engine';
+import { bindScreenActions, updateFormModel, useScreenActions } from '@company/screen-engine';
 import type { RegistrationConfiguration } from './composition';
 import {
     applicationDefaults,
@@ -50,4 +50,24 @@ export function useRegistrationActions({
             },
         ),
     );
+}
+
+/** Business-owned handler; the renderer controls event detection and normalized payloads. */
+export function useRegistrationComponentActions(
+    methods: RegistrationInput['methods'],
+    editable: boolean,
+) {
+    return useScreenActions({
+        USE_CONTRACTOR_NAME: {
+            loading: 'none',
+            execute: async () => {
+                if (!editable) return;
+                const contractor = methods.getValues('name');
+                if (!contractor.trim()) return;
+                await updateFormModel(methods, (_get, set) => {
+                    set('insuredPersonName', contractor);
+                });
+            },
+        },
+    });
 }

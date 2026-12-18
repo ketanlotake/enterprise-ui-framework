@@ -7,6 +7,7 @@ import { awaitAbortable, updateFormModel, useScreenActions } from '@company/scre
 import {
     configuredDefaults,
     type ConfiguredComponent,
+    type ComponentEventBinding,
     type DeclarativePresentationSpec,
 } from '@framework/configuration';
 import { tenantPath, type AppContext } from '@workspace/scope';
@@ -26,10 +27,12 @@ export function LifeProductDesign({
     workspace,
     presentation,
     nodes,
+    events,
 }: {
     workspace: AppContext;
     presentation?: DeclarativePresentationSpec;
     nodes?: readonly ConfiguredComponent[];
+    events?: readonly ComponentEventBinding[];
 }) {
     const form = useFormContext<ApplicationInput>();
     const { control, getValues } = form;
@@ -57,7 +60,7 @@ export function LifeProductDesign({
                     configuration,
                     screenId,
                 );
-                void updateFormModel(form, (_get, set) => {
+                return updateFormModel(form, (_get, set) => {
                     set('lifeDesign', defaults.lifeDesign);
                 });
             },
@@ -124,6 +127,7 @@ export function LifeProductDesign({
             <Stack spacing={1.5}>
                 <ConfiguredFormTree
                     nodes={nodes}
+                    events={events}
                     units={{
                         'field.lifeDesign.singlePremium': currency || undefined,
                         'field.lifeDesign.exchangeRate': foreign ? 'JPY / ' + currency : undefined,
