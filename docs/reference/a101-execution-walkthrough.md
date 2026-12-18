@@ -1,12 +1,26 @@
-# A101 — current execution, inputs and outputs
+# A101 — detailed execution trace
 
-This walkthrough is source-derived for /alpha/life/application. Example values are illustrative, not logs. See [persistence-gated workflow](persistence-gated-workflow.md) and [ADR-017](decisions/ADR-017.md), [ADR-019](decisions/ADR-019.md), [ADR-021](decisions/ADR-021.md).
+**Audience:** technical leads and developers tracing normal and failure paths. This source-derived example follows the [end-to-end design](../03-system-design.md). Example values are illustrative.
 
-## 0. Function-call summary
+## Detailed chapters
+
+- [A101 — current execution, inputs and outputs](#a101-execution-walkthrough)
+
+<a name="a101-execution-walkthrough"></a>
+
+## A101 — current execution, inputs and outputs
+
+This walkthrough is source-derived for /alpha/life/application. Example values are illustrative, not logs. See [persistence-gated workflow](workflow-and-interactions.md#persistence-gated-workflow) and [ADR-017](../decisions/ADR-017.md), [ADR-019](../decisions/ADR-019.md), [ADR-021](../decisions/ADR-021.md).
+
+<a name="a101-execution-walkthrough--0-function-call-summary"></a>
+
+### 0. Function-call summary
 
 Use these two call trees as the quick reference for tracing the application in an IDE. They show execution and React composition boundaries, not a literal synchronous JavaScript stack. The detailed inputs and outputs are in sections 1–5 below.
 
-### Initial entry — A101
+<a name="a101-execution-walkthrough--initial-entry--a101"></a>
+
+#### Initial entry — A101
 
 ```text
 Page()
@@ -48,7 +62,9 @@ Page()
                                         └── ConditionalPresentation + registered actions
 ```
 
-### NEXT — transition from A101 to A102
+<a name="a101-execution-walkthrough--next--transition-from-a101-to-a102"></a>
+
+#### NEXT — transition from A101 to A102
 
 ```text
 RegistrationScreen (form submit)
@@ -94,7 +110,9 @@ RegistrationScreen (form submit)
 
 A definite rejection of a new request leaves A101 editable. An uncertain outcome retains the original pending request and offers explicit retry; no speculative navigation. A102 is mounted only after a matching committed acknowledgement and a prepared view are received.
 
-### Source-file map
+<a name="a101-execution-walkthrough--source-file-map"></a>
+
+#### Source-file map
 
 Paths are relative to the repository root.
 
@@ -123,11 +141,13 @@ Paths are relative to the repository root.
 | composeConfirmation | `workspace/screens/A102-confirmation/server/compose.tsx` |
 | ConfirmationEntry / confirmationDefinition.START | `workspace/screens/A102-confirmation/client/screen.tsx` |
 
-The current persisted destinations are fixed A101–A103; scoped branching and nested workflow helpers do not change this execution path. See [dynamic UI interactions](dynamic-ui-interactions.md) for the distinction between integrated behavior and reusable capabilities.
+The current persisted destinations are fixed A101–A103; scoped branching and nested workflow helpers do not change this execution path. See [dynamic UI interactions](workflow-and-interactions.md#dynamic-ui-interactions) for the distinction between integrated behavior and reusable capabilities.
 
 **Maintenance:** Update these call trees and the file map in the same PR whenever a route, composer, runtime, workflow, or action execution boundary changes. Keep the detailed input/output tables below aligned with the current source; do not duplicate this summary in a separate reference.
 
-## 1. Authorized entry and active configuration
+<a name="a101-execution-walkthrough--1-authorized-entry-and-active-configuration"></a>
+
+### 1. Authorized entry and active configuration
 
 | File / function | Input | Output |
 | --- | --- | --- |
@@ -140,7 +160,9 @@ The current persisted destinations are fixed A101–A103; scoped branching and n
 
 Illustrative context: tenantId=alpha, productId=life, userId=alice, locale=en, permissions=[customer:read, application:create]. The browser receives only toBrowserContext's allowlisted fields. Entry contains {scope, ancestry, policy, screen}; screen contains {screenId: A101, components, template, composition, formComponents, presentation} for Life. A102/A103 are not resolved.
 
-## 2. Server composition
+<a name="a101-execution-walkthrough--2-server-composition"></a>
+
+### 2. Server composition
 
 ```mermaid
 sequenceDiagram
@@ -159,7 +181,9 @@ sequenceDiagram
 
 Files: portal/src/composition/application-workflow-entry.tsx, compose-application-screen.tsx, screens/A101-information-registration/server/compose.tsx, screen-templates/src/prepare-sections.ts. Product fields are included only where the resolved composition requires them. The A101 client receives serializable commonComponents, dynamicComponents (including child field trees), rules (presentation and events) and screenActions; it creates ordered React sections using renderRegistrationSections and prepareSections. Coverage remains a registered specialized component. The page passes policy.brand to TenantProductLayout so it does not resolve brand twice.
 
-## 3. Client entry and START
+<a name="a101-execution-walkthrough--3-client-entry-and-start"></a>
+
+### 3. Client entry and START
 
 | File / function | Input | Output |
 | --- | --- | --- |
@@ -174,7 +198,9 @@ Files: portal/src/composition/application-workflow-entry.tsx, compose-applicatio
 
 Initial journey: review.step=registration, showReceiptDetails=false. Example initial form: empty party fields, coverage unset, payment monthly. Alpha Life currency is not preselected; scoped defaults apply in other tenants. No additional initialization API for A101.
 
-## 4. NEXT, committed transition and A102 START
+<a name="a101-execution-walkthrough--4-next-committed-transition-and-a102-start"></a>
+
+### 4. NEXT, committed transition and A102 START
 
 ```mermaid
 sequenceDiagram
@@ -198,7 +224,9 @@ sequenceDiagram
 
 The Next server action is portal/src/composition/workflow-action.tsx. It uses the existing stateless workflowService and typed transport. Valid NEXT from version 0 returns version 1, screenId=A102 and prepared React view. A102 START consumes committed payment. Browser route remains unchanged. A definite rejection leaves A101 editable; an uncertain result keeps the original pending operation and offers explicit retry. No speculative navigation.
 
-## 5. BACK, EDIT and SUBMIT
+<a name="a101-execution-walkthrough--5-back-edit-and-submit"></a>
+
+### 5. BACK, EDIT and SUBMIT
 
 A102 actions call the same workflow controller. BACK/EDIT waits for a committed A101 acknowledgement; the runtime consumes the committed backend model and edit section; registration START restores its form and mounted panel preferences. SUBMIT requires confirmation and returns a committed receipt; the runtime installs A103 only after matching acknowledgement. A103 START checks receipt. Read-only details use committed VIEW_DETAILS and BACK_TO_COMPLETION. No browser business-data storage; authorized resume by opaque workflow ID retrieves the committed model and screen before START.
 

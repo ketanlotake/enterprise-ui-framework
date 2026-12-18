@@ -12,7 +12,7 @@ test('change inventory separates production owners, tests and documentation', ()
     );
     assert.equal(classifyPath('workspace/screens/A101/client/screen.tsx'), 'workspace');
     assert.equal(classifyPath('workspace/generated/x.ts'), 'generated');
-    assert.equal(classifyPath('docs/architecture.md'), 'documentation');
+    assert.equal(classifyPath('docs/03-system-design.md'), 'documentation');
     assert.equal(classifyPath('workspace/tenants/catalogue/src/scope-index.ts'), 'generated');
     assert.deepEqual(parseChanges('A\0framework/new.ts\0M\0workspace/x.ts\0D\0docs/old.md\0'), {
         platform: { added: 1, modified: 0, deleted: 0 },
