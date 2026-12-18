@@ -11,6 +11,8 @@ import {
     workflowViewAcknowledgementSchema,
     workflowAcknowledgementSchema,
     workflowTransitionSchema,
+    workflowCheckpointSchema,
+    workflowViewCheckpointSchema,
 } from '@company/data-access';
 
 const origin = 'http://localhost:3000';
@@ -173,4 +175,46 @@ test('screen event destination is optional and must name a known application scr
     expect(
         workflowTransitionSchema.safeParse({ ...request, requestedScreenId: 'A105' }).success,
     ).toBe(false);
+});
+
+test('persisted checkpoint requires saved model and consistent position, payment and receipt', () => {
+    const model = {
+        name: 'Saved',
+        email: 'saved@example.test',
+        address: 'Tokyo',
+        insuredPersonName: 'Insured',
+        agentCode: 'AG001',
+        coverage: 'premium',
+        payment: 'annual',
+    };
+    const metadata = {
+        workflowId: '36a18302-2be2-4d3e-99d3-7a0b62f07c15',
+        version: 2,
+        screenId: 'A101',
+        receiptId: null,
+    };
+    expect(
+        workflowCheckpointSchema.safeParse({ ...metadata, payment: 'annual', model }).success,
+    ).toBe(true);
+    expect(
+        workflowCheckpointSchema.safeParse({ ...metadata, payment: 'monthly', model }).success,
+    ).toBe(false);
+    expect(
+        workflowCheckpointSchema.safeParse({
+            ...metadata,
+            payment: 'annual',
+            model,
+            screenId: 'A103',
+        }).success,
+    ).toBe(false);
+    expect(
+        workflowCheckpointSchema.safeParse({
+            ...metadata,
+            payment: 'annual',
+            model,
+            receiptId: 'receipt',
+        }).success,
+    ).toBe(false);
+    expect(workflowViewCheckpointSchema.safeParse({ ...metadata, model }).success).toBe(true);
+    expect(workflowViewCheckpointSchema.safeParse(metadata).success).toBe(false);
 });

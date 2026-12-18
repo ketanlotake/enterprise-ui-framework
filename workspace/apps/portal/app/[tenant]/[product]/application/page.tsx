@@ -6,20 +6,37 @@ import {
 } from '../../../../src/composition/application-workflow-entry';
 import { TenantProductLayout } from '../../../../src/composition/tenant-product-layout';
 import { toBrowserContext } from '@workspace/scope';
+import { resumeApplicationServer } from '@company/data-access/server';
+import { ApiError } from '@company/data-access';
+import { notFound } from 'next/navigation';
+import { z } from 'zod';
 export default async function InsuranceApplicationPage({
     params,
+    searchParams,
 }: {
     params: Promise<{
         tenant: string;
         product: string;
     }>;
+    searchParams: Promise<{ workflowId?: string | string[] }>;
 }) {
     const { tenant, product } = await params;
     const authorizedContext = await requirePermission(tenant, product, 'application:create');
     const browserContext = toBrowserContext(authorizedContext);
-    // Configuration and the selected UI binding are independent after access is verified.
+    const { workflowId } = await searchParams;
+    const parsed = z.uuid().safeParse(workflowId);
+    if (workflowId !== undefined && !parsed.success) notFound();
+    const checkpoint = parsed.success
+        ? await resumeApplicationServer(authorizedContext, parsed.data).catch((error: unknown) => {
+              if (error instanceof ApiError && (error.status === 404 || error.status === 403))
+                  notFound();
+              throw error;
+          })
+        : undefined;
+    if (checkpoint && checkpoint.workflowId !== parsed.data) notFound();
+    // Resolve only the acknowledged screen, not registration plus the destination.
     const [configuration, ProductUiProvider] = await Promise.all([
-        resolveApplicationEntry(authorizedContext),
+        resolveApplicationEntry(authorizedContext, checkpoint?.screenId),
         loadProductUiProvider(authorizedContext.productId),
     ]);
     return (
@@ -27,6 +44,7 @@ export default async function InsuranceApplicationPage({
             <ApplicationWorkflowEntry
                 context={browserContext}
                 configuration={configuration}
+                checkpoint={checkpoint}
                 ProductUiProvider={ProductUiProvider}
             />
         </TenantProductLayout>

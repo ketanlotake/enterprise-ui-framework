@@ -71,6 +71,27 @@ export type ApplicationNavigation<T> = Readonly<{
 export function startApplication<T>(): ApplicationNavigation<T> {
     return { review: { step: 'registration' }, showReceiptDetails: false };
 }
+/** Restore workflow state only from the validated, committed business model. */
+export function restoreApplication<T extends object>(checkpoint: {
+    screenId: ApplicationScreenId;
+    model: T;
+    receiptId?: string | null;
+}): ApplicationNavigation<T> {
+    const { screenId, model, receiptId } = checkpoint;
+    if (screenId === SCREEN_IDS.registration) {
+        if (receiptId != null) throw Error('Registration cannot have a committed receipt');
+        return startApplication<T>();
+    }
+    const confirmation = beginReview(model);
+    if (receiptId != null)
+        return {
+            review: finishReview(confirmation, receiptId),
+            showReceiptDetails: screenId === SCREEN_IDS.confirmation,
+        };
+    if (screenId !== SCREEN_IDS.confirmation) throw Error('Committed receipt required');
+    return { review: confirmation, showReceiptDetails: false };
+}
+
 export function applicationTransition<T extends object>(
     current: ApplicationNavigation<T>,
     event: ApplicationEvent<T>,

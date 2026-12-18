@@ -93,10 +93,29 @@ paths:
           description: Committed workflow checkpoint
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/WorkflowAcknowledgement' }
+              schema: { $ref: '#/components/schemas/WorkflowCheckpoint' }
         '400': { description: Validation failed }
         '403': { description: Forbidden }
         '409': { description: Workflow state or version conflict }
+  /api/v1/{tenant}/{product}/workflow-transitions/{workflowId}:
+    parameters:
+      - $ref: '#/components/parameters/Tenant'
+      - $ref: '#/components/parameters/Product'
+      - name: workflowId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      operationId: resumeApplication
+      description: Read the current authorized committed checkpoint and saved model; never advances the workflow.
+      responses:
+        '200':
+          description: Committed workflow checkpoint
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WorkflowCheckpoint' }
+        '403': { description: Forbidden }
+        '404': { description: Workflow not found in authorized scope }
 components:
   securitySchemes:
     DemoSecret: { type: apiKey, in: header, name: X-Demo-Secret }
@@ -188,3 +207,11 @@ components:
         screenId: { type: string, enum: [A101, A102, A103] }
         receiptId: { type: string, nullable: true }
         payment: { type: string, enum: [monthly, annual] }
+
+    WorkflowCheckpoint:
+      allOf:
+        - $ref: '#/components/schemas/WorkflowAcknowledgement'
+        - type: object
+          required: [model]
+          properties:
+            model: { $ref: '#/components/schemas/ApplicationInput' }

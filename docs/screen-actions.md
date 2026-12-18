@@ -60,7 +60,7 @@ Lazy preload caches module definitions, never START data or user context. The ac
 
 | Screen | START |
 | --- | --- |
-| A101 | Explicit noInitialization; form defaults and existing draft supplied by parent workflow |
+| A101 | initializeRegistration; START uses authorized saved model when present, otherwise scoped defaults. React Hook Form mounts after START. |
 | A102 | Check the supplied review snapshot and prepare payment frequency facts |
 | A103 | Check receipt ID |
 | A104 | Explicit noInitialization; authorized count stays streamed from server |
@@ -96,7 +96,7 @@ await dispatch(
 
 The workflow sends `{ workflowId, version, action, data, requestedScreenId? }`. If a screen action omits `screenId`, no target is added and the existing backend-selected route is used. If the action selects a destination, the backend independently checks its eligibility against the current state before committing; a different or ineligible destination is rejected. It responds with the existing `screenId`, version, optional receipt and server-composed view. `ApplicationWorkflow.persist(event)` checks the exact acknowledgement, the optional selected screen and semantic state eligibility before accepting the checkpoint. It installs the returned view and navigation state together. No browser-controlled authorization, new mode or extra request. See [ADR-030](decisions/ADR-030.md).
 
-The demo still supports A101–A103; the actual conditional BACK action reuses these existing permitted transitions. Additional branches require a registered destination with compatible entry state and authoritative service permission, not another framework configuration category. Direct entry/resume remains separately authorized.
+The demo still supports A101–A103; the actual conditional BACK action reuses these existing permitted transitions. Additional branches require a registered destination with compatible entry state and authoritative service permission, not another framework configuration category. Direct entry/resume is separately authorized: an opaque workflow ID resolves only the committed current screen and model. See [ADR-031](decisions/ADR-031.md).
 
 ## Ordinary component API calls
 

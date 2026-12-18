@@ -4,7 +4,7 @@ import {
     contextSchema,
     customersSchema,
     receiptSchema,
-    workflowAcknowledgementSchema,
+    workflowCheckpointSchema,
     type ApplicationInput,
     type WorkflowTransition,
 } from './contracts';
@@ -26,7 +26,13 @@ if (timeoutMs > 60_000) throw new Error('BACKEND_TIMEOUT_MS must not exceed 6000
 const upstream = createUpstreamClient(limits, timeoutMs);
 async function call<T>(
     scope: Scope,
-    endpoint: 'context' | 'customers' | 'customer-count' | 'applications' | 'workflow-transitions',
+    endpoint:
+        | 'context'
+        | 'customers'
+        | 'customer-count'
+        | 'applications'
+        | 'workflow-transitions'
+        | `workflow-transitions/${string}`,
     schema: z.ZodType<T>,
     init?: { method: 'POST'; data: unknown },
 ): Promise<T> {
@@ -61,7 +67,14 @@ export const createApplicationServer = (scope: Scope, body: ApplicationInput) =>
     call(scope, 'applications', receiptSchema, { method: 'POST', data: body });
 
 export const transitionApplicationServer = (scope: Scope, body: WorkflowTransition) =>
-    call(scope, 'workflow-transitions', workflowAcknowledgementSchema, {
+    call(scope, 'workflow-transitions', workflowCheckpointSchema, {
         method: 'POST',
         data: body,
     });
+
+export const resumeApplicationServer = (scope: Scope, workflowId: string) =>
+    call(
+        scope,
+        `workflow-transitions/${encodeURIComponent(z.uuid().parse(workflowId))}`,
+        workflowCheckpointSchema,
+    );
