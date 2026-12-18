@@ -1,12 +1,18 @@
 'use client';
 import { useWatch, type Control } from 'react-hook-form';
 import { createContext, useContext } from 'react';
-import type { ConfiguredComponent } from '@framework/configuration';
+import {
+    componentTreeIds,
+    type ComponentEvent,
+    type ComponentEventBinding,
+    type ConfiguredComponent,
+} from '@framework/configuration';
 import type { ActiveScreenConfiguration } from '@workspace/configuration-types';
 import { prepareSections } from '@workspace/prepare-sections';
-import { updateFormModel, type ScreenActionBinding } from '@company/screen-engine';
+import type { ScreenActionBinding } from '@company/screen-engine';
+import { useRegistrationComponentActions } from './actions';
 import { type AppContext } from '@workspace/scope';
-import { Box, Stack } from '@mui/material';
+import { Alert, Box, Stack } from '@mui/material';
 import { useComponentPresentation } from '@company/design-system';
 import {
     WorkflowSection,
@@ -35,33 +41,30 @@ function useRegistrationContext() {
     return value;
 }
 
-/** The explicit copy action reads and updates the same form across independently rendered panels. */
-function InsuredFields({ nodes }: { nodes: readonly ConfiguredComponent[] }) {
+/** Copy eligibility depends on live source data, not on a permanently linked field. */
+function InsuredFields({
+    nodes,
+    events,
+    runAction,
+    busy,
+    editable,
+}: {
+    nodes: readonly ConfiguredComponent[];
+    events?: readonly ComponentEventBinding[];
+    runAction: (id: string, event: ComponentEvent) => void;
+    busy: boolean;
+    editable: boolean;
+}) {
     const {
         input: { methods },
     } = useRegistrationContext();
     const name = useWatch({ control: methods.control, name: 'name', exact: true });
-    const presentation = useComponentPresentation('field.insuredPersonName');
-    const target = nodes.find((node) => node.type === 'field' && node.name === 'insuredPersonName');
-    const canCopy = Boolean(
-        name?.trim() &&
-        target?.type === 'field' &&
-        !target.disabled &&
-        !presentation?.disabled &&
-        !presentation?.readOnly,
-    );
     return (
         <ConfiguredFormTree
             nodes={nodes}
-            disabledActions={canCopy ? [] : ['USE_CONTRACTOR_NAME']}
-            runAction={(action) => {
-                if (action !== 'USE_CONTRACTOR_NAME') throw Error('Unregistered insured action');
-                if (!canCopy) return;
-                void updateFormModel(methods, (get, set) => {
-                    const contractor = get('name');
-                    if (contractor.trim()) set('insuredPersonName', contractor);
-                });
-            }}
+            events={events}
+            disabledActions={busy || !editable || !name?.trim() ? ['USE_CONTRACTOR_NAME'] : []}
+            runAction={runAction}
         />
     );
 }
@@ -70,19 +73,39 @@ function InsuredFields({ nodes }: { nodes: readonly ConfiguredComponent[] }) {
 export function RegistrationPanel({
     panel,
     nodes,
+    events,
 }: {
     panel: Panel;
     nodes: readonly ConfiguredComponent[];
+    events?: readonly ComponentEventBinding[];
 }) {
     const { input } = useRegistrationContext();
     const { variant, panels, togglePanel } = input;
     const Fields = variant.panelExtensions?.[panel]?.Fields;
+    const target = nodes.find((node) => node.type === 'field' && node.name === 'insuredPersonName');
+    const presentation = useComponentPresentation(target?.id);
+    const editable =
+        target?.type === 'field' &&
+        !target.disabled &&
+        !presentation?.disabled &&
+        !presentation?.readOnly;
+    const actions = useRegistrationComponentActions(input.methods, editable);
+    const runAction = (id: string) => {
+        if (id !== 'USE_CONTRACTOR_NAME')
+            throw Error('Unregistered registration event action: ' + id);
+        void actions.run(id);
+    };
+    const disabledActions = actions.busy ? ['USE_CONTRACTOR_NAME'] : [];
+
     return (
         <WorkflowSection
             configId={'section.' + panel}
             {...panelTitles[panel]}
             open={panels[panel]}
             onToggle={() => togglePanel(panel)}
+            events={events}
+            runAction={runAction}
+            disabledActions={disabledActions}
         >
             <Box
                 sx={{
@@ -95,11 +118,25 @@ export function RegistrationPanel({
                 }}
             >
                 {panel === 'insured' ? (
-                    <InsuredFields nodes={nodes} />
+                    <InsuredFields
+                        nodes={nodes}
+                        events={events}
+                        runAction={runAction}
+                        editable={editable}
+                        busy={actions.busy}
+                    />
                 ) : (
-                    <ConfiguredFormTree nodes={nodes} />
+                    <ConfiguredFormTree
+                        nodes={nodes}
+                        events={events}
+                        runAction={runAction}
+                        disabledActions={disabledActions}
+                    />
                 )}
             </Box>
+            {actions.state.status === 'error' && (
+                <Alert severity="error">Could not complete the action. Please try again.</Alert>
+            )}
             {Fields && <Fields />}
         </WorkflowSection>
     );
@@ -108,8 +145,10 @@ export function RegistrationPanel({
 export function RegistrationDesign({
     presentation,
     nodes,
+    events,
 }: Pick<ActiveScreenConfiguration, 'presentation'> & {
     nodes: readonly ConfiguredComponent[];
+    events?: readonly ComponentEventBinding[];
 }) {
     const registration = useRegistrationContext();
     const design = registration.input.variant.design?.input;
@@ -119,6 +158,7 @@ export function RegistrationDesign({
             workspace={registration.workspace}
             presentation={presentation}
             nodes={nodes}
+            events={events}
         />
     );
 }
@@ -134,7 +174,10 @@ export type RegistrationConfiguration = Pick<
     ActiveScreenConfiguration,
     'screenId' | 'template' | 'components'
 > & {
-    rules?: ActiveScreenConfiguration['presentation'];
+    rules?: Readonly<{
+        presentation?: ActiveScreenConfiguration['presentation'];
+        events?: readonly ComponentEventBinding[];
+    }>;
     commonComponents: readonly RegistrationSectionDefinition[];
     dynamicComponents: readonly RegistrationSectionDefinition[];
     screenActions: Readonly<{
@@ -151,20 +194,32 @@ export function renderRegistrationSections(configuration: RegistrationConfigurat
         .sort((a, b) => a.position - b.position)
         .map(({ id, renderer, children }) => {
             if (Object.hasOwn(panelTitles, renderer)) {
+                const events = configuration.rules?.events;
+                const ids = componentTreeIds(children, events);
+                const panelEvents = events?.filter(
+                    ({ componentId }) => componentId === id || ids.includes(componentId),
+                );
                 const panel = renderer as Panel;
                 return {
                     id,
                     label: panelTitles[panel].title,
-                    node: <RegistrationPanel panel={panel} nodes={children} />,
+                    node: <RegistrationPanel panel={panel} nodes={children} events={panelEvents} />,
                 };
             }
             if (id === 'section.productFields') {
+                const events = configuration.rules?.events;
+                const ids = componentTreeIds(children, events);
+                const designEvents = events?.filter(({ componentId }) => ids.includes(componentId));
                 return {
                     id,
                     label: 'Product Design',
                     labelConfigId: 'section.productDesign',
                     node: (
-                        <RegistrationDesign presentation={configuration.rules} nodes={children} />
+                        <RegistrationDesign
+                            presentation={configuration.rules?.presentation}
+                            nodes={children}
+                            events={designEvents}
+                        />
                     ),
                 };
             }

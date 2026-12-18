@@ -64,3 +64,16 @@ applyFormResponse(form, validatedResponse, (result, set, get) => {
 ```
 
 The synchronous mapping reads pre-update field values, stages writes, skips unchanged fields and rejects overlapping parent/child paths. A thrown mapping applies no writes. Changed fields become dirty and are validated together; supply additional affected paths as the third argument to updateFormModel when validation relies on an unchanged field. Await the returned validation result if the action needs it. This is not a transaction or an authorization boundary, and individual RHF subscriptions can observe writes. A caller can bind source-change, button, reset or validated-response events explicitly without adding a global rule registry. Rendering conditions remain presentation-only. Automatic product dependencies must be explicitly authored and tested. See [ADR-033](decisions/ADR-033.md).
+
+## Configured component events (ADR-034)
+
+Use optional `rules.events` in the active A101 configuration. Author common bindings with the owning screen's common fields; scoped product or tenant rules may declare `apply.events`. Same component/event pair uses the most specific selected binding. The compiler and server composer validate the actual renderer capability and local action allowlists. The common form tree emits normalized typed interaction facts after its normal RHF handlers; use `runAction(id, event)` to dispatch the owning screen's existing action, not a second event engine.
+
+| Target | Supported events |
+| --- | --- |
+| Configured text/date/email field | onChange, onBlur, onFocus, onClear |
+| Configured select/radio field | Also onSelect |
+| Attached configured button | onClick |
+| Controlled expandable section | onExpand, onCollapse |
+
+The explicit clear/selection event takes priority over generic change if both are configured. Focus is a native interaction; use conditions in the local handler if only specific inputs should trigger work. Model updates do not recursively trigger events. Read-only and disabled fields cannot dispatch. A101's copy and Life reset retain exactly their existing business behavior. The synthetic lookup test demonstrates `apiAction`, invalidation on change, latest-read cancellation, validated mapping and two dependent updates; no new service endpoint is assumed. See [ADR-034](decisions/ADR-034.md) for full examples and boundary decisions.

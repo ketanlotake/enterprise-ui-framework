@@ -1006,6 +1006,10 @@ import {
     resolveConditionalPresentation,
     evaluatePresentationCondition,
     componentTreeIds,
+    componentEventAction,
+    mergeComponentEvents,
+    validateComponentEvents,
+    type ComponentEventBinding,
     configuredField,
     type ConditionalPresentationSpec,
 } from '../../framework/configuration/src/index.ts';
@@ -1279,7 +1283,7 @@ test('journey entry and transitions resolve only one screen and preserve scoped 
         assert.deepEqual(Object.keys(screen).sort(), [
             'components',
             'composition',
-            ...(screenId === 'A101' ? ['formComponents', 'presentation'] : []),
+            ...(screenId === 'A101' ? ['events', 'formComponents', 'presentation'] : []),
             'screenId',
             'sharedComponents',
             ...(screenId !== 'A103' ? ['summaryFields'] : []),
@@ -1798,4 +1802,90 @@ test('progress follows committed business stage including resume, back and recei
     const details = restoreApplication({ screenId: 'A102', model, receiptId: 'receipt' });
     assert.deepEqual(status(completion), ['completed', 'completed', 'current']);
     assert.deepEqual(status(details), status(completion));
+});
+
+test('component events enforce renderer capabilities, local action ids and scoped precedence', () => {
+    const nodes = [
+        configuredField('code', {
+            label: 'Code',
+            button: { id: 'action.lookup', label: 'Lookup' },
+        }),
+        configuredField('option', { label: 'Option', options: [['x', 'X']] }),
+    ];
+    const bindings = [
+        { componentId: 'field.code', event: 'onBlur', action: 'LOOKUP' },
+        { componentId: 'field.option', event: 'onSelect', action: 'SELECT' },
+        { componentId: 'action.lookup', event: 'onClick', action: 'LOOKUP' },
+        { componentId: 'section.details', event: 'onExpand', action: 'OPEN' },
+    ] as const satisfies readonly ComponentEventBinding[];
+    const allowed = ['LOOKUP', 'SELECT', 'OPEN', 'SCOPED_LOOKUP'];
+    assert.doesNotThrow(() =>
+        validateComponentEvents(nodes, bindings, allowed, ['section.details']),
+    );
+    assert.throws(() => componentTreeIds(nodes), /Button requires registered action/);
+    const scoped = mergeComponentEvents([
+        bindings,
+        [{ componentId: 'field.code', event: 'onBlur', action: 'SCOPED_LOOKUP' }],
+    ]);
+    assert.equal(componentEventAction(scoped, 'field.code', 'onBlur'), 'SCOPED_LOOKUP');
+    assert.equal(componentEventAction(bindings, 'field.code', 'onBlur'), 'LOOKUP');
+    assert.ok(Object.isFrozen(scoped));
+    assert.throws(
+        () => mergeComponentEvents([[bindings[0], bindings[0]]]),
+        /Duplicate component event/,
+    );
+    for (const binding of [
+        { componentId: 'field.missing', event: 'onBlur', action: 'LOOKUP' },
+        { componentId: 'field.code', event: 'onSelect', action: 'LOOKUP' },
+        { componentId: 'field.code', event: 'onClick', action: 'LOOKUP' },
+        { componentId: 'action.lookup', event: 'onChange', action: 'LOOKUP' },
+        { componentId: 'section.details', event: 'onBlur', action: 'LOOKUP' },
+    ] as const)
+        assert.throws(
+            () =>
+                validateComponentEvents(nodes, [...bindings, binding], allowed, [
+                    'section.details',
+                ]),
+            /Unsupported component event/,
+        );
+    assert.throws(
+        () =>
+            validateComponentEvents(
+                nodes,
+                [...bindings, { componentId: 'field.code', event: 'onFocus', action: 'UNKNOWN' }],
+                allowed,
+                ['section.details'],
+            ),
+        /Unregistered component event action/,
+    );
+    assert.throws(
+        () =>
+            validateComponentEvents(nodes, [...bindings, bindings[0]], allowed, [
+                'section.details',
+            ]),
+        /Duplicate component event/,
+    );
+    const legacy = configuredField('code', {
+        label: 'Code',
+        button: { id: 'action.lookup', label: 'Lookup', action: 'OTHER' },
+    });
+    assert.throws(
+        () => validateComponentEvents([legacy], [bindings[2]], allowed),
+        /Conflicting component event action/,
+    );
+});
+
+test('product event bindings resolve only for the selected active screen and scope', async () => {
+    for (const tenantId of ['alpha', 'delta-12'] as const) {
+        const life = await resolveApplicationScreen({ tenantId, productId: 'life' }, 'A101');
+        assert.deepEqual(life.events, [
+            { componentId: 'action.resetDesign', event: 'onClick', action: 'RESET_DESIGN' },
+        ]);
+        const health = await resolveApplicationScreen({ tenantId, productId: 'health' }, 'A101');
+        assert.equal(health.events, undefined);
+        assert.equal(
+            (await resolveApplicationScreen({ tenantId, productId: 'life' }, 'A102')).events,
+            undefined,
+        );
+    }
 });

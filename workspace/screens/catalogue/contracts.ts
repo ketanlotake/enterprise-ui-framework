@@ -11,6 +11,7 @@ import {
     type ComposedSection,
     type DeclarativePresentationSpec,
     type ConfiguredComponent,
+    type ComponentEventBinding,
     type ConfiguredSummaryField,
 } from '#framework/configuration';
 export type ScreenOverride<
@@ -29,6 +30,7 @@ export type ScreenOverride<
     sharedComponents?: readonly CompositionOperation[];
     presentation?: DeclarativePresentationSpec;
     formComponents?: readonly ConfiguredComponent[];
+    events?: readonly ComponentEventBinding[];
     summaryFields?: readonly ConfiguredSummaryField[];
 }>;
 /** Declarative selectors select fragments explicitly, rather than inheriting UI patches. */
@@ -77,7 +79,7 @@ export function defineScreenRules(
             throw Error('Invalid screen rule ownership: ' + owner);
         const key = configurationKey(tenantId, productId);
         if (index.has(key)) throw Error('Duplicate screen override: ' + screenId + '/' + key);
-        if (apply.formComponents) componentTreeIds(apply.formComponents);
+        if (apply.formComponents) componentTreeIds(apply.formComponents, apply.events);
         if (apply.summaryFields) summaryFieldIds(apply.summaryFields);
         const components = apply.components
             ? Object.fromEntries(
