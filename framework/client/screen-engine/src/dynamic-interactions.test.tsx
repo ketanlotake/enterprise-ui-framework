@@ -1,7 +1,12 @@
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
-import { expect, test } from 'vitest';
-import { useForm } from 'react-hook-form';
-import { applyFieldDefault, applyFieldLifecycle } from './form-response';
+import { expect, test, vi } from 'vitest';
+import { useForm, useWatch } from 'react-hook-form';
+import {
+    applyFieldDefault,
+    applyFieldLifecycle,
+    applyFormResponse,
+    updateFormModel,
+} from './form-response';
 import {
     DynamicInteractionExample,
     IndependentSectionsExample,
@@ -107,4 +112,101 @@ test('field lifecycle preserves or clears only explicitly selected values and er
     expect(form.getValues()).toEqual({ code: '', other: 'keep' });
     expect(form.getFieldState('code').error).toBeUndefined();
     expect(form.getFieldState('other').error).toBeDefined();
+});
+
+test('cross-field updates validate the final model once and do not overwrite unrelated fields', async () => {
+    type Model = { source: string; target: { name: string; code: string }; other: string };
+    const resolver = vi.fn(async (values: Model) => ({ values: { ...values }, errors: {} }));
+    const { result } = renderHook(() =>
+        useForm<Model>({
+            defaultValues: { source: '', target: { name: '', code: 'old' }, other: 'keep' },
+            resolver,
+        }),
+    );
+    const form = result.current;
+    act(() => {
+        form.register('source');
+        form.register('target.name');
+        form.register('target.code');
+    });
+    await act(async () => {
+        await updateFormModel(form, (get, set) => {
+            const incoming = 'new';
+            set('source', incoming);
+            set('target.name', incoming);
+            if (get('target.code') === 'old') set('target.code', '');
+        });
+    });
+    expect(form.getValues()).toEqual({
+        source: 'new',
+        target: { name: 'new', code: '' },
+        other: 'keep',
+    });
+    expect(form.getFieldState('target.name').isDirty).toBe(true);
+    expect(form.getFieldState('other').isDirty).toBe(false);
+    expect(resolver).toHaveBeenCalledTimes(1);
+    expect(resolver.mock.calls[0]?.[0]).toEqual(form.getValues());
+    await act(async () => {
+        await updateFormModel(form, (get, set) => {
+            set('source', get('source'));
+        });
+    });
+    expect(resolver).toHaveBeenCalledTimes(1);
+    await act(async () => {
+        await applyFormResponse(form, { code: 'validated' }, (response, set, get) => {
+            set('target.code', response.code);
+            set('target.name', get('source') + '-mapped');
+        });
+    });
+    expect(form.getValues('target')).toEqual({ name: 'new-mapped', code: 'validated' });
+    expect(resolver).toHaveBeenCalledTimes(2);
+});
+
+test('a failing mapping or overlapping paths leave the existing model unchanged', () => {
+    const { result } = renderHook(() =>
+        useForm({ defaultValues: { section: { name: 'original' } } }),
+    );
+    const form = result.current;
+    expect(() =>
+        updateFormModel(form, (_get, set) => {
+            set('section.name', 'partial');
+            throw Error('mapping failed');
+        }),
+    ).toThrow('mapping failed');
+    expect(() =>
+        updateFormModel(form, (_get, set) => {
+            set('section', { name: 'parent' });
+            set('section.name', 'child');
+        }),
+    ).toThrow('Overlapping form model updates');
+    expect(form.getValues()).toEqual({ section: { name: 'original' } });
+});
+
+test('a configured input event can synchronize independently subscribed fields immediately', async () => {
+    function Example() {
+        const form = useForm({ defaultValues: { input: '', display: '', manual: 'keep' } });
+        const input = useWatch({ control: form.control, name: 'input' });
+        const display = useWatch({ control: form.control, name: 'display' });
+        return (
+            <>
+                <input
+                    aria-label="Source"
+                    value={input}
+                    onChange={(event) => {
+                        const next = event.target.value;
+                        void updateFormModel(form, (_get, set) => {
+                            set('input', next);
+                            set('display', next.toUpperCase());
+                        });
+                    }}
+                />
+                <output aria-label="Dependent">{display}</output>
+                <input aria-label="Unrelated" {...form.register('manual')} />
+            </>
+        );
+    }
+    render(<Example />);
+    fireEvent.change(screen.getByLabelText('Source'), { target: { value: 'new value' } });
+    expect(screen.getByLabelText('Dependent')).toHaveTextContent('NEW VALUE');
+    expect(screen.getByLabelText('Unrelated')).toHaveValue('keep');
 });

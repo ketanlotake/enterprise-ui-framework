@@ -12,6 +12,7 @@ The source of configurable IDs is the owning numbered screen's `configuration.se
 | A101.section.productDesign / premium / payout | Life group label, order, columns |
 | A101.field.name / email / address / insuredPersonName / agentCode / coverage / employer / payment | Named AppField labels/help; applicable constraints, defaults and select/radio |
 | A101.field.lifeDesign.* | All 13 Life fields; see [Life specification](products/life.md) |
+| A101.action.useContractorName | Optional field action; copies a nonblank contractor name into the editable insured person field |
 | A101.action.clear / next | Label and button variant; clear optional, next protected |
 | A101.action.resetDesign / ttm / crossRate / calculatePremium | Label, variant, optional visibility; external actions remain disabled |
 | A101.card.policy, A102.card.policy, A103.card.policy | Policy card title/description |

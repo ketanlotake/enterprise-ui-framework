@@ -3,7 +3,7 @@ import { useFormContext, useWatch } from 'react-hook-form';
 import { Stack } from '@mui/material';
 import { useScreenConfiguration, ConditionalPresentation } from '@company/design-system';
 import { ConfiguredFormTree } from '@company/screen-templates';
-import { awaitAbortable, useScreenActions } from '@company/screen-engine';
+import { awaitAbortable, updateFormModel, useScreenActions } from '@company/screen-engine';
 import {
     configuredDefaults,
     type ConfiguredComponent,
@@ -31,7 +31,8 @@ export function LifeProductDesign({
     presentation?: DeclarativePresentationSpec;
     nodes?: readonly ConfiguredComponent[];
 }) {
-    const { control, setValue, getValues } = useFormContext<ApplicationInput>();
+    const form = useFormContext<ApplicationInput>();
+    const { control, getValues } = form;
     const variant = useApplicationVariant();
     const { calculatePremium, premiumCalculation, setPremiumCalculation } = useWorkflowSession(
         SCREEN_IDS.registration,
@@ -56,9 +57,8 @@ export function LifeProductDesign({
                     configuration,
                     screenId,
                 );
-                setValue('lifeDesign', defaults.lifeDesign, {
-                    shouldDirty: true,
-                    shouldValidate: true,
+                void updateFormModel(form, (_get, set) => {
+                    set('lifeDesign', defaults.lifeDesign);
                 });
             },
         },
