@@ -17,8 +17,7 @@ import {
     type ApplicationInput,
     type WorkflowTransition,
 } from '#app/data-access/index.ts';
-import { validateCommittedDestination } from '#framework/screen-engine/index.ts';
-import { SESSION_EXPIRED_EVENT } from '#framework/contracts/index.ts';
+import { ProcessRetryNotice, useProcessTransport } from '#framework/screen-engine/index.ts';
 import type { AppContext } from '#app/configuration/scope.ts';
 import type { ApplicationScreenId } from '#app/screens/catalogue/identities.ts';
 import type { ComponentConfiguration } from '#framework/configuration/index.ts';
@@ -49,7 +48,6 @@ import {
     type ApplicationProcess,
 } from '#app/processes/application/definition/process.ts';
 import { chooseDestination, type ScreenNext } from '#app/processes/application/definition/rules.ts';
-import { Alert, Box, Button } from '@mui/material';
 import { LoadingState } from '#framework/layout-primitives/index.tsx';
 export {
     defineApplicationVariant,
@@ -123,18 +121,15 @@ export function ApplicationWorkflow({
     const state = navigation.review;
     const [registrationPanels, rememberPanels] = useState<Record<Panel, boolean>>();
     const [premiumCalculation, setPremiumCalculation] = useState<PremiumCalculationState>();
-    const checkpoint = useRef<{ id: string; version: number } | undefined>(
-        initialCheckpoint
-            ? { id: initialCheckpoint.workflowId, version: initialCheckpoint.version }
-            : undefined,
-    );
-    const pending = useRef<WorkflowTransition | undefined>(undefined);
-    const retryOperation = useRef<(() => Promise<unknown>) | undefined>(undefined);
-    const [uncertain, setUncertain] = useState(false);
-    const [retrying, setRetrying] = useState(false);
-    const saving = useRef(false);
+    const transport = useProcessTransport({
+        initial: initialCheckpoint,
+        transitionAction,
+        parseAcknowledgement: (value) => workflowViewCheckpointSchema.parse(value),
+        parseNext: (value): ScreenNext => screenNextSchema.parse(value),
+        onStarted: setWorkflowUrl,
+    });
 
-    async function persist(
+    function persist(
         event:
             | NavigationEvent<ApplicationInput>
             | {
@@ -160,125 +155,59 @@ export function ApplicationWorkflow({
                           : state.snapshot,
                 receiptId: state.step === 'completion' ? state.receiptId : null,
             });
-        if (saving.current) throw Error('Workflow transition already executing');
-        saving.current = true;
-        const current = (checkpoint.current ??= { id: crypto.randomUUID(), version: 0 });
         const data = event.type === 'NEXT' ? event.data : undefined;
-        const request = {
-            workflowId: current.id,
-            version: current.version,
-            action,
-            data,
-            requestedScreenId,
-        };
-        const replay = pending.current !== undefined;
-        try {
-            if (pending.current && JSON.stringify(request) !== JSON.stringify(pending.current))
-                throw Error('Resolve the pending workflow operation before changing it');
-            const exact = (pending.current ??= structuredClone(request));
-            // Preserve only the opaque ID even if the first write's response is lost.
-            if (current.version === 0) setWorkflowUrl(current.id);
-            const response = await transitionAction(exact);
-            if (
-                response &&
-                typeof response === 'object' &&
-                'rejected' in response &&
-                response.rejected === true
-            ) {
-                if (!replay) {
-                    pending.current = undefined;
-                    retryOperation.current = undefined;
-                    if (current.version === 0) setWorkflowUrl();
-                }
-                throw Error('Workflow validation rejected');
-            }
-            if (
-                response &&
-                typeof response === 'object' &&
-                'sessionExpired' in response &&
-                response.sessionExpired === true
-            ) {
-                if (!replay) {
-                    pending.current = undefined;
-                    retryOperation.current = undefined;
-                    if (current.version === 0) setWorkflowUrl();
-                }
-                window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
-                throw Error('Session expired');
-            }
-            if (
-                !response ||
-                typeof response !== 'object' ||
-                !('view' in response) ||
-                !response.view
-            )
-                throw Error('Missing server-composed view');
-            const {
-                view: destination,
-                next: unverifiedNext,
-                ...acknowledgement
-            } = response as { view: unknown; next: unknown };
-            const result = workflowViewCheckpointSchema.parse(acknowledgement);
-            // A malformed list is treated like a malformed acknowledgement: warning and retry.
-            const destinationNext: ScreenNext = screenNextSchema.parse(unverifiedNext);
-            validateCommittedDestination(result, {
-                workflowId: current.id,
-                version: current.version,
-                targets: [requestedScreenId],
-                requireReceipt: action === 'SUBMIT',
-            });
-            // Check the acknowledged destination's business-state prerequisites before
-            // accepting its checkpoint. The server, not the screen action, selects the view.
-            const committedEvent: ApplicationEvent<ApplicationInput> =
-                event.type === 'SUBMIT'
-                    ? {
-                          type: 'SUBMISSION_RESULT',
-                          result: { status: 'success', receipt: { id: result.receiptId ?? '' } },
-                          snapshot: event.snapshot,
-                      }
-                    : event;
-            const expectedNavigation = applyCommittedApplicationTransition(
-                navigation,
-                committedEvent,
-                result.screenId,
-                steps,
-            );
-            const committedNavigation = restoreApplication(result, steps);
-            if (
-                expectedNavigation.review.step !== committedNavigation.review.step ||
-                expectedNavigation.showReceiptDetails !== committedNavigation.showReceiptDetails ||
-                (expectedNavigation.review.step === 'completion' &&
-                    (committedNavigation.review.step !== 'completion' ||
-                        expectedNavigation.review.receiptId !==
-                            committedNavigation.review.receiptId))
-            )
-                throw Error('Committed workflow state mismatch');
-            checkpoint.current = { id: current.id, version: result.version };
-            pending.current = undefined;
-            retryOperation.current = undefined;
-            setUncertain(false);
-            return {
-                screenId: result.screenId,
-                next: destinationNext,
-                view: destination as ReactNode,
-                receiptId: result.receiptId,
-                navigation: committedNavigation,
-                draft:
-                    result.screenId === processScreen(steps, 'registration')
-                        ? result.model
-                        : undefined,
-            };
-        } catch (error) {
-            setUncertain(Boolean(pending.current));
-            throw error;
-        } finally {
-            saving.current = false;
-        }
+        return transport.send(
+            { action, data, requestedScreenId },
+            ({ acknowledgement: result, view: destination, next: destinationNext }) => {
+                // Check the acknowledged destination's business-state prerequisites before
+                // accepting its checkpoint. The server, not the screen action, selects the view.
+                const committedEvent: ApplicationEvent<ApplicationInput> =
+                    event.type === 'SUBMIT'
+                        ? {
+                              type: 'SUBMISSION_RESULT',
+                              result: {
+                                  status: 'success',
+                                  receipt: { id: result.receiptId ?? '' },
+                              },
+                              snapshot: event.snapshot,
+                          }
+                        : event;
+                const expectedNavigation = applyCommittedApplicationTransition(
+                    navigation,
+                    committedEvent,
+                    result.screenId,
+                    steps,
+                );
+                const committedNavigation = restoreApplication(result, steps);
+                if (
+                    expectedNavigation.review.step !== committedNavigation.review.step ||
+                    expectedNavigation.showReceiptDetails !==
+                        committedNavigation.showReceiptDetails ||
+                    (expectedNavigation.review.step === 'completion' &&
+                        (committedNavigation.review.step !== 'completion' ||
+                            expectedNavigation.review.receiptId !==
+                                committedNavigation.review.receiptId))
+                )
+                    throw Error('Committed workflow state mismatch');
+                return {
+                    screenId: result.screenId,
+                    next: destinationNext,
+                    view: destination,
+                    receiptId: result.receiptId,
+                    navigation: committedNavigation,
+                    draft:
+                        result.screenId === processScreen(steps, 'registration')
+                            ? result.model
+                            : undefined,
+                };
+            },
+            { requireReceipt: action === 'SUBMIT' },
+        );
     }
 
     async function submit(screenId?: ApplicationScreenId) {
         if (state.step !== 'confirmation') throw Error('Confirmation required');
-        if (!pending.current) retryOperation.current = () => submit(screenId);
+        transport.rememberRetry(() => submit(screenId));
         const result = await persist({ type: 'SUBMIT', snapshot: state.snapshot, screenId });
         if (!result.receiptId) throw Error('Committed receipt required');
         setProcess({
@@ -299,10 +228,8 @@ export function ApplicationWorkflow({
                 }));
             return;
         }
-        if (!pending.current) {
-            const original = structuredClone(event);
-            retryOperation.current = () => dispatch(original);
-        }
+        const original = structuredClone(event);
+        transport.rememberRetry(() => dispatch(original));
         const destination = await persist(event);
         const returning =
             destination.navigation.review.step === 'registration' && state.step === 'confirmation';
@@ -363,36 +290,13 @@ export function ApplicationWorkflow({
 
     return (
         <WorkflowSessionProvider value={session}>
-            {uncertain && (
-                <Alert
-                    severity="warning"
-                    action={
-                        <Button
-                            color="inherit"
-                            disabled={retrying}
-                            onClick={async () => {
-                                setRetrying(true);
-                                try {
-                                    await retryOperation.current?.();
-                                } catch {
-                                    /* preserve the original pending operation */
-                                } finally {
-                                    setRetrying(false);
-                                }
-                            }}
-                        >
-                            Retry saved operation
-                        </Button>
-                    }
-                >
-                    The previous operation may have been saved. Retry the original operation without
-                    changing it. Reopening this workflow URL retrieves the last committed progress,
-                    but unsaved edits and the pending retry payload are lost.
-                </Alert>
-            )}
-            <Box inert={uncertain}>
+            <ProcessRetryNotice
+                uncertain={transport.uncertain}
+                retrying={transport.retrying}
+                onRetry={transport.retry}
+            >
                 <Suspense fallback={<LoadingState />}>{view}</Suspense>
-            </Box>
+            </ProcessRetryNotice>
         </WorkflowSessionProvider>
     );
 }
