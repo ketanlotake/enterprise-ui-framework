@@ -98,7 +98,7 @@ References: [typed configuration](typed-configuration.md), [screen metadata](scr
 | HTTP request ID, verified identity and permissions | Individual request |
 | Dynamic presentation | Mounted screen/component only |
 
-Scope keys incorporate tenant, product, user, locale, permission set, configuration version and ancestry as applicable. Scope switches remount workspace/workflow state. No customer draft in localStorage or global configuration cache. Cancellation prevents stale client updates; it cannot guarantee rollback of an accepted write.
+Scope keys incorporate tenant, product, user, locale, permission set, configuration version and ancestry as applicable. Protected pages own workspace providers; leaving a route unmounts its state, while scope switches remount workspace/workflow state. A101–A103 remain one route and preserve the journey. No customer draft in localStorage or global configuration cache. Cancellation prevents stale client updates; it cannot guarantee rollback of an accepted write.
 
 ## 7. Protected HTTP request execution
 
@@ -143,3 +143,6 @@ The previous 23-chapter architecture handbook mixed the original starter, techno
 See [ADR-015](decisions/ADR-015.md) and [coding standards](coding-standards.md). Configuration results are independently resolved; immutable source indexes are shared. Server access checks remain independent at route boundaries. No application-managed cache of completed business results; browser state lives only with its mounted screen/journey.
 
 Functions, classes and factory-created services are valid implementations under the same statelessness and explicit dependency rules. No functional-first mandate. Business data, context, credentials and drafts must not be persisted in browser localStorage or sessionStorage. See the coding standards for industry principles versus project decisions.
+
+## Authorized page ownership
+See [ADR-016](decisions/ADR-016.md). Protected pages resolve access once, use an explicit browser context projection, and compose the page-scoped provider with WorkspacePage. The root layout retains main-brand chrome. A shared server-only access operation is also called independently by protected APIs; no result is reused across requests. Application branding comes from the already-resolved policy. WorkflowScreen centralizes provider composition; each screen retains typed input, START and its own actions. Transport validation maps malformed successful responses to safe 502 errors.

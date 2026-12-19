@@ -4,7 +4,12 @@ import {
     resolveComposition,
     materializeComposition,
 } from '../../framework/configuration/src/composition.ts';
-import { scopeKey, can, type AppContext } from '../tenants/catalogue/src/index.ts';
+import {
+    scopeKey,
+    can,
+    toBrowserContext,
+    type AppContext,
+} from '../tenants/catalogue/src/index.ts';
 test('scope keys isolate tenants, products and users', () => {
     const ctx: AppContext = {
         tenantId: 'alpha',
@@ -1110,4 +1115,26 @@ test('static index hides mutation and owns immutable copies of authored layers',
     assert.equal(index.get(configurationKey('child', 'health')), undefined);
     assert.equal(index.get(configurationKey('child')), undefined);
     assert.throws(() => layer.nested.options.push('three'), TypeError);
+});
+
+test('browser context projection drops server metadata and owns permissions', () => {
+    const server: AppContext & { requestId: string; internalSecret: string } = {
+        tenantId: 'alpha',
+        productId: 'life',
+        userId: 'alice',
+        locale: 'en',
+        permissions: ['customer:read'],
+        requestId: 'request-1',
+        internalSecret: 'test-only',
+    };
+    const browser = toBrowserContext(server);
+    assert.deepEqual(browser, {
+        tenantId: 'alpha',
+        productId: 'life',
+        userId: 'alice',
+        locale: 'en',
+        permissions: ['customer:read'],
+    });
+    browser.permissions.push('application:create');
+    assert.deepEqual(server.permissions, ['customer:read']);
 });

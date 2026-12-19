@@ -18,6 +18,7 @@
 | Document | Scope |
 | --- | --- |
 | [Architecture](architecture.md) | Current modules, dependency direction, execution, trust and resource boundaries |
+| [Execution audit](execution-audit.md) | Eleven-area review, concrete changes, retained design and remaining evidence |
 | [Responsibility hierarchy](responsibility-hierarchy.md) | AS-IS/TO-BE, ownership and implementation paths |
 | [Coding standards](coding-standards.md) | Industry principles, selected patterns, project-specific decisions and review checklist |
 | [Architecture charter](architecture-charter.md) | Proposed five-year goals and acceptance targets |
@@ -72,7 +73,7 @@
 | [Development workflow](development-workflow.md) | Branching, PR, review and release |
 | [Documentation policy](documentation-policy.md), [repository rules](../AGENTS.md) | Maintenance and contribution standards |
 | [Project status](project-status.md) | Current capability and open decisions |
-| [Future scope](future-scope.md) | Deferred engineering backlog |
+| [Master task backlog](future-scope.md) | Prioritized architecture, engineering, production and readiness tasks with acceptance criteria |
 | [Cleanup audit](cleanup-audit.md), [change journal](change-journal.md), [commit history](commit-history.md), [verification report](../VERIFICATION.md) | Historical changes and evidence |
 
 ## Reading and maintenance rules

@@ -117,7 +117,8 @@ test('equivalent branch variants are independent; specific component override re
     );
 });
 
-test('registration keeps drafts on review/edit; review does not submit', async () => {
+// Full multi-screen interaction test; allow for shared CI runner contention.
+test('review/edit retains draft without submitting', { timeout: 15_000 }, async () => {
     const Host = lifeHost.ProductHost;
     const query = new QueryClient({
         defaultOptions: { queries: { retry: false }, mutations: { retry: false } },

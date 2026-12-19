@@ -87,3 +87,6 @@ Synchronous configuration merging still consumes event-loop CPU. No cache is an 
 | Architecture fitness functions | Enforce dependency direction, client/server separation, no browser storage, no business cache and scoped invariants in CI where mechanically verifiable. |
 
 Production identity, data integrity, persistence, retention, audit, compatibility and operational acceptance require approved contracts and measured evidence; do not mark them complete merely because a principle is documented.
+
+## Authorized route implementation rule
+Every protected page must independently authorize access before constructing its browser view. Use the shared server-only access resolver and explicit browser-context projection; route pages own the workspace provider through WorkspacePage. Do not add a second authorization-only parent layout or a request-result cache. Protected APIs still authorize every request. Reuse the already resolved policy for application branding. Keep request/response and screen contracts narrow and validate upstream responses with safe errors. See ADR-016.

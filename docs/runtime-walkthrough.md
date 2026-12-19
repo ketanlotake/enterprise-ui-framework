@@ -6,7 +6,7 @@ This is a source-derived guide for the authorized demo, not captured runtime log
 
 | Stage | Source | Output |
 | --- | --- | --- |
-| Authorized route | portal app/[tenant]/[product]/application/page.tsx, src/access/context.ts | Verified workspace |
+| Authorized route | portal app/[tenant]/[product]/application/page.tsx, src/access/context.ts | Verified server context, then allowlisted browser workspace |
 | Server configuration | catalogue/src/manager.ts | Immutable scope-specific snapshot |
 | Product host | portal/src/composition/application-composition.tsx, products | Executable variant |
 | Workflow | workflows/application/client/ApplicationWorkflow.tsx, workflow.ts | Local form, navigation and selected screen |
@@ -48,7 +48,7 @@ Output: an endpoint handler produced by defineApi. The customer GET route uses t
 
 Source: [BFF](../workspace/apps/portal/src/api/bff.ts), [generic request pipeline](../framework/server/request-pipeline/src/index.ts).
 
-Input: HTTP request and route params. Executor creates a unique request ID, checks write origin, resolves trusted access via the demo adapter, validates returned scope and permission, and freezes an independent context. Example:
+Input: HTTP request and route params. Executor creates a unique request ID, checks write origin, resolves trusted access via the demo adapter delegating to resolveAuthorizedContext, validates returned scope and permission, and freezes an independent context. Example:
 
 ```ts
 {
@@ -114,3 +114,6 @@ Errors have safe generic JSON messages, request ID and timing. User-facing A102 
 Server breakpoints: route parse → createApiExecutor handler → access.resolve → endpoint.execute → ApplicationService.executionDomain → createApplicationServer → backend controller/service. Browser breakpoints: A102 submit action → browser data adapter → workflow dispatch/applicationTransition. Inspect request ID, verified scope, parse result type and receipt status; do not log actual customer data or credentials.
 
 Current gaps: real identity, full insurer schema/quote integration, persistent application and durable idempotency. See [project status](project-status.md).
+
+## 5. Request and presentation boundary
+Each protected page resolves access once, projects the browser-safe context and renders WorkspacePage. No protected parent layout issues a second access call. Each API request independently invokes resolveAuthorizedContext, still followed by endpoint permission checks. Browser data adapters need only tenant and product for the URL. The backend remains authoritative. Invalid response JSON or schema produces a safe ApiError(502, 'Invalid response'); an HTTP error preserves its status without revealing its body. See [ADR-016](decisions/ADR-016.md).
