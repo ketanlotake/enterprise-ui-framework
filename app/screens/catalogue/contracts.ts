@@ -31,7 +31,15 @@ export type ScreenOverride<
     formComponents?: readonly ConfiguredComponent[];
     events?: readonly ComponentEventBinding[];
     summaryFields?: readonly ConfiguredSummaryField[];
+    /** Replace the next-screen list of one or more screen actions for this scope (ADR-045). */
+    next?: Readonly<Record<string, readonly ActionDestination[]>>;
 }>;
+/**
+ * One possible destination of a screen action (ADR-045). Entries are checked in order; the first
+ * whose rule matches wins, and the last entry must have no rule. `when` names a rule in
+ * app/journeys/<journey>/definition/rules.ts; `to` is a screen in the same journey.
+ */
+export type ActionDestination = Readonly<{ when?: string; to: string }>;
 /** A scope selector derived from the override file name (ADR-041); never authored by hand. */
 export type ScreenRule = Readonly<{
     when: Readonly<{
@@ -108,6 +116,8 @@ export function defineScreenMetadata<
                 handler: string;
                 loading?:
                     'none' | 'button' | 'screen' | Readonly<{ type: 'section'; target: string }>;
+                /** Journey screens only: where this action can go next (ADR-045). */
+                next?: readonly ActionDestination[];
             }
         >
     >,

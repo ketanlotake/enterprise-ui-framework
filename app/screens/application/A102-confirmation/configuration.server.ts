@@ -14,8 +14,12 @@ export default defineScreenMetadata({
     identity,
     screenActions: {
         START: { handler: 'initializeConfirmation', loading: 'none' },
-        BACK: { handler: 'back' },
-        SUBMIT: { handler: 'submit', loading: 'screen' },
+        // After submission BACK returns to the receipt; before it, to registration (ADR-045).
+        BACK: {
+            handler: 'back',
+            next: [{ when: 'submitted', to: 'A103' }, { to: 'A101' }],
+        },
+        SUBMIT: { handler: 'submit', loading: 'screen', next: [{ to: 'A103' }] },
     } as const,
     sharedComponents: applicationSharedComponents,
     sectionFields: 'row',

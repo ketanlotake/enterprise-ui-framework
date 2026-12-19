@@ -5,7 +5,7 @@ export default defineScreenMetadata({
     identity,
     screenActions: {
         START: { handler: 'requireReceipt', loading: 'none' },
-        DETAILS: { handler: 'viewDetails', loading: 'button' },
+        DETAILS: { handler: 'viewDetails', loading: 'button', next: [{ to: 'A102' }] },
     } as const,
     sharedComponents: applicationSharedComponents,
     fixedComponents: [

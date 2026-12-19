@@ -29,7 +29,13 @@ public final class ConfigurationMetadata {
             Set<String> coverageOptions,
             boolean employerRequired,
             List<Field> fields,
-            Map<String, String> journey) {}
+            Map<String, String> journey,
+            Map<String, Set<String>> flow) {
+        /** Screens that a screen action may lead to, from the generated next-screen lists. */
+        public Set<String> allowedNext(String screen, String action) {
+            return flow.getOrDefault(screen + "." + action, Set.of());
+        }
+    }
 
     /** Persisted workflow stages, in order; the screen for each comes from the journey. */
     public static final List<String> STAGES = List.of("registration", "confirmation", "completion");
@@ -81,13 +87,22 @@ public final class ConfigurationMetadata {
                 journey.put(stage, required(p, prefix + "journey." + stage));
             if (new HashSet<>(journey.values()).size() != STAGES.size())
                 throw new IllegalArgumentException("Duplicate journey screen: " + key);
+            // flow.<screen>.<ACTION>=A,B — allowed destinations of each journey screen action.
+            var flow = new LinkedHashMap<String, Set<String>>();
+            String flowPrefix = prefix + "flow.";
+            for (String name : p.stringPropertyNames())
+                if (name.startsWith(flowPrefix))
+                    flow.put(
+                            name.substring(flowPrefix.length()),
+                            Set.of(p.getProperty(name).split(",")));
             if (entries.putIfAbsent(
                             key,
                             new Policy(
                                     coverage,
                                     flag(p, prefix + "employerRequired"),
                                     List.copyOf(fields),
-                                    Collections.unmodifiableMap(journey)))
+                                    Collections.unmodifiableMap(journey),
+                                    Map.copyOf(flow)))
                     != null) throw new IllegalArgumentException("Duplicate policy scope: " + key);
         }
         policies = Map.copyOf(entries);

@@ -1268,6 +1268,7 @@ test('journey entry and transitions resolve only one screen and preserve scoped 
     const full = await resolveApplicationConfiguration(scope);
     assert.deepEqual(Object.keys(entry).sort(), [
         'ancestry',
+        'flow',
         'journey',
         'policy',
         'scope',
@@ -2226,4 +2227,45 @@ test('menu and URL segments come from screen metadata', async () => {
     assert.equal(screenForPath(['application'])?.layout, 'focused');
     assert.equal(screenForPath(['confirmation']), undefined);
     assert.equal(screenForPath(['customers', 'x']), undefined);
+});
+test('screen actions choose the next screen with ordered rules (ADR-045)', async () => {
+    const { chooseDestination, defaultApplicationFlow, possibleDestinations } =
+        await import('#app/journeys/application/definition/rules.ts');
+    const { resolveApplicationFlow } =
+        await import('#app/configuration/catalogue/flow-resolver.ts');
+    const { applicationJourney } = await import('#app/journeys/application/definition/journey.ts');
+    const scope = { tenantId: 'delta-12', productId: 'life' };
+    const flow = await resolveApplicationFlow(scope, ['delta', 'delta-12'], applicationJourney);
+    // No scope changes the flow today, so every scope gets the common next-screen lists.
+    assert.deepEqual(flow, defaultApplicationFlow);
+    const facts = { ...scope, model: { payment: 'monthly' } };
+    assert.equal(chooseDestination(flow.A101?.NEXT, facts), 'A102');
+    assert.equal(chooseDestination(flow.A102?.BACK, { ...facts, receiptId: null }), 'A101');
+    assert.equal(chooseDestination(flow.A102?.BACK, { ...facts, receiptId: 'r-1' }), 'A103');
+    assert.equal(chooseDestination(flow.A103?.DETAILS, facts), 'A102');
+    assert.deepEqual(possibleDestinations(flow.A102?.BACK), ['A101', 'A103']);
+    // A rule-based list picks the first match and falls back to its default.
+    const branching = [{ when: 'monthlyPayment', to: 'A101' }, { to: 'A102' }];
+    assert.equal(chooseDestination(branching, facts), 'A101');
+    assert.equal(chooseDestination(branching, { ...scope, model: { payment: 'annual' } }), 'A102');
+    assert.throws(() => chooseDestination([{ when: 'unknown', to: 'A102' }], facts), /Unknown/);
+    assert.throws(() => chooseDestination([], facts), /no next screen/);
+});
+test('a scope override replaces one action next-screen list, most specific last', async () => {
+    const { mergeScreenFlow } = await import('#app/configuration/catalogue/flow-resolver.ts');
+    const actions = {
+        NEXT: { handler: 'go', next: [{ to: 'A102' }] },
+        CLEAR: { handler: 'clear' },
+    };
+    const flow = mergeScreenFlow('A101', actions, [
+        { apply: { next: { NEXT: [{ when: 'annualPayment', to: 'A101' }, { to: 'A102' }] } } },
+        { apply: {} },
+        { apply: { next: { NEXT: [{ to: 'A102' }] } } },
+    ]);
+    assert.deepEqual(flow, { NEXT: [{ to: 'A102' }] });
+    assert.ok(Object.isFrozen(flow.NEXT));
+    assert.throws(
+        () => mergeScreenFlow('A101', actions, [{ apply: { next: { SAVE: [{ to: 'A102' }] } } }]),
+        /Unknown screen action/,
+    );
 });

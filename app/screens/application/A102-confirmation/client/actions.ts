@@ -3,17 +3,11 @@ import { useRef } from 'react';
 import type { ScreenConfiguration } from '#app/configuration/snapshot.ts';
 import { useScreenActions } from '#framework/screen-engine/index.ts';
 import { canSubmit } from '#app/journeys/application/workflow.ts';
-import { journeyScreen } from '#app/journeys/application/definition/journey.ts';
 import type { ConfirmationInput } from '#app/journeys/application/model.tsx';
 
 /** Own submission, guarded review edits and mutation status for A102. */
 export function useConfirmationActions(
-    {
-        state,
-        dispatch,
-        submit,
-        journey,
-    }: Pick<ConfirmationInput, 'state' | 'dispatch' | 'submit' | 'journey'>,
+    { state, dispatch, submit }: Pick<ConfirmationInput, 'state' | 'dispatch' | 'submit'>,
     confirmed: boolean,
     bindings: ScreenConfiguration<'A102'>['screenActions'],
 ) {
@@ -25,20 +19,14 @@ export function useConfirmationActions(
             loading: state.step === 'completion' ? 'button' : 'screen',
             execute: async () => {
                 const sectionId = editSectionId.current;
-                // The same screen's BACK event chooses a destination from the current state.
+                // BACK's next-screen rules choose the destination (ADR-045): the receipt after
+                // submission, otherwise registration.
                 await dispatch(
                     state.step === 'completion'
-                        ? {
-                              type: 'BACK_TO_COMPLETION',
-                              screenId: journeyScreen(journey, 'completion'),
-                          }
+                        ? { type: 'BACK_TO_COMPLETION' }
                         : sectionId
-                          ? {
-                                type: 'EDIT',
-                                sectionId,
-                                screenId: journeyScreen(journey, 'registration'),
-                            }
-                          : { type: 'BACK', screenId: journeyScreen(journey, 'registration') },
+                          ? { type: 'EDIT', sectionId }
+                          : { type: 'BACK' },
                 );
             },
         },

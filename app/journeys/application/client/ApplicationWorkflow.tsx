@@ -45,6 +45,11 @@ import {
     journeyScreen,
     type ApplicationJourney,
 } from '#app/journeys/application/definition/journey.ts';
+import {
+    chooseDestination,
+    defaultApplicationFlow,
+    type ApplicationFlow,
+} from '#app/journeys/application/definition/rules.ts';
 import { Alert, Box, Button } from '@mui/material';
 import { LoadingState } from '#framework/layout-primitives/index.tsx';
 export {
@@ -82,6 +87,22 @@ function setWorkflowUrl(workflowId?: string) {
     window.history.replaceState(null, '', url);
 }
 
+/** The screen action whose next-screen list a workflow event uses (ADR-045). */
+function screenAction(type: NavigationEvent<ApplicationInput>['type'] | 'SUBMIT') {
+    switch (type) {
+        case 'REGISTRATION_COMPLETED':
+            return 'NEXT';
+        case 'SUBMIT':
+            return 'SUBMIT';
+        case 'VIEW_RECEIPT_DETAILS':
+            return 'DETAILS';
+        case 'BACK':
+        case 'EDIT':
+        case 'BACK_TO_COMPLETION':
+            return 'BACK';
+    }
+}
+
 export function ApplicationWorkflow({
     workspace,
     initialView,
@@ -89,6 +110,7 @@ export function ApplicationWorkflow({
     transitionAction,
     calculatePremium,
     journey: steps = applicationJourney,
+    flow = defaultApplicationFlow,
 }: {
     workspace: AppContext;
     initialView: ReactNode;
@@ -97,6 +119,8 @@ export function ApplicationWorkflow({
     calculatePremium?: PremiumCalculationService;
     /** The scope's resolved journey; the base journey when no variant applies. */
     journey?: ApplicationJourney;
+    /** Next-screen lists of each journey screen's actions (ADR-045). */
+    flow?: ApplicationFlow;
 }) {
     const [journey, setJourney] = useState<Journey>(() => ({
         navigation: initialCheckpoint
@@ -152,6 +176,21 @@ export function ApplicationWorkflow({
                 action = 'SUBMIT';
                 break;
         }
+        // The current screen's action chooses the destination from its next-screen rules; the
+        // server accepts it only if it is on that action's allowed list (ADR-045).
+        const requestedScreenId =
+            event.screenId ??
+            chooseDestination(flow[screenId]?.[screenAction(event.type)], {
+                tenantId: workspace.tenantId,
+                productId: workspace.productId,
+                model:
+                    event.type === 'REGISTRATION_COMPLETED'
+                        ? event.data
+                        : state.step === 'registration'
+                          ? undefined
+                          : state.snapshot,
+                receiptId: state.step === 'completion' ? state.receiptId : null,
+            });
         if (saving.current) throw Error('Workflow transition already executing');
         saving.current = true;
         const current = (checkpoint.current ??= { id: crypto.randomUUID(), version: 0 });
@@ -161,7 +200,7 @@ export function ApplicationWorkflow({
             version: current.version,
             action,
             data,
-            ...(event.screenId === undefined ? {} : { requestedScreenId: event.screenId }),
+            requestedScreenId,
         };
         const replay = pending.current !== undefined;
         try {
@@ -210,10 +249,7 @@ export function ApplicationWorkflow({
             validateCommittedDestination(result, {
                 workflowId: current.id,
                 version: current.version,
-                targets:
-                    event.screenId === undefined
-                        ? steps.steps.map((step) => step.screen)
-                        : [event.screenId],
+                targets: [requestedScreenId],
                 requireReceipt: action === 'SUBMIT',
             });
             // Check the acknowledged destination's business-state prerequisites before

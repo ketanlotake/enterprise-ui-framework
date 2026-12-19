@@ -39,6 +39,12 @@ class PortalTest {
         org.junit.jupiter.api.Assertions.assertEquals(
                 java.util.List.of("A101", "A102", "A103"),
                 java.util.List.copyOf(life.journey().values()));
+        // Next-screen lists exported from the screen actions (ADR-045).
+        org.junit.jupiter.api.Assertions.assertEquals(
+                java.util.Set.of("A102"), life.allowedNext("A101", "NEXT"));
+        org.junit.jupiter.api.Assertions.assertEquals(
+                java.util.Set.of("A101", "A103"), life.allowedNext("A102", "BACK"));
+        org.junit.jupiter.api.Assertions.assertTrue(life.allowedNext("A103", "NEXT").isEmpty());
     }
 
     static final String SECRET = "local-backend-secret-change-before-use";

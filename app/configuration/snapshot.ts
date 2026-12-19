@@ -14,6 +14,7 @@ import type { EffectivePolicy } from './catalogue/policy.ts';
 import type { TemplateScreenId } from './catalogue/contracts.ts';
 import type { ApplicationScreenId } from '#app/screens/catalogue/identities.ts';
 import type { ApplicationJourney } from '#app/journeys/application/definition/journey.ts';
+import type { ApplicationFlow } from '#app/journeys/application/definition/rules.ts';
 export type ConfigurationScope = Readonly<{ tenantId: TenantId; productId: ProductId }>;
 import type { screenMetadata } from '#app/screens/catalogue/catalogue.server.ts';
 export type PresentationElement = Readonly<{ id: string; presentation: ComponentPresentation }>;
@@ -55,6 +56,8 @@ export type ApplicationEntryConfiguration = Readonly<{
     policy: EffectivePolicy;
     /** The scope's resolved journey steps; serializable and small. */
     journey: ApplicationJourney;
+    /** Next-screen lists for each journey screen's actions (ADR-045). */
+    flow: ApplicationFlow;
     screen: ActiveScreenConfiguration;
 }>;
 
