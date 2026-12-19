@@ -251,4 +251,43 @@ class PortalTest {
                 .andExpect(status().isOk())
                 .andExpect(content().json(first));
     }
+
+    @Test
+    void customerSearchIsScopedAndBounded() throws Exception {
+        String path = "/api/v1/alpha/life/customer-search";
+        String request = "{\"query\":\"\",\"offset\":0,\"limit\":1}";
+        mvc.perform(
+                        post(path)
+                                .header("X-Demo-Secret", SECRET)
+                                .header("X-Demo-User", "alice")
+                                .contentType("application/json")
+                                .content(request))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.limit").value(1));
+        mvc.perform(
+                        post(path)
+                                .header("X-Demo-Secret", SECRET)
+                                .header("X-Demo-User", "alice")
+                                .contentType("application/json")
+                                .content(request.replace("\"limit\":1", "\"limit\":51")))
+                .andExpect(status().isBadRequest());
+        mvc.perform(
+                        post(path)
+                                .header("X-Demo-Secret", SECRET)
+                                .header("X-Demo-User", "bob")
+                                .contentType("application/json")
+                                .content(request))
+                .andExpect(status().isForbidden());
+        mvc.perform(
+                        post(path)
+                                .header("X-Demo-Secret", SECRET)
+                                .header("X-Demo-User", "alice")
+                                .contentType("application/json")
+                                .content(
+                                        "{\"query\":\"not-a-demo-customer-xyz\",\"offset\":0,\"limit\":20}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(0))
+                .andExpect(jsonPath("$.items").isEmpty());
+    }
 }
