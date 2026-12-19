@@ -44,6 +44,7 @@
 | [Component configuration](component-configuration.md) | Property behavior and restrictions |
 | [Component catalogue](component-catalogue.md) | Supported stable component IDs and adapters |
 | [Screen templates](screen-templates.md) | Supported layouts and template contract |
+| [Common enterprise screen catalogue and UI guide](basic-screen-templates.md) | All 22 template IDs, shared controls, inputs/outputs, code recipes and Storybook |
 | [UI workflow](ui-workflow.md) | Current registration, review and completion UX |
 | [Source manifest](../workspace/tenants/catalogue/src/configuration/index.ts), [Java properties](../workspace/backend/generated/configuration.properties) | Authored catalogue and generated backend export |
 
