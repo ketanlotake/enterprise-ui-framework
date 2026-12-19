@@ -7,6 +7,7 @@ import { composeConfirmation } from '@workspace/compose-confirmation';
 import { composeCompletion } from '@workspace/compose-completion';
 import { SCREEN_IDS, type ApplicationScreenId } from '#workspace/screen-identities';
 import type { ReactNode } from 'react';
+import { selectDeclarativePresentation } from '@framework/configuration';
 
 type ComposedEntry = { entry: ReactNode; coverageRenderer?: string };
 type Composer = (
@@ -33,6 +34,10 @@ export function composeApplicationScreen(
             screenId={screen.screenId}
             template={{ ...screen.template, sectionOrder: [] }}
             components={screen.components}
+            sharedComponents={screen.sharedComponents}
+            sharedPresentation={selectDeclarativePresentation(screen.presentation, (id) =>
+                screen.sharedComponents.some((component) => component.id === id),
+            )}
             coverageRenderer={coverageRenderer}
         >
             {entry}

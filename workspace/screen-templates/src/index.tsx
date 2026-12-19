@@ -1,6 +1,10 @@
 'use client';
 export { FormSection, LoadingState, ErrorState } from '@framework/screen-templates';
-export { ScreenTemplateProvider, useScreenTemplate } from './context';
+export {
+    ScreenTemplateProvider,
+    useScreenTemplate,
+    useSharedComponentConfiguration,
+} from './context';
 export {
     WorkflowColumns,
     WorkflowFrame,
@@ -17,3 +21,4 @@ export type { WorkflowStep, SectionIcon } from './WorkflowLayout';
 export { basicTemplateIds } from './basic-pages';
 export type { BasicTemplateProps } from './basic-pages';
 export { ConfiguredFormTree } from './ConfiguredFormTree';
+export { SharedComponents, type SharedComponentRenderer } from './SharedComponents';

@@ -86,12 +86,14 @@ export function WorkflowIcon({ icon }: { icon: SectionIcon }) {
 export function BaseWorkflowFrame({
     step,
     steps,
+    sharedComponents,
     title,
     subtitle,
     children,
 }: {
-    step: WorkflowStep;
-    steps: readonly string[];
+    step?: WorkflowStep;
+    steps?: readonly string[];
+    sharedComponents?: ReactNode;
     title: string;
     subtitle: string;
     children: ReactNode;
@@ -102,6 +104,7 @@ export function BaseWorkflowFrame({
         <StepFrame
             step={step}
             steps={steps}
+            sharedComponents={sharedComponents}
             title={config?.label ?? title}
             subtitle={config?.description ?? subtitle}
             templateId={template.templateId}

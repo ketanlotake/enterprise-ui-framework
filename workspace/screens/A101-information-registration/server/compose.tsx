@@ -6,7 +6,7 @@ import {
     registrationActions,
     registrationPanelFields,
 } from '#workspace/registration-configuration';
-import { componentTreeIds } from '@framework/configuration';
+import { componentTreeIds, selectDeclarativePresentation } from '@framework/configuration';
 
 /** Transport only validated section descriptors; React composition belongs to the client. */
 export function composeRegistration(screen: ActiveScreenConfiguration) {
@@ -29,6 +29,10 @@ export function composeRegistration(screen: ActiveScreenConfiguration) {
             });
         } else throw Error('Unregistered registration renderer: ' + section.renderer);
     }
+    const presentation = selectDeclarativePresentation(
+        screen.presentation,
+        (id) => !id.startsWith('shared.'),
+    );
     const coverageRenderer = screen.composition.find(({ id }) => id === 'coverage')?.renderer;
     if (!coverageRenderer) throw Error('Registration coverage required');
     return {
@@ -39,7 +43,7 @@ export function composeRegistration(screen: ActiveScreenConfiguration) {
                     screenId: screen.screenId,
                     template: screen.template,
                     components: screen.components,
-                    ...(screen.presentation ? { rules: screen.presentation } : {}),
+                    ...(presentation ? { rules: presentation } : {}),
                     commonComponents,
                     dynamicComponents,
                     screenActions: registrationActions,

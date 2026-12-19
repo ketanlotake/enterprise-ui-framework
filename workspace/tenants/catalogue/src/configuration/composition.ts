@@ -4,7 +4,11 @@ import {
     type CompositionOperation,
     type ComposedSection,
 } from '#framework/configuration';
-import { applicationMetadata, type ScreenComposition } from '#workspace/screen-metadata';
+import {
+    applicationMetadata,
+    screenMetadata,
+    type ScreenComposition,
+} from '#workspace/screen-metadata';
 import type { ProductDefinition } from './product-contract.ts';
 import { productRegistrations } from './product-registry.ts';
 type Metadata = typeof applicationMetadata;
@@ -88,4 +92,13 @@ export function resolveScreenComposition(
     return overrides.length
         ? resolveComposition(plan.registry, plan.base, overrides, plan.requiredSections)
         : plan.base;
+}
+
+/** Resolve the separate top-region slots with the same allowlisted structural operations. */
+export function resolveSharedComponents(
+    screen: keyof typeof screenMetadata,
+    operations: readonly CompositionOperation[],
+): readonly ComposedSection[] {
+    const definition = screenMetadata[screen].sharedComponents;
+    return resolveComposition(definition?.registry ?? {}, definition?.base ?? [], operations, []);
 }

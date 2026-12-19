@@ -89,5 +89,5 @@ Tests: core resolution across 36 tenants × 2 products × 5 screens (360 combina
 
 Configuration source of truth is now modular TypeScript, with direct in-memory indexes. See [typed configuration and design flow](typed-configuration.md). Template resolution occurs on the server and route-specific snapshots are passed into client screens.
 
-Template layouts consume explicit aside section metadata and a registered deferral capability. Tabbed rendering supplies section expansion context rather than comparing a template ID in each section. The workflow supplies progress labels and steps; section aliases are supplied by the renderer registration, not special-cased by the template.
+Template layouts consume explicit aside section metadata and a registered deferral capability. Tabbed rendering supplies section expansion context rather than comparing a template ID in each section. The shared top region renders the independent ProgressIndicator using explicit milestone statuses derived from workflow state; existing StepFrame step/steps props are retained for legacy callers. See [ADR-032](decisions/ADR-032.md). section aliases are supplied by the renderer registration, not special-cased by the template.
 

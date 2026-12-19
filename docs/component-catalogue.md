@@ -5,6 +5,7 @@ The source of configurable IDs is the owning numbered screen's `configuration.se
 | Component ID or pattern | Current adapter |
 | --- | --- |
 | A101.screen, A102.screen, A103.screen | WorkflowFrame label/description |
+| A101.shared.progress, A102.shared.progress, A103.shared.progress | Optional shared ProgressIndicator; label (accessible name), order, visibility; scoped standard/compact renderer; committed milestone state; template showProgress remains a gate (see [ADR-032](decisions/ADR-032.md)) |
 | A101.layout, A102.layout | WorkflowColumns columns (1 or 2) |
 | A101.section.contractor / insured / agent / payment | Title, order, initial expanded state |
 | A101.section.productFields | Position of product field module |

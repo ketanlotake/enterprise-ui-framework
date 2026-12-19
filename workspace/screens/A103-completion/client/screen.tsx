@@ -8,6 +8,7 @@ import {
 } from '@company/screen-engine';
 import {
     useWorkflowSession,
+    ApplicationSharedRegion,
     useApplicationVariant,
     type CompletionInput,
 } from '@workspace/application-model';
@@ -15,7 +16,6 @@ import { SCREEN_IDS } from '#workspace/screen-identities';
 import { WorkflowFrame, PolicyCard, CompletionBody } from '@company/screen-templates';
 import { AppButton, useComponentPresentation } from '@company/design-system';
 import { Alert, Box, Typography, alpha } from '@mui/material';
-import { APPLICATION_STEPS } from '@workspace/application-workflow';
 function CompletionScreen({ input }: ScreenProps<CompletionInput, AppContext>) {
     const { variant, state, dispatch } = input;
     const actions = useScreenActions({
@@ -27,8 +27,7 @@ function CompletionScreen({ input }: ScreenProps<CompletionInput, AppContext>) {
     const message = useComponentPresentation('message.success');
     return (
         <WorkflowFrame
-            step={3}
-            steps={APPLICATION_STEPS}
+            sharedComponents={<ApplicationSharedRegion screenId={SCREEN_IDS.completion} />}
             title="Completion"
             subtitle={variant.title}
         >

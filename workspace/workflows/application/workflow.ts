@@ -29,12 +29,20 @@ export function canSubmit<T>(
     return state.step === 'confirmation' && confirmed && !pending;
 }
 
-/** Business workflow owns its progress labels; templates accept any number of steps. */
-export const APPLICATION_STEPS = Object.freeze([
-    'Information Registration',
-    'Confirmation',
-    'Completion',
-] as const);
+/** Milestones are independent of screen IDs. A receipt-detail view remains at completion. */
+const applicationStages = [
+    { id: 'registration', label: 'Information Registration' },
+    { id: 'confirmation', label: 'Confirmation' },
+    { id: 'completion', label: 'Completion' },
+] as const;
+export function applicationProgress<T>(navigation: ApplicationNavigation<T>) {
+    const active = applicationStages.findIndex(({ id }) => id === navigation.review.step);
+    return applicationStages.map((stage, index) => ({
+        ...stage,
+        status: (index < active ? 'completed' : index === active ? 'current' : 'pending') as
+            'completed' | 'current' | 'pending',
+    }));
+}
 
 /** A screen event can propose a conditional destination; persistence must authorize it. */
 export type NavigationEvent<T> = (
