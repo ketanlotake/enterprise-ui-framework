@@ -40,7 +40,9 @@ export function applicationProgress<T>(
     navigation: ApplicationNavigation<T>,
     processDefinition: ApplicationProcess = applicationProcess,
 ) {
-    const active = processDefinition.steps.findIndex(({ stage }) => stage === navigation.review.step);
+    const active = processDefinition.steps.findIndex(
+        ({ stage }) => stage === navigation.review.step,
+    );
     return processDefinition.steps.map(({ stage: id, label }, index) => ({
         id,
         label,
@@ -56,9 +58,7 @@ export function applicationProgress<T>(
  * receipt details it returns to the result.
  */
 export type NavigationEvent<T> = (
-    | { type: 'NEXT'; data: T }
-    | { type: 'BACK'; sectionId?: string }
-    | { type: 'DETAILS' }
+    { type: 'NEXT'; data: T } | { type: 'BACK'; sectionId?: string } | { type: 'DETAILS' }
 ) & { readonly screenId?: ApplicationScreenId };
 export type ApplicationEvent<T> =
     | NavigationEvent<T>

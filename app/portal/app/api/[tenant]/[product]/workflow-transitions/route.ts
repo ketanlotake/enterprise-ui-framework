@@ -1,5 +1,5 @@
 import { defineApi } from '../../../../../src/api/bff';
-import { workflowService } from '../../../../../src/api/services';
+import { processService } from '../../../../../src/api/services';
 import { RequestError, readJson } from '#framework/request-pipeline/index.ts';
 import { workflowTransitionSchema } from '#app/data-access/index.ts';
 
@@ -15,7 +15,10 @@ export const POST = defineApi({
     },
     execute: async (context, input) => {
         const { workflowId, version, screenId, receiptId, payment } =
-            await workflowService.executionDomain(context, input);
+            await processService.executionDomain(context, {
+                processId: 'application',
+                transition: input,
+            });
         return { workflowId, version, screenId, receiptId, payment };
     },
 });

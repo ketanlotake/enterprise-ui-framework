@@ -77,7 +77,7 @@ import {
 import { templateDefinitions } from '../app/configuration/catalogue/contracts.ts';
 import { resolvePolicy } from '../app/configuration/catalogue/policy.ts';
 import { resolveScreenConfiguration } from '../app/configuration/catalogue/screen-resolver.ts';
-import { resolveApplicationProcess } from '../app/configuration/catalogue/process-resolver.ts';
+import { resolveProcess } from '../app/configuration/catalogue/process-resolver.ts';
 import {
     APPLICATION_STAGES,
     processStage,
@@ -281,7 +281,7 @@ for (const tenantId of hierarchy.ids)
                 count++;
             }
         }
-        const processDefinition = await resolveApplicationProcess(scope, ancestry);
+        const processDefinition = await resolveProcess(scope, ancestry, 'application');
         if (
             processDefinition.steps.length !== APPLICATION_STAGES.length ||
             APPLICATION_STAGES.some((stage, i) => processDefinition.steps[i]?.stage !== stage)
@@ -331,7 +331,8 @@ function backendProperties(scopes) {
         put(p + 'product', productId);
         put(p + 'employerRequired', policy.employerRequired);
         // The backend maps each persisted stage to the screen the scope's process uses.
-        for (const { stage, screen } of processDefinition.steps) put(p + 'process.' + stage, screen);
+        for (const { stage, screen } of processDefinition.steps)
+            put(p + 'process.' + stage, screen);
         // Allowed destinations of each process screen action (ADR-045).
         for (const [screen, actions] of Object.entries(flow))
             for (const [action, next] of Object.entries(actions))

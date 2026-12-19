@@ -84,7 +84,10 @@ export function processScreen(
     return step.screen;
 }
 /** The stage a screen renders in this process. */
-export function processStage(processDefinition: ApplicationProcess, screen: string): ApplicationStage {
+export function processStage(
+    processDefinition: ApplicationProcess,
+    screen: string,
+): ApplicationStage {
     const step = processDefinition.steps.find((item) => item.screen === screen);
     if (!step) throw Error('Screen is not part of this process: ' + screen);
     return step.stage;

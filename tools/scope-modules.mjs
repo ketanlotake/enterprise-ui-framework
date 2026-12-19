@@ -54,7 +54,9 @@ const sections = subdirectories(join(root, 'app/sections'))
     }))
     .filter(({ scopes }) => scopes.length);
 const processes = subdirectories(join(root, 'app/processes'))
-    .filter((processDefinition) => existsSync(join(root, 'app/processes', processDefinition, 'definition')))
+    .filter((processDefinition) =>
+        existsSync(join(root, 'app/processes', processDefinition, 'definition')),
+    )
     .map((processDefinition) => ({
         key: processDefinition,
         base: 'app/processes/' + processDefinition + '/definition/variants/',

@@ -11,13 +11,8 @@ import type { AppContext } from '#app/configuration/scope.ts';
 import type { ApplicationEntryConfiguration } from '#app/configuration/snapshot.ts';
 import type { WorkflowTransition } from '#app/data-access/index.ts';
 import * as dataAccess from '#app/data-access/index.ts';
-import {
-    TENANTS,
-    PRODUCTS,
-    resolveTenantPolicy,
-    resolveApplicationEntry,
-    resolveApplicationScreen,
-} from '#app/configuration/index.ts';
+import { TENANTS, PRODUCTS, resolveTenantPolicy } from '#app/configuration/index.ts';
+import { resolveApplicationEntry, resolveApplicationScreen } from '#app/tests/process-fixture.ts';
 vi.mock('server-only', () => ({}));
 
 function bindTestVariant(

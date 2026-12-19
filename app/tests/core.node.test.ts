@@ -446,12 +446,8 @@ test('template patches use closest scope, validate IDs and never remove required
 });
 
 import { selectScopedLayers, configurationKey } from '#framework/configuration/index.ts';
-import {
-    resolveApplicationEntry,
-    resolveApplicationScreen,
-    resolvePageConfiguration,
-    resolvePresentation,
-} from '#app/configuration/index.ts';
+import { resolvePageConfiguration, resolvePresentation } from '#app/configuration/index.ts';
+import { resolveApplicationEntry, resolveApplicationScreen } from '#app/tests/process-fixture.ts';
 import { loadAllScreenRules, loadScreenRules } from '#app/configuration/catalogue/scope-rules.ts';
 import { lifeDesignFields, policySummaryFields } from '#app/products/life/metadata.ts';
 import { lifeDesignDefaults } from '#app/products/life/client/model.ts';
@@ -2176,8 +2172,7 @@ test('derived presentation includes chrome, shared, component button, summary an
 test('the application process is data shared by the workflow, the entry and the backend export', async () => {
     const { applicationProcess, applyProcessVariants, defineProcessVariant, processScreen } =
         await import('#app/processes/application/definition/process.ts');
-    const { resolveApplicationProcess } =
-        await import('#app/configuration/catalogue/process-resolver.ts');
+    const { resolveProcess } = await import('#app/configuration/catalogue/process-resolver.ts');
     assert.deepEqual(
         applicationProcess.steps.map(({ stage, screen }) => [stage, screen]),
         [
@@ -2188,10 +2183,11 @@ test('the application process is data shared by the workflow, the entry and the 
     );
     assert.equal(applyProcessVariants(applicationProcess, []), applicationProcess);
     assert.equal(
-        await resolveApplicationProcess({ tenantId: 'delta-12', productId: 'life' }, [
-            'delta',
-            'delta-12',
-        ]),
+        await resolveProcess(
+            { tenantId: 'delta-12', productId: 'life' },
+            ['delta', 'delta-12'],
+            'application',
+        ),
         applicationProcess,
     );
     assert.throws(

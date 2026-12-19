@@ -4,7 +4,7 @@ import { screenFolders } from './screen-folders.mjs';
 import { isProduct, isTenant, supportsScope, tenantPath } from '../app/configuration/scope.ts';
 import { resolveTenantPolicy } from '../app/configuration/manager.ts';
 import { resolveScreenConfiguration } from '../app/configuration/catalogue/screen-resolver.ts';
-import { resolveApplicationProcess } from '../app/configuration/catalogue/process-resolver.ts';
+import { resolveProcess } from '../app/configuration/catalogue/process-resolver.ts';
 import { resolveApplicationFlow } from '../app/configuration/catalogue/flow-resolver.ts';
 import { scopeVocabulary } from '../app/configuration/catalogue/scope-rules.ts';
 import { scopeNameChain } from '../app/configuration/scope-names.ts';
@@ -37,7 +37,7 @@ const scope = { tenantId, productId };
 const ancestry = tenantPath(tenantId);
 const chain = scopeNameChain(scope, ancestry, scopeVocabulary);
 const policy = resolveTenantPolicy(tenantId, productId);
-const processDefinition = await resolveApplicationProcess(scope, ancestry);
+const processDefinition = await resolveProcess(scope, ancestry, 'application');
 const lines = [];
 const out = (text = '') => lines.push(text);
 

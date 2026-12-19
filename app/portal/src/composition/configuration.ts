@@ -1,10 +1,10 @@
 import 'server-only';
 import {
-    resolveApplicationEntry as resolveEntryConfiguration,
+    resolveProcessEntry as resolveEntryConfiguration,
     resolvePageConfiguration as resolveScreenConfiguration,
 } from '#app/configuration/index.ts';
 import { measureServerStage } from '#framework/request-pipeline/index.ts';
-export function resolveApplicationEntry(...args: Parameters<typeof resolveEntryConfiguration>) {
+export function resolveProcessEntry(...args: Parameters<typeof resolveEntryConfiguration>) {
     return measureServerStage('configuration-workflow', () => resolveEntryConfiguration(...args));
 }
 export function resolvePageConfiguration(...args: Parameters<typeof resolveScreenConfiguration>) {

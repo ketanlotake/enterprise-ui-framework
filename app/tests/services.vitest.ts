@@ -11,10 +11,10 @@ vi.mock('#app/data-access/server.ts', () => ({
 }));
 vi.mock('#app/configuration/index.ts', async (load) => {
     const actual = await load<typeof import('#app/configuration/index.ts')>();
-    mocks.checks.mockImplementation(actual.resolveRegistrationChecks);
-    return { ...actual, resolveRegistrationChecks: mocks.checks };
+    mocks.checks.mockImplementation(actual.resolveStageChecks);
+    return { ...actual, resolveStageChecks: mocks.checks };
 });
-const { workflowService } = await import('#app/portal/src/api/services.ts');
+const { processService } = await import('#app/portal/src/api/services.ts');
 const { createRequestContext } = await import('#framework/request-pipeline/index.ts');
 
 const context = createRequestContext(
@@ -51,7 +51,7 @@ beforeEach(() => {
 });
 
 test('NEXT loads registration rules once, validates, then picks the destination', async () => {
-    await workflowService.executionDomain(context, next());
+    await processService.executionDomain(context, { processId: 'application', transition: next() });
     expect(mocks.checks).toHaveBeenCalledOnce();
     expect(mocks.transition).toHaveBeenCalledWith(
         context,
@@ -61,13 +61,19 @@ test('NEXT loads registration rules once, validates, then picks the destination'
 
 test('a different browser destination or invalid data is rejected before the write', async () => {
     await expect(
-        workflowService.executionDomain(context, next({ requestedScreenId: 'A103' })),
+        processService.executionDomain(context, {
+            processId: 'application',
+            transition: next({ requestedScreenId: 'A103' }),
+        }),
     ).rejects.toMatchObject({ status: 400 });
     // delta-12/life limits the contract currency to USD, AUD or JPY.
     const delta = createRequestContext({ ...context, tenantId: 'delta-12', productId: 'life' });
     const invalid = { ...data, lifeDesign: { currency: 'EUR' } } as WorkflowTransition['data'];
     await expect(
-        workflowService.executionDomain(delta, next({ data: invalid })),
+        processService.executionDomain(delta, {
+            processId: 'application',
+            transition: next({ data: invalid }),
+        }),
     ).rejects.toMatchObject({ status: 400 });
     expect(mocks.transition).not.toHaveBeenCalled();
 });

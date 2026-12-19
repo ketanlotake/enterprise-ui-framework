@@ -3,7 +3,7 @@ import type { AppContext, ProductId } from '#app/configuration/scope.ts';
 import type { WorkflowCheckpoint } from '#app/data-access/index.ts';
 import type { ApplicationEntryConfiguration } from '#app/configuration/snapshot.ts';
 import { composeApplicationScreen } from '#app/processes/application/client/entries.server.tsx';
-import { advanceApplication } from './workflow-action';
+import { advanceProcess } from './workflow-action';
 
 const productProviders = {
     life: () => import('./products/life'),
@@ -44,7 +44,12 @@ export function ApplicationWorkflowEntry({
             processDefinition={configuration.processDefinition}
             next={configuration.screen.next}
             initialView={composeApplicationScreen(configuration.screen)}
-            transitionAction={advanceApplication.bind(null, context.tenantId, context.productId)}
+            transitionAction={advanceProcess.bind(
+                null,
+                'application',
+                context.tenantId,
+                context.productId,
+            )}
         />
     );
 }
