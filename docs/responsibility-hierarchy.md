@@ -67,7 +67,7 @@ Eight resolution files become five. This count excludes unrelated contracts, pol
 | Draft restoration | ApplicationWorkflow.tsx and A101 client/screen.tsx | Committed BACK → retained snapshot and restored form/panel state |
 | Lifecycle | framework screen engine, local screen definition | Screen input + START → ready data or safe failure |
 | Composition / hierarchy | client/composition.tsx, workspace templates | Section plan and form/panel state → ordered React elements |
-| Screen actions | client/actions.ts | Input and action → local result or typed workflow event |
+| Screen actions | client/screen.tsx (split only for substantial logic) | Input and action → local result or typed workflow event |
 | UI | client/screen.tsx, domain/product components | Prepared inputs + action/section bindings → screen |
 
 ## Dependency graph (build-time)

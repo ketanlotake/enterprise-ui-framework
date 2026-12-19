@@ -1426,6 +1426,73 @@ test('dynamic presentation does not convert static read-only into disabled', () 
     assert.deepEqual(config['Example.field.code'], { readOnly: true, label: 'Code' });
 });
 
+test('screen recipes isolate product, tenant and combination rules', async () => {
+    const alphaScope = { tenantId: 'alpha', productId: 'life' };
+    const alpha = await loadScreenRules('A101', alphaScope, ['alpha']);
+    assert.deepEqual(
+        alpha.map(({ when }) => when),
+        [{ productId: 'life' }],
+    );
+    const childScope = { tenantId: 'delta-12', productId: 'life' };
+    const child = await loadScreenRules('A101', childScope, ['delta', 'delta-12']);
+    assert.deepEqual(
+        child.map(({ when }) => when),
+        [
+            { productId: 'life' },
+            { tenantGroup: 'delta' },
+            { productId: 'life', tenantGroup: 'delta' },
+            { productId: 'life', tenantId: 'delta-12' },
+        ],
+    );
+    const otherScope = { tenantId: 'delta-20', productId: 'health' };
+    const other = await loadScreenRules('A101', otherScope, ['delta', 'delta-20']);
+    assert.deepEqual(
+        other.map(({ when }) => when),
+        [{ tenantGroup: 'delta' }, { productId: 'health', tenantId: 'delta-20' }],
+    );
+    const completion = await loadScreenRules('A103', alphaScope, ['alpha']);
+    assert.deepEqual(completion, []);
+});
+
+test('screen rule indexes only expose recipes for the owning screen', async () => {
+    const { screenMetadata } = await import('../screens/registry/catalogue.server.ts');
+    const completion = screenMetadata.A103.ruleLoaders;
+    assert.equal(completion?.products, undefined);
+    assert.equal(completion?.overrides, undefined);
+    assert.deepEqual(Object.keys(completion?.tenants ?? {}), ['delta-12']);
+    assert.ok(Object.isFrozen(completion));
+    assert.ok(Object.isFrozen(completion?.tenants));
+    const dashboard = screenMetadata.A104.ruleLoaders;
+    assert.deepEqual(Object.keys(dashboard?.tenants ?? {}), ['delta']);
+    const search = screenMetadata.A105.ruleLoaders;
+    assert.equal(search?.products, undefined);
+    assert.deepEqual(Object.keys(search?.overrides?.life ?? {}), ['delta-12']);
+    assert.ok(Object.isFrozen(search?.overrides?.life));
+    const exact = { tenantId: 'delta-12', productId: 'life' };
+    const rules = await loadScreenRules('A103', exact, ['delta', 'delta-12']);
+    assert.equal(rules.length, 1);
+    assert.equal(rules[0]?.when.tenantId, 'delta-12');
+    const all = await loadAllScreenRules('A105');
+    assert.equal(all.length, 2);
+});
+
+test('Life recipe projects five calculated rows and all registration fields', async () => {
+    const scope = { tenantId: 'delta-12', productId: 'life' } as const;
+    const registration = await resolveApplicationScreen(scope, 'A101');
+    const confirmation = await resolveApplicationScreen(scope, 'A102');
+    assert.deepEqual(registration.summaryFields, confirmation.summaryFields);
+    assert.deepEqual(
+        registration.summaryFields?.map(({ name }) => name),
+        ['insuredAmount', 'premiumAmount', 'exchangeRate', 'crossRate', 'accumulationRate'],
+    );
+    const ids = componentTreeIds(registration.formComponents ?? []);
+    assert.equal(ids.filter((id) => id.startsWith('field.')).length, 13);
+    const inputCurrency = registration.components['A101.field.lifeDesign.currency'];
+    const reviewCurrency = confirmation.components['A102.row.lifeDesign.currency'];
+    assert.equal(inputCurrency?.defaultValue, 'AUD');
+    assert.equal(reviewCurrency?.label, 'Contract currency');
+});
+
 test('screen rule loading selects the requested product and tenant group only', async () => {
     const alpha = await loadScreenRules('A101', { tenantId: 'alpha', productId: 'life' }, [
         'alpha',

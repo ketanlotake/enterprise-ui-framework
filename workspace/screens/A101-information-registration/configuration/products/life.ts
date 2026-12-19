@@ -1,25 +1,6 @@
-import {
-    configuredField,
-    type ConfiguredComponent,
-    type ConfiguredField,
-    type DeclarativePresentationSpec,
-} from '#framework/configuration';
-import {
-    courseOptions,
-    currencyOptions,
-    guaranteeOptions,
-    riderOptions,
-    methodOptions,
-    receiptOptions,
-} from '../../../registry/life-options.ts';
-import type { lifeDesignFields } from '../../../registry/application-common.ts';
-
-function field(
-    name: (typeof lifeDesignFields)[number],
-    definition: Omit<ConfiguredField, 'id' | 'type' | 'name'>,
-) {
-    return configuredField('lifeDesign.' + name, definition);
-}
+import type { ConfiguredComponent, DeclarativePresentationSpec } from '#framework/configuration';
+import { lifeFields, lifePolicyFields } from '../../../registry/life-model.ts';
+import type { ScreenRule } from '../../../registry/contracts.ts';
 
 const formComponents = [
     {
@@ -27,43 +8,11 @@ const formComponents = [
         type: 'group',
         label: 'Product Design',
         children: [
-            field('referenceDate', {
-                label: 'Premium effective date',
-                input: 'date',
-                required: true,
-                wide: true,
-            }),
-            field('course', {
-                label: 'Course',
-                options: courseOptions,
-                required: true,
-                wide: true,
-            }),
-            field('currency', {
-                label: 'Policy currency',
-                options: currencyOptions,
-                defaultOptions: ['USD', 'JPY'],
-                required: true,
-                wide: true,
-            }),
-            field('guaranteePeriod', {
-                label: 'Interest rate guarantee period',
-                options: guaranteeOptions,
-                required: true,
-                wide: true,
-            }),
-            field('rider', {
-                label: 'Premium payment rider',
-                options: riderOptions,
-                required: true,
-                wide: true,
-                button: {
-                    id: 'action.resetDesign',
-                    label: 'Reset product design',
-                    action: 'RESET_DESIGN',
-                    placement: 'below',
-                },
-            }),
+            lifeFields.referenceDate,
+            lifeFields.course,
+            lifeFields.currency,
+            lifeFields.guaranteePeriod,
+            lifeFields.rider,
         ],
     },
     {
@@ -71,44 +20,11 @@ const formComponents = [
         type: 'group',
         label: 'Premium Settings',
         children: [
-            field('premiumMethod', {
-                label: 'Premium input method',
-                options: methodOptions,
-                required: true,
-                wide: true,
-            }),
-            field('accumulationRate', {
-                label: 'Accumulation interest rate',
-                unit: '%',
-                disabled: true,
-                optional: true,
-            }),
-            field('singlePremium', {
-                label: 'Single-payment premium',
-                inputMode: 'decimal',
-            }),
-            field('exchangeRate', {
-                label: 'Foreign exchange rate',
-                inputMode: 'decimal',
-                wide: true,
-                button: {
-                    id: 'action.ttm',
-                    label: 'Get insurer TTM rate',
-                    disabled: true,
-                },
-            }),
-            field('crossRate', {
-                label: 'Cross rate (1 AUD = USD)',
-                unit: 'USD',
-                inputMode: 'decimal',
-                optional: true,
-                wide: true,
-                button: {
-                    id: 'action.crossRate',
-                    label: 'Get cross rate',
-                    disabled: true,
-                },
-            }),
+            lifeFields.premiumMethod,
+            lifeFields.accumulationRate,
+            lifeFields.singlePremium,
+            lifeFields.exchangeRate,
+            lifeFields.crossRate,
         ],
     },
     {
@@ -116,28 +32,9 @@ const formComponents = [
         type: 'group',
         label: 'Payout Settings',
         children: [
-            field('receiptCurrency', {
-                label: 'Periodic payment receipt currency',
-                options: receiptOptions,
-                wide: true,
-            }),
-            field('installments', {
-                label: 'Number of receipt installments',
-                inputMode: 'numeric',
-                unit: 'payments',
-                wide: true,
-            }),
-            field('desiredPayment', {
-                label: 'Desired amount per payment',
-                inputMode: 'decimal',
-                wide: true,
-                button: {
-                    id: 'action.calculatePremium',
-                    label: 'Calculate premium',
-                    action: 'CALCULATE_PREMIUM',
-                    placement: 'below',
-                },
-            }),
+            lifeFields.receiptCurrency,
+            lifeFields.installments,
+            lifeFields.desiredPayment,
             {
                 id: 'note.lifeDesign',
                 type: 'note',
@@ -236,97 +133,29 @@ const presentation = {
     ],
 } as const satisfies DeclarativePresentationSpec;
 
-export default [
-    {
-        when: { productId: 'life' },
-        apply: {
-            template: { showProgress: true },
-            presentation,
-            formComponents,
-            summaryFields: [
-                {
-                    id: 'row.policy.insuredAmount',
-                    name: 'insuredAmount',
-                    label: 'Insured amount',
-                    format: 'currency',
-                },
-                {
-                    id: 'row.policy.premiumAmount',
-                    name: 'premiumAmount',
-                    label: 'Premium amount',
-                    format: 'currency',
-                },
-                {
-                    id: 'row.policy.exchangeRate',
-                    name: 'exchangeRate',
-                    label: 'Exchange rate',
-                    format: 'decimal',
-                },
-                {
-                    id: 'row.policy.crossRate',
-                    name: 'crossRate',
-                    label: 'Cross rate',
-                    format: 'decimal',
-                },
-                {
-                    id: 'row.policy.accumulationRate',
-                    name: 'accumulationRate',
-                    label: 'Accumulation rate',
-                    format: 'percent',
-                },
-            ],
-            components: {
-                'field.lifeDesign.course': { component: 'radio' },
-                'field.lifeDesign.currency': { component: 'radio' },
-                'field.lifeDesign.guaranteePeriod': { component: 'radio' },
-                'field.lifeDesign.rider': { component: 'radio' },
-                'field.lifeDesign.premiumMethod': { component: 'radio' },
-                'field.lifeDesign.receiptCurrency': { component: 'radio' },
-                'section.productDesign': { label: 'Product Design' },
-                'section.premium': { columns: 2 },
-                'section.payout': { columns: 2 },
-            },
+export default {
+    when: { productId: 'life' },
+    apply: {
+        template: { showProgress: true },
+        presentation,
+        formComponents,
+        summaryFields: [
+            lifePolicyFields.insuredAmount,
+            lifePolicyFields.premiumAmount,
+            lifePolicyFields.exchangeRate,
+            lifePolicyFields.crossRate,
+            lifePolicyFields.accumulationRate,
+        ],
+        components: {
+            'field.lifeDesign.course': { component: 'radio' },
+            'field.lifeDesign.currency': { component: 'radio' },
+            'field.lifeDesign.guaranteePeriod': { component: 'radio' },
+            'field.lifeDesign.rider': { component: 'radio' },
+            'field.lifeDesign.premiumMethod': { component: 'radio' },
+            'field.lifeDesign.receiptCurrency': { component: 'radio' },
+            'section.productDesign': { label: 'Product Design' },
+            'section.premium': { columns: 2 },
+            'section.payout': { columns: 2 },
         },
     },
-    {
-        when: { productId: 'life', tenantGroup: 'delta' },
-        apply: {
-            template: {
-                sectionOrder: [
-                    'section.productFields',
-                    'section.contractor',
-                    'section.insured',
-                    'section.agent',
-                    'section.payment',
-                ],
-            },
-            components: { 'section.productDesign': { label: 'Life Product Setup' } },
-        },
-    },
-    {
-        when: { productId: 'life', tenantId: 'delta-12' },
-        apply: {
-            template: {
-                templateId: 'registration-tabbed',
-                sidebarVisible: false,
-                sectionOrder: [
-                    'section.contractor',
-                    'section.insured',
-                    'section.productFields',
-                    'section.payment',
-                    'section.agent',
-                ],
-                stickyActions: true,
-            },
-            components: {
-                'field.lifeDesign.currency': {
-                    label: 'Contract currency',
-                    component: 'radio',
-                    defaultValue: 'AUD',
-                    options: ['USD', 'AUD', 'JPY'],
-                },
-                'section.productDesign': { label: 'Policy Design' },
-            },
-        },
-    },
-] as const;
+} as const satisfies ScreenRule;

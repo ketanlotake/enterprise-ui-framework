@@ -8,6 +8,7 @@ import {
     requiredSections,
     sectionIds,
     lifeDesignFields,
+    lifePolicyNames,
 } from '../registry/application-common.ts';
 export default defineScreenMetadata({
     identity,
@@ -39,11 +40,7 @@ export default defineScreenMetadata({
         life: [
             'section.productDesign',
             'section.productDesign.edit',
-            'row.policy.insuredAmount',
-            'row.policy.premiumAmount',
-            'row.policy.exchangeRate',
-            'row.policy.crossRate',
-            'row.policy.accumulationRate',
+            ...prefixedIds('row.policy', lifePolicyNames),
             ...prefixedIds('row.lifeDesign', lifeDesignFields),
         ] as const,
     },
@@ -53,5 +50,18 @@ export default defineScreenMetadata({
         requiredSections,
         designSlot: { id: 'section.productDesign', rendererSuffix: '.productDesign' },
         coverage: { kind: 'fixed', renderer: 'coverage.summary' },
+    },
+    ruleLoaders: {
+        products: {
+            life: () => import('./configuration/products/life.ts'),
+        },
+        tenants: {
+            delta: () => import('./configuration/tenants/delta.ts'),
+        },
+        overrides: {
+            life: {
+                'delta-12': () => import('./configuration/overrides/life.delta-12.ts'),
+            },
+        },
     },
 });
