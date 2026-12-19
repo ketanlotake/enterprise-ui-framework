@@ -1,52 +1,45 @@
-# V1 development — information registration and confirmation
+# UI workflow — current design
 
-## Approved UI
-
-Apple-inspired, iPad-friendly visual style: neutral background, white rounded cards, subtle static translucent surfaces, a simple top header, three-step progress indicator and one prominent product-design card. No sidebar or bottom-right completion block on the application route. Landscape uses a 2:1 CSS grid; smaller screens use one column. Native CSS/MUI, system fonts, inline SVG icons, no additional dependencies, live blur or animation. The existing tenant theme supplies the accent color (Alpha blue, other tenants retain their configured branding).
-
-## Flow and resource scopes
+## Screen journey and state
 
 ```mermaid
 flowchart TD
-    A[Authorized application route] --> B[Lazy product host / inherited tenant policy]
-    B --> C[Shared immutable screen definition]
-    C --> D[Mounted workflow: one RHF instance]
-    D --> E[Information Registration]
-    E -->|Validate only| F[Immutable review snapshot]
-    F --> G[Confirmation]
-    G -->|Edit, no API call| E
-    G -->|Explicit confirmation, one pending submission| H[Existing protected API / Spring Boot]
-    H -->|Validated receipt| I[Completion]
-    H -->|Error| G
-    I --> J[Read-only submitted details for this session]
+    A[A101 Registration] -->|Valid input; no write| B[A102 Confirmation]
+    B -->|Edit / Back| A
+    B -->|Acknowledged explicit submit; valid receipt| C[A103 Completion]
+    B -->|Unconfirmed result| B
+    C -->|View details| D[A102 read-only details]
+    D -->|Back| C
 ```
 
-- Shared UI templates: `libs/shared/screen-templates/src/WorkflowLayout.tsx` (frame, stepper, responsive columns, section, policy card, summary rows, actions). The shell shows the minimal header only on the application route; other routes retain existing navigation.
-- `libs/domains/application/src/index.tsx` is the workflow controller/composition. The same scoped RHF instance survives edit/review transitions; collapsed registration inputs remain mounted and errors open all panels. Confirmation displays a frozen validated snapshot. No draft is saved to localStorage. Only the explicit final action posts to the existing BFF. A synchronous in-flight guard prevents repeated taps within the mounted confirmation screen; automatic mutation retry is disabled. An ambiguous network failure is not proof of non-creation; durable backend idempotency is still required before production.
-- `workflow.ts` defines pure immutable review/receipt transitions. A receipt is mandatory for completion. Completion details refer to the in-memory submitted snapshot, not a persistent retrieval API.
-- `coverageLabel` is supplied by the selected product host, shared with its coverage selector, so review values cannot drift from product-specific display labels. Existing inheritance/slot resolution, mandatory employer validation, tenant isolation, authorization and server-side validation are unchanged. The effective tenant/product configuration is not duplicated.
-- Only the product preview subscribes to coverage changes; common fields use localized RHF error subscriptions. Step transitions mount the active view; confirmation does not construct another editable form. Performance is designed, not benchmarked.
+All three views share /[tenant]/[product]/application and one mounted form/workflow. A101 input state stays available across edit/review; A102 uses a frozen validated snapshot. Details refer to the submitted snapshot in this session, not a persistent retrieval API.
 
-## Demo contract boundary
+## Visual system
 
-The implemented form uses all fields in the earlier `ApplicationInput` contract: contractor name, email and address, insured person name, agent code, coverage, payment frequency, and employer when required by the resolved policy. The approved mockups are visual references, not actual insurer specifications. Additional Japanese quotation data (kana/kanji name parts, birth dates, gender, relationship, structured addresses and phones, branch/CIF, calculation dates, course/currency/rate-guarantee/deposit options, single premium, insurer-sourced exchange and cross rates, calculated amounts and full agent details) requires an agreed API/domain model, validation and calculation integration. No fabricated calculated product values, document outputs or unsupported fields are shown. The backend still saves only a demo customer in memory; it does not create an actual policy or persistent application.
+Neutral background, white rounded cards, static translucent surfaces, simple application header, progress strip and compact policy card. Default registration and review use responsive two-column layouts (landscape/tablet) and stack on narrow viewports. Delta demonstrates single-column; Delta-12 Life uses tabs and sticky registration actions. Tenant branding supplies accent color. No bottom-right completion preview, extra application sidebar or live blur/animation.
 
-## Verification
+| View | Content | Behavior |
+| --- | --- | --- |
+| [A101](screens/A101.md) | Party sections, payment, optional product design, coverage | Common accordion panels, validation, clear, Next |
+| [A102](screens/A102.md) | Read-only values and policy summary | Edit, back, mandatory acknowledgement, explicit Submit |
+| [A103](screens/A103.md) | Success message, receipt and policy card | View submitted details |
+ 
+The Life product adds 13 design/premium/payout fields and scoped presentation; see [Life specification](products/life.md). The current reference is a demo; actual insurer quote actions are disabled.
 
-`pnpm test:core` tests immutable snapshots and receipt transitions. `pnpm test` covers shared variant schemas, form isolation, review/edit preservation and no writes before confirmation. `pnpm test:e2e` exercises validation, editing, tablet/phone widths, final submission and read-only completion against the demo backend. Run the full CI and inspect the screens on actual iPad hardware before production use.
+## Implementation map
 
-## Current Life design extension
+| File/directory | Responsibility |
+| --- | --- |
+| workspace/shell/src/index.tsx | Application header and providers |
+| workspace/screens/application-workflow/src | Form and typed navigation |
+| workspace/screens/A101-information-registration/screen.tsx | Registration and actions |
+| workspace/screens/A102-confirmation/screen.tsx | Confirmation, acknowledgement and mutation |
+| workspace/screens/A103-completion/screen.tsx | Receipt-guarded completion |
+| workspace/screen-templates/src | Frames, progress, layouts, sections and actions |
+| workspace/screens/metadata | Scoped presentation and template choice |
 
-The original UI design notes above describe the earlier common-field workflow. The current implementation adds the 13 Life design fields and scoped configuration. See [current Life specification](products/life.md) and [screen catalogue](screens/README.md) for actual behavior, disabled external actions and outstanding business rules.
+See [template contract](screen-templates.md), [screen actions](screen-actions.md), [A101 execution trace](a101-execution-walkthrough.md).
 
-## Workspace template ownership
+## Acceptance and limits
 
-Business templates, including workflow progress, policy card, section placement and actions, now live in workspace/screen-templates. The default layout is unchanged in intent; Delta variants demonstrate single-column and tabbed presentation. See [scoped screen templates](screen-templates.md) for actual layouts, configuration and safeguards. This is an implementation example, not new visual or insurer approval.
-
-## Screen action execution
-
-See [screen action lifecycle](screen-actions.md) for the screen-local action contract. Registration and submission share generic execution status while retaining the existing immutable review and receipt transitions. Lazy view loading still uses Suspense; ordinary component queries remain TanStack Query. No new workflow engine is required for this increment.
-
-## Mandatory START and navigation outcomes
-
-Every numbered screen now declares START. A101 and A104 use the explicit no-op for prepared input; A102/A103 check prerequisites; A105 uses the scoped read query. A101 validates locally; A102 owns the submission mutation and emits its receipt outcome; workflow.ts selects the destination and guards stale results. See [current contract](screen-actions.md), which supersedes earlier action ownership notes. Ordinary component API calls do not require screen or workflow registration.
+Keep all required inputs accessible after layout changes; invalid fields reveal the relevant panels, edit targets the matching section/tab. Disable conflicting actions during submission; no automatic write retry. A failed response does not prove no creation. Demo UI has no real quote, policy, durable draft or receipt retrieval. Browser and physical iPad verification, approved insurer rules, accessibility and transaction safety are required before release. Mockups are references, not verified screenshots.

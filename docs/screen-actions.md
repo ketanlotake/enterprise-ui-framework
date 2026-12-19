@@ -1,6 +1,6 @@
 # Mandatory screen START, local operations and workflow navigation
 
-Status: V1 feature implementation; CI and owner review required. No new insurer API or persistent workflow state is introduced.
+Status: current V1 demo runtime contract. No new insurer API or persistent workflow state is introduced.
 
 ## Responsibility contract
 
@@ -107,7 +107,7 @@ ActionRegion exposes a status and aria-busy; it is not an automatic modal overla
 
 ## Verification
 
-Tests cover missing START, no-op fast path, async gating, retry, stable re-render, scope cancellation, lazy preload vs actual entry, action locking, regional status, workflow outcome guards and obsolete receipts. Existing integration and browser regression tests remain required. Run pnpm verify:layout, pnpm verify:docs, pnpm verify:config, pnpm lint, pnpm typecheck, pnpm test:core, pnpm test and pnpm build. CI evidence is linked in PR #9; previous green checks apply only to the earlier action-helper revision. No local full build, device or browser verification is claimed for this revision.
+Tests cover missing START, no-op fast path, async gating, retry, stable re-render, scope cancellation, lazy preload vs actual entry, action locking, regional status, workflow outcome guards and obsolete receipts. Existing integration and browser regression tests remain required. Run pnpm verify:layout, pnpm verify:docs, pnpm verify:config, pnpm lint, pnpm typecheck, pnpm test:core, pnpm test and pnpm build. Historical introduction: PR #9. Check the exact current revision's CI for evidence; this guide is not a test result.
 
 ## Conditional response-driven behavior
 

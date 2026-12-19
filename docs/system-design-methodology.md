@@ -4,6 +4,10 @@ Status: initial design phase; methodology proposed for owner review. No physical
 Relationship: [architecture charter](architecture-charter.md) defines what we aim to achieve; this document defines the decision order, evidence and exit criteria before committing to an implementation.
 Scope: entire insurance application, not just UI framework. Apply the methodology proportionately to each material new capability as well as initial system design.
 
+## How to use this methodology
+
+Use this guide when defining a new business capability or materially changing architecture. Follow the evidence and phase gates before committing to storage, integration or runtime decisions. Routine UI changes follow the [developer guide](developer-change-guide.md). Current implementation is documented in [architecture](architecture.md); open requirements in [project status](project-status.md). Phase numbers here describe system design, not the deferred engineering standards backlog.
+
 ## 1. Foundational goals
 
 **Business-first, data-centric, technology-last.** Understand business facts and their lifecycle before choosing their persistence technology. UI is a representation of business data, not the basis for database tables. Persistence is an early design concern, but database engine selection follows integrity requirements, access patterns, security and workload evidence. User journeys, accessibility, failure modes and developer needs inform all stages; this is an iterative decision sequence, not a waterfall.

@@ -1,68 +1,80 @@
-# V1 typed configuration and runtime flow
+# Typed configuration — source, resolution and delivery
 
-## Ownership and source of truth
+## 1. Authoring model
 
-Developers author TypeScript under `workspace/tenants/catalogue/src/configuration/`. The existing catalogue Nx project keeps related contracts, compiler inputs and tenant identity together; a new top-level workspace configuration project was not needed. Platform owns generic hierarchy, layer selection, cache and resolution under framework/configuration. Workspace owns business rules, component settings, screen IDs and compatible templates.
+| Source | Owns |
+| --- | --- |
+| `workspace/tenants/catalogue/src/configuration/tenants/**/tenant.ts` | Identity/parent, branding, business policy and tenant-product policy |
+| `workspace/tenants/catalogue/src/configuration/products/<product>/definition.ts` | Coverage, design capability, optional eligible tenants and alternate coverage variants |
+| `workspace/screens/metadata/<screen>/identity.ts` | Stable screen ID, key, name and folder |
+| `workspace/screens/metadata/<screen>/metadata.server.ts` | Supported templates, local component IDs, required slots and sparse presentation/structural overrides |
+| `workspace/screens/metadata/identities.ts`, `catalogue.server.ts` | Small explicit screen references |
 
- ```text
-configuration/
-  contracts.ts
-  component-ids.ts
-  composition-contracts.ts
-  product-contract.ts
-  product-registry.ts
-  index.ts                      # register each identity once; derive tenant layers
-  common/templates.ts
-  products/life/definition.ts    # policy, IDs, composition, presentation
-  products/health/definition.ts
-  tenants/alpha/tenant.ts
-  tenants/beta/tenant.ts
-  tenants/gamma/tenant.ts
-  tenants/delta/
-    tenant.ts                   # identity, policy and presentation
-    sub-tenants/delta-12/tenant.ts
-    sub-tenants/delta-01/tenant.ts ... delta-32/tenant.ts
+The source of truth is modular TypeScript, not application JSON. Tenant/product definitions must not duplicate screen-specific settings. Generic contracts and resolver logic live in framework; workspace supplies actual business IDs and values. See [screen metadata](screen-owned-configuration.md) for authoring examples.
+
+## 2. Server execution
+
+```mermaid
+flowchart LR
+    Route[Authorized route] --> Manager[manager.ts]
+    Manager --> Policy[Policy and ancestry]
+    Manager --> Layers[Screen-local indexed layers]
+    Layers --> C[Component / composition / template resolution]
+    Policy --> Snapshot[Immutable route snapshot]
+    C --> Snapshot
+    Snapshot --> Host[Selected client host / page]
 ```
 
-For a tenant or tenant-product change, edit the existing tenant.ts: put screen templates, components and composition under presentation (or products.<product>.presentation). The manifest derives these layers automatically; no additional registration is necessary. Register a new tenant identity in index.ts only once. All 36 current tenant definitions already follow this contract; inherit defaults rather than copying them into empty or redundant sections. Product defaults and optional product-wide presentation both live in definition.ts; the existing product-registry entry automatically supplies its layer. Use `as const satisfies TenantDefinition` for tenants and `as const satisfies ProductDefinition` for products. Tenant configuration is typed against registered exact screen, template, section and component IDs. Product declarations use generic data-only presentation property types to avoid self-referential type inference through the product ID registry; catalogue compilation validates their exact registered IDs and allowed values across every scope. The common A101–A103 workflow derives standard section plans; products opt into design only when needed. Scoped exceptional operations remain typed and validated against compatible section/renderer IDs. Product IDs, business-rule catalogue and product presentation IDs derive from product registrations. Keep source files pure, data-only, no I/O or mutable state. No real customer data or secrets.
+| Source | Result |
+| --- | --- |
+| `scope.ts`, `hierarchy.ts` | Eligible exact scope, ancestry and effective business policy |
+| `configuration/layers.ts` | Screen-local indexes, qualified component IDs; built lazily per screen |
+| `component-configuration.ts` | Resolved component map for one requested screen |
+| `configuration/composition.ts` | A101/A102 ordered required section plans |
+| `template-configuration.ts` | Selected registered template and merged properties |
+| `manager.ts`, `snapshot.ts` | Immutable application or page snapshot |
 
-## Design flow
+All files in the table are under `workspace/tenants/catalogue/src`. After authorization, application routes receive scope, ancestry, policy, component map for A101–A103, A101/A102 composition and three templates. Standalone routes receive just their own components and template. The client receives serializable metadata, not the full server catalogue or React functions. No additional configuration HTTP call. The selected host binds the actual React components and schema. See [A101 worked outputs](a101-execution-walkthrough.md).
 
-1. Edit scope-owned TypeScript; typecheck source contracts (including files outside the application import graph).
-2. Run `pnpm compile:config`. Compiler validates catalogue ancestry, known scopes, duplicate layers, product coverage, component IDs, structural composition, component patches and template compatibility across all 360 demo screen scopes.
-3. Next.js imports TypeScript directly. `configuration/layers.ts` creates in-memory Maps once per server module instance. The compiler generates only `scope-index.ts` (minimal public identity/ancestry) and `workspace/backend/generated/configuration.properties` (effective Java business validation rules). No application configuration JSON files. Commit deterministic generated artifacts only when their content changes. CI rejects stale output and configuration JSON.
-4. Next.js authenticates and authorizes tenant/product before calling the server configuration adapter. Policy resolves in O(ancestry depth) layer lookup; component/template/composition resolvers select only applicable indexed layers, then merge. Caches are process-local, immutable, entry-bounded LRU with hit/miss/eviction/build-time counters.
-5. A101–A103 are a single mounted workflow: send effective policy, ancestry, component settings restricted to those three screens, three templates, and effective A101/A102 composition in one serializable snapshot. A104/A105 receive only their own page settings. No extra configuration API round trip. React uses typed product design/coverage and common-panel extensions in the shared workflow; the server continues authoritative validation. Minimal scope identity/ancestry metadata and optional product eligibility restrictions are shared for client cache keys and context validation; full policy/override catalogues are not imported by client graph.
-6. Spring Boot packages the generated UTF-8 properties resource via Maven, loads it once into immutable scoped policy records, and compiles DTO field access paths once at startup. The BFF independently resolves the same authoritative rules from TypeScript. Server validation does not trust browser configuration.
+## 3. Inheritance
 
-See [screen composition](screen-composition.md) for the structural extension workflow.
+Common → product → root tenant → root/product → child tenant → child/product (repeat down ancestry). Later explicit presentation properties win subject to protected business/visibility constraints. Source declaration order does not determine scope precedence. Product eligibility is an exact optional allowlist; no child inheritance of eligibility. User authorization remains independent.
 
-## Inheritance
+Example Delta-12 Life: coverage narrowed to 20m by tenant policy; mandatory employer inherited from Delta Life; A101 tabbed layout and AUD currency default from screen metadata. No copied screen or tenant-wide presentation manifest.
 
-Common → product → root tenant → root+product → child tenant → child+product, recursively. Later explicit properties win subject to existing protected constraints. Source order is not precedence. Unknown or ineligible scopes fail closed. Product allowedTenants is an exact allowlist, independent of configuration inheritance; omission keeps all registered tenants eligible, [] disables the product. The compiler generates backend policy scopes only for eligible pairs. Example Delta-12 Life changes A101 to tabbed, keeps AUD default and inherits employer requirement and Advisor code. No changes to existing demo values or version baseline.
+## 4. Compiler and generated files
 
-## Performance and verification
-
-Server policy/component/application snapshot caches each cap at 128 entries; template/page caches each cap at 512. Eviction is LRU, so maximum entries do not grow with all possible combinations. Each lazy product host has one bounded variant cache keyed by the effective composition, policy and presentation. Cache and UTF-8 serialized snapshot payload byte metrics (count, cumulative and maximum bytes on cache misses) are accessible via configurationStats() in the server configuration catalogue; no public metrics endpoint or production observability stack is exposed. Index storage scales with configured layers; actual byte usage and latency depend on workload and JS engine. The compiler enumerates valid current tenant × product × screen combinations at build time (not per request). Identity metadata includes all known IDs and parents but no other tenant presentation/business overrides.
-
-Core tests compare indexed results with independently assembled unindexed screen-local resolution for every current scope; test route payload isolation, LRU metrics and 10,000 synthetic layers/lookups. Client import graph guard rejects full configuration entry points and server-only modules from client roots. This is static dependency verification, not measured Next bundle size. Core tests report sample serialized workflow/page sizes and synthetic lookup elapsed time; these are not HTTP wire or heap measurements. CI performs typecheck, core, component, build, backend and E2E checks. Actual performance benchmarking of deployed cold starts, memory and browser bundle size remains pending.
-
-## Local development
 ```sh
 pnpm compile:config
 pnpm verify:config
 pnpm verify:config-boundary
 pnpm typecheck
 pnpm test:core
-pnpm dev
 ```
 
-For backend-only builds, checked-in generated properties permit Maven without Node, but CI checks exact generation parity before Maven. Configuration changes deploy with the application/backend together; no Redis/database or hot reload of production configuration. Git SHA identifies the deployed revision. All metadata remains V1.
+The compiler validates all current eligible scopes (72 demo combinations, 360 screen scopes), identities, ancestry, duplicate override scopes, component IDs, template compatibility, composition and business policy. Commit generated outputs only when changed:
 
-## Format boundary
+| Generated output | Purpose |
+| --- | --- |
+| `workspace/tenants/catalogue/src/scope-index.ts` | Minimal client-safe identities, ancestry and eligibility |
+| `workspace/backend/generated/configuration.properties` | Effective Java coverage/employer and applicable field restrictions |
 
-No JSON files are authored or generated for application configuration (tenant, product, templates, components, or backend validation). Standard npm/Nx/TypeScript tooling manifests and existing HTTP JSON request/response formats are deliberately unchanged. RSC serialization and diagnostic size calculation are not configuration storage. Generated properties contain only effective business rules per tenant/product, not presentation settings. Backend startup storage scales with valid tenant/product combinations; benchmark before substantially expanding the catalogue.
+No generated global screen/component/template/workflow registry. Next imports authored TypeScript directly. Java loads immutable exported policy at startup and validates independently. The export is currently flat; a sparse backend export redesign is not part of the current implementation. Frontend and backend must deploy compatible configuration and contracts together.
 
-## Current ownership: screen-local descriptors
+## 5. Performance and lifetime
 
-The [screen-owned configuration guide](screen-owned-configuration.md) supersedes the earlier tenant-owned presentation source layout described above. Local screen descriptors hold template choices, stable configurable component IDs, composition slots and sparse scoped presentation patches. Existing hierarchy precedence, indexed resolution, build validation and generated backend properties are retained. The previous full-scope compatibility view has been removed; compiler and runtime now operate on local descriptors and indexed layers. Page snapshots resolve only the requested screen; workflow snapshots resolve only the relevant workflow screens.
+| Cache | Maximum entries |
+| --- | ---: |
+| Server effective policy | 128 |
+| Server component configuration | 128 |
+| Server application snapshots | 128 |
+| Server template/page snapshots (each) | 512 |
+| Per lazy product host equivalent variants | 128 |
+
+Process-local bounded LRU caches contain immutable static data, not forms, request/user context or live response-driven presentation. Keys include deployment version/scope/screen as appropriate; variant keys use effective configuration and policy. Server indexes select only applicable layers, not a global full-scope view. `configurationStats()` exposes in-process hit/miss/eviction/build and payload metrics, not a public metrics endpoint.
+
+Core tests check indexed/unindexed parity, screen isolation, LRU and synthetic workloads. These are not production memory, throughput or browser measurements. See [performance](first-render-performance.md), [load test](hierarchical-performance.md).
+
+## 6. Format and safety boundaries
+
+Application configuration is TypeScript; standard tooling JSON and HTTP JSON are not prohibited. Do not serialize executable rule functions or import full server configuration into client roots. Conditional rules use instance-local typed facts, separate from static resolution. Backend constraints must not trust browser values. Dynamic configuration distribution, rollout and invalidation across replicas are future work, not current features.

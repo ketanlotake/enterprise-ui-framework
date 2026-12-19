@@ -1,6 +1,6 @@
 # Repository cleanup audit
 
-Status: implementation on cleanup branch; latest CI and review required. Baseline: main commit 77336f8 (merged PR #11).
+Historical audit of the cleanup in PR #12, against baseline main commit 77336f8 (merged PR #11). Current runtime behavior is described in [architecture](architecture.md); check the exact PR revision for CI evidence.
 
 ## Scope and evidence
 
@@ -30,7 +30,7 @@ Keep all existing regression intent. Replace full-index comparison with independ
 - Existing demo users and tenant fixtures, because they exercise isolation and hierarchy; replace only with approved production identity/data migration.
 - Product extension contracts with actual implementations or regression coverage.
 
-## Recommended separate work, not part of cleanup
+## Historical recommendations (not part of cleanup)
 
 1. Reproducible dependency resolution: commit a pnpm lockfile, frozen installs, dependency and secret scans, update policy. Existing CI currently installs without a frozen lockfile.
 2. Authoritative backend business model: validate full product applicability and required Life design on the backend, reconcile frontend and backend validation, define persisted application/receipt model, idempotency and uncertain-write recovery. Current Java demo creates customer rows in memory and is not a production policy transaction.

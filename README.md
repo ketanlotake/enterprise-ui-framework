@@ -1,6 +1,6 @@
 # Enterprise UI framework — V1 development
 
-Reference implementation of a multi-tenant Next.js modular monolith backed by Spring Boot. Four root tenants plus 32 sub-tenants × two demo products, five numbered business screen views across the existing three routes, with a shared screen definition, typed scoped screen composition, scoped client runtime and HTTP request pipeline. **Local demonstration, not production-ready software.** No real identity provider or persistent database is included.
+Reference implementation of a multi-tenant Next.js modular monolith backed by Spring Boot. Four root tenants plus 32 sub-tenants × two demo products, five numbered business screen views across the existing three routes, with numbered screen definitions, typed scoped screen composition, scoped client runtime and HTTP request pipeline. **Local demonstration, not production-ready software.** No real identity provider or persistent database is included.
 
 ## Development baseline
 
@@ -42,8 +42,8 @@ Visit http://localhost:3000. Select Alice to access all demo scopes/products; Bo
 | --- | --- |
 | /alpha/life | Alpha branding, dashboard |
 | /alpha/life/customers | Alpha Life customers, searchable table |
-| /alpha/life/application | Shared contractor/insured/agent/payment and Life coverage |
-| /alpha/health/application | Health coverage instead of Life |
+| /alpha/life/application | Shared contractor/insured/agent/payment, Life design and coverage |
+| /alpha/health/application | Health coverage without the Life design section |
 | /beta/life/application | Beta theme, employer section required |
 | /beta/health/application | Both overrides plus combined title |
 | /beta/life/customers as Bob | Read access, no application navigation |
@@ -56,15 +56,15 @@ Application submissions require insuredPersonName and agentCode in addition to t
 - `workspace/apps/portal/app/[tenant]/[product]`: routes, layouts, permission checks, server dashboard.
 - `workspace/apps/portal/src/application-composition.tsx`: application composition root, lazy product hosts and coverage renderer registrations.
 - `framework/configuration/src/composition.ts`: generic immutable structural resolver and renderer materialization; `framework/client/screen-engine/src/ScreenRuntime.tsx`: scoped execution.
-- `workspace/tenants/catalogue/src/configuration/composition-contracts.ts`: common section/renderer IDs; `product-registry.ts` derives product metadata from independently authored definitions; scoped composition modules select tenant variations.
+- `workspace/tenants/catalogue/src/configuration/composition-contracts.ts`: derives plans from screen-owned metadata and product capabilities. See `workspace/screens/metadata` for actual local IDs and sparse overrides.
 - `workspace/shell`: theme, navigation, tenant context, per-scope TanStack Query provider and local React navigation state, next-intl menu translations.
 - `framework/design-system`: MUI wrapper components and theme tokens.
 - `framework/screen-templates`: generic form section, loading and error primitives.
 - `workspace/screen-templates`: development-owned registration, confirmation, completion, dashboard and search templates; scoped renderer registry. See [template contract](docs/screen-templates.md).
 - `workspace/domains/customer`: shared form sections and table/query example.
-- `workspace/screens/application-workflow`: form orchestration, shared payment, validation and mutations.
+- `workspace/screens/application-workflow`: form orchestration, shared payment, validation and navigation; A102 owns submission.
 - `workspace/products/life`, `workspace/products/health`: product-specific coverage and overrides.
-- `workspace/tenants`: brand configuration, tenant and combined overrides, extension component.
+- `workspace/tenants`: brand and business policy, eligibility, scoped configuration resolution and extension component.
 - `workspace/services/data-access`: runtime Zod contract validation and typed client/server adapters.
 - `workspace/backend`: Spring Boot controller, service, authorization, repository and tests.
 - `workspace/contracts/openapi.yaml`: sample API contract.
@@ -89,7 +89,7 @@ pnpm generate:api           # requires Java + downloads generator; generates opt
 pnpm exec nx graph          # inspect module relationships
 ```
 
-`generate:screen` scaffolds a component, export and test; register routes and entitlements explicitly. The generator is a small Node CLI wrapped as an Nx target, rather than an installed Nx plugin. Generated OpenAPI client code is optional; the running sample uses hand-authored typed adapters and runtime schemas, which are checked by tests. Replace adapters with generated client integration and add API drift checks when connecting to a real backend.
+`generate:screen` scaffolds an executable component with mandatory START and local identity/metadata; register explicit references, routes, entitlements, specs and tests yourself. The generator is a small Node CLI wrapped as an Nx target, rather than an installed Nx plugin. Generated OpenAPI client code is optional; the running sample uses hand-authored typed adapters and runtime schemas, which are checked by tests. Replace adapters with generated client integration and add API drift checks when connecting to a real backend.
 
 ## Framework choices and limitations
 
@@ -97,13 +97,13 @@ Next.js 16, React 19, Nx 22, MUI 7, TanStack Query 5, React Hook Form, Zod 4, ne
 
 ## Verification
 
-The archive is generated in an environment without npm registry connectivity, pnpm or Maven. Dependency-free Node tests and static source checks are run locally; the full Next build, lint, Storybook, integration and E2E commands are supplied but require a connected development environment. See `VERIFICATION.md` for actual results. No package lockfile is fabricated.
+See [historical verification evidence](VERIFICATION.md) and the exact revision's PR checks. Local setup commands are not evidence of successful builds or tests. No production readiness is claimed.
 
 ## Screen runtime and request pipeline
 
 - Shared initial screen: contractor, insured person, agent and payment; resolve only the product information variant.
 - Product variant binds UI, validation and action labels together. Beta adds employer information without cloning the screen.
-- Scope: immutable screen definitions, per-mounted-screen context/form, per-workspace query/UI store and per-request server context.
+- Scope: immutable screen definitions, per-mounted-screen context/form, per-workspace QueryClient and local UI state and per-request server context.
 - Common protected business API pipeline: access adapter, scope/permission validation, bounded JSON parsing, stateless services, request IDs and safe errors. Session endpoints remain separate.
 - Real enterprise authentication/authorization is not integrated: the demo adapter must be replaced with the actual external interface. The backend still only stores a demo customer, not a full application.
 - See docs/architecture.md for the screen runtime architecture and VERIFICATION.md for actual checks.
@@ -124,7 +124,7 @@ See [workspace/framework separation](docs/workspace-framework.md). A101 registra
 
 ## Configuration authoring
 
-Edit TypeScript modules under workspace/tenants/catalogue/src/configuration, not generated artifacts. Run pnpm compile:config and commit generated files; pnpm verify:config checks parity. See [typed configuration design](docs/typed-configuration.md) and [screen composition](docs/screen-composition.md).
+Edit screen-specific presentation in workspace/screens/metadata/<screen>/metadata.server.ts and tenant/product policy in workspace/tenants/catalogue/src/configuration. Do not edit generated artifacts. Run pnpm compile:config and commit generated files; pnpm verify:config checks parity. See [typed configuration design](docs/typed-configuration.md), [screen composition](docs/screen-composition.md) and [A101 execution with inputs/outputs](docs/a101-execution-walkthrough.md).
 
 ## Production rendering performance
 

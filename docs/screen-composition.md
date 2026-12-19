@@ -8,7 +8,7 @@ The standard insurance application is one shared A101 registration, A102 confirm
 
 The lazy product host uses `createProductHost` with title, coverage title/labels, optional Coverage component, optional paired design input and review projection, optional paired common-panel extensions, defaults and validation. If Coverage is omitted, the standard coverage select is reused. Common components are not copied. A103 needs no product-specific configuration.
 
-Request flow: authenticate and authorize supported tenant/product → resolve policy/presentation/templates and the standard section plan plus exceptional scope overrides → cache immutable authorized snapshot → lazy-load selected product host → render shared sections with selected React extensions. No additional configuration HTTP request. The current plan/materializer remains for deterministic ordering, existing exceptional replacement and required-section checks, not as the normal developer authoring model.
+Request flow: authenticate and authorize supported tenant/product → resolve policy/presentation/templates and the standard section plan plus exceptional scope overrides → cache immutable authorized snapshot → lazy-load selected product host → render shared sections with selected React extensions. No additional configuration HTTP request. The generic plan/materializer remains for deterministic ordering, existing exceptional replacement and required-section checks, not as the normal developer authoring model.
 
 ## Customization order
 
@@ -40,7 +40,7 @@ export default createProductHost({
     coverageLabel:value=>({domestic:'Domestic',international:'International'} as Record<string,string>)[value]??value
 }).ProductHost;
 ```
-Register metadata in product-registry.ts, lazy host in application-composition.tsx, update the explicit API product enum and affected tests; regenerate configuration. Optional tenant title/layout overrides go in tenant.ts. Only create a separate product Nx library and alias when actual custom React implementation requires it. New business fields also require approved data/transport contracts, authoritative backend validation, defaults and confirmation rendering.
+Register metadata in product-registry.ts, lazy host in application-composition.tsx, update the explicit API product enum and affected tests; regenerate configuration. Tenant business title overrides go in tenant.ts; screen layout overrides go in the owning screen metadata. Only create a separate product Nx library and alias when actual custom React implementation requires it. New business fields also require approved data/transport contracts, authoritative backend validation, defaults and confirmation rendering.
 
 ## Existing variations and guarantees
 
@@ -52,7 +52,7 @@ Register metadata in product-registry.ts, lazy host in application-composition.t
 | Delta-20 Health | Existing scoped replacement of coverage renderer | Common summary |
 | Delta-12 Life | Existing tabbed template, reordered sections, AUD defaults | Tabbed review with product design |
 
-The existing structural resolver still validates exceptional scoped operations under tenant.ts presentation.composition (or products.<product>.presentation.composition). Coverage and common sections cannot be removed; design input/review are required when opted in. Coverage variants are explicitly declared only for actual alternate implementations. No scope may replace a renderer with one not compatible with the selected product. No new arbitrary custom sections or operations are needed for ordinary extensions. Templates independently choose layout and order. Backend policy, required employer input, acknowledgement, review snapshot and submit guard are unchanged.
+The existing structural resolver still validates exceptional scoped operations under the owning screen metadata overrides[].composition. Coverage and common sections cannot be removed; design input/review are required when opted in. Coverage variants are explicitly declared only for actual alternate implementations. No scope may replace a renderer with one not compatible with the selected product. No new arbitrary custom sections or operations are needed for ordinary extensions. Templates independently choose layout and order. Backend policy, required employer input, acknowledgement, review snapshot and submit guard are unchanged.
 
 ## Eligibility
 
@@ -62,6 +62,3 @@ Product metadata may declare optional allowedTenants (exact tenant IDs, no impli
 
 Core regressions cover standard-plan derivation from minimal metadata, required design slots, scope precedence, alternate coverage, eligibility helper and existing 72-scope/360-screen combinations. Component regressions cover partial input and review extension with common fields retained, existing draft/review isolation and Life/Health layouts. Run pnpm compile:config, pnpm verify:config, pnpm verify:config-boundary, pnpm typecheck, pnpm test:core and full CI. No production latency claim. No real new product or insurer rules introduced; Travel is an illustrative configuration only. Existing generic structural resolver is retained for compatibility; reassess after evidence from additional products. See [ADR-010](decisions/ADR-010.md).
 
-## Current composition ownership
-
-[Screen-owned metadata](screen-owned-configuration.md) defines each screen's base slots, required sections and optional product capabilities. The generic standard composition adapter derives product renderers from the local descriptor rather than branching on numbered screen IDs. Exceptional scope operations now live in the owning screen descriptor; the resolver continues to validate required slots and compatible renderers. Existing UI host bindings remain executable and lazy.
