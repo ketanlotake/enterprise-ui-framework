@@ -4,7 +4,7 @@ Baseline: PR #22 merged on main; PR #23 execution refactoring passed all checks 
 
 ## Current delivery priority — UI-first
 
-Owner direction (2026-12-14 JST): prioritize frontend architecture, UI behavior, customization, performance, maintainability, accessibility and resilience to backend failures. Backend implementation/redesign and localization are deferred until explicitly requested; retain their historical tasks for later phases, not as immediate recommendations. Keep already implemented features and existing non-localization PRs. Do not bypass existing security, validation or committed-navigation guards. Refer to the [UI-first governance guide](architecture-governance.md) for the active audit scope.
+Owner direction (2026-12-14 JST): prioritize frontend architecture, UI behavior, customization, performance, maintainability, accessibility and resilience to backend failures. Backend implementation/redesign and localization are deferred until explicitly requested; retain their historical tasks for later phases, not as immediate recommendations. Keep already implemented features and existing non-localization PRs. Do not bypass existing security, validation or committed-navigation guards. Refer to the [UI-first governance guide](reference/architecture-governance.md#architecture-governance) for the active audit scope.
 
 ## How to maintain this backlog
 
@@ -106,7 +106,7 @@ Use the existing screen, model, action, configuration and workflow ownership bou
 
 ## References and scope
 
-[Execution audit](execution-audit.md) · [Coding standards](coding-standards.md) · [Architecture charter](architecture-charter.md) · [System design methodology](system-design-methodology.md) · [Project status](project-status.md) · [ADR register](decisions/README.md).
+[Execution audit](evidence/audits.md#execution-audit) · [Coding standards](06-engineering-governance.md#coding-standards) · [Architecture charter](reference/design-foundations.md#architecture-charter) · [System design methodology](reference/design-foundations.md#system-design-methodology) · [Project status](02-framework-capabilities.md#project-status) · [ADR register](decisions/README.md).
 
 The earlier cleanup roadmap's Phase 2 referred to engineering standards, not the system-design methodology's physical data-model phase. This backlog consolidates both architecture recommendations and deferred engineering/production tasks without changing that methodology. No rewrite or speculative new architecture is proposed.
 

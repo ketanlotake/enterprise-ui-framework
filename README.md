@@ -4,11 +4,13 @@ Reference implementation of a multi-tenant Next.js modular monolith backed by Sp
 
 ## Development baseline
 
-The application and framework are being built from scratch as **V1**. This is an unreleased development baseline, not a finalized public contract. Normal commits do not change the project version. See [multi-team branching, commit and release policy](docs/development-workflow.md) and [development commit history](docs/commit-history.md).
+The application and framework are being built from scratch as **V1**. This is an unreleased development baseline, not a finalized public contract. Normal commits do not change the project version. See [multi-team branching, commit and release policy](docs/06-engineering-governance.md#development-workflow) and [development commit history](docs/evidence/change-journal.md#commit-history).
 
 ## Documentation
 
-Start architecture work with the [Phase 0 system design methodology](docs/system-design-methodology.md). Read the [five-year architecture charter](docs/architecture-charter.md) for engineering goals and proposed acceptance targets before designing features. Start with the [V1 documentation hub](docs/README.md) for current architecture, screen specifications, field/component catalogues, decisions, known gaps, development and release workflow. Documentation changes accompany implementation changes; see [maintenance policy](docs/documentation-policy.md).
+Start with the [audience-based documentation hub](docs/README.md). Leadership: [executive proposal](docs/01-executive-proposal.md) and [roadmap](docs/07-roadmap.md). Technical leads: [capabilities](docs/02-framework-capabilities.md), [end-to-end design](docs/03-system-design.md) and [architecture decision journey](docs/04-architecture-decisions.md). Developers: [handbook](docs/05-developer-handbook.md) and [engineering governance](docs/06-engineering-governance.md). The [existing decision register](docs/decisions/README.md) and [master TODO list](docs/future-scope.md) remain authoritative.
+
+Start architecture work with the [Phase 0 system design methodology](docs/reference/design-foundations.md#system-design-methodology). Read the [five-year architecture charter](docs/reference/design-foundations.md#architecture-charter) for engineering goals and proposed acceptance targets before designing features. Start with the [V1 documentation hub](docs/README.md) for current architecture, screen specifications, field/component catalogues, decisions, known gaps, development and release workflow. Documentation changes accompany implementation changes; see [maintenance policy](docs/06-engineering-governance.md#documentation-policy).
 
 ## Run locally (Mac / Linux)
 
@@ -60,7 +62,7 @@ Application submissions require insuredPersonName and agentCode in addition to t
 - `workspace/shell`: theme, navigation, tenant context, local React navigation state, next-intl menu translations.
 - `framework/design-system`: MUI wrapper components and theme tokens.
 - `framework/screen-templates`: generic form section, loading and error primitives.
-- `workspace/screen-templates`: development-owned registration, confirmation, completion, dashboard and search templates; scoped renderer registry. See [template contract](docs/screen-templates.md).
+- `workspace/screen-templates`: development-owned registration, confirmation, completion, dashboard and search templates; scoped renderer registry. See [template contract](docs/reference/ui-catalogue.md#screen-templates).
 - `workspace/screens/A105-customer-search/client`: customer search, filtering, refresh and scoped presentation.
 - `workspace/workflows/application`: form orchestration, shared payment, validation and navigation; A102 owns submission.
 - `workspace/products/life`, `workspace/products/health`: product-specific coverage and overrides.
@@ -101,7 +103,7 @@ Do not manually reformat generated scope metadata, backend properties, OpenAPI c
 
 ## Framework choices and limitations
 
-Next.js 16, React 19, Nx 22, MUI 7, Axios 1, React Hook Form, Zod 4, next-intl 4, Storybook 9, Vitest 3 and Spring Boot 3.5 / Java 21. These are baseline version ranges, not claims of the latest secure versions. Review security updates and create a lockfile before using this as a company baseline. Nx tasks use explicit `nx:run-commands` targets and project tags, not inferred Next.js plugin targets. The V1 development baseline uses dynamic product-host imports; actual production bundle splitting and performance must be measured. The first shared UI patterns are implemented; dashboard charts, complex wizards and master-detail templates are candidates for later extensions. Full application copy is English; the menu demonstrates localization. Observability, real identity federation, persistent tenant isolation and visual regression infrastructure are not implemented. See `docs/architecture.md` for the production migration checklist and conventions.
+Next.js 16, React 19, Nx 22, MUI 7, Axios 1, React Hook Form, Zod 4, next-intl 4, Storybook 9, Vitest 3 and Spring Boot 3.5 / Java 21. These are baseline version ranges, not claims of the latest secure versions. Review security updates and create a lockfile before using this as a company baseline. Nx tasks use explicit `nx:run-commands` targets and project tags, not inferred Next.js plugin targets. The V1 development baseline uses dynamic product-host imports; actual production bundle splitting and performance must be measured. The first shared UI patterns are implemented; dashboard charts, complex wizards and master-detail templates are candidates for later extensions. Full application copy is English; the menu demonstrates localization. Observability, real identity federation, persistent tenant isolation and visual regression infrastructure are not implemented. See `docs/03-system-design.md` for the production migration checklist and conventions.
 
 ## Verification
 
@@ -114,28 +116,28 @@ See [historical verification evidence](VERIFICATION.md) and the exact revision's
 - Scope: immutable screen definitions, per-mounted-screen context/form, per-workspace local UI state and per-request server context.
 - Common protected business API pipeline: access adapter, scope/permission validation, bounded JSON parsing, stateless services, request IDs and safe errors. Session endpoints remain separate.
 - Real enterprise authentication/authorization is not integrated: the demo adapter must be replaced with the actual external interface. The backend still only stores a demo customer, not a full application.
-- See docs/architecture.md for the screen runtime architecture and VERIFICATION.md for actual checks.
+- See docs/03-system-design.md for the screen runtime architecture and VERIFICATION.md for actual checks.
 
 ## Hierarchical tenancy and performance
 
-See [Architecture and benchmark plan](docs/hierarchical-performance.md). Try `/delta-12/life/application` (20m only, inherited required employer) and `/delta-20/health/application` (premium only, required employer). The typed catalogue is deployment-versioned; Next imports it directly and Spring Boot loads generated effective properties. Demo access does not inherit from parents.
+See [Architecture and benchmark plan](docs/reference/performance.md#hierarchical-performance). Try `/delta-12/life/application` (20m only, inherited required employer) and `/delta-20/health/application` (premium only, required employer). The typed catalogue is deployment-versioned; Next imports it directly and Spring Boot loads generated effective properties. Demo access does not inherit from parents.
 
 Optional virtual threads: start Spring Boot with `ENABLE_VIRTUAL_THREADS=true` and compare against the default platform-thread mode. Run the local read-only workload using `k6 run workspace/tests/performance/read-load.js` after starting the application. Tune per-process upstream concurrency and timeouts via `.env.example`; do not treat defaults as production capacity.
 
 ## Registration and confirmation workflow
 
-Open `/alpha/life/application` for the blue-accented reference layout or `/delta-12/life/application` for the inherited Delta 12 variant. Information Registration and Confirmation are two modes of the same mounted workflow and route. Completion appears only after a successful backend receipt. Registration uses collapsible common sections and an editable product-design card; confirmation uses read-only values and edit actions, with no bottom-right completion preview. The same tenant theme and product label formatter are used in both modes. See [UI workflow architecture](docs/ui-workflow.md).
+Open `/alpha/life/application` for the blue-accented reference layout or `/delta-12/life/application` for the inherited Delta 12 variant. Information Registration and Confirmation are two modes of the same mounted workflow and route. Completion appears only after a successful backend receipt. Registration uses collapsible common sections and an editable product-design card; confirmation uses read-only values and edit actions, with no bottom-right completion preview. The same tenant theme and product label formatter are used in both modes. See [UI workflow architecture](docs/reference/ui-catalogue.md#ui-workflow).
 
 ## Workspace and framework separation
 
-See [workspace/framework separation](docs/workspace-framework.md). A101 registration, A102 confirmation, A103 completion, A104 dashboard and A105 customer search. Existing route URLs are unchanged. The next screen ID is A106. Earlier design notes describe historical paths, not released versions.
+See [workspace/framework separation](docs/reference/screen-configuration.md#workspace-framework). A101 registration, A102 confirmation, A103 completion, A104 dashboard and A105 customer search. Existing route URLs are unchanged. The next screen ID is A106. Earlier design notes describe historical paths, not released versions.
 
 ## Configuration authoring
 
-Edit screen-specific presentation in workspace/screens/<screen>/configuration.server.ts and tenant/product policy in workspace/tenants/catalogue/src/configuration. Do not edit generated artifacts. Run pnpm compile:config and commit generated files; pnpm verify:config checks parity. See [typed configuration design](docs/typed-configuration.md), [screen composition](docs/screen-composition.md) and [A101 execution with inputs/outputs](docs/a101-execution-walkthrough.md).
+Edit screen-specific presentation in workspace/screens/<screen>/configuration.server.ts and tenant/product policy in workspace/tenants/catalogue/src/configuration. Do not edit generated artifacts. Run pnpm compile:config and commit generated files; pnpm verify:config checks parity. See [typed configuration design](docs/reference/screen-configuration.md#typed-configuration), [screen composition](docs/reference/screen-configuration.md#screen-composition) and [A101 execution with inputs/outputs](docs/reference/a101-execution-walkthrough.md#a101-execution-walkthrough).
 
 ## Production rendering performance
 
-Run pnpm build then pnpm start for manual production verification. Stop the portal before pnpm test:perf; the benchmark starts its own production server. Run pnpm analyze:bundle after build. pnpm test:e2e uses production mode by default; pnpm test:e2e:dev is available for debugging. See [first-render performance](docs/first-render-performance.md).
+Run pnpm build then pnpm start for manual production verification. Stop the portal before pnpm test:perf; the benchmark starts its own production server. Run pnpm analyze:bundle after build. pnpm test:e2e uses production mode by default; pnpm test:e2e:dev is available for debugging. See [first-render performance](docs/reference/performance.md#first-render-performance).
 
-See [responsibility-based folder hierarchy](docs/responsibility-hierarchy.md) for the current screen, workflow, portal and resolver structure and [ADR-014](docs/decisions/ADR-014.md) for the decision.
+See [responsibility-based folder hierarchy](docs/reference/screen-configuration.md#responsibility-hierarchy) for the current screen, workflow, portal and resolver structure and [ADR-014](docs/decisions/ADR-014.md) for the decision.

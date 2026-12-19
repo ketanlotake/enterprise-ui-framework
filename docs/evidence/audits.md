@@ -1,12 +1,61 @@
-# Repository cleanup audit
+# Historical execution and cleanup audits
 
-Historical audit of the cleanup in PR #12, against baseline main commit 77336f8 (merged PR #11). Current runtime behavior is described in [architecture](architecture.md); check the exact PR revision for CI evidence.
+**Audience:** maintainers and architecture reviewers. Historical findings, removals and audit evidence are preserved; current guidance is in [system design](../03-system-design.md), [governance](../06-engineering-governance.md) and [the master TODO list](../future-scope.md).
 
-## Scope and evidence
+## Detailed chapters
+
+- [Execution audit — route and architecture simplification](#execution-audit)
+- [Repository cleanup audit](#cleanup-audit)
+
+<a name="execution-audit"></a>
+
+## Execution audit — route and architecture simplification
+
+Baseline: PR #22 merged on main (066dc920); all checks passed on its task revision. The changes below are source changes in the ADR-016 task branch, not yet verified on a production deployment.
+
+| Area | Finding and action | Evidence / limits |
+| --- | --- | --- |
+| Application startup | Protected layout and page fetched equivalent context independently. Page owns TenantProductLayout; root main-brand layout retained. Reuse application policy brand. | Fewer duplicate call sites; no measured latency claim. |
+| Configuration resolution | Manager and screen resolver both validated scope; template wrapper duplicated validation. Single resolver scope validation. | Existing all-scope parity and invalid-scope tests remain. Separate authorization/config validation is intentional. |
+| Screen creation | Three branches repeated provider and Suspense composition. Shared WorkflowScreen inside journey controller. | Preserve typed screen inputs, START, current navigation, lazy definitions and form state. |
+| Context management | Explicit allowlisted toBrowserContext, server-only AuthorizedContext type, narrowed browser HTTP scope. | Projection tests; display identity and UI permissions retained, never trusted by API. |
+| Access management | Shared resolveAuthorizedContext; page access once and independent API access each time. | Test missing identity, mismatch, origin, permission and separate calls. No memoization. |
+| Folder structure | Removed redundant protected layout; added one shared page composition component used by all three protected pages. | Keep screen-owned files, composition timing adapter and existing ownership boundaries; no speculative file consolidation. |
+| Service layer | Existing stateless factory injection and typed Service contracts are already suitable. | Retain; test protected pipeline and adapter behavior. No forced class/function rewrite. |
+| Product UI provider | Child workflow owns form state, product UI provider resolves from incoming snapshot. | Keep fresh variant resolution; no evidence requiring longer-lived schema or reuse across changed props. Profile first. |
+| Error handling | Normalize invalid upstream JSON/schema to safe ApiError(502); preserve HTTP status for non-OK response and cancel unused body. | Test malformed response and status without private response detail. Preserve write uncertainty. |
+| Testing | New projection, shared-access, origin and transport tests; retain existing core, component, backend, E2E and performance stages. | Full CI pending; no test bypass, no new coverage threshold or dependency. |
+| Documentation | Current flow, route boundaries, branding, ADR and journal updated. | This audit is source-derived, not a runtime trace. |
+
+<a name="execution-audit--state-and-trust-boundary"></a>
+
+### State and trust boundary
+Server-only authorized context is produced from the session and backend, then projected to a small browser view. RequestContext adds an independent request ID and frozen permissions in the API executor. Browser scope selects an endpoint; server authorization is independent. Each mounted page owns providers; A101–A103 retain one mounted workflow. No runtime business result cache or browser business-data storage.
+
+<a name="execution-audit--remaining-work"></a>
+
+### Remaining work
+Profile actual stage timings and compare the production benchmark; verify page navigation and error/loading appearance. Full enterprise identity, persistence and idempotency, formal supply-chain tooling, accessibility/visual regression, SLOs and compatibility checks remain documented production or engineering work. Do not force changes to all 11 areas where no material improvement is demonstrated.
+
+Track all follow-up work by stable task ID in the [master backlog](../future-scope.md). Do not maintain a parallel checklist here.
+
+---
+
+<a name="cleanup-audit"></a>
+
+## Repository cleanup audit
+
+Historical audit of the cleanup in PR #12, against baseline main commit 77336f8 (merged PR #11). Current runtime behavior is described in [architecture](../03-system-design.md#architecture); check the exact PR revision for CI evidence.
+
+<a name="cleanup-audit--scope-and-evidence"></a>
+
+### Scope and evidence
 
 Inventory reviewed: framework packages, five screens, application workflow, screen metadata, templates/design system, product hosts, tenant hierarchy, portal routes and BFF, service contracts, Spring Boot sources, tools, tests, package configuration and documentation. Targeted reference scans across TypeScript/JavaScript sources and configuration identified the following removable code. This is not an exhaustive language-server dead-code analysis or dependency vulnerability scan. Existing supported business functions, demo scopes, explicit reusable template alternatives, mandatory START, conditional presentation, workflow guards, access control and backend validation remain.
 
-## Removed or simplified
+<a name="cleanup-audit--removed-or-simplified"></a>
+
+### Removed or simplified
 
 | Item | Reason and replacement |
 | --- | --- |
@@ -17,11 +66,15 @@ Inventory reviewed: framework packages, five screens, application workflow, scre
 | Zustand, UI context and store wrapper | Only one menu toggle consumed the store. React state now owns it; QueryClient remains per workspace. |
 | Unused MSW handlers fixture | No import; active API tests use their own explicit handlers. MSW remains a test dependency. |
 
-## Verification
+<a name="cleanup-audit--verification"></a>
+
+### Verification
 
 Keep all existing regression intent. Replace full-index comparison with independently assembled unindexed local descriptor parity across all current scopes. Assert screen isolation and unknown-screen rejection. Build validation still checks identities, duplicate override scope, component identifiers, product applicability, templates, composition and policies. Existing generated scope-index.ts and backend configuration.properties must remain byte-identical (verify:config). No new dependency, generated file or application feature. CI must pass lint, typecheck, core/component tests, production and Storybook builds, backend tests, E2E and performance tests before merge. No local full build or performance measurements claimed.
 
-## Retain deliberately
+<a name="cleanup-audit--retain-deliberately"></a>
+
+### Retain deliberately
 
 - Screen START, cancellation, lazy module preloading and typed outcomes.
 - Scoped static caches and per-workspace query lifetime.
@@ -30,7 +83,9 @@ Keep all existing regression intent. Replace full-index comparison with independ
 - Existing demo users and tenant fixtures, because they exercise isolation and hierarchy; replace only with approved production identity/data migration.
 - Product extension contracts with actual implementations or regression coverage.
 
-## Historical recommendations (not part of cleanup)
+<a name="cleanup-audit--historical-recommendations-not-part-of-cleanup"></a>
+
+### Historical recommendations (not part of cleanup)
 
 1. Reproducible dependency resolution: commit a pnpm lockfile, frozen installs, dependency and secret scans, update policy. Existing CI currently installs without a frozen lockfile.
 2. Authoritative backend business model: validate full product applicability and required Life design on the backend, reconcile frontend and backend validation, define persisted application/receipt model, idempotency and uncertain-write recovery. Current Java demo creates customer rows in memory and is not a production policy transaction.
@@ -40,9 +95,11 @@ Keep all existing regression intent. Replace full-index comparison with independ
 6. Operational readiness: structured redacted logs, trace propagation, metrics, health/readiness, timeout/cancellation and SLO verification. Explicitly handle errors and uncertain mutations; no blanket write retries.
 7. Delivery and UI growth: i18n beyond menu strings, reusable accessible field/loading/error conventions, screen scaffolding with minimal references, scenario-based performance budgets, review ownership. Introduce additional workflow abstractions only for demonstrated multiple journeys.
 
-The cleanup roadmap's Phase 2 engineering standards are tracked in [future scope](future-scope.md), with priorities and acceptance criteria. They remain deferred; no standards implementation is part of this cleanup.
+The cleanup roadmap's Phase 2 engineering standards are tracked in [future scope](../future-scope.md), with priorities and acceptance criteria. They remain deferred; no standards implementation is part of this cleanup.
 
-## 2026-12-16 — Post-revert frontend cleanup
+<a name="cleanup-audit--2026-12-16--post-revert-frontend-cleanup"></a>
+
+### 2026-12-16 — Post-revert frontend cleanup
 
 Reviewed the restored main revision `a94f96916730ce7fb14034cb068ec2b22b7c011d` (PR #54).
 All 358 tracked files were matched to their Git blob hashes before targeted frontend source,
@@ -74,7 +131,9 @@ No comparative performance improvement is claimed. Backend implementation, local
 generated configuration and dependency lockfile are untouched. Full CI and independent owner
 review remain required before squash merge.
 
-## 2026-12-18 — Repository-wide redundancy audit after component events
+<a name="cleanup-audit--2026-12-18--repository-wide-redundancy-audit-after-component-events"></a>
+
+### 2026-12-18 — Repository-wide redundancy audit after component events
 
 Baseline main: `734a2b1fb831c6878a7d1e6ae42c4fbae8fff8ce` (PR #68); 370 tracked
 files, each matched against its Git blob SHA. Baseline push CI 50231730013 and
