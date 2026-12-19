@@ -25,6 +25,8 @@
     "format:check": "pnpm format:check:frontend && pnpm format:check:java",
     "format:check:frontend": "prettier --check \"**/*.{ts,tsx,js,jsx,mjs,cjs,json,yaml,yml,css,scss,html}\"",
     "format:check:java": "mvn -f workspace/backend/pom.xml spotless:check",
+    "review:architecture": "node tools/architecture-review.mjs",
+    "test:architecture-review": "node --test tools/architecture-review.test.mjs",
     "verify:layout": "node tools/verify-layout.mjs",
     "verify:version": "node --experimental-strip-types tools/verify-version.mjs",
     "test:pr-policy": "node --test tools/verify-pr-policy.test.mjs",
