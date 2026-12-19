@@ -186,7 +186,7 @@ Full CI, owner review and comparative production performance checks are required
 | `workspace/screens/<screen>/configuration.server.ts` | Common supported templates, local component IDs and required slots |
 | `workspace/screens/<screen>/components/common.ts`, `components/<product>.ts` | Complete common sections with children; product-only field trees and static render properties |
 | `workspace/screens/<screen>/rules/{products,tenants}/` | Explicit scoped rules, sparse component/template patches and conditional composition fragments |
-| `workspace/screens/<screen>/rules/<product>-presentation.ts`, `client/rules.ts` | Data-only selected presentation predicates or executable client-only rules |
+| `workspace/screens/<screen>/rules/presentation/<product>.ts`, `client/rules.ts` | Data-only selected presentation predicates or executable client-only rules |
 | `workspace/screens/<screen>/actions.ts`, `client/actions.ts` | Data-only action/event bindings; executable screen-owned handlers |
 | `workspace/screens/<screen>/rules.server.ts` | Registered lazy rule module loaders |
 | `workspace/screens/catalogue/identities.ts`, `catalogue.server.ts` | Small explicit screen references |
@@ -285,11 +285,11 @@ workspace/screens/
       life.ts
     actions.ts
     rules/
-      life-presentation.ts
-      products/
+      presentation/life.ts
+      scope/products/
         life.ts
         health.ts
-      tenants/
+      scope/tenants/
         delta.ts
     rules.server.ts
     client/
@@ -300,17 +300,15 @@ workspace/screens/
       screen.tsx
       composition.tsx
       actions.ts
-    server/
-      compose.tsx
   A102-confirmation/
     identity.ts
     configuration.server.ts
     components/
       common.ts
     rules/
-      products/
+      scope/products/
         life.ts
-      tenants/
+      scope/tenants/
         delta.ts
     rules.server.ts
     client/
@@ -337,7 +335,7 @@ workspace/screens/
     contracts.ts
 ```
 
-The common screen descriptor contains no product/tenant rule imports. A101 and A102 group common sections with their children in components/common.ts; each metadata file derives its common composition from those complete descriptors. A101 static Life fields and render properties live in components/life.ts, presentation predicates in rules/life-presentation.ts, action and event bindings in actions.ts, and executable common action handlers in client/actions.ts and Life-specific handlers in client/life-actions.ts (lazy with Life). Product rule modules assemble these fragments with sparse scope selectors, rather than mixing field definitions, rules and implementations. Simple screens do not need empty component or action files. See [ADR-036](../decisions/ADR-036.md). Shared data-only descriptors remain in the screens foundation; shared executable helpers have a nested feature project. The catalogue holds only references and contracts. A small screen-local loader manifest registers only existing rule files using literal lazy imports. Product modules own all product-specific rules, including tenant-product conditions. Tenant modules own product-independent rules. No empty files are required. Data-only descriptors and manifests stay in the screen-metadata foundation project; executable screen code stays in nested feature projects. The catalogue assembles base descriptors and lazy loader references. Rule modules use `defineScreenRules(identity.id, [...])` to prepare their finite immutable indexes at module initialization; the helper takes ownership of the authored data-only graph. Screen-local descriptors such as registration actions and panel fields are consumed directly from their owner by the screen composer; they are not catalogue exports.
+The common screen descriptor contains no product/tenant rule imports. A101 and A102 group common sections with their children in components/common.ts; each metadata file derives its common composition from those complete descriptors. A101 static Life fields and render properties live in components/life.ts, presentation predicates in rules/presentation/life.ts, action and event bindings in actions.ts, and executable common action handlers in client/actions.ts and Life-specific handlers in client/life-actions.ts (lazy with Life). Product rule modules assemble these fragments with sparse scope selectors, rather than mixing field definitions, rules and implementations. Simple screens do not need empty component or action files. See [ADR-036](../decisions/ADR-036.md). Shared data-only descriptors remain in the screens foundation; shared executable helpers have a nested feature project. The catalogue holds only references and contracts. A small screen-local loader manifest registers only existing rule files using literal lazy imports. Product modules own all product-specific rules, including tenant-product conditions. Tenant modules own product-independent rules. No empty files are required. Data-only descriptors and manifests stay in the screen-metadata foundation project; executable screen code stays in nested feature projects. The catalogue assembles base descriptors and lazy loader references. Rule modules use `defineScreenRules(identity.id, [...])` to prepare their finite immutable indexes at module initialization; the helper takes ownership of the authored data-only graph. Screen-local descriptors such as registration actions and panel fields are referenced by the owning metadata and assembled by the resolver; they are not catalogue exports.
 
 <a name="screen-owned-configuration--architecture-selection"></a>
 
@@ -375,7 +373,7 @@ The compiler deliberately loads all rule modules, validates ownership, scope, co
 
 ### Executable product ownership
 
-Registration-specific Life bindings and Health coverage renderers live under A101 client/products. The Life component tree lives in A101/components/life.ts; the lazy A101/rules/products/life.ts selects it together with the independent presentation and event fragments only for the resolved Life scope. The shared ConfiguredFormTree renderer recursively creates standard fields and groups. A102 owns the Life review summary. Shared Life field identities and option labels live in shared/products/life/metadata.ts and are consumed directly by configuration and review. Shared executable defaults, coverage formatting and validation live under screens/shared/products/life/client/model.ts. Portal product providers wire them into the existing workflow. Catalogue product definitions still own eligibility and policy.
+Registration-specific Life bindings and Health coverage renderers live under A101 client/products. The Life component tree lives in A101/components/life.ts; the lazy A101/rules/scope/products/life.ts selects it together with the independent presentation and event fragments only for the resolved Life scope. The shared ConfiguredFormTree renderer recursively creates standard fields and groups. A102 owns the Life review summary. Shared Life field identities and option labels live in shared/products/life/metadata.ts and are consumed directly by configuration and review. Shared executable defaults, coverage formatting and validation live under screens/shared/products/life/client/model.ts. Portal product providers wire them into the existing workflow. Catalogue product definitions still own eligibility and policy.
 
 <a name="screen-owned-configuration--developer-workflow"></a>
 
@@ -476,7 +474,7 @@ Product metadata may declare optional allowedTenants (exact tenant IDs, no impli
 Core regressions cover standard-plan derivation from minimal metadata, required design slots, scope precedence, alternate coverage, eligibility helper and existing 72-scope/360-screen combinations. Component regressions cover partial input and review extension with common fields retained, existing draft/review isolation and Life/Health layouts. Run pnpm compile:config, pnpm verify:config, pnpm verify:config-boundary, pnpm typecheck, pnpm test:core and full CI. No production latency claim. No real new product or insurer rules introduced; Travel is an illustrative configuration only. Existing generic structural resolver is retained for compatibility; reassess after evidence from additional products. See [ADR-010](../decisions/ADR-010.md).
 
 
-Current server-composed journey (ADR-017): each A101–A103 screen owns its server/compose.tsx; the portal registry references composers. The browser receives prepared slots and required interactive props only. Whole-journey configuration and review materialization are no longer runtime APIs. See [persistence-gated workflow](workflow-and-interactions.md#persistence-gated-workflow).
+[ADR-037](../decisions/ADR-037.md) defines one ScreenConfiguration for A101–A105. The resolver returns screenId, template, components, sharedComponents, commonComponents, dynamicComponents, rules and screenActions. Standalone pages also include scope. Section positions preserve ordering across both arrays. Coverage owns summaryFields. Rules separate local presentation, sharedPresentation and events. The server checks committed payment and receipt before mounting review or completion. The browser renders sections and owns executable actions.
 
 Paired panel extensions may be a static product definition or a pure selector receiving the active tenant/product identity. Both input and review use the same binding, while server policy/validation remains authoritative. Use existing scoped configuration before selecting executable variants; see [ADR-027](../decisions/ADR-027.md).
 

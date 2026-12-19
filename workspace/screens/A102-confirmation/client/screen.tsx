@@ -1,7 +1,8 @@
 'use client';
 import type { ApplicationInput } from '@company/data-access';
 import type { ConfiguredSummaryField } from '@framework/configuration';
-import { useState } from 'react';
+import type { ScreenConfiguration } from '@workspace/configuration-types';
+import { useMemo, useState } from 'react';
 import { tenantPath } from '@workspace/scope';
 import type { AppContext } from '@company/platform-context';
 import {
@@ -21,7 +22,11 @@ import { SCREEN_IDS } from '#workspace/screen-identities';
 import { WorkflowFrame, WorkflowColumns, WorkflowActions } from '@company/screen-templates';
 import { AppButton, useComponentPresentation } from '@company/design-system';
 import { Alert, Box, Checkbox, FormControlLabel, Typography } from '@mui/material';
-import { ConfirmationCoverageSummary, ReviewSectionProvider } from './composition';
+import {
+    renderConfirmationSections,
+    ConfirmationCoverageSummary,
+    ReviewSectionProvider,
+} from './composition';
 import { useConfirmationActions } from './actions';
 type StartData = { payment: ApplicationInput['payment'] };
 function ConfirmationScreen({
@@ -29,6 +34,7 @@ function ConfirmationScreen({
 }: ScreenProps<
     ConfirmationInput & {
         sections: RenderedSections;
+        screenActions: ScreenConfiguration<'A102'>['screenActions'];
         summaryFields?: readonly ConfiguredSummaryField[];
     },
     AppContext,
@@ -36,7 +42,11 @@ function ConfirmationScreen({
 >) {
     const { variant, state } = input;
     const [confirmed, setConfirmed] = useState(false);
-    const { actions, pending, complete, edit } = useConfirmationActions(input, confirmed);
+    const { actions, pending, complete, edit } = useConfirmationActions(
+        input,
+        confirmed,
+        input.screenActions,
+    );
     const confirmConfig = useComponentPresentation('field.confirmed');
     return (
         <ActionRegion busy={pending && !complete} label="Submitting application…">
@@ -180,14 +190,16 @@ export const confirmationDefinition = defineScreen({
 });
 
 export function ConfirmationEntry({
-    sections,
+    configuration,
     payment,
-    summaryFields,
 }: {
-    sections: RenderedSections;
-    summaryFields?: readonly ConfiguredSummaryField[];
+    configuration: ScreenConfiguration<'A102'>;
     payment: ApplicationInput['payment'];
 }) {
+    const sections = useMemo(() => renderConfirmationSections(configuration), [configuration]);
+    const summaryFields = configuration.dynamicComponents.find(
+        (slot) => slot.id === 'coverage',
+    )?.summaryFields;
     const session = useWorkflowSession(SCREEN_IDS.confirmation);
     const variant = useApplicationVariant();
     const state = session.navigation.review;
@@ -207,6 +219,7 @@ export function ConfirmationEntry({
                 submit: session.submit,
                 submissionUnconfirmed: session.navigation.submissionUnconfirmed,
                 sections,
+                screenActions: configuration.screenActions,
                 serverPayment: payment,
                 summaryFields,
             }}

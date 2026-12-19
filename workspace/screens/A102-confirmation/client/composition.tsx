@@ -1,4 +1,7 @@
 'use client';
+import type { ScreenConfiguration } from '@workspace/configuration-types';
+import type { TemplateSection } from '@company/screen-templates';
+import { prepareSections } from '@workspace/prepare-sections';
 import { AppButton } from '@company/design-system';
 import {
     WorkflowSection,
@@ -132,4 +135,20 @@ export function ReviewDesign() {
             <SummaryRows rows={design.rows(data)} />
         </WorkflowSection>
     );
+}
+
+export function renderConfirmationSections(screen: ScreenConfiguration<'A102'>) {
+    const sections: TemplateSection[] = [...screen.commonComponents, ...screen.dynamicComponents]
+        .sort((a, b) => a.position - b.position)
+        .filter(({ id }) => id !== 'coverage')
+        .map(({ id, renderer }) => {
+            if (Object.hasOwn(panelTitles, renderer)) {
+                const panel = renderer as Panel;
+                return { id, label: panelTitles[panel].title, node: <ReviewPanel panel={panel} /> };
+            }
+            if (id === 'section.productDesign')
+                return { id, label: 'Product Design Details', node: <ReviewDesign /> };
+            throw Error('Unregistered confirmation renderer: ' + renderer);
+        });
+    return prepareSections(screen.screenId, sections, screen.template, screen.components);
 }

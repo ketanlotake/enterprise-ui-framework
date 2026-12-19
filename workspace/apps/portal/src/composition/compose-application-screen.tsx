@@ -2,42 +2,53 @@ import 'server-only';
 import type { ApplicationInput } from '@company/data-access';
 import type { ActiveScreenConfiguration } from '@workspace/configuration-types';
 import { ApplicationScreenView } from '@company/application';
-import { composeRegistration } from '@workspace/compose-registration';
-import { composeConfirmation } from '@workspace/compose-confirmation';
-import { composeCompletion } from '@workspace/compose-completion';
-import { SCREEN_IDS, type ApplicationScreenId } from '#workspace/screen-identities';
-import type { ReactNode } from 'react';
-import { selectDeclarativePresentation } from '@framework/configuration';
+import { RegistrationEntry } from '@workspace/screen-registration';
+import { ConfirmationEntry } from '@workspace/screen-confirmation';
+import { CompletionEntry } from '@workspace/screen-completion';
+import { SCREEN_IDS } from '#workspace/screen-identities';
+import { panelTitles } from '@workspace/application-sections';
 
-type ComposedEntry = { entry: ReactNode; coverageRenderer?: string };
-type Composer = (
+function screenEntry(
     screen: ActiveScreenConfiguration,
     payment?: ApplicationInput['payment'],
     receiptId?: string | null,
-) => ComposedEntry;
-
-/** Explicit server-only references; no full configuration or screen logic in the registry. */
-const composers: Readonly<Record<ApplicationScreenId, Composer>> = Object.freeze({
-    [SCREEN_IDS.registration]: composeRegistration,
-    [SCREEN_IDS.confirmation]: composeConfirmation,
-    [SCREEN_IDS.completion]: composeCompletion,
-});
+) {
+    switch (screen.screenId) {
+        case SCREEN_IDS.registration:
+            for (const section of screen.commonComponents)
+                if (!Object.hasOwn(panelTitles, section.renderer))
+                    throw Error('Unregistered registration renderer: ' + section.renderer);
+            if (!screen.dynamicComponents.some((slot) => slot.id === 'coverage'))
+                throw Error('Registration coverage required');
+            return <RegistrationEntry configuration={screen} />;
+        case SCREEN_IDS.confirmation:
+            if (!payment) throw Error('Committed payment frequency required');
+            return <ConfirmationEntry configuration={screen} payment={payment} />;
+        case SCREEN_IDS.completion:
+            if (!receiptId?.trim()) throw Error('Committed receipt required');
+            return <CompletionEntry screenActions={screen.screenActions} />;
+        default:
+            throw Error('Unknown application screen');
+    }
+}
 
 export function composeApplicationScreen(
     screen: ActiveScreenConfiguration,
     payment?: ApplicationInput['payment'],
     receiptId?: string | null,
 ) {
-    const { entry, coverageRenderer } = composers[screen.screenId](screen, payment, receiptId);
+    const entry = screenEntry(screen, payment, receiptId);
+    const coverageRenderer =
+        screen.screenId === SCREEN_IDS.registration
+            ? screen.dynamicComponents.find((slot) => slot.id === 'coverage')?.renderer
+            : undefined;
     return (
         <ApplicationScreenView
             screenId={screen.screenId}
             template={{ ...screen.template, sectionOrder: [] }}
             components={screen.components}
             sharedComponents={screen.sharedComponents}
-            sharedPresentation={selectDeclarativePresentation(screen.presentation, (id) =>
-                screen.sharedComponents.some((component) => component.id === id),
-            )}
+            sharedPresentation={screen.rules.sharedPresentation}
             coverageRenderer={coverageRenderer}
         >
             {entry}
