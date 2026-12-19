@@ -2,7 +2,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { type ReactElement, type ReactNode } from 'react';
 import { render, screen } from '@testing-library/react';
 import type { AppContext } from '#app/configuration/scope.ts';
-import DashboardPage from '#app/portal/app/[tenant]/[product]/page.tsx';
+import DashboardPage from '#app/portal/src/screen-pages/dashboard.tsx';
 
 const mocks = vi.hoisted(() => ({ requireContext: vi.fn(), getCustomerCountServer: vi.fn() }));
 vi.mock('server-only', () => ({}));

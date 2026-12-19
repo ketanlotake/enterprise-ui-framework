@@ -1,7 +1,7 @@
 import { SCREEN_IDS } from '#app/screens/catalogue/identities.ts';
-import { resolvePageConfiguration } from '../../../../src/composition/configuration';
-import { requirePermission } from '../../../../src/access/context';
-import { TenantProductLayout } from '../../../../src/composition/tenant-product-layout';
+import { resolvePageConfiguration } from '../composition/configuration';
+import { requirePermission } from '../access/context';
+import { TenantProductLayout } from '../composition/tenant-product-layout';
 import { CustomerSearchScreen } from '#app/screens/customer/A105-customer-search/client/screen.tsx';
 import { toBrowserContext } from '#app/configuration/scope.ts';
 export default async function CustomerSearchPage({

@@ -10,7 +10,8 @@ import {
     type Brand,
 } from '#framework/design-system/index.tsx';
 import { SESSION_EXPIRED_EVENT } from '#framework/contracts/index.ts';
-import { can, type AppContext } from '#app/configuration/scope.ts';
+import type { AppContext, Permission } from '#app/configuration/scope.ts';
+import { screenForPath, screenNavigation } from '#app/screens/catalogue/identities.ts';
 const tenantSurface = {
     flex: 1,
     bgcolor: 'background.default',
@@ -49,7 +50,10 @@ function TenantNavigationLayout({
     const translate = useTranslations('nav');
     const scopePath = `/${context.tenantId}/${context.productId}`;
     const pathname = usePathname();
-    if (pathname === `${scopePath}/application`)
+    const segments = pathname.startsWith(`${scopePath}/`)
+        ? pathname.slice(scopePath.length + 1).split('/')
+        : [];
+    if (screenForPath(segments)?.layout === 'focused')
         return (
             <Box sx={tenantSurface}>
                 <Box
@@ -145,15 +149,20 @@ function TenantNavigationLayout({
                         spacing={2}
                         sx={{ mb: 3, flexWrap: 'wrap' }}
                     >
-                        <Link href={scopePath}>{translate('dashboard')}</Link>
-                        {can(context, 'customer:read') && (
-                            <Link href={`${scopePath}/customers`}>{translate('customers')}</Link>
-                        )}
-                        {can(context, 'application:create') && (
-                            <Link href={`${scopePath}/application`}>
-                                {translate('application')}
-                            </Link>
-                        )}
+                        {screenNavigation
+                            .filter(
+                                ({ permission }) =>
+                                    permission === undefined ||
+                                    context.permissions.includes(permission as Permission),
+                            )
+                            .map(({ screenId, path, label }) => (
+                                <Link
+                                    key={screenId}
+                                    href={path ? `${scopePath}/${path}` : scopePath}
+                                >
+                                    {translate(label)}
+                                </Link>
+                            ))}
                     </Stack>
                 )}
                 <Box component="main">

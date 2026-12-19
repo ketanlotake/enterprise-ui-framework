@@ -1,8 +1,8 @@
 import { SCREEN_IDS } from '#app/screens/catalogue/identities.ts';
 import { Suspense } from 'react';
-import { resolvePageConfiguration } from '../../../src/composition/configuration';
-import { requireContext, type AuthorizedContext } from '../../../src/access/context';
-import { TenantProductLayout } from '../../../src/composition/tenant-product-layout';
+import { resolvePageConfiguration } from '../composition/configuration';
+import { requireContext, type AuthorizedContext } from '../access/context';
+import { TenantProductLayout } from '../composition/tenant-product-layout';
 import { getCustomerCountServer } from '#app/data-access/server.ts';
 import { DashboardScreen } from '#app/screens/home/A104-dashboard/client/screen.tsx';
 import { can, toBrowserContext } from '#app/configuration/scope.ts';

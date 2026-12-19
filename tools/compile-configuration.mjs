@@ -4,7 +4,12 @@ import { fileURLToPath } from 'node:url';
 import { screenFolders } from './screen-folders.mjs';
 import { registrationCommonComponents } from '../app/screens/application/A101-information-registration/components/common.ts';
 import { resolveRegistrationEvents } from '../app/screens/application/A101-information-registration/actions.ts';
-import { SCREEN_IDS, screenIdentities } from '../app/screens/catalogue/identities.ts';
+import {
+    SCREEN_IDS,
+    screenIdentities,
+    screenNavigation,
+} from '../app/screens/catalogue/identities.ts';
+import { PERMISSIONS } from '../app/configuration/scope.ts';
 const fieldPrefix = SCREEN_IDS.registration + '.field.';
 import { screenMetadata } from '../app/screens/catalogue/catalogue.server.ts';
 import { loadAllScreenRules, loadScreenRules } from '../app/configuration/catalogue/scope-rules.ts';
@@ -30,6 +35,17 @@ if (
     new Set(screenIdentities.map((x) => x.key)).size !== screenIdentities.length
 )
     throw Error('Duplicate screen identity');
+// Menu and URL come from screen metadata (ADR-043): one screen per path, known permissions only.
+{
+    const paths = screenNavigation.map((entry) => entry.path);
+    if (new Set(paths).size !== paths.length) throw Error('Duplicate screen navigation path');
+    for (const entry of screenNavigation) {
+        if (!/^([a-z0-9-]+(\/[a-z0-9-]+)*)?$/.test(entry.path))
+            throw Error('Invalid navigation path for ' + entry.screenId + ': ' + entry.path);
+        if (entry.permission !== undefined && !PERMISSIONS.includes(entry.permission))
+            throw Error('Unknown navigation permission for ' + entry.screenId);
+    }
+}
 for (const identity of screenIdentities) {
     if (
         !identity.folder.startsWith(identity.id + '-') ||

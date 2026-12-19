@@ -1,10 +1,10 @@
-import { requirePermission } from '../../../../src/access/context';
-import { resolveApplicationEntry } from '../../../../src/composition/configuration';
+import { requirePermission } from '../access/context';
+import { resolveApplicationEntry } from '../composition/configuration';
 import {
     ApplicationWorkflowEntry,
     loadProductUiProvider,
-} from '../../../../src/composition/application-workflow-entry';
-import { TenantProductLayout } from '../../../../src/composition/tenant-product-layout';
+} from '../composition/application-workflow-entry';
+import { TenantProductLayout } from '../composition/tenant-product-layout';
 import { toBrowserContext } from '#app/configuration/scope.ts';
 import { resumeApplicationServer } from '#app/data-access/server.ts';
 import { ApiError } from '#app/data-access/index.ts';

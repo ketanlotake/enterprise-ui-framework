@@ -28,7 +28,8 @@ export function eligibleProducts(tenant: string): readonly ProductId[] {
 }
 export const tenantPath = hierarchy.path;
 export const rootTenant = hierarchy.root;
-export type Permission = 'customer:read' | 'application:create';
+export const PERMISSIONS = Object.freeze(['customer:read', 'application:create'] as const);
+export type Permission = (typeof PERMISSIONS)[number];
 /** Browser-visible workspace identity and UI capabilities; never proof of authorization. */
 export interface AppContext extends WorkspaceContext {
     tenantId: TenantId;

@@ -2211,3 +2211,19 @@ test('the application journey is data shared by the workflow, the entry and the 
     const properties = readFileSync('backend/generated/configuration.properties', 'utf8');
     assert.match(properties, /^scope\.0\.journey\.completion=A103$/m);
 });
+test('menu and URL segments come from screen metadata', async () => {
+    const { screenNavigation, screenForPath } =
+        await import('#app/screens/catalogue/identities.ts');
+    assert.deepEqual(
+        screenNavigation.map((entry) => [entry.screenId, entry.path, entry.permission]),
+        [
+            ['A104', '', undefined],
+            ['A105', 'customers', 'customer:read'],
+            ['A101', 'application', 'application:create'],
+        ],
+    );
+    assert.equal(screenForPath([])?.screenId, 'A104');
+    assert.equal(screenForPath(['application'])?.layout, 'focused');
+    assert.equal(screenForPath(['confirmation']), undefined);
+    assert.equal(screenForPath(['customers', 'x']), undefined);
+});
