@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { screenFolders } from './screen-folders.mjs';
 import { registrationCommonComponents } from '../app/screens/application/A101-information-registration/components/common.ts';
@@ -90,6 +91,33 @@ const catalogue = tenantCatalogue,
     hierarchy = createHierarchy(catalogue.tenants),
     products = Object.keys(catalogue.products);
 const productTenants = buildProductTenantRestrictions(hierarchy.ids, productRegistrations);
+const identity = {
+    version: catalogue.version,
+    products,
+    ...(Object.keys(productTenants).length ? { productTenants } : {}),
+    tenants: Object.fromEntries(
+        Object.entries(catalogue.tenants).map(([id, t]) => [
+            id,
+            t.parentId ? { parentId: t.parentId } : {},
+        ]),
+    ),
+};
+const scopeIndexSource =
+    '/** Generated minimal identity metadata. Do not edit. Run pnpm compile:config. */\nexport default ' +
+    JSON.stringify(identity, null, 2) +
+    ' as const;\n';
+// A new tenant or product changes the scope index that the resolvers below already imported, so
+// write it first and run again in a fresh process (generators rely on this; ADR-044).
+{
+    const target = new URL('../app/configuration/scope-index.ts', import.meta.url);
+    if (!process.argv.includes('--check') && readFileSync(target, 'utf8') !== scopeIndexSource) {
+        writeFileSync(target, scopeIndexSource);
+        const rerun = spawnSync(process.execPath, [...process.execArgv, ...process.argv.slice(1)], {
+            stdio: 'inherit',
+        });
+        process.exit(rerun.status ?? 1);
+    }
+}
 // Validate every authored scope and component before resolving eligible screens.
 for (const [id, descriptor] of Object.entries(screenMetadata)) {
     const rules = await loadAllScreenRules(id);
@@ -272,22 +300,8 @@ function backendProperties(scopes) {
     return lines.join('\n') + '\n';
 }
 
-const identity = {
-    version: catalogue.version,
-    products,
-    ...(Object.keys(productTenants).length ? { productTenants } : {}),
-    tenants: Object.fromEntries(
-        Object.entries(catalogue.tenants).map(([id, t]) => [
-            id,
-            t.parentId ? { parentId: t.parentId } : {},
-        ]),
-    ),
-};
 const outputs = {
-    'app/configuration/scope-index.ts':
-        '/** Generated minimal identity metadata. Do not edit. Run pnpm compile:config. */\nexport default ' +
-        JSON.stringify(identity, null, 2) +
-        ' as const;\n',
+    'app/configuration/scope-index.ts': scopeIndexSource,
     'backend/generated/configuration.properties': backendProperties(scopes),
 };
 // Nx project.json files are build metadata, not application configuration.

@@ -19,6 +19,7 @@ jobs:
       - run: pnpm format:check
       - run: cp app/portal/.env.example app/portal/.env.local
       - run: node --test tools/verify-pr-policy.test.mjs
+      - run: pnpm test:generators
       - run: pnpm verify:config
       - run: pnpm verify:config-boundary
       - run: pnpm verify:version
