@@ -56,7 +56,7 @@ const paths: Record<SectionIcon, ReactNode> = {
         </>
     ),
 };
-export function WorkflowIcon({ icon }: { icon: SectionIcon }) {
+function WorkflowIcon({ icon }: { icon: SectionIcon }) {
     return (
         <Box
             component="span"

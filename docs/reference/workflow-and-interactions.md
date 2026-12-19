@@ -19,15 +19,15 @@ Status: current V1 demo runtime contract. No new insurer API or persistent workf
 
 ### Responsibility contract
 
-| Owner | Responsibility |
-| --- | --- |
-| Workflow | START of business journey, initial screen, typed navigation outcomes, destination state eligibility, shared draft and protected completion |
-| Screen definition | Stable ID, React component and mandatory START |
-| Screen START | Prepare prerequisites, validate input, load necessary data; never an irreversible write |
-| Screen/component hooks | Form validation, component operations, ordinary API queries and mutations |
-| Services | Typed API transport and business service integration |
-| Platform runtime | Entry lifecycle, loading, retry, cooperative cancellation, optional coordinated action helper |
-| Backend | Authoritative permissions, validation, transactions and committed destination |
+| Owner                  | Responsibility                                                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Workflow               | START of business journey, initial screen, typed navigation outcomes, destination state eligibility, shared draft and protected completion |
+| Screen definition      | Stable ID, React component and mandatory START                                                                                             |
+| Screen START           | Prepare prerequisites, validate input, load necessary data; never an irreversible write                                                    |
+| Screen/component hooks | Form validation, component operations, ordinary API queries and mutations                                                                  |
+| Services               | Typed API transport and business service integration                                                                                       |
+| Platform runtime       | Entry lifecycle, loading, retry, cooperative cancellation, optional coordinated action helper                                              |
+| Backend                | Authoritative permissions, validation, transactions and committed destination                                                              |
 
 No API action registry in defineScreen, no mandatory destination IDs or navigation mode flags in action handlers, no new workflow DSL, dependencies or application JSON. Templates and tenant/product overrides stay in the existing typed hierarchy and cannot bypass mandatory business checks.
 
@@ -36,15 +36,19 @@ No API action registry in defineScreen, no mandatory destination IDs or navigati
 ### Mandatory START
 
 ```tsx
-import { defineScreen, noInitialization, type ScreenProps } from '#framework/screen-engine/index.ts';
+import {
+    defineScreen,
+    noInitialization,
+    type ScreenProps,
+} from '#framework/screen-engine/index.ts';
 
-function Example({input}:ScreenProps<string>) {
+function Example({ input }: ScreenProps<string>) {
     return <p>{input}</p>;
 }
-export const definition=defineScreen({
-    id:'example',
-    Component:Example,
-    START:noInitialization
+export const definition = defineScreen({
+    id: 'example',
+    Component: Example,
+    START: noInitialization,
 });
 ```
 
@@ -53,17 +57,17 @@ All five numbered screens and the screen generator use this contract. The functi
 For required initial data use a typed START function:
 
 ```tsx
-type Data = { label:string };
-function Example({startData}:ScreenProps<string, WorkspaceContext, Data>) {
+type Data = { label: string };
+function Example({ startData }: ScreenProps<string, WorkspaceContext, Data>) {
     return <p>{startData.label}</p>;
 }
-const definition=defineScreen({
-    id:'example',
-    Component:Example,
-    START:async ({input,workspace,signal})=>{
+const definition = defineScreen({
+    id: 'example',
+    Component: Example,
+    START: async ({ input, workspace, signal }) => {
         // Use a real scoped read service, with cooperative cancellation.
-        return loadRequiredData(input,workspace,signal);
-    }
+        return loadRequiredData(input, workspace, signal);
+    },
 });
 ```
 
@@ -77,13 +81,13 @@ Lazy preload caches module definitions, never START data or user context. The ac
 
 ### Implemented screen lifecycle
 
-| Screen | START |
-| --- | --- |
-| A101 | initializeRegistration; START uses authorized saved model when present, otherwise scoped defaults. React Hook Form mounts after START. |
-| A102 | Check the supplied review snapshot and prepare payment frequency facts |
-| A103 | Check receipt ID |
-| A104 | Explicit noInitialization; authorized count stays streamed from server |
-| A105 | Fetch required customers through the scoped getCustomers read with the entry AbortSignal |
+| Screen | START                                                                                                                                  |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| A101   | initializeRegistration; START uses authorized saved model when present, otherwise scoped defaults. React Hook Form mounts after START. |
+| A102   | Check the supplied review snapshot and prepare payment frequency facts                                                                 |
+| A103   | Check receipt ID                                                                                                                       |
+| A104   | Explicit noInitialization; authorized count stays streamed from server                                                                 |
+| A105   | Fetch required customers through the scoped getCustomers read with the entry AbortSignal                                               |
 
 Loading -> ready/error. On error the generic runtime renders a safe message and explicit Retry; on success the screen renders with original live input and typed startData. No irreversible operation belongs in START.
 
@@ -94,9 +98,9 @@ Loading -> ready/error. On error the generic runtime renders a safe message and 
 The application uses existing workflow.ts as a small typed transition function, not a new framework engine. startApplication initializes the journey; ApplicationWorkflow supplies shared form state and installs the backend-acknowledged screen. Screens dispatch outcomes; the current screen action's `next` list selects the destination.
 
 ```ts
-dispatch({type:'REGISTRATION_COMPLETED', data});
-dispatch({type:'BACK'});
-dispatch({type:'SUBMISSION_RESULT', result:{status:'success',receipt}, snapshot});
+dispatch({ type: 'REGISTRATION_COMPLETED', data });
+dispatch({ type: 'BACK' });
+dispatch({ type: 'SUBMISSION_RESULT', result: { status: 'success', receipt }, snapshot });
 ```
 
 A101 validates locally before emitting its event. The workflow freezes the snapshot. A102 owns acknowledgement and API mutation; the workflow accepts completion only for the current reviewed snapshot with a nonempty receipt. Edit/back restores the draft; receipt details cannot re-enter submission. For persisted navigation, guards in the owning workflow verify that the acknowledged screen is compatible with its business state. UI-only routing can use pure transition guards. Existing application has no extra medical or approval screen; no hypothetical route is registered. Reusable nested subflows and a generic workflow registry remain deferred until a real second journey needs them.
@@ -113,12 +117,12 @@ BACK: { handler: 'back', next: [{ when: 'submitted', to: 'A103' }, { to: 'A101' 
 SUBMIT: { handler: 'submit', loading: 'screen', next: [{ to: 'A103' }] },
 ```
 
-| Screen | Action | Next screen |
-| --- | --- | --- |
-| A101 | NEXT | A102 |
-| A102 | BACK | A103 if submitted, otherwise A101 |
-| A102 | SUBMIT | A103 |
-| A103 | DETAILS | A102 (receipt details) |
+| Screen | Action  | Next screen                       |
+| ------ | ------- | --------------------------------- |
+| A101   | NEXT    | A102                              |
+| A102   | BACK    | A103 if submitted, otherwise A101 |
+| A102   | SUBMIT  | A103                              |
+| A103   | DETAILS | A102 (receipt details)            |
 
 Rules are named pure functions in [`rules.ts`](../../app/journeys/application/definition/rules.ts) (`submitted`, `monthlyPayment`, `annualPayment`) over the validated model, tenant, product and receipt. To change a destination for one tenant or product, set `next` in that screen's `overrides/<scope>.ts`; the most specific scope replaces the action's whole list. `pnpm config:report <tenant> <product>` prints the effective lists.
 
@@ -148,7 +152,7 @@ REFRESH: apiAction({
     mapResponse: toCustomerRows,
     apply: setCustomers,
     loading: { type: 'section', target: 'results' },
-})
+});
 ```
 
 Input is captured at execution, not render time. The API validates its request and raw response,
@@ -166,12 +170,12 @@ Server Action transition in a new HTTP API, and do not invent premium or rate en
 
 useScreenActions({ACTION:{execute,loading}}) remains an optional helper for coordinated screen actions. It provides typed keys, synchronous duplicate lock, safe error state, AbortSignal and stale completion protection. execute may return a typed result or a promise. run(id) retains its boolean result; runResult(id) returns success with the inferred value, or busy, obsolete, or error. resultAction applies a validated result only if the signal is live and its optional isCurrent check passes. Opt in to latest-read only for a read; the same read can supersede itself and cancelRead invalidates it. Writes keep the synchronous exclusive lock. See [dynamic UI interactions](#dynamic-ui-interactions). isExecuting() checks the synchronous lock inside event handlers. Ordinary React event handlers and local typed service operations need no wrapper.
 
-| Mode | Rendering convention |
-| --- | --- |
-| none | No indicator; lock still applies |
-| button | Default; disabled button with processing label or spinner |
-| section | ActionRegion at a named target |
-| screen | ActionRegion at screen level and explicit disabling of conflicting controls |
+| Mode    | Rendering convention                                                        |
+| ------- | --------------------------------------------------------------------------- |
+| none    | No indicator; lock still applies                                            |
+| button  | Default; disabled button with processing label or spinner                   |
+| section | ActionRegion at a named target                                              |
+| screen  | ActionRegion at screen level and explicit disabling of conflicting controls |
 
 ActionRegion exposes a status and aria-busy; it is not an automatic modal overlay or authorization mechanism. Caller binds disabled controls. A101 uses the helper for NEXT/CLEAR; A102 uses it to coordinate a single confirmed write and receipt outcome; A105 uses apiAction with the existing customer read service and local state. Unmount aborts the controller signal but does not roll back a server write. Backend idempotency remains open; no automatic write retry.
 
@@ -207,15 +211,15 @@ No business-screen transition inside A101–A103 is applied in the client until 
 
 ### Input → execution → output
 
-| Stage | Source | Responsibility |
-| --- | --- | --- |
-| Screen action | A101/client/actions.ts or A102/client/actions.ts | Validate form, or request BACK/SUBMIT |
-| Runtime | workflows/application/client/ApplicationWorkflow.tsx | Send workflow ID, current version and action; block duplicate in-flight operations |
-| BFF | composition/workflow-action.tsx | Next Server Action, same-origin, scope authorization and schema validation |
-| Adapter | app/data-access/server.ts | Authenticated upstream request |
-| Backend | WorkflowController.java, WorkflowService.java | Independently authorize, validate data and allowed transition, lock checkpoint and commit |
-| Response | workflows/application/client/entries.server.tsx | Server-selected React entry for the acknowledged destination |
-| Client | ApplicationWorkflow.tsx | Validate acknowledgement and destination eligibility, install active view and navigation state together, supply interactive state and execute START |
+| Stage         | Source                                               | Responsibility                                                                                                                                      |
+| ------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Screen action | A101/client/actions.ts or A102/client/actions.ts     | Validate form, or request BACK/SUBMIT                                                                                                               |
+| Runtime       | workflows/application/client/ApplicationWorkflow.tsx | Send workflow ID, current version and action; block duplicate in-flight operations                                                                  |
+| BFF           | composition/workflow-action.tsx                      | Next Server Action, same-origin, scope authorization and schema validation                                                                          |
+| Adapter       | app/data-access/server.ts                            | Authenticated upstream request                                                                                                                      |
+| Backend       | WorkflowController.java, WorkflowService.java        | Independently authorize, validate data and allowed transition, lock checkpoint and commit                                                           |
+| Response      | workflows/application/client/entries.server.tsx      | Server-selected React entry for the acknowledged destination                                                                                        |
+| Client        | ApplicationWorkflow.tsx                              | Validate acknowledgement and destination eligibility, install active view and navigation state together, supply interactive state and execute START |
 
 A101 NEXT stores the full validated draft and confirmation position together. A102 BACK/EDIT stores the return position before restoring the draft. SUBMIT finalizes the stored draft, not client-supplied replacement data. Completion and read-only details transitions persist their position. Failed responses leave the screen mounted. The UI retains the exact uncertain operation and offers explicit retry using the existing replay contract. Reloading a URL with an opaque workflow ID reads the last committed checkpoint. A definite initial validation rejection allows correction. During an uncertain write, the application view is inert, but shell navigation remains available. Reloading or leaving loses the mounted pending operation and unsaved edits; reopening the workflow URL reads the authoritative committed position and model. If the first attempted save did not commit, there is no checkpoint and the URL is not found. A replay of the immediately previous operation with the same version/action (and same NEXT data) returns the existing acknowledgement; stale or invalid transitions return 409. The database is scoped to tenant, product, user and workflow ID.
 
@@ -257,7 +261,6 @@ The old client materialization and idle screen preload helpers are removed. Brow
 
 See [ADR-019](../decisions/ADR-019.md) for mounted-state retry and the UI-only phase boundary. ADR-030 adds only the optional `requestedScreenId` contract field and a pre-commit eligibility check; the existing demo routes, database and authorization remain unchanged.
 
-
 <a name="persistence-gated-workflow--start-and-resume-from-the-committed-model"></a>
 
 ### START and resume from the committed model
@@ -289,9 +292,9 @@ Static hierarchy resolution is unchanged: common -> product -> each ancestor ten
 ### Conditional workflow
 
 ```ts
-const target=selectTransition(result, [
-    {when:r=>r.status==='success' && r.receipt.id.trim().length>0, target:'completion'},
-    {target:'confirmation'}
+const target = selectTransition(result, [
+    { when: (r) => r.status === 'success' && r.receipt.id.trim().length > 0, target: 'completion' },
+    { target: 'confirmation' },
 ]);
 ```
 
@@ -305,15 +308,22 @@ Actual application flow: A101 validates and emits registration data; the workflo
 defineScreen({
     id: SCREEN_IDS.confirmation,
     Component: ConfirmationScreen,
-    START: ({input})=>({payment:input.state.snapshot.payment}),
-    presentation:{
-        ancestry:workspace=>tenantPath(workspace.tenantId),
-        ids:['field.confirmed'],
-        rules:[{
-            when:({input,startData})=>input.state.step==='confirmation' && startData.payment==='annual',
-            components:{'field.confirmed':{description:'Review the annual payment frequency before confirming.'}}
-        }]
-    }
+    START: ({ input }) => ({ payment: input.state.snapshot.payment }),
+    presentation: {
+        ancestry: (workspace) => tenantPath(workspace.tenantId),
+        ids: ['field.confirmed'],
+        rules: [
+            {
+                when: ({ input, startData }) =>
+                    input.state.step === 'confirmation' && startData.payment === 'annual',
+                components: {
+                    'field.confirmed': {
+                        description: 'Review the annual payment frequency before confirming.',
+                    },
+                },
+            },
+        ],
+    },
 });
 ```
 
@@ -326,12 +336,19 @@ Excerpt of A102. The runtime applies the rules after successful START; each serv
 A105 START returns customers from the scoped getCustomers read. CustomerSearchComposition owns the mounted results and REFRESH action, passing the latest status and count to ConditionalPresentation. Rules belong to the A105 executable screen, not a server-side configuration list. When a successful response contains zero customers, search is disabled and a helper message is shown; Delta-12 Life receives policyholder wording. Refresh uses the existing read API; a nonempty response restores the inherited presentation. A failed refresh is not treated as an empty result.
 
 ```ts
-const presentation={
-    ids:['field.filter'],
-    rules:[
-        {when:({backend})=>backend.status!=='error'&&backend.count===0,
-         components:{'field.filter':{disabled:true,description:'No customers are currently available. Refresh to check again.'}}}
-    ]
+const presentation = {
+    ids: ['field.filter'],
+    rules: [
+        {
+            when: ({ backend }) => backend.status !== 'error' && backend.count === 0,
+            components: {
+                'field.filter': {
+                    disabled: true,
+                    description: 'No customers are currently available. Refresh to check again.',
+                },
+            },
+        },
+    ],
 } as const satisfies ConditionalPresentationSpec<CustomerPresentationFacts>;
 ```
 
@@ -359,7 +376,7 @@ A101 Life watches only the policy currency. Its product-owned app/screens/applic
 
 A105 combines the local search filter with the real customer API count/status. The optional Clear search action is visible only when the filter is nonblank and the latest successful response has customers. Pending/error responses hide it. No fake insurer API or premium calculation has been added.
 
-Use ConditionalComponent for explicitly optional custom controls and their layout slots. Dynamic visibility remains opt-in via optionalVisibility; mandatory and statically required components cannot be hidden by the resolver. Guards accept only visible:false and disabled:true and are recomputed from the immutable base on every facts change. Form values are not automatically erased; applicability, normalization and requiredness belong to the corresponding client and backend contracts.
+Use ConfiguredOrder items marked `optional` for explicitly optional custom controls and their layout slots. Dynamic visibility remains opt-in via optionalVisibility; mandatory and statically required components cannot be hidden by the resolver. Guards accept only visible:false and disabled:true and are recomputed from the immutable base on every facts change. Form values are not automatically erased; applicability, normalization and requiredness belong to the corresponding client and backend contracts.
 
 <a name="conditional-screen-flow--product-ui-provider"></a>
 
@@ -377,18 +394,18 @@ See [dynamic UI interactions](#dynamic-ui-interactions) for the new typed action
 
 Current task branch implements ADR-022. Existing Spring Boot and OpenAPI contracts are unchanged.
 
-| Need | Existing owner / new capability |
-| --- | --- |
-| Scoped navigation | Workflow calls selectScopedTransition(facts, scope, ancestry, rules). Child+product wins over child, ancestor, product and common. No match means stay/reject explicitly. |
-| Local history and repeat | startScreenHistory, visitScreen and backScreen retain cloned entry inputs and issue a new entryKey. ScreenRuntime remounts and runs START on changed key. |
-| Action result | runResult returns success/value, busy, obsolete or error. Existing run remains boolean. resultAction executes typed service, checks signal and relevance, applies synchronously. |
-| Dependent reads | mode latest-read explicitly for reads; cancelRead on dependency change; stale successes and failures are obsolete when isCurrent returns false; use separate controllers for independent operations. Never automatically retry or cancel a persisted write as rollback. |
-| Dynamic rules | ConditionalPresentationSpec.dynamicFields opts specific field IDs into required=true, intersected options, tighter bounds and validation messages. Rule components may be a pure function of typed facts. |
-| Field updates | updateFormModel stages explicit typed multi-field changes and validates affected fields together; applyFormResponse delegates to it for validated API results. Choose explicit resetField/setValue/clearErrors policies; never blindly spread a response into the form. |
-| Validation | Use configuredFieldIssues with the effective configuration at validation time, plus RHF/Zod. Presentation alone is not validation. Use trigger(names) for section checks. |
-| Field errors | applyFieldErrors maps recognized service codes to developer-owned field paths/messages. Unknown codes require a safe root error. No raw service text or raw paths. |
-| Optional content | ConditionalComponent/ConfiguredOrder and existing composition slots; only optional registered content. Never hide required controls. |
-| Leave protection | Existing beforeunload hook is now connected to A101 dirty state. Controlled ConfirmationDialog remains the in-app leave pattern; no global router interception. |
+| Need                     | Existing owner / new capability                                                                                                                                                                                                                                         |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Scoped navigation        | Workflow calls selectScopedTransition(facts, scope, ancestry, rules). Child+product wins over child, ancestor, product and common. No match means stay/reject explicitly.                                                                                               |
+| Local history and repeat | startScreenHistory, visitScreen and backScreen retain cloned entry inputs and issue a new entryKey. ScreenRuntime remounts and runs START on changed key.                                                                                                               |
+| Action result            | runResult returns success/value, busy, obsolete or error. Existing run remains boolean. resultAction executes typed service, checks signal and relevance, applies synchronously.                                                                                        |
+| Dependent reads          | mode latest-read explicitly for reads; cancelRead on dependency change; stale successes and failures are obsolete when isCurrent returns false; use separate controllers for independent operations. Never automatically retry or cancel a persisted write as rollback. |
+| Dynamic rules            | ConditionalPresentationSpec.dynamicFields opts specific field IDs into required=true, intersected options, tighter bounds and validation messages. Rule components may be a pure function of typed facts.                                                               |
+| Field updates            | updateFormModel stages explicit typed multi-field changes and validates affected fields together; applyFormResponse delegates to it for validated API results. Choose explicit resetField/setValue/clearErrors policies; never blindly spread a response into the form. |
+| Validation               | Use configuredFieldIssues with the effective configuration at validation time, plus RHF/Zod. Presentation alone is not validation. Use trigger(names) for section checks.                                                                                               |
+| Field errors             | applyFieldErrors maps recognized service codes to developer-owned field paths/messages. Unknown codes require a safe root error. No raw service text or raw paths.                                                                                                      |
+| Optional content         | ConfiguredOrder (optional items) and existing composition slots; only optional registered content. Never hide required controls.                                                                                                                                        |
+| Leave protection         | Existing beforeunload hook is now connected to A101 dirty state. Controlled ConfirmationDialog remains the in-app leave pattern; no global router interception.                                                                                                         |
 
 <a name="dynamic-ui-interactions--working-examples"></a>
 
@@ -456,11 +473,11 @@ The synchronous mapping reads pre-update field values, stages writes, skips unch
 
 Use optional `rules.events` in the active A101 configuration. Author common bindings with the owning screen's common fields; scoped product or tenant rules may declare `apply.events`. Same component/event pair uses the most specific selected binding. The compiler and server composer validate the actual renderer capability and local action allowlists. The common form tree emits normalized typed interaction facts after its normal RHF handlers; use `runAction(id, event)` to dispatch the owning screen's existing action, not a second event engine.
 
-| Target | Supported events |
-| --- | --- |
+| Target                           | Supported events                   |
+| -------------------------------- | ---------------------------------- |
 | Configured text/date/email field | onChange, onBlur, onFocus, onClear |
-| Configured select/radio field | Also onSelect |
-| Attached configured button | onClick |
-| Controlled expandable section | onExpand, onCollapse |
+| Configured select/radio field    | Also onSelect                      |
+| Attached configured button       | onClick                            |
+| Controlled expandable section    | onExpand, onCollapse               |
 
 The explicit clear/selection event takes priority over generic change if both are configured. Focus is a native interaction; use conditions in the local handler if only specific inputs should trigger work. Model updates do not recursively trigger events. Read-only and disabled fields cannot dispatch. A101's copy, Life reset and premium calculation retain their existing behavior. The configured button descriptor is presentation-only; every enabled attached button has an explicit onClick binding in rules.events. Disabled, unconnected buttons may omit a binding. The synthetic lookup test demonstrates `apiAction`, invalidation on change, latest-read cancellation, validated mapping and two dependent updates; no new service endpoint is assumed. See [ADR-034](../decisions/ADR-034.md) for full examples and boundary decisions.

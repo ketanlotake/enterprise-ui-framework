@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { lifeDesignSchema } from './life-design';
-export { lifeDesignSchema, type LifeDesign } from './life-design';
+export { type LifeDesign } from './life-design';
 /** Explicit API contract composition. Product payloads are registered here, not in HTTP runtime logic. */
 export const applicationSchema = z.object({
     name: z.string().trim().min(1).max(100),

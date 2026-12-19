@@ -225,4 +225,4 @@ export function ConfirmationEntry({
     );
 }
 
-export { ReviewPanel, ReviewDesign } from './composition';
+export { ReviewPanel } from './composition';

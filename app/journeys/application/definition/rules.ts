@@ -16,7 +16,7 @@ export type FlowFacts = Readonly<{
     receiptId?: string | null;
 }>;
 
-export const flowRules = Object.freeze({
+const flowRules = Object.freeze({
     /** The application has a committed receipt. */
     submitted: (facts: FlowFacts) => Boolean(facts.receiptId),
     /** The applicant chose monthly payment. */
