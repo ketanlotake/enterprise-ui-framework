@@ -1,0 +1,14 @@
+{
+  "name": "layout-primitives",
+  "sourceRoot": "framework/layout-primitives",
+  "projectType": "library",
+  "tags": ["scope:shared", "type:ui", "owner:platform"],
+  "targets": {
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "eslint framework/layout-primitives"
+      }
+    }
+  }
+}

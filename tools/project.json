@@ -1,11 +1,11 @@
 {
-  "name": "workspace-tools",
+  "name": "tools",
   "projectType": "library",
   "targets": {
     "generate-screen": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "node tools/generate-screen.mjs {args.id} {args.name}"
+        "command": "node --experimental-strip-types tools/generate-screen.mjs {args.id} {args.name} {args.area}"
       }
     }
   }

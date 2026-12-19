@@ -36,7 +36,7 @@ No API action registry in defineScreen, no mandatory destination IDs or navigati
 ### Mandatory START
 
 ```tsx
-import { defineScreen, noInitialization, type ScreenProps } from '@company/screen-engine';
+import { defineScreen, noInitialization, type ScreenProps } from '#framework/screen-engine/index.ts';
 
 function Example({input}:ScreenProps<string>) {
     return <p>{input}</p>;
@@ -131,7 +131,7 @@ Use local React hooks and typed service functions directly for independent opera
 
 ### Typed API actions
 
-Use [defineEndpoint](../../framework/http-client/src/browser.ts) in browser data access for method,
+Use [defineEndpoint](../../framework/http-client/browser.ts) in browser data access for method,
 scope/path, request schema, optional body projection and response schema. The centralized Axios
 client handles no-store, same-origin requests, cancellation, timeout, safe status and session expiry.
 No screen imports Axios; server transport and protected BFF behavior remain centralized.
@@ -209,7 +209,7 @@ No business-screen transition inside A101–A103 is applied in the client until 
 | Screen action | A101/client/actions.ts or A102/client/actions.ts | Validate form, or request BACK/SUBMIT |
 | Runtime | workflows/application/client/ApplicationWorkflow.tsx | Send workflow ID, current version and action; block duplicate in-flight operations |
 | BFF | composition/workflow-action.tsx | Next Server Action, same-origin, scope authorization and schema validation |
-| Adapter | services/data-access/src/server.ts | Authenticated upstream request |
+| Adapter | app/data-access/server.ts | Authenticated upstream request |
 | Backend | WorkflowController.java, WorkflowService.java | Independently authorize, validate data and allowed transition, lock checkpoint and commit |
 | Response | workflows/application/client/entries.server.tsx | Server-selected React entry for the acknowledged destination |
 | Client | ApplicationWorkflow.tsx | Validate acknowledgement and destination eligibility, install active view and navigation state together, supply interactive state and execute START |
@@ -232,7 +232,7 @@ Initial page calls resolveApplicationEntry(scope, screenId), defaulting to A101 
 
 The client strictly validates acknowledgement metadata (workflowId, version, screenId, receiptId). `persist(event)` has no required destination argument: the response `screenId` selects the view; if the event provided a conditional `screenId` the request includes `requestedScreenId` and the acknowledgement must match it. `applyCommittedApplicationTransition` checks the corresponding semantic review state before committing the client checkpoint. Unknown, stale or incompatible destinations are rejected without changing screens or advancing the checkpoint, and uncertain operations retain the exact replay payload. START facts, such as committed payment frequency, are passed inside the view. The separate JSON transition API returns the backend acknowledgement only; it does not resolve a screen. No extra browser or upstream configuration request is introduced. A failed server composition leaves the previous screen visible; matching committed operations can be replayed. Resume now restores the persisted model and version using the authorized read contract; see ADR-031.
 
-Whole-journey aggregation exists only in workspace/tests/configuration-fixture.ts; production resolution is single-screen only.
+Whole-journey aggregation exists only in app/tests/configuration-fixture.ts; production resolution is single-screen only.
 
 <a name="persistence-gated-workflow--remaining-work"></a>
 
@@ -352,7 +352,7 @@ New core tests cover guard order/no match, hierarchy precedence, unrelated scope
 
 ### Combined screen facts
 
-A101 Life watches only the policy currency. Its product-owned workspace/products/life/src/presentation.ts hides the optional cross-rate row unless AUD is selected. The cross-rate field is already optional in both validation contracts; its numeric validation applies only to AUD. Values are retained during toggles, and the existing review projection omits an inapplicable cross rate. This is UI presentation, not a new insurance eligibility rule.
+A101 Life watches only the policy currency. Its product-owned app/screens/application/A101-information-registration/rules/presentation/life.ts hides the optional cross-rate row unless AUD is selected. The cross-rate field is already optional in both validation contracts; its numeric validation applies only to AUD. Values are retained during toggles, and the existing review projection omits an inapplicable cross rate. This is UI presentation, not a new insurance eligibility rule.
 
 A105 combines the local search filter with the real customer API count/status. The optional Clear search action is visible only when the filter is nonblank and the latest successful response has customers. Pending/error responses hide it. No fake insurer API or premium calculation has been added.
 

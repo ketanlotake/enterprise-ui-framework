@@ -15,7 +15,7 @@
 
 ## Configurable component catalogue
 
-The source of configurable IDs is the owning numbered screen's `configuration.server.ts`, with reused data-only descriptors under `workspace/screens/shared/`. `configuration/component-ids.ts` derives IDs from local descriptors and validates them. IDs below are fully qualified for resolved configuration; author local IDs in screen overrides. A property is effective only when its renderer or validation adapter supports it. Raw MUI children do not automatically become configurable.
+The source of configurable IDs is the owning numbered screen's `configuration.server.ts`, with reused data-only descriptors under `app/screens/shared/`. `configuration/component-ids.ts` derives IDs from local descriptors and validates them. IDs below are fully qualified for resolved configuration; author local IDs in screen overrides. A property is effective only when its renderer or validation adapter supports it. Raw MUI children do not automatically become configurable.
 
 | Component ID or pattern | Current adapter |
 | --- | --- |
@@ -62,7 +62,7 @@ Screen-wide layout configuration is independent of component configuration: see 
 
 ### Source and resolution
 
-Author screen-specific component properties in `workspace/screens/<screen>/configuration.server.ts`, under sparse `overrides[].components`. Tenant definitions own business policy/branding; product definitions own capabilities and coverage. Do not place presentation patches in those files.
+Author screen-specific component properties in `app/screens/<screen>/configuration.server.ts`, under sparse `overrides[].components`. Tenant definitions own business policy/branding; product definitions own capabilities and coverage. Do not place presentation patches in those files.
 
 Example A101 local patch (from the Delta-12 Life scope):
 
@@ -110,9 +110,9 @@ Status: current V1 demo contract; configuration examples are provisional UI sett
 <a name="screen-templates--ownership"></a>
 
 ### Ownership
-Platform owns the generic scoped resolver (`framework/configuration/src/templates.ts`), rendering runtime, design system and application-independent layout and display primitives in `framework/screen-templates/src`. Development owns all 22 business template IDs, slot contracts, scoped configuration/provider and the renderer registry in `workspace/screen-templates/src`. The workspace adapters in layouts.tsx, pages.tsx, basic-pages.tsx and WorkflowLayout.tsx compose platform primitives; workflow-specific icons, section edit/expansion policy, policy card and summary mapping remain workspace-owned. The compatibility alias @company/screen-templates points to workspace; use @workspace/screen-templates for business templates and @framework/screen-templates for generic primitives. Framework must never import workspace.
+Platform owns the generic scoped resolver (`framework/configuration/templates.ts`), rendering runtime, design system and application-independent layout and display primitives in `framework/layout-primitives`. Development owns all 22 business template IDs, slot contracts, scoped configuration/provider and the renderer registry in `app/templates`. The workspace adapters in layouts.tsx, pages.tsx, basic-pages.tsx and WorkflowLayout.tsx compose platform primitives; workflow-specific icons, section edit/expansion policy, policy card and summary mapping remain workspace-owned. Import business templates from `#app/templates/index.tsx` and generic primitives from `#framework/layout-primitives/index.tsx`. Framework must never import app code.
 
-Template IDs and sparse scoped settings are authored in each screen's [local metadata](screen-configuration.md#screen-owned-configuration). [screen-resolver.ts](../../workspace/tenants/catalogue/src/configuration/screen-resolver.ts) selects scoped rules and resolves allowed template IDs and properties; its template resolution is stateless and shares only immutable authored fragments. The workspace registry binds IDs to executable React renderers. Arbitrary executable configuration and unregistered IDs are rejected.
+Template IDs and sparse scoped settings are authored in each screen's [local metadata](screen-configuration.md#screen-owned-configuration). [screen-resolver.ts](../../app/configuration/catalogue/screen-resolver.ts) selects scoped rules and resolves allowed template IDs and properties; its template resolution is stateless and shares only immutable authored fragments. The workspace registry binds IDs to executable React renderers. Arbitrary executable configuration and unregistered IDs are rejected.
 
 <a name="screen-templates--platform-primitive-api"></a>
 
@@ -120,12 +120,12 @@ Template IDs and sparse scoped settings are authored in each screen's [local met
 
 | Primitive | Inputs / responsibility | Workspace consumer |
 | --- | --- | --- |
-| [SingleColumn, TwoColumn, SplitPanel](../../framework/screen-templates/src/layouts.tsx) | main, aside, position, sideBySide, asideFirst, optional weight and gap; preserve keyed slots | Workflow, search and basic split patterns |
+| [SingleColumn, TwoColumn, SplitPanel](../../framework/layout-primitives/layouts.tsx) | main, aside, position, sideBySide, asideFirst, optional weight and gap; preserve keyed slots | Workflow, search and basic split patterns |
 | TabbedLayout | items, accessible label, initialId, deferInactive, revealAll; local tab state | Workflow tab adapter |
 | ResponsiveGrid, CenteredLayout, LayoutPanel | Responsive arrangement, width, density and overflow | Selection, reports, completion and basic panels |
-| [PageFrame, StepFrame, ActionBar](../../framework/screen-templates/src/frames.tsx) | Caller-resolved title, layout values, steps, progress label and action content | All page and workflow frames |
-| [ComparisonTable, Timeline](../../framework/screen-templates/src/display.tsx) | Caller-supplied rows/columns, labels or entries | Comparison and history templates |
-| [FormSection, LoadingState, ErrorState](../../framework/screen-templates/src/index.tsx) | Generic section/status UI | Business screens |
+| [PageFrame, StepFrame, ActionBar](../../framework/layout-primitives/frames.tsx) | Caller-resolved title, layout values, steps, progress label and action content | All page and workflow frames |
+| [ComparisonTable, Timeline](../../framework/layout-primitives/display.tsx) | Caller-supplied rows/columns, labels or entries | Comparison and history templates |
+| [FormSection, LoadingState, ErrorState](../../framework/layout-primitives/index.tsx) | Generic section/status UI | Business screens |
 
 The platform does not resolve business template IDs, choose screens, read workspace metadata or infer whether a section/action is mandatory. Workspace computes slot order and reveal policy from the resolved scope configuration; platform only renders the supplied contract. No changes to the 22 IDs, screen metadata, generated configuration, actions or navigation.
 
@@ -224,12 +224,12 @@ Template layouts consume explicit aside section metadata and a registered deferr
 
 | Category | Template IDs | Required content / inputs | Output / use | Source |
 | --- | --- | --- | --- | --- |
-| Registration / edit | registration-two-column, registration-single-column, registration-tabbed | Frame title, steps, step, subtitle, ordered section nodes, aside, actions | Input form / update form | [A101](../screens/A101.md), [layouts](../../workspace/screen-templates/src/layouts.tsx) |
-| Confirmation | confirmation-two-column, confirmation-single-column, confirmation-tabbed | Same frame and layout slots; caller-supplied reviewed snapshot and controls | Read-only review / edit / submit | [A102](../screens/A102.md), [workflow frame](../../workspace/screen-templates/src/WorkflowLayout.tsx) |
-| Completion | completion-centered, completion-wide | Frame and result children | Success/receipt/details | [A103](../screens/A103.md), [pages](../../workspace/screen-templates/src/pages.tsx) |
-| Dashboard | dashboard-standard, dashboard-compact | title, children; optional actions | Workspace overview, cards | [A104](../screens/A104.md), [pages](../../workspace/screen-templates/src/pages.tsx) |
-| Search / list | search-stacked, search-side-filter | title, filters, result children | Search results / table | [A105](../screens/A105.md), [pages](../../workspace/screen-templates/src/pages.tsx) |
-| Details | details-standard | children; optional summary | Customer/policy details | [basic-pages](../../workspace/screen-templates/src/basic-pages.tsx) |
+| Registration / edit | registration-two-column, registration-single-column, registration-tabbed | Frame title, steps, step, subtitle, ordered section nodes, aside, actions | Input form / update form | [A101](../screens/A101.md), [layouts](../../app/templates/layouts.tsx) |
+| Confirmation | confirmation-two-column, confirmation-single-column, confirmation-tabbed | Same frame and layout slots; caller-supplied reviewed snapshot and controls | Read-only review / edit / submit | [A102](../screens/A102.md), [workflow frame](../../app/templates/WorkflowLayout.tsx) |
+| Completion | completion-centered, completion-wide | Frame and result children | Success/receipt/details | [A103](../screens/A103.md), [pages](../../app/templates/pages.tsx) |
+| Dashboard | dashboard-standard, dashboard-compact | title, children; optional actions | Workspace overview, cards | [A104](../screens/A104.md), [pages](../../app/templates/pages.tsx) |
+| Search / list | search-stacked, search-side-filter | title, filters, result children | Search results / table | [A105](../screens/A105.md), [pages](../../app/templates/pages.tsx) |
+| Details | details-standard | children; optional summary | Customer/policy details | [basic-pages](../../app/templates/basic-pages.tsx) |
 | Master–detail | master-detail | list, detail | Selected record and details | same |
 | Selection | selection-grid | items (stable id, React node); optional filters, empty | Product/plan choices | same |
 | Documents | documents-standard | documents; optional upload | Attachments and file area | same |
@@ -258,20 +258,20 @@ All basic patterns use BasicScreenTemplate with a discriminated kind and title, 
 
 | File | Responsibility |
 | --- | --- |
-| [registry.tsx](../../workspace/screen-templates/src/registry.tsx) | Registered IDs and compatible template entrypoints |
-| [basic-pages.tsx](../../workspace/screen-templates/src/basic-pages.tsx) | Typed basic business slot contracts; composes platform layouts and display primitives |
-| [layouts.tsx](../../workspace/screen-templates/src/layouts.tsx) | Workspace workflow layout adapters; provide aside order, tab labels and reveal policy |
-| [pages.tsx](../../workspace/screen-templates/src/pages.tsx) | Workspace page/search/completion adapters; supply resolved labels and settings |
-| [WorkflowLayout.tsx](../../workspace/screen-templates/src/WorkflowLayout.tsx) | Workflow frame/action adapters, business sections, policy card and summary mapping |
-| [context.tsx](../../workspace/screen-templates/src/context.tsx) | ScreenTemplateProvider, resolved settings |
-| [index.tsx](../../workspace/screen-templates/src/index.tsx) | Public workspace exports |
-| [framework design-system controls](../../framework/design-system/src/enterprise-controls.tsx) | Business-independent interaction primitives |
-| [framework screen primitives](../../framework/screen-templates/src/index.tsx) | FormSection, LoadingState, ErrorState and generic layouts, frames, action bar and display components |
-| [platform layouts](../../framework/screen-templates/src/layouts.tsx), [frames](../../framework/screen-templates/src/frames.tsx), [display](../../framework/screen-templates/src/display.tsx) | Application-independent rendering; explicit props, no workspace imports |
-| [platform layout tests](../../workspace/tests/platform-layouts.vitest.tsx) | Direct generic API tests for slot order/state, tabs, focus, actions and display |
-| [basic template stories](../../workspace/screen-templates/src/basic-pages.stories.tsx), [existing template stories](../../workspace/screen-templates/src/existing-pages.stories.tsx) | All 22 IDs and a stacked variant |
-| [enterprise control stories](../../framework/design-system/src/enterprise-controls.stories.tsx) | Interactive examples with synthetic data |
-| [template tests](../../workspace/tests/basic-templates.vitest.tsx), [control tests](../../workspace/tests/enterprise-controls.vitest.tsx) | Slot preservation, data display, controlled actions, validation and UI state |
+| [registry.tsx](../../app/templates/registry.tsx) | Registered IDs and compatible template entrypoints |
+| [basic-pages.tsx](../../app/templates/basic-pages.tsx) | Typed basic business slot contracts; composes platform layouts and display primitives |
+| [layouts.tsx](../../app/templates/layouts.tsx) | Workspace workflow layout adapters; provide aside order, tab labels and reveal policy |
+| [pages.tsx](../../app/templates/pages.tsx) | Workspace page/search/completion adapters; supply resolved labels and settings |
+| [WorkflowLayout.tsx](../../app/templates/WorkflowLayout.tsx) | Workflow frame/action adapters, business sections, policy card and summary mapping |
+| [context.tsx](../../app/templates/context.tsx) | ScreenTemplateProvider, resolved settings |
+| [index.tsx](../../app/templates/index.tsx) | Public workspace exports |
+| [framework design-system controls](../../framework/design-system/enterprise-controls.tsx) | Business-independent interaction primitives |
+| [framework screen primitives](../../framework/layout-primitives/index.tsx) | FormSection, LoadingState, ErrorState and generic layouts, frames, action bar and display components |
+| [platform layouts](../../framework/layout-primitives/layouts.tsx), [frames](../../framework/layout-primitives/frames.tsx), [display](../../framework/layout-primitives/display.tsx) | Application-independent rendering; explicit props, no workspace imports |
+| [platform layout tests](../../app/tests/platform-layouts.vitest.tsx) | Direct generic API tests for slot order/state, tabs, focus, actions and display |
+| [basic template stories](../../app/templates/basic-pages.stories.tsx), [existing template stories](../../app/templates/existing-pages.stories.tsx) | All 22 IDs and a stacked variant |
+| [enterprise control stories](../../framework/design-system/enterprise-controls.stories.tsx) | Interactive examples with synthetic data |
+| [template tests](../../app/tests/basic-templates.vitest.tsx), [control tests](../../app/tests/enterprise-controls.vitest.tsx) | Slot preservation, data display, controlled actions, validation and UI state |
 
 Platform owns generic UI controls, layout/frame/display primitives and lifecycle; development owns business templates, the 22 registered IDs, scope provider, screen metadata, START, queries, navigation and backend integrations. See [platform primitive API](#screen-templates--platform-primitive-api). Do not move business IDs into framework. No new package, runtime template engine or generated registry.
 
@@ -279,7 +279,7 @@ Platform owns generic UI controls, layout/frame/display primitives and lifecycle
 
 ### 4. Common enterprise UI controls
 
-Import these from @framework/design-system (existing @company/design-system alias also works). These primitives are controlled by the screen. They are not automatically configured by arbitrary metadata keys; use local typed React props or existing registered AppField/AppButton configuration.
+Import these from `#framework/design-system/index.tsx`. These primitives are controlled by the screen. They are not automatically configured by arbitrary metadata keys; use local typed React props or existing registered AppField/AppButton configuration.
 
 | Control | Inputs | Outputs / behavior |
 | --- | --- | --- |
@@ -365,7 +365,7 @@ Run `pnpm storybook`, then http://localhost:6006:
 
 Stories contain synthetic values, not actual business screens. Disabled business actions do not call APIs. Interactive generic controls operate on local sample state.
 
-Run `pnpm exec vitest run workspace/tests/basic-templates.vitest.tsx workspace/tests/enterprise-controls.vitest.tsx workspace/tests/platform-layouts.vitest.tsx workspace/tests/components.vitest.tsx`, `pnpm verify:config`, `pnpm verify:config-boundary`, `pnpm verify:layout`, `pnpm verify:docs`, lint, typecheck, production and Storybook builds and required CI. Test keyboard/focus, empty/loading/error, scoped layout, responsive overflow and physical iPad separately; JSDOM is not browser/device acceptance evidence.
+Run `pnpm exec vitest run app/tests/basic-templates.vitest.tsx app/tests/enterprise-controls.vitest.tsx app/tests/platform-layouts.vitest.tsx app/tests/components.vitest.tsx`, `pnpm verify:config`, `pnpm verify:config-boundary`, `pnpm verify:layout`, `pnpm verify:docs`, lint, typecheck, production and Storybook builds and required CI. Test keyboard/focus, empty/loading/error, scoped layout, responsive overflow and physical iPad separately; JSDOM is not browser/device acceptance evidence.
 
 No new numbered screen, business API, file storage, electronic signature, charting library or production authentication is introduced. Implement those against actual requirements, and reuse current templates instead of creating unnecessary copies.
 
@@ -383,14 +383,14 @@ Brand styling is separate from business policy, permissions and screen compositi
 
 | File | Responsibility |
 | --- | --- |
-| `framework/core/contracts/src/index.ts` | Serializable Brand token contract |
-| `framework/design-system/src/index.tsx` | createBrandTheme, DesignProvider, shared MUI control defaults |
-| `workspace/tenants/catalogue/src/configuration/main-brand.ts` | Main company brand and inherited defaults |
-| `workspace/tenants/catalogue/src/configuration/tenants/<tenant>/tenant.ts` | Sparse tenant override |
-| `workspace/tenants/catalogue/src/configuration/policy.ts` | Resolve default, parent and child overrides in ancestry order |
-| `workspace/shell/src/branding.tsx` | Main-brand header and footer, outside the tenant theme |
-| `workspace/apps/portal/app/layout.tsx` | Main-brand provider for every route |
-| `workspace/apps/portal/src/composition/tenant-product-layout.tsx` | Effective tenant provider for authorized page only; application reuses snapshot policy brand |
+| `framework/contracts/index.ts` | Serializable Brand token contract |
+| `framework/design-system/index.tsx` | createBrandTheme, DesignProvider, shared MUI control defaults |
+| `app/configuration/catalogue/main-brand.ts` | Main company brand and inherited defaults |
+| `app/tenants/<tenant>/tenant.ts` | Sparse tenant override |
+| `app/configuration/catalogue/policy.ts` | Resolve default, parent and child overrides in ancestry order |
+| `app/shell/branding.tsx` | Main-brand header and footer, outside the tenant theme |
+| `app/portal/app/layout.tsx` | Main-brand provider for every route |
+| `app/portal/src/composition/tenant-product-layout.tsx` | Effective tenant provider for authorized page only; application reuses snapshot policy brand |
 
 <a name="branding--inheritance"></a>
 
@@ -452,14 +452,14 @@ The Life product adds 13 design/premium/payout fields and scoped presentation; s
 
 | File/directory | Responsibility |
 | --- | --- |
-| workspace/shell/src/index.tsx | Application header and providers |
-| workspace/workflows/application | Form and typed navigation |
-| workspace/screens/A101-information-registration/client/ | Registration, composition and actions |
-| workspace/screens/A102-confirmation/client/ | Confirmation, composition, acknowledgement and mutation |
-| workspace/screens/A103-completion/client/screen.tsx | Receipt-guarded completion |
-| workspace/screen-templates/src | Frames, progress, layouts, sections and actions |
-| workspace/screens/metadata | Screen identity/descriptor assembly and shared configuration data |
-| workspace/screens/<screen>/configuration | Scoped presentation and template choice |
+| app/shell/index.tsx | Application header and providers |
+| app/journeys/application | Form and typed navigation |
+| app/screens/application/A101-information-registration/client/ | Registration, composition and actions |
+| app/screens/application/A102-confirmation/client/ | Confirmation, composition, acknowledgement and mutation |
+| app/screens/application/A103-completion/client/screen.tsx | Receipt-guarded completion |
+| app/templates | Frames, progress, layouts, sections and actions |
+| app/screens/metadata | Screen identity/descriptor assembly and shared configuration data |
+| app/screens/<screen>/configuration | Scoped presentation and template choice |
 
 See [template contract](#screen-templates), [screen actions](workflow-and-interactions.md#screen-actions), [A101 execution trace](a101-execution-walkthrough.md#a101-execution-walkthrough).
 

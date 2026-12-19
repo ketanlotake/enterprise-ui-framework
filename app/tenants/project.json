@@ -1,0 +1,14 @@
+{
+  "name": "tenants",
+  "sourceRoot": "app/tenants",
+  "projectType": "library",
+  "tags": ["scope:shared", "type:foundation", "owner:development"],
+  "targets": {
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "eslint \"app/tenants/**/*.{ts,tsx}\" --ignore-pattern \"**/extensions/**\""
+      }
+    }
+  }
+}

@@ -1,20 +1,23 @@
 import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync } from 'node:fs';
-import { registrationCommonComponents } from '../workspace/screens/A101-information-registration/components/common.ts';
-import { resolveRegistrationEvents } from '../workspace/screens/A101-information-registration/actions.ts';
-import { SCREEN_IDS, screenIdentities } from '../workspace/screens/catalogue/identities.ts';
-const fieldPrefix = SCREEN_IDS.registration + '.field.';
+import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { screenFolders } from './screen-folders.mjs';
+import { registrationCommonComponents } from '../app/screens/application/A101-information-registration/components/common.ts';
+import { resolveRegistrationEvents } from '../app/screens/application/A101-information-registration/actions.ts';
 import {
-    screenMetadata,
-    screenRuleLoaders,
-    loadAllScreenRules,
-    loadScreenRules,
-} from '../workspace/screens/catalogue/catalogue.server.ts';
+    SCREEN_IDS,
+    screenIdentities,
+    screenNavigation,
+} from '../app/screens/catalogue/identities.ts';
+import { PERMISSIONS } from '../app/configuration/scope.ts';
+const fieldPrefix = SCREEN_IDS.registration + '.field.';
+import { screenMetadata } from '../app/screens/catalogue/catalogue.server.ts';
+import { loadAllScreenRules, loadScreenRules } from '../app/configuration/catalogue/scope-rules.ts';
 // Discovery validates author-owned descriptors; it does not generate registries.
-const screenRoot = new URL('../workspace/screens/', import.meta.url);
-const folders = readdirSync(screenRoot, { withFileTypes: true })
-    .filter((e) => e.isDirectory() && /^A\d+-/.test(e.name))
-    .map((e) => e.name)
-    .sort();
+const repoRoot = fileURLToPath(new URL('../', import.meta.url));
+const screenPaths = new Map(screenFolders(repoRoot).map(({ name, path }) => [name, path]));
+const folders = [...screenPaths.keys()].sort();
 const identities = screenIdentities.map((x) => x.folder).sort();
 if (JSON.stringify(folders) !== JSON.stringify(identities))
     throw Error('Screen folders, identities and metadata must match');
@@ -25,7 +28,7 @@ for (const folder of folders) {
         'client/screen.tsx',
         'client/project.json',
     ])
-        if (!existsSync(new URL(folder + '/' + file, screenRoot)))
+        if (!existsSync(join(screenPaths.get(folder), file)))
             throw Error('Missing screen-owned file: ' + folder + '/' + file);
 }
 if (
@@ -33,6 +36,17 @@ if (
     new Set(screenIdentities.map((x) => x.key)).size !== screenIdentities.length
 )
     throw Error('Duplicate screen identity');
+// Menu and URL come from screen metadata (ADR-043): one screen per path, known permissions only.
+{
+    const paths = screenNavigation.map((entry) => entry.path);
+    if (new Set(paths).size !== paths.length) throw Error('Duplicate screen navigation path');
+    for (const entry of screenNavigation) {
+        if (!/^([a-z0-9-]+(\/[a-z0-9-]+)*)?$/.test(entry.path))
+            throw Error('Invalid navigation path for ' + entry.screenId + ': ' + entry.path);
+        if (entry.permission !== undefined && !PERMISSIONS.includes(entry.permission))
+            throw Error('Unknown navigation permission for ' + entry.screenId);
+    }
+}
 for (const identity of screenIdentities) {
     if (
         !identity.folder.startsWith(identity.id + '-') ||
@@ -48,21 +62,23 @@ for (const identity of screenIdentities) {
     )
         throw Error('Invalid screen descriptor: ' + identity.id);
 }
-import { productRegistrations } from '../workspace/tenants/catalogue/src/configuration/product-registry.ts';
+import { productRegistrations } from '../app/products/registry.ts';
 import {
     buildProductTenantRestrictions,
     productAllowsTenant,
-} from '../workspace/tenants/catalogue/src/eligibility.ts';
-import { tenantCatalogue } from '../workspace/tenants/catalogue/src/configuration/index.ts';
-import { assertComponentId } from '../workspace/tenants/catalogue/src/configuration/component-ids.ts';
+} from '../app/configuration/eligibility.ts';
+import { tenantCatalogue } from '../app/configuration/catalogue/index.ts';
+import { assertComponentId } from '../app/configuration/catalogue/component-ids.ts';
 import {
     compositionDefinitions,
     resolveScreenComposition,
     resolveSharedComponents,
-} from '../workspace/tenants/catalogue/src/configuration/composition.ts';
-import { templateDefinitions } from '../workspace/tenants/catalogue/src/configuration/contracts.ts';
-import { resolvePolicy } from '../workspace/tenants/catalogue/src/configuration/policy.ts';
-import { resolveScreenConfiguration } from '../workspace/tenants/catalogue/src/configuration/screen-resolver.ts';
+} from '../app/configuration/catalogue/composition.ts';
+import { templateDefinitions } from '../app/configuration/catalogue/contracts.ts';
+import { resolvePolicy } from '../app/configuration/catalogue/policy.ts';
+import { resolveScreenConfiguration } from '../app/configuration/catalogue/screen-resolver.ts';
+import { resolveApplicationJourney } from '../app/configuration/catalogue/journey-resolver.ts';
+import { APPLICATION_STAGES } from '../app/journeys/application/definition/journey.ts';
 import {
     createHierarchy,
     mergeComponentConfiguration,
@@ -70,11 +86,38 @@ import {
     componentTreeIds,
     mergeComponentEvents,
     summaryFieldIds,
-} from '../framework/configuration/src/index.ts';
+} from '../framework/configuration/index.ts';
 const catalogue = tenantCatalogue,
     hierarchy = createHierarchy(catalogue.tenants),
     products = Object.keys(catalogue.products);
 const productTenants = buildProductTenantRestrictions(hierarchy.ids, productRegistrations);
+const identity = {
+    version: catalogue.version,
+    products,
+    ...(Object.keys(productTenants).length ? { productTenants } : {}),
+    tenants: Object.fromEntries(
+        Object.entries(catalogue.tenants).map(([id, t]) => [
+            id,
+            t.parentId ? { parentId: t.parentId } : {},
+        ]),
+    ),
+};
+const scopeIndexSource =
+    '/** Generated minimal identity metadata. Do not edit. Run pnpm compile:config. */\nexport default ' +
+    JSON.stringify(identity, null, 2) +
+    ' as const;\n';
+// A new tenant or product changes the scope index that the resolvers below already imported, so
+// write it first and run again in a fresh process (generators rely on this; ADR-044).
+{
+    const target = new URL('../app/configuration/scope-index.ts', import.meta.url);
+    if (!process.argv.includes('--check') && readFileSync(target, 'utf8') !== scopeIndexSource) {
+        writeFileSync(target, scopeIndexSource);
+        const rerun = spawnSync(process.execPath, [...process.execArgv, ...process.argv.slice(1)], {
+            stdio: 'inherit',
+        });
+        process.exit(rerun.status ?? 1);
+    }
+}
 // Validate every authored scope and component before resolving eligible screens.
 for (const [id, descriptor] of Object.entries(screenMetadata)) {
     const rules = await loadAllScreenRules(id);
@@ -83,20 +126,9 @@ for (const [id, descriptor] of Object.entries(screenMetadata)) {
             throw Error('Shared component ID must use shared. prefix: ' + local);
         assertComponentId(id + '.' + local);
     }
-    const folder = descriptor.identity.folder;
-    for (const kind of ['products', 'tenants']) {
-        const directory = new URL(folder + '/rules/scope/' + kind + '/', screenRoot);
-        const files = existsSync(directory)
-            ? readdirSync(directory)
-                  .filter((name) => name.endsWith('.ts'))
-                  .sort()
-            : [];
-        const owners = Object.keys(screenRuleLoaders[id]?.[kind] ?? {});
-        const registered = owners.map((name) => name + '.ts').sort();
-        if (JSON.stringify(files) !== JSON.stringify(registered)) {
-            throw Error('Unregistered screen rule module: ' + id + '/' + kind);
-        }
-    }
+    for (const legacy of ['rules/scope', 'rules.server.ts'])
+        if (existsSync(join(screenPaths.get(descriptor.identity.folder), legacy)))
+            throw Error('Use overrides/<scope>.ts instead of ' + legacy + ': ' + id);
     for (const product of Object.keys(descriptor.productComponents))
         if (!products.includes(product))
             throw Error('Unknown component product: ' + id + '/' + product);
@@ -203,7 +235,14 @@ for (const tenantId of hierarchy.ids)
                 count++;
             }
         }
-        if (eligible) scopes.push({ ...scope, policy, components: registrationComponents ?? {} });
+        const journey = await resolveApplicationJourney(scope, ancestry);
+        if (
+            journey.steps.length !== APPLICATION_STAGES.length ||
+            APPLICATION_STAGES.some((stage, i) => journey.steps[i]?.stage !== stage)
+        )
+            throw Error('Journey stages must stay in order: ' + tenantId + '/' + productId);
+        if (eligible)
+            scopes.push({ ...scope, policy, journey, components: registrationComponents ?? {} });
     }
 const constraintKeys = [
     'required',
@@ -232,11 +271,13 @@ function backendProperties(scopes) {
     ];
     const put = (key, value) => lines.push(key + '=' + escapeProperty(value));
     put('scope.count', scopes.length);
-    scopes.forEach(({ tenantId, productId, policy, components }, i) => {
+    scopes.forEach(({ tenantId, productId, policy, journey, components }, i) => {
         const p = 'scope.' + i + '.';
         put(p + 'tenant', tenantId);
         put(p + 'product', productId);
         put(p + 'employerRequired', policy.employerRequired);
+        // The backend maps each persisted stage to the screen the scope's journey uses.
+        for (const { stage, screen } of journey.steps) put(p + 'journey.' + stage, screen);
         put(p + 'coverage.count', policy.coverageOptions.length);
         policy.coverageOptions.forEach((value, j) => put(p + 'coverage.' + j, value));
         const fields = Object.entries(components).filter(
@@ -259,34 +300,21 @@ function backendProperties(scopes) {
     return lines.join('\n') + '\n';
 }
 
-const identity = {
-    version: catalogue.version,
-    products,
-    ...(Object.keys(productTenants).length ? { productTenants } : {}),
-    tenants: Object.fromEntries(
-        Object.entries(catalogue.tenants).map(([id, t]) => [
-            id,
-            t.parentId ? { parentId: t.parentId } : {},
-        ]),
-    ),
-};
 const outputs = {
-    'workspace/tenants/catalogue/src/scope-index.ts':
-        '/** Generated minimal identity metadata. Do not edit. Run pnpm compile:config. */\nexport default ' +
-        JSON.stringify(identity, null, 2) +
-        ' as const;\n',
-    'workspace/backend/generated/configuration.properties': backendProperties(scopes),
+    'app/configuration/scope-index.ts': scopeIndexSource,
+    'backend/generated/configuration.properties': backendProperties(scopes),
 };
-const configRoot = new URL('../workspace/tenants/catalogue/src/', import.meta.url);
+// Nx project.json files are build metadata, not application configuration.
 function rejectJson(dir) {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
         const url = new URL(entry.name + (entry.isDirectory() ? '/' : ''), dir);
         if (entry.isDirectory()) rejectJson(url);
-        else if (entry.name.endsWith('.json'))
+        else if (entry.name.endsWith('.json') && entry.name !== 'project.json')
             throw Error('Application configuration JSON is forbidden: ' + url.pathname);
     }
 }
-rejectJson(configRoot);
+for (const owner of ['configuration', 'products', 'tenants'])
+    rejectJson(new URL('../app/' + owner + '/', import.meta.url));
 for (const [name, content] of Object.entries(outputs)) {
     const target = new URL('../' + name, import.meta.url);
     if (process.argv.includes('--check')) {

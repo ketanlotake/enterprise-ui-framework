@@ -4,7 +4,7 @@
 
 ## 1. Common workflow and data
 
-Uses shared A101 registration, A102 confirmation and A103 completion. No Life-specific design or lifeDesign inputs. Common party/payment fields and employer constraints are documented in [A101](../screens/A101.md); transport contract in [OpenAPI](../../workspace/contracts/openapi.yaml).
+Uses shared A101 registration, A102 confirmation and A103 completion. No Life-specific design or lifeDesign inputs. Common party/payment fields and employer constraints are documented in [A101](../screens/A101.md); transport contract in [OpenAPI](../../app/contracts/openapi.yaml).
 
 | Field | Options / rule |
 | --- | --- |
@@ -23,11 +23,11 @@ Coverage renderer replacement belongs to A101 screen metadata; coverage options 
 
 ## 3. Implementation
 
-- [Product policy](../../workspace/tenants/catalogue/src/configuration/products/health/definition.ts): base options and compatible alternate renderer ID.
-- [Product UI](../../workspace/screens/A101-information-registration/client/products/health.tsx): coverage selection and label mapping.
-- [Lazy host](../../workspace/apps/portal/src/composition/products/health.tsx): common coverage binding and Delta-20 extension.
-- [A101 Health rules](../../workspace/screens/A101-information-registration/rules/scope/products/health.ts): scoped structural replacement.
-- [Delta-20 policy](../../workspace/tenants/catalogue/src/configuration/tenants/delta/sub-tenants/delta-20/tenant.ts): narrowed coverage and employer rule.
+- [Product policy](../../app/products/health/definition.ts): base options and compatible alternate renderer ID.
+- [Product UI](../../app/screens/application/A101-information-registration/client/products/health.tsx): coverage selection and label mapping.
+- [Lazy host](../../app/portal/src/composition/products/health.tsx): common coverage binding and Delta-20 extension.
+- [A101 Delta-20 Health override](../../app/screens/application/A101-information-registration/overrides/delta-20.health.ts): scoped structural replacement.
+- [Delta-20 policy](../../app/tenants/delta/subtenants.ts): narrowed coverage and employer rule.
 
 ## 4. Acceptance and open decisions
 

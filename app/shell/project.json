@@ -1,0 +1,14 @@
+{
+  "name": "platform-shell",
+  "sourceRoot": "app/shell",
+  "projectType": "library",
+  "tags": ["scope:app", "type:shell", "owner:development"],
+  "targets": {
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "eslint app/shell"
+      }
+    }
+  }
+}

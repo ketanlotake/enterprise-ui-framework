@@ -12,8 +12,8 @@
 **/*.tsbuildinfo
 
 # Generated metadata and clients: preserve generator-owned output exactly.
-workspace/tenants/catalogue/src/scope-index.ts
-workspace/backend/generated/
-workspace/services/data-access/generated/
+app/configuration/scope-index.ts
+backend/generated/
+app/data-access/generated/
 **/next-env.d.ts
 pnpm-lock.yaml

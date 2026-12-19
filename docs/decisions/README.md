@@ -53,6 +53,11 @@
 | [ADR-038 — Shared screen renderer and workflow entries](ADR-038.md) | Implemented on branch, pending review |
 
 | [ADR-039 — Component-owned resolved presentation](ADR-039.md) | Implemented on task branch; exact-revision CI and owner review required |
+| [ADR-040 — Folder structure for multi-tenant scale](ADR-040.md) | STRUCT-01 to 05 implemented on one task branch; exact-revision CI and owner review required |
+| [ADR-041 — File-name scopes, shared section variants and generated loader indexes](ADR-041.md) | Implemented on task branch; partly supersedes ADR-012 |
+| [ADR-042 — Application journey as data](ADR-042.md) | Implemented on task branch (replace only) |
+| [ADR-043 — Menu from screen metadata and one page route](ADR-043.md) | Implemented on task branch; partly supersedes ADR-016 |
+| [ADR-044 — Generators and configuration report](ADR-044.md) | Implemented on task branch |
 
 ADRs preserve the decision context at the time it was made. Current instructions are in [architecture](../03-system-design.md#architecture). Historical verification is not evidence of current CI. Use the [ADR template](template.md) for new material decisions.
 

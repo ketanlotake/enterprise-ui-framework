@@ -102,21 +102,22 @@ Next.js handles authorized routes, server-rendered context/configuration and sam
 
 | Directory | Owner | Purpose |
 | --- | --- | --- |
-| `framework/core/contracts` | Platform | Generic typed contracts |
+| `framework/contracts` | Platform | Generic typed contracts |
 | `framework/configuration` | Platform | Scope hierarchy, immutable merge, composition, templates |
-| `framework/client/screen-engine` | Platform | Screen entry, START, actions, transition guard helper |
-| `framework/design-system`, `framework/screen-templates` | Platform | Generic controls, providers, layout/frame/display primitives |
-| `framework/server/request-pipeline`, `framework/http-client` | Platform | Request context, safe execution and transport |
-| `workspace/apps/portal` | Development | Routes, session/access adapter, composition root and services |
-| `workspace/screens` | Development | Numbered screens, local configuration, server composer and client interaction |
-| `workspace/workflows` | Development | Shared journey model, transition rules and mounted runtime |
-| `workspace/screen-templates` | Development | Business template compositions, scoped adapters and renderer registry |
-| `workspace/screens/*/client`, `workspace/screens/shared`, `workspace/screens/catalogue` | Development | Screen-specific UI, cross-screen helpers and shared data-only descriptors |
-| `workspace/tenants`, `workspace/shell` | Development | Policy, branding, workspace providers |
-| `workspace/services/data-access`, `workspace/contracts` | Frontend/backend | Typed transport, Zod schemas and OpenAPI |
-| `workspace/backend` | Backend | Java controllers, services, policy and demo repository |
+| `framework/screen-engine` | Platform | Screen entry, START, actions, transition guard helper |
+| `framework/design-system`, `framework/layout-primitives` | Platform | Generic controls, providers, layout/frame/display primitives |
+| `framework/request-pipeline`, `framework/http-client` | Platform | Request context, safe execution and transport |
+| `app/portal` | Development | Routes, session/access adapter, composition root and services |
+| `app/screens` | Development | Numbered screens, local configuration, server composer and client interaction |
+| `app/journeys` | Development | Shared journey model, transition rules and mounted runtime |
+| `app/templates` | Development | Business template compositions, scoped adapters and renderer registry |
+| `app/screens/*/client`, `app/screens/shared`, `app/screens/catalogue` | Development | Screen-specific UI, cross-screen helpers and shared data-only descriptors |
+| `app/products`, `app/tenants` | Development | One folder per product and tenant: definitions, policy, branding and shared metadata |
+| `app/configuration`, `app/shell` | Development | Scope, policy and screen resolution; workspace providers |
+| `app/data-access`, `app/contracts` | Frontend/backend | Typed transport, Zod schemas and OpenAPI |
+| `backend` | Backend | Java controllers, services, policy and demo repository |
 
-Dependencies point from workspace toward framework. Framework must not import workspace business IDs or modules. Nx/ESLint and layout guards enforce declared boundaries; actual owner teams still need repository configuration. See [responsibility hierarchy](reference/screen-configuration.md#responsibility-hierarchy), [ownership](reference/screen-configuration.md#workspace-framework) and [developer change guide](05-developer-handbook.md#developer-change-guide).
+Dependencies point from `app` toward `framework`. Framework must not import app business IDs or modules. See [folder structure](reference/screen-configuration.md#folder-structure). Nx/ESLint and layout guards enforce declared boundaries; actual owner teams still need repository configuration. See [responsibility hierarchy](reference/screen-configuration.md#responsibility-hierarchy), [ownership](reference/screen-configuration.md#workspace-framework) and [developer change guide](05-developer-handbook.md#developer-change-guide).
 
 <a name="architecture--3-technology-and-status"></a>
 
@@ -206,7 +207,7 @@ flowchart TD
     I --> J[Validated response or safe error]
 ```
 
-Sources: [BFF adapter](../workspace/apps/portal/src/api/bff.ts), [services](../workspace/apps/portal/src/api/services.ts), [browser data access](../workspace/services/data-access/src/index.ts), [server data access](../workspace/services/data-access/src/server.ts), [OpenAPI](../workspace/contracts/openapi.yaml). Context is independently constructed per request and passed to dependency-injected service functions; no mutable request fields in services. API route/session endpoints have separate lifecycles. The demo access adapter is local-only and must be replaced for production.
+Sources: [BFF adapter](../app/portal/src/api/bff.ts), [services](../app/portal/src/api/services.ts), [browser data access](../app/data-access/index.ts), [server data access](../app/data-access/server.ts), [OpenAPI](../app/contracts/openapi.yaml). Context is independently constructed per request and passed to dependency-injected service functions; no mutable request fields in services. API route/session endpoints have separate lifecycles. The demo access adapter is local-only and must be replaced for production.
 
 Validation exists at UI, BFF and Java boundaries; frontend UI rules are not authorization and the demo backend is not equivalent to full Life schema validation. Never treat an uncertain response as a confirmed failed write or auto-retry submissions. Immediate prior-operation replay is implemented for the demo workflow. The UI retains the exact uncertain request in mounted state and exposes explicit retry. Refresh recovery and production idempotency history remain deferred.
 
@@ -280,7 +281,7 @@ A101–A103 share one route; no direct browser submission adapter. Each transiti
 
 ### Existing BFF routes
 
-Customer GET uses defineApi from portal/src/api/bff.ts and createApiExecutor from framework/server/request-pipeline. HTTP transport is Axios in the centralized browser and upstream clients; Next Server Actions remain the framework-native transition mechanism. Each request receives its own correlation ID, resolves authorized access, validates scope and permission, parses bounded inputs where applicable, invokes the stateless service and validates the upstream response. No shared request state or browser credentials treated as authorization. The direct applications POST and JSON workflow-transitions route are compatibility endpoints; neither drives the normal screen journey. Existing contracts remain unchanged. Direct and workflow services share configured registration field checks.
+Customer GET uses defineApi from portal/src/api/bff.ts and createApiExecutor from framework/request-pipeline. HTTP transport is Axios in the centralized browser and upstream clients; Next Server Actions remain the framework-native transition mechanism. Each request receives its own correlation ID, resolves authorized access, validates scope and permission, parses bounded inputs where applicable, invokes the stateless service and validates the upstream response. No shared request state or browser credentials treated as authorization. The direct applications POST and JSON workflow-transitions route are compatibility endpoints; neither drives the normal screen journey. Existing contracts remain unchanged. Direct and workflow services share configured registration field checks.
 
 <a name="runtime-walkthrough--failure-and-recovery"></a>
 

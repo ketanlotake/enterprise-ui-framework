@@ -15,7 +15,7 @@ const walk = (dir) =>
                 : walk(join(dir, e.name))
             : [join(dir, e.name)],
     );
-const sources = walk(join(root, 'workspace')).filter(
+const sources = walk(join(root, 'app')).filter(
     (p) =>
         /\.(ts|tsx)$/.test(p) &&
         !p.includes('/tests/') &&
@@ -34,8 +34,9 @@ function parse(path) {
     return parsed.get(path);
 }
 function locate(from, spec) {
-    const target = aliases[spec]?.[0]
-        ? resolve(root, aliases[spec][0])
+    const alias = Object.entries(aliases).find(([key]) => spec.startsWith(key.slice(0, -1)));
+    const target = alias
+        ? resolve(root, alias[1][0].slice(0, -1) + spec.slice(alias[0].length - 1))
         : spec.startsWith('.')
           ? resolve(dirname(from), spec)
           : undefined;
@@ -55,8 +56,10 @@ function visit(path, chain = []) {
     if (
         rel.endsWith('.server.ts') ||
         rel.includes('/server/compose.tsx') ||
-        rel === 'framework/http-client/src/server.ts' ||
-        /workspace\/tenants\/catalogue\/src\/(?:configuration\/|index\.ts$|manager\.ts$)/.test(rel)
+        rel === 'framework/http-client/server.ts' ||
+        /^app\/(?:configuration\/(?:catalogue\/|index\.ts$|manager\.ts$)|products\/registry\.ts$|products\/(?:contract|[^/]+\/definition)\.ts$|tenants\/(?:registry|contract|[^/]+\/(?:subtenants|tenant))\.ts$)/.test(
+            rel,
+        )
     )
         throw Error(
             'Server configuration in browser dependency graph: ' + [...chain, rel].join(' -> '),

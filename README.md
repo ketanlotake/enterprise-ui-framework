@@ -20,14 +20,14 @@ Prerequisites: Node 22.16+ (22 LTS recommended), pnpm 10, Java 21, Maven 3.9+, i
 corepack enable                 # or npm install -g pnpm@10
 pnpm install                    # creates pnpm-lock.yaml; commit it after review
 pnpm compile:config             # regenerate from typed configuration source
-cp workspace/apps/portal/.env.example workspace/apps/portal/.env.local
+cp app/portal/.env.example app/portal/.env.local
 ```
 
 Terminal 1:
 
 ```bash
 export BACKEND_DEMO_SECRET=local-backend-secret-change-before-use
-mvn -f workspace/backend/pom.xml spring-boot:run
+mvn -f backend/pom.xml spring-boot:run
 ```
 
 Terminal 2:
@@ -55,21 +55,24 @@ Application submissions require insuredPersonName and agentCode in addition to t
 
 ## Key source files
 
-- `workspace/apps/portal/app/[tenant]/[product]`: routes, layouts, permission checks, server dashboard.
-- `workspace/apps/portal/src/composition/application-workflow-entry.tsx`: application composition root, lazy product hosts and coverage renderer registrations.
-- `framework/configuration/src/composition.ts`: generic immutable structural resolver and renderer materialization; `framework/client/screen-engine/src/ScreenRuntime.tsx`: scoped execution.
-- `workspace/tenants/catalogue/src/configuration/composition.ts`: derives plans from screen-owned metadata and product capabilities. See the numbered `workspace/screens/<screen>/configuration.server.ts` files for actual local IDs and sparse overrides; `screens/metadata/catalogue.server.ts` assembles small descriptor and loader references.
-- `workspace/shell`: theme, navigation, tenant context, local React navigation state, next-intl menu translations.
+- `app/portal/app/[tenant]/[product]`: routes, layouts, permission checks, server dashboard.
+- `app/portal/src/composition/application-workflow-entry.tsx`: application composition root, lazy product hosts and coverage renderer registrations.
+- `framework/configuration/composition.ts`: generic immutable structural resolver and renderer materialization; `framework/screen-engine/ScreenRuntime.tsx`: scoped execution.
+- `app/configuration/catalogue/composition.ts`: derives plans from screen-owned metadata and product capabilities. See the numbered `app/screens/<area>/<screen>/configuration.server.ts` files for actual local IDs and sparse overrides; `app/screens/catalogue/catalogue.server.ts` assembles small descriptor and loader references.
+- `app/shell`: theme, navigation, tenant context, local React navigation state, next-intl menu translations.
 - `framework/design-system`: MUI wrapper components and theme tokens.
-- `framework/screen-templates`: generic form section, loading and error primitives.
-- `workspace/screen-templates`: development-owned registration, confirmation, completion, dashboard and search templates; scoped renderer registry. See [template contract](docs/reference/ui-catalogue.md#screen-templates).
-- `workspace/screens/A105-customer-search/client`: customer search, filtering, refresh and scoped presentation.
-- `workspace/workflows/application`: form orchestration, shared payment, validation and navigation; A102 owns submission.
-- `workspace/products/life`, `workspace/products/health`: product-specific coverage and overrides.
-- `workspace/tenants`: brand and business policy, eligibility, scoped configuration resolution and extension component.
-- `workspace/services/data-access`: runtime Zod contract validation and typed client/server adapters.
-- `workspace/backend`: Spring Boot controller, service, authorization, repository and tests.
-- `workspace/contracts/openapi.yaml`: sample API contract.
+- `framework/layout-primitives`: generic form section, loading and error primitives.
+- `app/templates`: development-owned registration, confirmation, completion, dashboard and search templates; scoped renderer registry. See [template contract](docs/reference/ui-catalogue.md#screen-templates).
+- `app/screens/customer/A105-customer-search/client`: customer search, filtering, refresh and scoped presentation.
+- `app/journeys/application`: form orchestration, shared payment, validation and navigation; A102 owns submission.
+- `app/products/<product>`: one folder per product (definition, shared metadata and helpers); `app/products/registry.ts` lists them.
+- `app/tenants/<tenant>`: one folder per tenant (brand and business policy); sub-tenants are entries in `subtenants.ts`; `app/tenants/extensions` holds the tenant extension component.
+- `app/configuration`: scope, eligibility, policy and screen configuration resolution.
+
+The full layout and import rules are in [folder structure](docs/reference/screen-configuration.md#folder-structure).
+- `app/data-access`: runtime Zod contract validation and typed client/server adapters.
+- `backend`: Spring Boot controller, service, authorization, repository and tests.
+- `app/contracts/openapi.yaml`: sample API contract.
 - `eslint.config.mjs`: Nx scope and layer restrictions; `nx.json`, each `project.json`: targets and cache configuration.
 
 ## Commands
@@ -86,9 +89,9 @@ pnpm storybook              # component documentation at localhost:6006
 pnpm storybook:build
 pnpm exec playwright install chromium
 pnpm test:e2e               # backend must be running; starts Next if needed
-mvn -f workspace/backend/pom.xml test  # backend integration tests
-pnpm generate:screen A106 policy-details
-pnpm exec nx run workspace-tools:generate-screen --id=A107 --name=another-screen
+mvn -f backend/pom.xml test  # backend integration tests
+pnpm generate:screen A106 policy-details policy
+pnpm exec nx run tools:generate-screen --id=A107 --name=another-screen --area=policy
 pnpm generate:api           # requires Java + downloads generator; generates optional client
 pnpm exec nx graph          # inspect module relationships
 ```
@@ -122,7 +125,7 @@ See [historical verification evidence](VERIFICATION.md) and the exact revision's
 
 See [Architecture and benchmark plan](docs/reference/performance.md#hierarchical-performance). Try `/delta-12/life/application` (20m only, inherited required employer) and `/delta-20/health/application` (premium only, required employer). The typed catalogue is deployment-versioned; Next imports it directly and Spring Boot loads generated effective properties. Demo access does not inherit from parents.
 
-Optional virtual threads: start Spring Boot with `ENABLE_VIRTUAL_THREADS=true` and compare against the default platform-thread mode. Run the local read-only workload using `k6 run workspace/tests/performance/read-load.js` after starting the application. Tune per-process upstream concurrency and timeouts via `.env.example`; do not treat defaults as production capacity.
+Optional virtual threads: start Spring Boot with `ENABLE_VIRTUAL_THREADS=true` and compare against the default platform-thread mode. Run the local read-only workload using `k6 run app/tests/performance/read-load.js` after starting the application. Tune per-process upstream concurrency and timeouts via `.env.example`; do not treat defaults as production capacity.
 
 ## Registration and confirmation workflow
 
@@ -134,7 +137,7 @@ See [workspace/framework separation](docs/reference/screen-configuration.md#work
 
 ## Configuration authoring
 
-Edit screen-specific presentation in workspace/screens/<screen>/configuration.server.ts and tenant/product policy in workspace/tenants/catalogue/src/configuration. Do not edit generated artifacts. Run pnpm compile:config and commit generated files; pnpm verify:config checks parity. See [typed configuration design](docs/reference/screen-configuration.md#typed-configuration), [screen composition](docs/reference/screen-configuration.md#screen-composition) and [A101 execution with inputs/outputs](docs/reference/a101-execution-walkthrough.md#a101-execution-walkthrough).
+Edit screen-specific presentation in app/screens/<screen>/configuration.server.ts and tenant/product policy in app/configuration/configuration. Do not edit generated artifacts. Run pnpm compile:config and commit generated files; pnpm verify:config checks parity. See [typed configuration design](docs/reference/screen-configuration.md#typed-configuration), [screen composition](docs/reference/screen-configuration.md#screen-composition) and [A101 execution with inputs/outputs](docs/reference/a101-execution-walkthrough.md#a101-execution-walkthrough).
 
 ## Production rendering performance
 

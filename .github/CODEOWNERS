@@ -1,16 +1,16 @@
 # Interim owner fallback; replace with verified team handles when available.
 * @ketanlotake
 /framework/ @ketanlotake
-/workspace/screens/ @ketanlotake
-/workspace/workflows/ @ketanlotake
-/workspace/screen-templates/ @ketanlotake
-/workspace/products/ @ketanlotake
-/workspace/tenants/ @ketanlotake
-/workspace/apps/portal/ @ketanlotake
-/workspace/shell/ @ketanlotake
-/workspace/backend/ @ketanlotake
-/workspace/contracts/ @ketanlotake
-/workspace/services/data-access/ @ketanlotake
+/app/screens/ @ketanlotake
+/app/journeys/ @ketanlotake
+/app/templates/ @ketanlotake
+/app/products/ @ketanlotake
+/app/tenants/ @ketanlotake
+/app/portal/ @ketanlotake
+/app/shell/ @ketanlotake
+/backend/ @ketanlotake
+/app/contracts/ @ketanlotake
+/app/data-access/ @ketanlotake
 /.github/ @ketanlotake
 /tools/ @ketanlotake
 /AGENTS.md @ketanlotake

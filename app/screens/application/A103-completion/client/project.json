@@ -1,0 +1,14 @@
+{
+  "name": "screen-a103",
+  "sourceRoot": "app/screens/application/A103-completion/client",
+  "projectType": "library",
+  "tags": ["scope:domain", "type:feature", "owner:development"],
+  "targets": {
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "eslint app/screens/application/A103-completion/client"
+      }
+    }
+  }
+}

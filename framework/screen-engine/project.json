@@ -1,0 +1,14 @@
+{
+  "name": "screen-engine",
+  "sourceRoot": "framework/screen-engine",
+  "projectType": "library",
+  "tags": ["scope:platform", "type:engine", "owner:platform"],
+  "targets": {
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "eslint framework/screen-engine"
+      }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "templates",
+  "sourceRoot": "app/templates",
+  "projectType": "library",
+  "tags": ["scope:shared", "type:ui", "owner:development"],
+  "targets": {
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "eslint app/templates"
+      }
+    }
+  }
+}
