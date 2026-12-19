@@ -92,6 +92,57 @@ export function resultAction<T>(options: {
     };
 }
 
+type ApiActionOptions<Input, Response> = Omit<
+    Parameters<typeof resultAction<Response>>[0],
+    'execute' | 'apply'
+> & {
+    api: (input: Input, signal: AbortSignal) => Promise<Response>;
+    input: () => Input;
+};
+
+/** Screen-owned request capture, optional result projection and explicit UI binding. */
+export function apiAction<Input, Response>(
+    options: ApiActionOptions<Input, Response> & {
+        mapResponse?: never;
+        apply: (value: Response) => void;
+    },
+): ReturnType<typeof resultAction<Response>>;
+export function apiAction<Input, Response, Output>(
+    options: ApiActionOptions<Input, Response> & {
+        mapResponse: (response: Response, input: Input) => Output;
+        apply: (value: Output) => void;
+    },
+): ReturnType<typeof resultAction<Output>>;
+export function apiAction<Input, Response, Output>(
+    options: ApiActionOptions<Input, Response> &
+        (
+            | { mapResponse?: never; apply: (value: Response) => void }
+            | {
+                  mapResponse: (response: Response, input: Input) => Output;
+                  apply: (value: Output) => void;
+              }
+        ),
+) {
+    if (options.mapResponse) {
+        const { mapResponse, apply } = options;
+        return resultAction({
+            ...options,
+            apply,
+            execute: async (signal) => {
+                const input = options.input();
+                const response = await options.api(input, signal);
+                signal.throwIfAborted();
+                if (options.isCurrent?.() === false) throw new ObsoleteActionResult();
+                return mapResponse(response, input);
+            },
+        });
+    }
+    return resultAction({
+        ...options,
+        execute: (signal) => options.api(options.input(), signal),
+    });
+}
+
 type ActionState<K extends string> =
     | { status: 'ready' }
     | { status: 'executing'; action: K; loading: ActionLoading }

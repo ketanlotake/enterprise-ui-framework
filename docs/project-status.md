@@ -10,7 +10,8 @@
 | Scope | Four root tenants, 32 Delta children, Life and Health; exact eligibility and authorization |
 | Screens | A101–A105; [catalogue](screens/README.md); next ID A106 |
 | Workflow | Persistence-gated Server Action, immutable review, active screen view, receipt/version guard |
-| START and actions | Mandatory START for all five screens; generic lifecycle and optional action helper |
+| START and actions | Mandatory START for all five screens; generic lifecycle and typed apiAction for screen-owned response mapping |
+| API transport | Centralized Axios browser/upstream clients; scoped requests, runtime schema validation, no retained business cache, safe errors and cancellation |
 | Conditional flow | Guarded submission results, annual payment reminder, shared reactive form/backend facts, A101 currency visibility/calculation status and A105 combined search rules with response-selected registered layout |
 | Configuration | Screen-local sparse presentation, explicit shared common/product/tenant descriptors, active-screen resolution and immutable indexes; two generated outputs |
 | UI | Workspace templates, shared fields, product UI providers, optional paired product extensions, 13 Life design fields; ten reusable enterprise layouts (22 template IDs overall), controlled enterprise UI primitives and Storybook previews ([catalogue](basic-screen-templates.md)) |

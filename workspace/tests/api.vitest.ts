@@ -1,38 +1,131 @@
-import { afterAll, afterEach, beforeAll, expect, test } from 'vitest';
+// @vitest-environment node
+import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest';
 import { setupServer } from 'msw/node';
-import { http, HttpResponse } from 'msw';
+import { http, HttpResponse, delay } from 'msw';
+import { z } from 'zod';
+import { defineEndpoint } from '@framework/browser-http';
+import { SESSION_EXPIRED_EVENT } from '@framework/contracts';
 import {
-    readResponse,
+    getCustomers,
     customersSchema,
     workflowViewAcknowledgementSchema,
     workflowAcknowledgementSchema,
 } from '@company/data-access';
-const url = 'http://localhost/mock/customers';
-const server = setupServer(
-    http.get(url, () =>
-        HttpResponse.json([{ id: '1', name: 'Sample', email: 'sample@example.test' }]),
-    ),
-);
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
-afterEach(() => server.resetHandlers());
-afterAll(() => server.close());
-test('validates API payload', async () => {
-    expect(await readResponse(await fetch(url), customersSchema)).toHaveLength(1);
+
+const origin = 'http://localhost:3000';
+const url = new URL('/api/alpha/life/customers', origin).href;
+const scope = { tenantId: 'alpha', productId: 'life' as const };
+const customer = { id: '1', name: 'Sample', email: 'sample@example.test' };
+const server = setupServer(http.get(url, () => HttpResponse.json([customer])));
+beforeAll(() => {
+    // Node's fetch requires a matching native AbortSignal; jsdom's realm has a different one.
+    // Mock only the browser location and event target; Axios and Fetch remain real.
+    vi.stubGlobal('window', Object.assign(new EventTarget(), { location: new URL(origin) }));
+    server.listen({ onUnhandledRequest: 'error' });
 });
-test('rejects malformed API payload', async () => {
+afterEach(() => server.resetHandlers());
+afterAll(() => {
+    server.close();
+    vi.unstubAllGlobals();
+});
+
+test('Axios validates scoped API payload and preserves no-store and same-origin credentials', async () => {
+    server.use(
+        http.get(url, ({ request }) => {
+            expect(request.cache).toBe('no-store');
+            expect(request.credentials).toBe('same-origin');
+            return HttpResponse.json([customer]);
+        }),
+    );
+    expect(await getCustomers(scope)).toEqual([customer]);
+});
+
+test('rejects malformed API payload and malformed JSON', async () => {
     server.use(http.get(url, () => HttpResponse.json([{ id: 5 }])));
-    await expect(readResponse(await fetch(url), customersSchema)).rejects.toMatchObject({
+    await expect(getCustomers(scope)).rejects.toMatchObject({
+        status: 502,
+        message: 'Invalid response',
+    });
+    server.use(
+        http.get(url, () =>
+            HttpResponse.text('{', { headers: { 'Content-Type': 'application/json' } }),
+        ),
+    );
+    await expect(getCustomers(scope)).rejects.toMatchObject({
         status: 502,
         message: 'Invalid response',
     });
 });
 
 test('preserves HTTP error status without exposing the response body', async () => {
-    const response = new Response('private upstream detail', { status: 403 });
-    await expect(readResponse(response, customersSchema)).rejects.toMatchObject({
+    server.use(http.get(url, () => HttpResponse.text('private upstream detail', { status: 403 })));
+    await expect(getCustomers(scope)).rejects.toMatchObject({
         status: 403,
         message: 'Request failed',
     });
+});
+
+test('emits the existing session expiry event on unauthorized responses', async () => {
+    const expire = vi.fn();
+    window.addEventListener(SESSION_EXPIRED_EVENT, expire);
+    try {
+        server.use(http.get(url, () => new HttpResponse(null, { status: 401 })));
+        await expect(getCustomers(scope)).rejects.toMatchObject({ status: 401 });
+        expect(expire).toHaveBeenCalledTimes(1);
+    } finally {
+        window.removeEventListener(SESSION_EXPIRED_EVENT, expire);
+    }
+});
+
+test('typed endpoint validates the request and maps a POST body without retrying', async () => {
+    const input = z.object({ name: z.string().min(1) });
+    const api = defineEndpoint({
+        method: 'POST',
+        path: () => '/api/mock',
+        request: input,
+        body: ({ name }) => ({ full_name: name }),
+        response: z.object({ accepted: z.boolean() }),
+    });
+    let calls = 0;
+    server.use(
+        http.post(new URL('/api/mock', origin).href, async ({ request }) => {
+            calls++;
+            expect(await request.json()).toEqual({ full_name: 'Sample' });
+            return HttpResponse.json({ accepted: true });
+        }),
+    );
+    await expect(api({ name: '' })).rejects.toBeDefined();
+    expect(calls).toBe(0);
+    expect(await api({ name: 'Sample' })).toEqual({ accepted: true });
+    expect(calls).toBe(1);
+    server.use(
+        http.post(new URL('/api/mock', origin).href, () => {
+            calls++;
+            return new HttpResponse(null, { status: 503 });
+        }),
+    );
+    await expect(api({ name: 'Sample' })).rejects.toMatchObject({ status: 503 });
+    expect(calls).toBe(2);
+});
+
+test('rejects endpoint paths outside the scoped API and aborts caller-cancelled reads', async () => {
+    const invalid = defineEndpoint({
+        method: 'GET',
+        path: () => '/api/../login',
+        request: z.undefined(),
+        response: customersSchema,
+    });
+    await expect(invalid(undefined)).rejects.toThrow('Invalid API path');
+    server.use(
+        http.get(url, async () => {
+            await delay(200);
+            return HttpResponse.json([customer]);
+        }),
+    );
+    const controller = new AbortController();
+    const request = getCustomers(scope, controller.signal);
+    controller.abort();
+    await expect(request).rejects.toMatchObject({ name: 'AbortError' });
 });
 
 test('view response acknowledgement contains no standalone screen configuration', () => {

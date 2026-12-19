@@ -82,7 +82,7 @@ A101 validates locally before emitting its event. The workflow freezes the snaps
 
 ## Ordinary component API calls
 
-Use React hooks or TanStack Query directly for independent operations when appropriate, without registration in defineScreen or the workflow. A105 START and CustomerSearchComposition use the same scoped getCustomers read; the composition uses resultAction, local state and ActionRegion for cancellable refresh. Product-specific premium/rate operations remain disabled pending approved service contracts. For a future premium component, use a scoped mutation, input validation, stale-result protection and disabled conflicting controls; do not invent financial values.
+Use React hooks or TanStack Query directly for independent operations when appropriate, without registration in defineScreen or the workflow. A105 START and CustomerSearchComposition use the same scoped getCustomers read; the composition uses apiAction (built on resultAction), local state and ActionRegion for cancellable refresh. Product-specific premium/rate operations remain disabled pending approved service contracts. For a future premium component, use a scoped mutation, input validation, stale-result protection and disabled conflicting controls; do not invent financial values.
 
 ```tsx
 const premium=useMutation({mutationFn:premiumService.calculate,retry:false});
@@ -91,6 +91,35 @@ const premium=useMutation({mutationFn:premiumService.calculate,retry:false});
     {/* Existing fields and validated result */}
 </ActionRegion>
 ```
+
+## Typed API actions
+
+Use [defineEndpoint](../framework/http-client/src/browser.ts) in browser data access for method,
+scope/path, request schema, optional body projection and response schema. The centralized Axios
+client handles no-store, same-origin requests, cancellation, timeout, safe status and session expiry.
+No screen imports Axios; server transport and protected BFF behavior remain centralized.
+
+The action is configured in the owning screen:
+
+```ts
+REFRESH: apiAction({
+    api: getCustomers,
+    input: () => ({ tenantId: ctx.tenantId, productId: ctx.productId }),
+    mapResponse: toCustomerRows,
+    apply: setCustomers,
+    loading: { type: 'section', target: 'results' },
+})
+```
+
+Input is captured at execution, not render time. The API validates its request and raw response,
+then the pure screen mapper can rename, filter or derive values. For a response already in the
+required shape omit mapResponse. apply receives only the inferred mapped output and may update
+mounted screen state, explicit React Hook Form fields via applyFormResponse, or a workflow-owned
+result via its existing setter. Use a validated snapshot and isCurrent for input-dependent results;
+do not apply stale or aborted values or interpret a mapper as business authorization. No new
+state store, API registry, query cache or workflow controller. Independent operations may still
+use TanStack Query with the shell's no-retry/no-retained-result policy. Do not wrap a committed
+Server Action transition in a new HTTP API, and do not invent premium or rate endpoints.
 
 ## Optional coordinated actions
 
@@ -103,7 +132,7 @@ useScreenActions({ACTION:{execute,loading}}) remains an optional helper for coor
 | section | ActionRegion at a named target |
 | screen | ActionRegion at screen level and explicit disabling of conflicting controls |
 
-ActionRegion exposes a status and aria-busy; it is not an automatic modal overlay or authorization mechanism. Caller binds disabled controls. A101 uses the helper for NEXT/CLEAR; A102 uses it to coordinate a single confirmed write and receipt outcome; A105 uses resultAction with the existing customer read service and local state. Unmount aborts the controller signal but does not roll back a server write. Backend idempotency remains open; no automatic write retry.
+ActionRegion exposes a status and aria-busy; it is not an automatic modal overlay or authorization mechanism. Caller binds disabled controls. A101 uses the helper for NEXT/CLEAR; A102 uses it to coordinate a single confirmed write and receipt outcome; A105 uses apiAction with the existing customer read service and local state. Unmount aborts the controller signal but does not roll back a server write. Backend idempotency remains open; no automatic write retry.
 
 ## Verification
 
