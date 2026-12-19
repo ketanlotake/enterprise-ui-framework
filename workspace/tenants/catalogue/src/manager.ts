@@ -64,10 +64,17 @@ export async function resolveApplicationEntry(
 ): Promise<ApplicationEntryConfiguration> {
     const { tenantId, productId } = scope;
     const resolver = createScreenResolver(scope);
+    // Start active-screen rule loading before the independent synchronous policy work.
+    const [screen, policy] = await Promise.all([
+        resolveActiveScreen(resolver, APPLICATION_SCREEN_IDS[0]!),
+        Promise.resolve().then(() =>
+            resolvePolicy(tenantCatalogue, tenantId, productId, resolver.ancestry),
+        ),
+    ]);
     return Object.freeze({
         scope: Object.freeze({ tenantId, productId }),
         ancestry: resolver.ancestry,
-        policy: resolvePolicy(tenantCatalogue, tenantId, productId, resolver.ancestry),
-        screen: await resolveActiveScreen(resolver, APPLICATION_SCREEN_IDS[0]!),
+        policy,
+        screen,
     });
 }
