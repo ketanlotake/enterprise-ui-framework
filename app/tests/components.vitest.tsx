@@ -7,7 +7,6 @@ import { lifeUi } from '#app/portal/src/composition/products/life.tsx';
 import { healthUi } from '#app/portal/src/composition/products/health.tsx';
 import { prepareSections } from '#app/templates/prepare-sections.ts';
 import { composeApplicationScreen } from '#app/processes/application/client/entries.server.tsx';
-import { screenNext } from '#app/processes/application/definition/rules.ts';
 import type { AppContext } from '#app/configuration/scope.ts';
 import type { ApplicationEntryConfiguration } from '#app/configuration/snapshot.ts';
 import type { WorkflowTransition } from '#app/data-access/index.ts';
@@ -41,12 +40,12 @@ function bindTestVariant(
 function screenResult(destination: Parameters<typeof composeApplicationScreen>[0]) {
     return {
         view: composeApplicationScreen(destination),
-        next: screenNext(destination.screenActions),
+        next: destination.next,
     };
 }
 function composedProps(configuration: ApplicationEntryConfiguration) {
     return {
-        next: screenNext(configuration.screen.screenActions),
+        next: configuration.screen.next,
         presentation: {
             title: configuration.policy.title,
             coverageOptions: configuration.policy.coverageOptions,
@@ -420,7 +419,7 @@ test('resume committed registration model and confirmation independently without
             ctx={workspace}
             {...composedProps(entry)}
             initialCheckpoint={{ workflowId, version: 3, screenId: 'A102', model }}
-            next={screenNext(confirmation.screenActions)}
+            next={confirmation.next}
             initialView={composeApplicationScreen({
                 ...confirmation,
                 rules: {
@@ -909,5 +908,5 @@ test('the composed view leaves out next-screen lists; the workflow receives them
     }>;
     for (const action of Object.values(view.props.configuration.screenActions))
         expect(action).not.toHaveProperty('next');
-    expect(screenNext(screen.screenActions)).toHaveProperty('BACK');
+    expect(screen.next).toHaveProperty('BACK');
 });

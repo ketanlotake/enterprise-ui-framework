@@ -57,17 +57,3 @@ export function possibleDestinations(destinations: readonly FlowDestination[] | 
 
 /** Next-screen lists of one screen's actions, as the browser holds them for the current screen. */
 export type ScreenNext = Readonly<Record<string, readonly FlowDestination[]>>;
-
-/** Any screen action: only its optional next-screen list matters here. */
-type ActionWithNext = { readonly handler: string; readonly next?: readonly FlowDestination[] };
-
-/** Read the next-screen lists from a resolved screen's actions (ADR-045). */
-export function screenNext(screenActions: Readonly<Record<string, ActionWithNext>>): ScreenNext {
-    return Object.freeze(
-        Object.fromEntries(
-            Object.entries<ActionWithNext>(screenActions).flatMap(([action, { next }]) =>
-                next ? [[action, next]] : [],
-            ),
-        ),
-    );
-}

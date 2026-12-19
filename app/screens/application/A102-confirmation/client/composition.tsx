@@ -1,5 +1,5 @@
 'use client';
-import type { ScreenConfiguration } from '#app/configuration/snapshot.ts';
+import type { BrowserScreenConfiguration } from '#app/configuration/snapshot.ts';
 import { prepareSections } from '#app/templates/prepare-sections.ts';
 import { AppButton } from '#framework/design-system/index.tsx';
 import {
@@ -136,7 +136,7 @@ function ReviewDesign() {
     );
 }
 
-export function renderConfirmationSections(screen: ScreenConfiguration<'A102'>) {
+export function renderConfirmationSections(screen: BrowserScreenConfiguration<'A102'>) {
     return prepareSections(screen, 'coverage', ({ id, renderer }) => {
         if (Object.hasOwn(panelTitles, renderer)) {
             const panel = renderer as Panel;

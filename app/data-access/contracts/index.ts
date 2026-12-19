@@ -1,7 +1,10 @@
 import { z } from 'zod';
 import { isTenant, PRODUCTS } from '#app/configuration/scope.ts';
 import { APPLICATION_SCREEN_IDS } from '#app/screens/catalogue/identities.ts';
-import { applicationProcess, processScreen } from '#app/processes/application/definition/process.ts';
+import {
+    applicationProcess,
+    processScreen,
+} from '#app/processes/application/definition/process.ts';
 // Runtime validation complements generated OpenAPI compile-time types.
 export const contextSchema = z.object({
     tenantId: z.string().refine(isTenant, 'Unknown tenant'),
@@ -58,3 +61,19 @@ export const workflowViewCheckpointSchema = workflowViewAcknowledgementSchema.ex
     model: applicationSchema,
 });
 export type WorkflowViewCheckpoint = z.infer<typeof workflowViewCheckpointSchema>;
+
+/**
+ * The destination screen's next-screen lists, as every step response carries them (ADR-045). Each
+ * list is non-empty and ends with an unconditional default; rule names are checked when chosen.
+ */
+export const screenNextSchema = z.record(
+    z.string().regex(/^[A-Z][A-Z_]*$/),
+    z
+        .array(
+            z
+                .object({ when: z.string().min(1).optional(), to: z.enum(APPLICATION_SCREEN_IDS) })
+                .strict(),
+        )
+        .min(1)
+        .refine((list) => list.at(-1)?.when === undefined, 'Last destination must be the default'),
+);

@@ -227,3 +227,17 @@ test('persisted checkpoint requires saved model and consistent position, payment
     expect(workflowViewCheckpointSchema.safeParse({ ...metadata, model }).success).toBe(true);
     expect(workflowViewCheckpointSchema.safeParse(metadata).success).toBe(false);
 });
+
+test('next-screen lists in a step response are schema-checked', async () => {
+    const { screenNextSchema } = await import('#app/data-access/index.ts');
+    const valid = { BACK: [{ when: 'submitted', to: 'A103' }, { to: 'A101' }] };
+    expect(screenNextSchema.parse(valid)).toEqual(valid);
+    for (const invalid of [
+        { BACK: [] }, // empty list
+        { BACK: [{ when: 'submitted', to: 'A103' }] }, // no unconditional default
+        { BACK: [{ to: 'Z999' }] }, // unknown screen
+        { back: [{ to: 'A101' }] }, // not an action name
+        { BACK: [{ to: 'A101', extra: true }] }, // unknown property
+    ])
+        expect(screenNextSchema.safeParse(invalid).success).toBe(false);
+});

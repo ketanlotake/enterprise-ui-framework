@@ -146,18 +146,22 @@ export async function resolveScreenConfiguration<S extends TemplateScreenId>(
         ) ?? events;
     const chrome = elements(['screen', 'layout']);
     const template = templateFor(screenId, rules);
-    // Each action carries its scope's next-screen list, so the browser only ever holds the
-    // current screen's rules (ADR-045).
+    // The scope's next-screen lists of this screen's actions, kept apart from the actions so the
+    // browser view never repeats them (ADR-045, ADR-047).
     const next = mergeScreenFlow(screenId, metadata.screenActions, rules);
     const screenActions = Object.freeze(
         Object.fromEntries(
-            Object.entries(metadata.screenActions).map(([name, action]) => {
+            Object.entries(metadata.screenActions).map(([name, authored]) => {
                 const presentation = take('action.' + name.toLowerCase());
+                // The authored next list is resolved into `next` below, not kept on the action.
+                const { next: authoredNext, ...action } = authored as typeof authored & {
+                    next?: unknown;
+                };
+                void authoredNext;
                 return [
                     name,
                     Object.freeze({
                         ...action,
-                        ...(next[name] ? { next: next[name] } : {}),
                         ...(presentation ? { presentation } : {}),
                         ...ownedElements(name),
                     }),
@@ -179,6 +183,7 @@ export async function resolveScreenConfiguration<S extends TemplateScreenId>(
             events: bindings,
         }),
         screenActions,
+        next,
     });
 }
 

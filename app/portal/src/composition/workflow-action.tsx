@@ -6,7 +6,6 @@ import { createRequestContext, RequestError } from '#framework/request-pipeline/
 import { resolveAuthorizedContext } from '../access/context';
 import { workflowService } from '../api/services';
 import { composeApplicationScreen } from '#app/processes/application/client/entries.server.tsx';
-import { screenNext } from '#app/processes/application/definition/rules.ts';
 
 /** Single POST: authorization, durable transition, configuration, and RSC view. */
 export async function advanceApplication(tenant: string, product: string, input: unknown) {
@@ -44,7 +43,7 @@ export async function advanceApplication(tenant: string, product: string, input:
         receiptId,
         model,
         // Only the destination screen's next-screen lists travel to the browser (ADR-045).
-        next: screenNext(screen.screenActions),
+        next: screen.next,
         view: composeApplicationScreen(screen),
     };
 }

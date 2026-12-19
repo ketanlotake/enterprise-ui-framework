@@ -12,6 +12,7 @@ import {
 } from 'react';
 import {
     workflowViewCheckpointSchema,
+    screenNextSchema,
     type WorkflowViewCheckpoint,
     type ApplicationInput,
     type WorkflowTransition,
@@ -23,7 +24,7 @@ import type { ApplicationScreenId } from '#app/screens/catalogue/identities.ts';
 import type { ComponentConfiguration } from '#framework/configuration/index.ts';
 import { ScreenRenderer } from '#app/templates/index.tsx';
 import { useScreenConfiguration } from '#framework/design-system/index.tsx';
-import type { ActiveScreenConfiguration } from '#app/configuration/snapshot.ts';
+import type { ActiveBrowserScreenConfiguration } from '#app/configuration/snapshot.ts';
 import {
     startApplication,
     restoreApplication,
@@ -209,17 +210,17 @@ export function ApplicationWorkflow({
                 !response ||
                 typeof response !== 'object' ||
                 !('view' in response) ||
-                !response.view ||
-                !('next' in response) ||
-                !response.next
+                !response.view
             )
-                throw Error('Missing server-composed view or next-screen lists');
+                throw Error('Missing server-composed view');
             const {
                 view: destination,
-                next: destinationNext,
+                next: unverifiedNext,
                 ...acknowledgement
-            } = response as { view: unknown; next: ScreenNext };
+            } = response as { view: unknown; next: unknown };
             const result = workflowViewCheckpointSchema.parse(acknowledgement);
+            // A malformed list is treated like a malformed acknowledgement: warning and retry.
+            const destinationNext: ScreenNext = screenNextSchema.parse(unverifiedNext);
             validateCommittedDestination(result, {
                 workflowId: current.id,
                 version: current.version,
@@ -402,7 +403,7 @@ export function ApplicationScreenView({
     coverageRenderer,
     children,
 }: {
-    configuration: ActiveScreenConfiguration;
+    configuration: ActiveBrowserScreenConfiguration;
     coverageRenderer?: string;
     children: ReactNode;
 }) {

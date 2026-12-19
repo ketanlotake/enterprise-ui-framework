@@ -1,6 +1,6 @@
 'use client';
 import { useRef } from 'react';
-import type { ScreenConfiguration } from '#app/configuration/snapshot.ts';
+import type { BrowserScreenConfiguration } from '#app/configuration/snapshot.ts';
 import { useScreenActions } from '#framework/screen-engine/index.ts';
 import { canSubmit } from '#app/processes/application/workflow.ts';
 import type { ConfirmationInput } from '#app/processes/application/model.tsx';
@@ -9,7 +9,7 @@ import type { ConfirmationInput } from '#app/processes/application/model.tsx';
 export function useConfirmationActions(
     { state, dispatch, submit }: Pick<ConfirmationInput, 'state' | 'dispatch' | 'submit'>,
     confirmed: boolean,
-    bindings: ScreenConfiguration<'A102'>['screenActions'],
+    bindings: BrowserScreenConfiguration<'A102'>['screenActions'],
 ) {
     const editSectionId = useRef<string | undefined>(undefined);
     if (bindings.BACK.handler !== 'back' || bindings.SUBMIT.handler !== 'submit')

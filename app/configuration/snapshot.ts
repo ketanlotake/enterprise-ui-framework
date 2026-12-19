@@ -14,6 +14,7 @@ import type { EffectivePolicy } from './catalogue/policy.ts';
 import type { TemplateScreenId } from './catalogue/contracts.ts';
 import type { ApplicationScreenId } from '#app/screens/catalogue/identities.ts';
 import type { ApplicationProcess } from '#app/processes/application/definition/process.ts';
+import type { ScreenNext } from '#app/processes/application/definition/rules.ts';
 export type ConfigurationScope = Readonly<{ tenantId: TenantId; productId: ProductId }>;
 import type { screenMetadata } from '#app/screens/catalogue/catalogue.server.ts';
 export type PresentationElement = Readonly<{ id: string; presentation: ComponentPresentation }>;
@@ -30,7 +31,8 @@ export type ScreenSection = ComposedSection &
         elements?: readonly PresentationElement[];
     }>;
 
-type ResolvedActions<A> = { readonly [K in keyof A]: A[K] & ResolvedScreenAction };
+/** Resolved actions carry presentation; their next-screen lists move to `next` (ADR-047). */
+type ResolvedActions<A> = { readonly [K in keyof A]: Omit<A[K], 'next'> & ResolvedScreenAction };
 
 export type ScreenConfiguration<S extends TemplateScreenId = TemplateScreenId> = Readonly<{
     screenId: S;
@@ -44,10 +46,23 @@ export type ScreenConfiguration<S extends TemplateScreenId = TemplateScreenId> =
         events: readonly ComponentEventBinding[];
     }>;
     screenActions: ResolvedActions<(typeof screenMetadata)[S]['screenActions']>;
+    /** Scope-merged next-screen lists of this screen's actions (ADR-045); server side only. */
+    next: ScreenNext;
 }>;
 export type PageConfiguration = ScreenConfiguration & { readonly scope: ConfigurationScope };
 export type ActiveScreenConfiguration = {
     [S in ApplicationScreenId]: ScreenConfiguration<S>;
+}[ApplicationScreenId];
+/**
+ * What a screen view receives in the browser: the resolved screen without its next-screen lists,
+ * which reach the browser once, as the process runtime's `next` (ADR-045, ADR-047).
+ */
+export type BrowserScreenConfiguration<S extends TemplateScreenId = TemplateScreenId> = Omit<
+    ScreenConfiguration<S>,
+    'next'
+>;
+export type ActiveBrowserScreenConfiguration = {
+    [S in ApplicationScreenId]: BrowserScreenConfiguration<S>;
 }[ApplicationScreenId];
 export type ApplicationEntryConfiguration = Readonly<{
     scope: ConfigurationScope;
@@ -60,7 +75,7 @@ export type ApplicationEntryConfiguration = Readonly<{
 
 /** One derived, screen-local lookup for existing UI controls and validation consumers.
  * The transport contains only the owning descriptors, never this index. */
-export function screenPresentation(screen: ScreenConfiguration): ComponentConfiguration {
+export function screenPresentation(screen: BrowserScreenConfiguration): ComponentConfiguration {
     const result: Record<string, ComponentPresentation> = {};
     function visit(node: Readonly<{ id: string }> & ResolvedPresentation) {
         if (!node.presentation) return;

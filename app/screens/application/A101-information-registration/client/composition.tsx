@@ -7,7 +7,7 @@ import {
     type ComponentEventBinding,
     type ConfiguredComponent,
 } from '#framework/configuration/index.ts';
-import type { ActiveScreenConfiguration } from '#app/configuration/snapshot.ts';
+import type { ActiveBrowserScreenConfiguration } from '#app/configuration/snapshot.ts';
 import { prepareSections } from '#app/templates/prepare-sections.ts';
 
 import { useRegistrationComponentActions } from './actions';
@@ -146,7 +146,7 @@ function RegistrationDesign({
     presentation,
     nodes,
     events,
-}: Pick<ActiveScreenConfiguration['rules'], 'presentation'> & {
+}: Pick<ActiveBrowserScreenConfiguration['rules'], 'presentation'> & {
     nodes: readonly ConfiguredComponent[];
     events?: readonly ComponentEventBinding[];
 }) {
@@ -163,7 +163,10 @@ function RegistrationDesign({
     );
 }
 
-export type RegistrationConfiguration = Extract<ActiveScreenConfiguration, { screenId: 'A101' }>;
+export type RegistrationConfiguration = Extract<
+    ActiveBrowserScreenConfiguration,
+    { screenId: 'A101' }
+>;
 
 /** Assemble the active screen using registered components and stable slot IDs. */
 export function renderRegistrationSections(configuration: RegistrationConfiguration) {

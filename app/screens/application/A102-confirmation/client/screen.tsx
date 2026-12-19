@@ -1,7 +1,7 @@
 'use client';
 import type { ApplicationInput } from '#app/data-access/index.ts';
 import type { ConfiguredSummaryField } from '#framework/configuration/index.ts';
-import type { ScreenConfiguration } from '#app/configuration/snapshot.ts';
+import type { BrowserScreenConfiguration } from '#app/configuration/snapshot.ts';
 import { useMemo, useState } from 'react';
 import { tenantPath } from '#app/configuration/scope.ts';
 import type { AppContext } from '#app/configuration/index.ts';
@@ -34,7 +34,7 @@ function ConfirmationScreen({
 }: ScreenProps<
     ConfirmationInput & {
         sections: RenderedSections;
-        screenActions: ScreenConfiguration<'A102'>['screenActions'];
+        screenActions: BrowserScreenConfiguration<'A102'>['screenActions'];
         summaryFields?: readonly ConfiguredSummaryField[];
     },
     AppContext,
@@ -192,7 +192,7 @@ export const confirmationDefinition = defineScreen({
 export function ConfirmationEntry({
     configuration,
 }: {
-    configuration: ScreenConfiguration<'A102'>;
+    configuration: BrowserScreenConfiguration<'A102'>;
 }) {
     const sections = useMemo(() => renderConfirmationSections(configuration), [configuration]);
     const summaryFields = configuration.dynamicComponents.find(

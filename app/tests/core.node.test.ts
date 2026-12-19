@@ -1281,6 +1281,7 @@ test('process entry and transitions resolve only one screen and preserve scoped 
         assert.deepEqual(Object.keys(screen).sort(), [
             'commonComponents',
             'dynamicComponents',
+            'next',
             'rules',
             'screenActions',
             'screenId',
@@ -2273,17 +2274,16 @@ test('a scope override replaces one action next-screen list, most specific last'
 test('each resolved screen carries only its own next-screen lists (ADR-045)', async () => {
     const { resolveScreenConfiguration } =
         await import('#app/configuration/catalogue/screen-resolver.ts');
-    const { screenNext } = await import('#app/processes/application/definition/rules.ts');
     for (const screenId of ['A101', 'A102', 'A103'] as const) {
         const screen = await resolveScreenConfiguration(
             { tenantId: 'delta-12', productId: 'life' },
             screenId,
         );
-        assert.deepEqual(screenNext(screen.screenActions), commonFlow[screenId]);
+        assert.deepEqual(screen.next, commonFlow[screenId]);
     }
     const dashboard = await resolveScreenConfiguration(
         { tenantId: 'alpha', productId: 'life' },
         'A104',
     );
-    assert.deepEqual(screenNext(dashboard.screenActions), {});
+    assert.deepEqual(dashboard.next, {});
 });
