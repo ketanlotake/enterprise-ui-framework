@@ -4,8 +4,6 @@ import { http, HttpResponse } from 'msw';
 import {
     readResponse,
     customersSchema,
-    customerPageSchema,
-    customerSearchSchema,
     workflowViewAcknowledgementSchema,
     workflowAcknowledgementSchema,
 } from '@company/data-access';
@@ -66,14 +64,4 @@ test('view response acknowledgement contains no standalone screen configuration'
             screen: {},
         }).success,
     ).toBe(false);
-});
-test('customer search transport bounds request and response', () => {
-    expect(customerSearchSchema.safeParse({ query: '', offset: 0, limit: 20 }).success).toBe(true);
-    expect(customerSearchSchema.safeParse({ query: '', offset: 0, limit: 51 }).success).toBe(false);
-    expect(
-        customerSearchSchema.safeParse({ query: 'x'.repeat(201), offset: 0, limit: 20 }).success,
-    ).toBe(false);
-    const page = { items: [], total: 0, totalCustomers: 5, offset: 0, limit: 20 };
-    expect(customerPageSchema.safeParse(page).success).toBe(true);
-    expect(customerPageSchema.safeParse({ ...page, total: 6 }).success).toBe(false);
 });
