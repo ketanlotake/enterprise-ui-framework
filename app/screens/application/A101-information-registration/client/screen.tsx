@@ -187,7 +187,7 @@ function InitializedRegistrationScreen({
     const { rememberPanels, dispatch: dispatchSession, initialSection, workspace } = session;
     const dispatch = useCallback<RegistrationInput['dispatch']>(
         async (event) => {
-            if (event.type === 'REGISTRATION_COMPLETED') rememberPanels(panels);
+            if (event.type === 'NEXT') rememberPanels(panels);
             await dispatchSession(event);
         },
         [rememberPanels, dispatchSession, panels],

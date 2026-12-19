@@ -22,11 +22,9 @@ export function useConfirmationActions(
                 // BACK's next-screen rules choose the destination (ADR-045): the receipt after
                 // submission, otherwise registration.
                 await dispatch(
-                    state.step === 'completion'
-                        ? { type: 'BACK_TO_COMPLETION' }
-                        : sectionId
-                          ? { type: 'EDIT', sectionId }
-                          : { type: 'BACK' },
+                    state.step !== 'completion' && sectionId
+                        ? { type: 'BACK', sectionId }
+                        : { type: 'BACK' },
                 );
             },
         },

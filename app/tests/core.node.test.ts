@@ -870,9 +870,9 @@ import {
 } from '#app/processes/application/workflow.ts';
 test('workflow owns typed navigation, ignores stale receipt and protects completed review', () => {
     const initial = startApplication<{ name: string }>();
-    assert.equal(applicationTransition(initial, { type: 'VIEW_RECEIPT_DETAILS' }), initial);
+    assert.equal(applicationTransition(initial, { type: 'DETAILS' }), initial);
     const review = applicationTransition(initial, {
-        type: 'REGISTRATION_COMPLETED',
+        type: 'NEXT',
         data: { name: 'Example' },
     });
     assert.equal(review.review.step, 'confirmation');
@@ -904,14 +904,11 @@ test('workflow owns typed navigation, ignores stale receipt and protects complet
     });
     assert.equal(complete.review.step, 'completion');
     assert.equal(applicationTransition(complete, { type: 'BACK' }), complete);
-    const details = applicationTransition(complete, { type: 'VIEW_RECEIPT_DETAILS' });
+    const details = applicationTransition(complete, { type: 'DETAILS' });
     assert.equal(details.showReceiptDetails, true);
+    assert.equal(applicationTransition(details, { type: 'BACK' }).showReceiptDetails, false);
     assert.equal(
-        applicationTransition(details, { type: 'BACK_TO_COMPLETION' }).showReceiptDetails,
-        false,
-    );
-    assert.equal(
-        applicationTransition(review, { type: 'EDIT', sectionId: 'section.example' }).review.step,
+        applicationTransition(review, { type: 'BACK', sectionId: 'section.example' }).review.step,
         'registration',
     );
 });
@@ -933,12 +930,16 @@ test('restore authoritative workflow checkpoint and protect completed receipt de
     const details = restoreApplication({ screenId: 'A102', model, receiptId: 'receipt' });
     assert.equal(details.review.step, 'completion');
     assert.equal(details.showReceiptDetails, true);
-    assert.equal(applicationTransition(details, { type: 'BACK' }), details);
+    // BACK from receipt details returns to the receipt; it can never reopen registration.
+    const back = applicationTransition(details, { type: 'BACK' });
+    assert.equal(back.review.step, 'completion');
+    assert.equal(back.showReceiptDetails, false);
+    assert.equal(applicationTransition(completion, { type: 'BACK' }), completion);
 });
 
 test('committed application destinations are accepted only with compatible workflow state', () => {
     const initial = startApplication<{ name: string }>();
-    const next = { type: 'REGISTRATION_COMPLETED', data: { name: 'Example' } } as const;
+    const next = { type: 'NEXT', data: { name: 'Example' } } as const;
     assert.throws(() => applyCommittedApplicationTransition(initial, next, 'A103'), /Ineligible/);
     assert.throws(() => applyCommittedApplicationTransition(initial, next, 'A101'), /Ineligible/);
     assert.throws(
@@ -953,7 +954,7 @@ test('committed application destinations are accepted only with compatible workf
         /Ineligible/,
     );
     assert.equal(
-        applyCommittedApplicationTransition(review, { type: 'EDIT' }, 'A101').review.step,
+        applyCommittedApplicationTransition(review, { type: 'BACK' }, 'A101').review.step,
         'registration',
     );
     const submission = {
@@ -975,19 +976,14 @@ test('committed application destinations are accepted only with compatible workf
         /Ineligible/,
     );
     const complete = applyCommittedApplicationTransition(review, submission, 'A103');
-    const details = applyCommittedApplicationTransition(
-        complete,
-        { type: 'VIEW_RECEIPT_DETAILS' },
-        'A102',
-    );
+    const details = applyCommittedApplicationTransition(complete, { type: 'DETAILS' }, 'A102');
     assert.equal(details.showReceiptDetails, true);
     assert.throws(
         () => applyCommittedApplicationTransition(details, { type: 'BACK' }, 'A101'),
         /Ineligible/,
     );
     assert.equal(
-        applyCommittedApplicationTransition(details, { type: 'BACK_TO_COMPLETION' }, 'A103')
-            .showReceiptDetails,
+        applyCommittedApplicationTransition(details, { type: 'BACK' }, 'A103').showReceiptDetails,
         false,
     );
 });

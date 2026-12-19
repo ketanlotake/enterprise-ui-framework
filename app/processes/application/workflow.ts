@@ -49,13 +49,16 @@ export function applicationProgress<T>(
     }));
 }
 
-/** A screen event can propose a conditional destination; persistence must authorize it. */
+/**
+ * A screen event is named after the screen action that raised it (NEXT, BACK, DETAILS; SUBMIT is
+ * the submit flow), the same name the next-screen lists and the transport use (ADR-047). BACK
+ * means "go back from here": from review it returns to input (optionally to one section), from
+ * receipt details it returns to the result.
+ */
 export type NavigationEvent<T> = (
-    | { type: 'REGISTRATION_COMPLETED'; data: T }
-    | { type: 'EDIT'; sectionId?: string }
-    | { type: 'BACK' }
-    | { type: 'VIEW_RECEIPT_DETAILS' }
-    | { type: 'BACK_TO_COMPLETION' }
+    | { type: 'NEXT'; data: T }
+    | { type: 'BACK'; sectionId?: string }
+    | { type: 'DETAILS' }
 ) & { readonly screenId?: ApplicationScreenId };
 export type ApplicationEvent<T> =
     | NavigationEvent<T>
@@ -115,14 +118,15 @@ export function applicationTransition<T extends object>(
 ): ApplicationNavigation<T> {
     const state = current.review;
     switch (event.type) {
-        case 'REGISTRATION_COMPLETED':
+        case 'NEXT':
             return state.step === 'registration'
                 ? { review: beginReview(event.data), showReceiptDetails: false }
                 : current;
-        case 'EDIT':
         case 'BACK':
-            return state.step === 'confirmation'
-                ? { review: { step: 'registration' }, showReceiptDetails: false }
+            if (state.step === 'confirmation')
+                return { review: { step: 'registration' }, showReceiptDetails: false };
+            return state.step === 'completion' && current.showReceiptDetails
+                ? { ...current, showReceiptDetails: false }
                 : current;
         case 'SUBMISSION_RESULT': {
             // Ignore results from a different or obsolete review instance.
@@ -138,13 +142,9 @@ export function applicationTransition<T extends object>(
                 };
             return { ...current, submissionUnconfirmed: true };
         }
-        case 'VIEW_RECEIPT_DETAILS':
+        case 'DETAILS':
             return state.step === 'completion' && !current.showReceiptDetails
                 ? { ...current, showReceiptDetails: true }
-                : current;
-        case 'BACK_TO_COMPLETION':
-            return state.step === 'completion' && current.showReceiptDetails
-                ? { ...current, showReceiptDetails: false }
                 : current;
     }
 }

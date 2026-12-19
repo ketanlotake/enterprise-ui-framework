@@ -315,7 +315,7 @@ class PortalTest {
                                 .header("X-Demo-Secret", SECRET)
                                 .header("X-Demo-User", "alice")
                                 .contentType("application/json")
-                                .content(prefix + "2,\"action\":\"VIEW_DETAILS\"}"))
+                                .content(prefix + "2,\"action\":\"DETAILS\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.screenId").value("A102"));
         mvc.perform(

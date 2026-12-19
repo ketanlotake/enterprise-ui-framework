@@ -87,22 +87,6 @@ function setWorkflowUrl(workflowId?: string) {
     window.history.replaceState(null, '', url);
 }
 
-/** The screen action whose next-screen list a workflow event uses (ADR-045). */
-function screenAction(type: NavigationEvent<ApplicationInput>['type'] | 'SUBMIT') {
-    switch (type) {
-        case 'REGISTRATION_COMPLETED':
-            return 'NEXT';
-        case 'SUBMIT':
-            return 'SUBMIT';
-        case 'VIEW_RECEIPT_DETAILS':
-            return 'DETAILS';
-        case 'BACK':
-        case 'EDIT':
-        case 'BACK_TO_COMPLETION':
-            return 'BACK';
-    }
-}
-
 export function ApplicationWorkflow({
     workspace,
     initialView,
@@ -158,34 +142,17 @@ export function ApplicationWorkflow({
                   screenId?: ApplicationScreenId;
               },
     ) {
-        let action: WorkflowTransition['action'];
-        switch (event.type) {
-            case 'REGISTRATION_COMPLETED':
-                action = 'NEXT';
-                break;
-            case 'BACK':
-            case 'EDIT':
-                action = 'BACK';
-                break;
-            case 'VIEW_RECEIPT_DETAILS':
-                action = 'VIEW_DETAILS';
-                break;
-            case 'BACK_TO_COMPLETION':
-                action = 'BACK_TO_COMPLETION';
-                break;
-            case 'SUBMIT':
-                action = 'SUBMIT';
-                break;
-        }
+        // One name end to end: the event type is the screen action and the transport action.
+        const action: WorkflowTransition['action'] = event.type;
         // The current screen's action chooses the destination from its next-screen rules; the
         // server accepts it only if it is on that action's allowed list (ADR-045).
         const requestedScreenId =
             event.screenId ??
-            chooseDestination(next[screenAction(event.type)], {
+            chooseDestination(next[action], {
                 tenantId: workspace.tenantId,
                 productId: workspace.productId,
                 model:
-                    event.type === 'REGISTRATION_COMPLETED'
+                    event.type === 'NEXT'
                         ? event.data
                         : state.step === 'registration'
                           ? undefined
@@ -195,7 +162,7 @@ export function ApplicationWorkflow({
         if (saving.current) throw Error('Workflow transition already executing');
         saving.current = true;
         const current = (checkpoint.current ??= { id: crypto.randomUUID(), version: 0 });
-        const data = event.type === 'REGISTRATION_COMPLETED' ? event.data : undefined;
+        const data = event.type === 'NEXT' ? event.data : undefined;
         const request = {
             workflowId: current.id,
             version: current.version,
@@ -344,7 +311,7 @@ export function ApplicationWorkflow({
             view: destination.view,
             navigation: destination.navigation,
             draft: destination.draft,
-            initialSection: returning && event.type === 'EDIT' ? event.sectionId : undefined,
+            initialSection: returning && event.type === 'BACK' ? event.sectionId : undefined,
         });
     }
 

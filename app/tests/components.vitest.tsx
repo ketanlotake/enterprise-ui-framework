@@ -213,6 +213,7 @@ test(
             accumulationRate: 3.5,
         });
         let savedModel: dataAccess.ApplicationInput | undefined;
+        let submitted = false;
         const transitionAction = vi
             .fn<(input: WorkflowTransition) => Promise<unknown>>()
             .mockResolvedValueOnce({ rejected: true })
@@ -227,17 +228,17 @@ test(
             }))
             .mockImplementation(async (request) => {
                 if (request.data) savedModel = request.data;
+                if (request.action === 'SUBMIT') submitted = true;
+                // BACK returns to registration before submission and to the receipt after it.
                 const screenId =
                     request.action === 'BACK'
-                        ? 'A101'
-                        : request.action === 'SUBMIT' || request.action === 'BACK_TO_COMPLETION'
+                        ? submitted
+                            ? 'A103'
+                            : 'A101'
+                        : request.action === 'SUBMIT'
                           ? 'A103'
                           : 'A102';
-                const receiptId = ['SUBMIT', 'VIEW_DETAILS', 'BACK_TO_COMPLETION'].includes(
-                    request.action,
-                )
-                    ? 'receipt-1'
-                    : undefined;
+                const receiptId = submitted ? 'receipt-1' : undefined;
                 const destination = await resolveApplicationScreen(ctx, screenId);
                 return {
                     workflowId: request.workflowId,
@@ -367,7 +368,7 @@ test(
         fireEvent.click(screen.getByRole('button', { name: 'Back to completion' }));
         await screen.findByRole('heading', { name: 'Application confirmed.' });
         expect(transitionAction.mock.calls[8][0]).toMatchObject({
-            action: 'BACK_TO_COMPLETION',
+            action: 'BACK',
             requestedScreenId: 'A103',
         });
     },

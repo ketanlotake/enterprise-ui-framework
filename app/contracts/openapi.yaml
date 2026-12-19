@@ -192,7 +192,7 @@ components:
       properties:
         workflowId: { type: string, format: uuid }
         version: { type: integer, minimum: 0 }
-        action: { type: string, enum: [NEXT, BACK, SUBMIT, VIEW_DETAILS, BACK_TO_COMPLETION] }
+        action: { type: string, enum: [NEXT, BACK, SUBMIT, DETAILS] }
         data: { $ref: '#/components/schemas/ApplicationInput' }
         requestedScreenId:
           type: string

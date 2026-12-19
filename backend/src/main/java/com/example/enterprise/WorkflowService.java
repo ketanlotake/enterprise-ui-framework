@@ -21,8 +21,7 @@ public class WorkflowService {
         NEXT,
         BACK,
         SUBMIT,
-        VIEW_DETAILS,
-        BACK_TO_COMPLETION
+        DETAILS
     }
 
     public record Transition(
@@ -93,19 +92,10 @@ public class WorkflowService {
     /** The scope's process (generated from TypeScript) names the screen for each stage. */
     private String screen(Context ctx, String step) {
         String stage = step.equals("details") ? "confirmation" : step;
-        String screen = metadata.policy(ctx.tenantId(), ctx.productId()).processDefinition().get(stage);
+        String screen =
+                metadata.policy(ctx.tenantId(), ctx.productId()).processDefinition().get(stage);
         if (screen == null) throw new IllegalStateException("Unknown workflow step");
         return screen;
-    }
-
-    /** The screen action whose next-screen list governs a workflow action (ADR-045). */
-    private static String screenAction(Action action) {
-        return switch (action) {
-            case NEXT -> "NEXT";
-            case BACK, BACK_TO_COMPLETION -> "BACK";
-            case SUBMIT -> "SUBMIT";
-            case VIEW_DETAILS -> "DETAILS";
-        };
     }
 
     /**
@@ -116,16 +106,16 @@ public class WorkflowService {
         String fromStep =
                 switch (request.action()) {
                     case NEXT -> "registration";
+                    // BACK leaves the review screen, whether reviewing or showing receipt details.
                     case BACK, SUBMIT -> "confirmation";
-                    case VIEW_DETAILS -> "completion";
-                    case BACK_TO_COMPLETION -> "details";
+                    case DETAILS -> "completion";
                 };
         String target = screen(ctx, step);
         String proposed =
                 request.requestedScreenId() == null ? target : request.requestedScreenId();
         boolean allowed =
                 metadata.policy(ctx.tenantId(), ctx.productId())
-                        .allowedNext(screen(ctx, fromStep), screenAction(request.action()))
+                        .allowedNext(screen(ctx, fromStep), request.action().name())
                         .contains(proposed);
         if (!allowed || !proposed.equals(target))
             throw new ResponseStatusException(
@@ -244,8 +234,10 @@ public class WorkflowService {
                 step = "confirmation";
             }
             case BACK -> {
-                if (!step.equals("confirmation")) throw conflict();
-                step = "registration";
+                // One action name: back from review to input, or from receipt details to result.
+                if (step.equals("confirmation")) step = "registration";
+                else if (step.equals("details")) step = "completion";
+                else throw conflict();
             }
             case SUBMIT -> {
                 if (!step.equals("confirmation")) throw conflict();
@@ -253,13 +245,9 @@ public class WorkflowService {
                 receipt = UUID.randomUUID().toString();
                 step = "completion";
             }
-            case VIEW_DETAILS -> {
+            case DETAILS -> {
                 if (!step.equals("completion")) throw conflict();
                 step = "details";
-            }
-            case BACK_TO_COMPLETION -> {
-                if (!step.equals("details")) throw conflict();
-                step = "completion";
             }
         }
         requireEligibleDestination(ctx, request, step);

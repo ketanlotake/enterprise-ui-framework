@@ -28,7 +28,7 @@ function CompletionScreen({
             { DETAILS: input.screenActions.DETAILS },
             {
                 viewDetails: {
-                    execute: () => dispatch({ type: 'VIEW_RECEIPT_DETAILS' }),
+                    execute: () => dispatch({ type: 'DETAILS' }),
                 },
             },
         ),

@@ -22,7 +22,7 @@ export const receiptSchema = z.object({
 export const workflowTransitionSchema = z.object({
     workflowId: z.uuid(),
     version: z.number().int().nonnegative(),
-    action: z.enum(['NEXT', 'BACK', 'SUBMIT', 'VIEW_DETAILS', 'BACK_TO_COMPLETION']),
+    action: z.enum(['NEXT', 'BACK', 'SUBMIT', 'DETAILS']),
     data: applicationSchema.optional(),
     requestedScreenId: z.enum(APPLICATION_SCREEN_IDS).optional(),
 });

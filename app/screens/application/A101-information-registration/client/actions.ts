@@ -31,7 +31,7 @@ export function useRegistrationActions({
     const validateAndContinue = methods.handleSubmit(
         async (data) => {
             setShowValidationErrors(false);
-            await dispatch({ type: 'REGISTRATION_COMPLETED', data });
+            await dispatch({ type: 'NEXT', data });
         },
         () => {
             setPanels({ contractor: true, insured: true, agent: true, payment: true });
