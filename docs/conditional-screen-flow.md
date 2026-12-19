@@ -43,19 +43,19 @@ Excerpt of A102. The runtime applies the rules after successful START; lazy scre
 
 ## Live response presentation
 
-A105 START returns count from the existing scoped query. CustomersScreen uses the same query, passing its latest status and count to ConditionalPresentation. Rules belong to the A105 executable screen, not a server-side configuration list. When a successful response contains zero customers, search is disabled and a helper message is shown; Delta-12 Life receives policyholder wording. Refresh uses the existing read API; a nonempty response restores the inherited presentation. A failed refresh is not treated as an empty result.
+A105 START returns customers from the existing scoped query. CustomersScreen uses the same query, passing its latest status and count to ConditionalPresentation. Rules belong to the A105 executable screen, not a server-side configuration list. When a successful response contains zero customers, search is disabled and a helper message is shown; Delta-12 Life receives policyholder wording. Refresh uses the existing read API; a nonempty response restores the inherited presentation. A failed refresh is not treated as an empty result.
 
 ```ts
 const presentation={
     ids:['field.filter'],
     rules:[
-        {when:({count,status})=>status!=='error'&&count===0,
+        {when:({backend})=>backend.status!=='error'&&backend.count===0,
          components:{'field.filter':{disabled:true,description:'No customers are currently available. Refresh to check again.'}}}
     ]
 } as const satisfies ConditionalPresentationSpec<CustomerPresentationFacts>;
 ```
 
-A rule may also declare tenantId and/or productId. For form-driven screen behavior use the same ConditionalPresentation boundary with typed values from useWatch or component state. Prefer ordinary JSX conditions for one local field/section.
+A rule may also declare tenantId and/or productId. Form and backend conditions use the same ConditionalPresentation boundary and ScreenFacts<Form, Backend> contract. Keep facts in mounted screen state, subscribe only to relevant fields with useWatch, and project validated API response facts. Denial-only guards run after hierarchical presentation rules, so more specific presentation overrides cannot undo an active guard.
 
 ## Safety and limits
 
@@ -66,3 +66,15 @@ Current runtime shares only static source definitions and indexes and never seri
 ## Verification
 
 New core tests cover guard order/no match, hierarchy precedence, unrelated scopes, static protection, reversal and invalid patches; runtime tests cover lazy START and changed input; component tests exercise scoped customer START plus refreshed API data and declared target IDs. Existing build, Storybook, E2E and performance gates remain required. Local full build/browser verification is not claimed.
+
+## Combined screen facts
+
+A101 Life watches only the policy currency. Its screen-local presentation.ts hides the optional cross-rate row unless AUD is selected. The cross-rate field is already optional in both validation contracts; its numeric validation applies only to AUD. Values are retained during toggles, and the existing review projection omits an inapplicable cross rate. This is UI presentation, not a new insurance eligibility rule.
+
+A105 combines the local search filter with the real customer API count/status. The optional Clear search action is visible only when the filter is nonblank and the latest successful response has customers. Pending/error responses hide it. No fake insurer API or premium calculation has been added.
+
+Use ConditionalComponent for explicitly optional custom controls and their layout slots. Dynamic visibility remains opt-in via optionalVisibility; mandatory and statically required components cannot be hidden by the resolver. Guards accept only visible:false and disabled:true and are recomputed from the immutable base on every facts change. Form values are not automatically erased; applicability, normalization and requiredness belong to the corresponding client and backend contracts.
+
+## Product UI provider
+
+createProductUiProvider replaces createProductHost. It supplies executable product-specific interactive bindings to ApplicationWorkflow; it does not own navigation, persistence, screen composition or the server configuration catalogue. The product-ui-provider.tsx file and active references are renamed. Existing Life/Health validation and product coverage variants are unchanged.

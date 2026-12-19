@@ -1,6 +1,6 @@
 'use client';
 import { HealthCoverage, healthCoverageLabel } from '@company/health';
-import { createProductHost } from './product-host';
+import { createProductUiProvider } from './product-ui-provider';
 // Example of a branch+product-specific component; shares the base field contract.
 function Delta20HealthCoverage({ options }: { options: readonly string[] }) {
     return (
@@ -10,7 +10,7 @@ function Delta20HealthCoverage({ options }: { options: readonly string[] }) {
         </>
     );
 }
-export const healthHost = createProductHost({
+export const healthUi = createProductUiProvider({
     id: 'health',
     title: 'Health insurance application',
     coverageTitle: 'Health insurance coverage',
@@ -18,4 +18,4 @@ export const healthHost = createProductHost({
     Coverage: HealthCoverage,
     coverageVariants: { 'coverage.health.delta20': Delta20HealthCoverage },
 });
-export default healthHost.ProductHost;
+export default healthUi.ProductUiProvider;
