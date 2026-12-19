@@ -20,8 +20,7 @@ test('tablet registration, review, edit and actual submission', async ({ page })
     await expect(page.getByRole('heading', { name: 'Beta health application' })).toBeVisible();
     let writes = 0;
     page.on('request', (req) => {
-        if (req.method() === 'POST' && new URL(req.url()).pathname.endsWith('/applications'))
-            writes++;
+        if (req.method() === 'POST' && req.headers()['next-action']) writes++;
     });
     await page.getByRole('button', { name: 'Next: Confirmation' }).click();
     await expect(
@@ -35,18 +34,26 @@ test('tablet registration, review, edit and actual submission', async ({ page })
     await page.getByLabel(/Employer/).fill('Example Inc');
     await page.getByRole('combobox', { name: /Coverage/ }).click();
     await page.getByRole('option', { name: 'Premium' }).click();
+    const transition = page.waitForResponse(
+        (response) =>
+            response.request().method() === 'POST' &&
+            Boolean(response.request().headers()['next-action']),
+    );
     await page.getByRole('button', { name: 'Next: Confirmation' }).click();
+    const response = await transition;
+    expect(response.status()).toBe(200);
+    expect(response.headers()['content-type']).toContain('text/x-component');
     await expect(page.getByRole('heading', { name: 'Confirm Your Information' })).toBeVisible();
     await expect(page.getByText('Playwright Customer', { exact: true })).toBeVisible();
     await expect(page.getByText('Premium', { exact: true })).toBeVisible();
-    expect(writes).toBe(0);
+    expect(writes).toBe(1);
     await expect(page.getByRole('button', { name: 'Send for review' })).toBeDisabled();
     await page.getByRole('button', { name: 'Edit Contractor Information' }).click();
     await expect(page.getByLabel(/Full name/)).toHaveValue('Playwright Customer');
     await page.getByLabel(/Address/).fill('Tokyo, Japan');
     await page.getByRole('button', { name: 'Next: Confirmation' }).click();
     await expect(page.getByText('Tokyo, Japan', { exact: true })).toBeVisible();
-    expect(writes).toBe(0);
+    expect(writes).toBe(3);
     for (const size of [
         { width: 820, height: 1180 },
         { width: 390, height: 844 },
@@ -62,7 +69,7 @@ test('tablet registration, review, edit and actual submission', async ({ page })
     await page.getByRole('button', { name: 'Send for review' }).click();
     await expect(page.getByRole('heading', { name: 'Application confirmed.' })).toBeVisible();
     await expect(page.getByText(/Application saved:/)).toBeVisible();
-    expect(writes).toBe(1);
+    expect(writes).toBe(4);
     await page.getByRole('button', { name: /View application details/ }).click();
     await expect(page.getByRole('heading', { name: 'Application Details' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Edit Contractor Information' })).toHaveCount(0);
@@ -137,8 +144,7 @@ test('tabbed Life workflow reviews, edits coverage and submits once', async ({ p
     await page.goto('/delta-12/life/application');
     let writes = 0;
     page.on('request', (req) => {
-        if (req.method() === 'POST' && new URL(req.url()).pathname.endsWith('/applications'))
-            writes++;
+        if (req.method() === 'POST' && req.headers()['next-action']) writes++;
     });
     await page.getByLabel(/Full name/).fill('Tabbed Life Customer');
     await page.getByLabel(/Email/).fill('tabbed-life@example.test');
@@ -165,7 +171,7 @@ test('tabbed Life workflow reviews, edits coverage and submits once', async ({ p
     await page.getByLabel(/Employer/).fill('Example Inc');
     await page.getByRole('button', { name: 'Next: Confirmation' }).click();
     await expect(page.locator('[data-screen-template="confirmation-tabbed"]')).toBeVisible();
-    expect(writes).toBe(0);
+    expect(writes).toBe(1);
     await page.getByRole('tab', { name: 'Policy Design Details' }).click();
     await expect(page.getByText('1000000 JPY')).toBeVisible();
     await page.getByRole('tab', { name: 'Coverage' }).click();
@@ -177,11 +183,11 @@ test('tabbed Life workflow reviews, edits coverage and submits once', async ({ p
     await expect(page.getByLabel(/Employer/)).toHaveValue('Example Inc');
     await page.getByRole('button', { name: 'Next: Confirmation' }).click();
     await expect(page.locator('[data-screen-template="confirmation-tabbed"]')).toBeVisible();
-    expect(writes).toBe(0);
+    expect(writes).toBe(3);
     await page.getByRole('checkbox', { name: /I confirm/ }).check();
     await page.getByRole('button', { name: /Submit application|Send for review/ }).click();
     await expect(page.locator('[data-screen-template="completion-wide"]')).toBeVisible();
-    expect(writes).toBe(1);
+    expect(writes).toBe(4);
     await page.getByRole('button', { name: /View application details/ }).click();
     await expect(page.locator('[data-screen-template="confirmation-tabbed"]')).toBeVisible();
     await page.getByRole('tab', { name: 'Coverage' }).click();

@@ -3,37 +3,42 @@ import type { ApplicationInput } from '@company/data-access';
 import { useState } from 'react';
 import { tenantPath } from '@workspace/scope';
 import type { AppContext } from '@company/platform-context';
-import { defineScreen, ActionRegion, type ScreenProps } from '@company/screen-engine';
-import type { ApplicationVariant } from '@workspace/application-model';
+import {
+    defineScreen,
+    ActionRegion,
+    useScreenActions,
+    ScreenRuntime,
+    type ScreenProps,
+} from '@company/screen-engine';
+import {
+    useWorkflowScreen,
+    type ConfirmationInput,
+    type ServerSections,
+} from '@workspace/application-model';
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import { WorkflowFrame, WorkflowColumns, WorkflowActions } from '@company/screen-templates';
 import { AppButton, useComponentPresentation } from '@company/design-system';
 import { Alert, Box, Checkbox, FormControlLabel, Typography } from '@mui/material';
-import { ConfirmationPolicy, reviewSectionItems } from './composition';
+import { ConfirmationPolicy, ReviewSectionProvider } from './composition';
 import { useConfirmationActions } from './actions';
-import {
-    APPLICATION_STEPS,
-    type ReviewState,
-    type ApplicationEvent,
-} from '@workspace/application-workflow';
-export type ConfirmationInput = {
-    variant: ApplicationVariant;
-    state: Exclude<ReviewState<ApplicationInput>, { step: 'registration' }>;
-    submissionUnconfirmed?: boolean;
-    dispatch: (event: ApplicationEvent<ApplicationInput>) => void;
-};
+import { APPLICATION_STEPS } from '@workspace/application-workflow';
+export type { ConfirmationInput } from '@workspace/application-model';
 type StartData = { payment: ApplicationInput['payment'] };
 export function ConfirmationScreen({
-    context,
     input,
-}: ScreenProps<ConfirmationInput, AppContext, StartData>) {
+}: ScreenProps<ConfirmationInput & { sections: ServerSections }, AppContext, StartData>) {
     const { variant, state, dispatch } = input;
     const [confirmed, setConfirmed] = useState(false);
     const { actions, pending, complete, edit, mutationError } = useConfirmationActions(
-        context.workspace,
         input,
         confirmed,
     );
+    const detailsActions = useScreenActions({
+        BACK: {
+            loading: 'button',
+            execute: () => dispatch({ type: 'BACK_TO_COMPLETION' }),
+        },
+    });
     const confirmConfig = useComponentPresentation('field.confirmed');
     return (
         <ActionRegion busy={pending} label="Submitting application…">
@@ -47,32 +52,40 @@ export function ConfirmationScreen({
                         : 'Please review the details below before submitting your application.'
                 }
             >
-                <WorkflowColumns
-                    sections={reviewSectionItems({
+                <ReviewSectionProvider
+                    value={{
                         variant,
                         data: state.snapshot,
                         edit: complete ? undefined : edit,
                         pending,
-                    })}
-                    aside={{
-                        id: 'coverage',
-                        label: 'Coverage',
-                        node: (
-                            <ConfirmationPolicy
-                                variant={variant}
-                                data={state.snapshot}
-                                onEdit={complete ? undefined : () => edit('coverage')}
-                                disabled={pending}
-                            />
-                        ),
                     }}
-                />
+                >
+                    <WorkflowColumns
+                        sections={input.sections}
+                        aside={{
+                            id: 'coverage',
+                            label: 'Coverage',
+                            node: (
+                                <ConfirmationPolicy
+                                    variant={variant}
+                                    data={state.snapshot}
+                                    onEdit={complete ? undefined : () => edit('coverage')}
+                                    disabled={pending}
+                                />
+                            ),
+                        }}
+                    />
+                </ReviewSectionProvider>
+                {detailsActions.state.status === 'error' && (
+                    <Alert severity="error">Could not save the workflow position. Try again.</Alert>
+                )}
                 {complete ? (
                     <WorkflowActions>
                         <AppButton
                             configId="action.backToCompletion"
                             variant="outlined"
-                            onClick={() => dispatch({ type: 'BACK_TO_COMPLETION' })}
+                            disabled={detailsActions.busy}
+                            onClick={() => void detailsActions.run('BACK')}
                         >
                             Back to completion
                         </AppButton>
@@ -145,7 +158,8 @@ export const confirmationDefinition = defineScreen({
     Component: ConfirmationScreen,
     START: ({ input }) => {
         if (!input.state.snapshot) throw Error('Review snapshot required');
-        return { payment: input.state.snapshot.payment };
+        if (!input.serverPayment) throw Error('Committed payment frequency required');
+        return { payment: input.serverPayment };
     },
     presentation: {
         ancestry: (workspace) => tenantPath(workspace.tenantId),
@@ -163,3 +177,23 @@ export const confirmationDefinition = defineScreen({
         ],
     },
 });
+
+export function ConfirmationEntry({
+    sections,
+    payment,
+}: {
+    sections: ServerSections;
+    payment: ApplicationInput['payment'];
+}) {
+    const current = useWorkflowScreen();
+    if (current.screenId !== SCREEN_IDS.confirmation) throw Error('Confirmation entry mismatch');
+    return (
+        <ScreenRuntime
+            definition={confirmationDefinition}
+            workspace={current.workspace}
+            input={{ ...current.input, sections, serverPayment: payment }}
+        />
+    );
+}
+
+export { ReviewPanel, ReviewDesign } from './composition';

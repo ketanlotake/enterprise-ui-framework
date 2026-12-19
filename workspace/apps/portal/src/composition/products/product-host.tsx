@@ -10,9 +10,15 @@ import {
     type ProductValidation,
 } from '@company/application';
 import { EmploymentSection } from '@company/tenants';
+import type { WorkflowTransition } from '@company/data-access';
+import type { ComposedView } from '@workspace/application-model';
 import { scopeKey, type AppContext, type ProductId, type TenantId } from '@workspace/scope';
 import { SCREEN_IDS } from '#workspace/screen-identities';
-import type { ApplicationConfiguration } from '@workspace/configuration-types';
+import type {
+    ActiveScreenConfiguration,
+    ApplicationConfiguration,
+    ApplicationEntryConfiguration,
+} from '@workspace/configuration-types';
 /** Product-local executable registration; only the selected lazy host imports its implementations. */
 export interface ProductUiDefinition {
     readonly id: ProductId;
@@ -34,7 +40,8 @@ export function createProductHost(definition: ProductUiDefinition) {
     const panelExtensions = Object.freeze({ ...definition.panelExtensions });
     function resolveVariant(
         scope: { tenantId: TenantId; productId: ProductId },
-        snapshot: ApplicationConfiguration,
+        snapshot: ApplicationConfiguration | ApplicationEntryConfiguration,
+        active?: ActiveScreenConfiguration,
     ) {
         if (
             scope.productId !== definition.id ||
@@ -42,29 +49,35 @@ export function createProductHost(definition: ProductUiDefinition) {
             snapshot.scope.productId !== scope.productId
         )
             throw Error('Product host scope mismatch');
-        const policy = snapshot.policy,
-            title = policy.title ?? definition.title,
-            configuration = snapshot.components;
-        const renderer = snapshot.composition[SCREEN_IDS.registration].find(
-            (section) => section.id === 'coverage',
-        )?.renderer;
+        const policy = snapshot.policy;
+        const title = policy.title ?? definition.title;
+        const screen = active ?? ('screen' in snapshot ? snapshot.screen : undefined);
+        const composition: ApplicationVariant['composition'] = screen
+            ? { [screen.screenId]: screen.composition }
+            : 'composition' in snapshot
+              ? snapshot.composition
+              : {};
+        const configuration =
+            screen?.components ?? ('components' in snapshot ? snapshot.components : {});
+        const registration = composition[SCREEN_IDS.registration];
+        const confirmation = composition[SCREEN_IDS.confirmation];
+        const renderer = registration?.find((section) => section.id === 'coverage')?.renderer;
         const Coverage =
-            renderer === 'coverage.' + definition.id
+            !registration || renderer === 'coverage.' + definition.id
                 ? (definition.Coverage ?? DefaultCoverage)
                 : renderer && Object.hasOwn(coverageVariants, renderer)
                   ? coverageVariants[renderer]
                   : undefined;
         if (!Coverage) throw Error('Unregistered coverage renderer: ' + renderer);
-        const hasInput = snapshot.composition[SCREEN_IDS.registration].some(
-            (section) => section.id === 'section.productFields',
-        );
-        const hasReview = snapshot.composition[SCREEN_IDS.confirmation].some(
-            (section) => section.id === 'section.productDesign',
-        );
-        if (hasInput !== Boolean(definition.design) || hasReview !== Boolean(definition.design))
+        const hasInput = registration?.some((section) => section.id === 'section.productFields');
+        const hasReview = confirmation?.some((section) => section.id === 'section.productDesign');
+        if (
+            (registration && hasInput !== Boolean(definition.design)) ||
+            (confirmation && hasReview !== Boolean(definition.design))
+        )
             throw Error('Product design input/review mismatch');
         return defineApplicationVariant({
-            composition: snapshot.composition,
+            composition,
             Coverage,
             coverageTitle: definition.coverageTitle,
             coverageLabel: definition.coverageLabel,
@@ -83,16 +96,21 @@ export function createProductHost(definition: ProductUiDefinition) {
     function ProductHost({
         ctx,
         configuration,
+        initialView,
+        transitionAction,
     }: {
         ctx: AppContext;
-        configuration: ApplicationConfiguration;
+        configuration: ApplicationEntryConfiguration;
+        initialView: ComposedView;
+        transitionAction: (input: WorkflowTransition) => Promise<unknown>;
     }) {
         return (
             <ApplicationWorkflow
                 key={JSON.stringify(scopeKey(ctx))}
                 workspace={ctx}
-                variant={resolveVariant(ctx, configuration)}
-                templates={configuration.templates}
+                initialView={initialView}
+                transitionAction={transitionAction}
+                resolveVariant={(screen) => resolveVariant(ctx, configuration, screen)}
             />
         );
     }

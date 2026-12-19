@@ -13,9 +13,9 @@ export function useRegistrationActions({
     setPanels,
 }: Pick<RegistrationInput, 'methods' | 'variant' | 'dispatch' | 'setInvalid' | 'setPanels'>) {
     const review = methods.handleSubmit(
-        (data) => {
+        async (data) => {
             setInvalid(false);
-            dispatch({ type: 'REGISTRATION_COMPLETED', data });
+            await dispatch({ type: 'REGISTRATION_COMPLETED', data });
         },
         () => {
             setPanels({ contractor: true, insured: true, agent: true, payment: true });

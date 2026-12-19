@@ -1,6 +1,13 @@
 import 'server-only';
 import { z } from 'zod';
-import { contextSchema, customersSchema, receiptSchema, type ApplicationInput } from './index';
+import {
+    contextSchema,
+    customersSchema,
+    receiptSchema,
+    workflowAcknowledgementSchema,
+    type ApplicationInput,
+    type WorkflowTransition,
+} from './index';
 import { rootTenant, type TenantId, type ProductId } from '@company/platform-context';
 import { createUpstreamClient } from '@framework/http-client';
 type Scope = { tenantId: TenantId; productId: ProductId; userId: string; requestId?: string };
@@ -19,7 +26,7 @@ if (timeoutMs > 60_000) throw new Error('BACKEND_TIMEOUT_MS must not exceed 6000
 const upstream = createUpstreamClient(limits, timeoutMs);
 async function call<T>(
     scope: Scope,
-    endpoint: 'context' | 'customers' | 'customer-count' | 'applications',
+    endpoint: 'context' | 'customers' | 'customer-count' | 'applications' | 'workflow-transitions',
     schema: z.ZodType<T>,
     init?: RequestInit,
 ): Promise<T> {
@@ -52,3 +59,9 @@ const countSchema = z.object({ count: z.number().int().nonnegative() });
 export const getCustomerCountServer = (scope: Scope) => call(scope, 'customer-count', countSchema);
 export const createApplicationServer = (scope: Scope, body: ApplicationInput) =>
     call(scope, 'applications', receiptSchema, { method: 'POST', body: JSON.stringify(body) });
+
+export const transitionApplicationServer = (scope: Scope, body: WorkflowTransition) =>
+    call(scope, 'workflow-transitions', workflowAcknowledgementSchema, {
+        method: 'POST',
+        body: JSON.stringify(body),
+    });

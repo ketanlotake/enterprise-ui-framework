@@ -3,11 +3,16 @@ import { tenantPath, supportsScope, type TenantId, type ProductId } from './scop
 import { tenantCatalogue } from './configuration/index.ts';
 import { resolvePolicy, type EffectivePolicy } from './configuration/policy.ts';
 import { createScreenResolver, templateDefinitions } from './configuration/screen-resolver.ts';
-import { resolveApplicationComposition } from './configuration/composition.ts';
+import {
+    resolveApplicationComposition,
+    resolveScreenComposition,
+} from './configuration/composition.ts';
 import type { TemplateScreenId } from './configuration/contracts.ts';
 import { APPLICATION_SCREEN_IDS, type ApplicationScreenId } from '#workspace/screen-identities';
 import type {
     ApplicationConfiguration,
+    ApplicationEntryConfiguration,
+    ActiveScreenConfiguration,
     ConfigurationScope,
     PageConfiguration,
 } from './snapshot.ts';
@@ -43,7 +48,7 @@ function resolveWorkflowScreens(resolver: ReturnType<typeof createScreenResolver
     }
     return { components: Object.freeze(components), templates: Object.freeze(templates) };
 }
-/** Assemble a fresh serializable snapshot for the current journey. */
+/** Whole-journey verification helper; runtime uses the single-screen entry points below. */
 export function resolveApplicationConfiguration(
     scope: ConfigurationScope,
 ): ApplicationConfiguration {
@@ -59,5 +64,39 @@ export function resolveApplicationConfiguration(
         components,
         composition: resolveApplicationComposition(scope, ancestry),
         templates,
+    });
+}
+
+function activeScreen(
+    scope: ConfigurationScope,
+    resolver: ReturnType<typeof createScreenResolver>,
+    screenId: ApplicationScreenId,
+): ActiveScreenConfiguration {
+    if (!APPLICATION_SCREEN_IDS.includes(screenId)) throw Error('Unknown application screen');
+    const { components, template } = resolver.resolve(screenId);
+    return Object.freeze({
+        screenId,
+        components: Object.freeze({ ...components }),
+        template,
+        composition: resolveScreenComposition(scope, resolver.ancestry, screenId),
+    });
+}
+
+export function resolveApplicationScreen(
+    scope: ConfigurationScope,
+    screenId: ApplicationScreenId,
+): ActiveScreenConfiguration {
+    return activeScreen(scope, createScreenResolver(scope), screenId);
+}
+
+/** Resolve shared context and registration only on first entry. */
+export function resolveApplicationEntry(scope: ConfigurationScope): ApplicationEntryConfiguration {
+    const { tenantId, productId } = scope;
+    const resolver = createScreenResolver(scope);
+    return Object.freeze({
+        scope: Object.freeze({ tenantId, productId }),
+        ancestry: resolver.ancestry,
+        policy: resolvePolicy(tenantCatalogue, tenantId, productId, resolver.ancestry),
+        screen: activeScreen(scope, resolver, APPLICATION_SCREEN_IDS[0]!),
     });
 }

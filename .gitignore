@@ -16,3 +16,6 @@ workspace/services/data-access/generated/
 !workspace/backend/generated/configuration.properties
 
 /playwright-performance-report/
+
+# Local workflow database (synthetic demo data only)
+**/workspace-workflows*.db
