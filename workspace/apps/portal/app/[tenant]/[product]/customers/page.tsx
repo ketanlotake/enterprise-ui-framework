@@ -1,6 +1,6 @@
 import { SCREEN_IDS } from '#workspace/screen-identities';
-import { resolvePageConfiguration } from '../../../../src/configuration';
-import { requirePermission } from '../../../../src/context';
+import { resolvePageConfiguration } from '../../../../src/composition/configuration';
+import { requirePermission } from '../../../../src/access/context';
 import { CustomerSearchScreen } from '@workspace/customer-search';
 export default async function Page({
     params,

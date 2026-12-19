@@ -250,7 +250,7 @@ import {
     canSubmit,
     finishReview,
     type ReviewState,
-} from '../screens/application-workflow/src/workflow.ts';
+} from '../workflows/application/workflow.ts';
 test('review snapshots are independent and only confirmed non-pending drafts can submit', () => {
     const source = { name: 'First', coverage: '20m' };
     const first = beginReview(source);
@@ -274,7 +274,7 @@ test('review snapshots are independent and only confirmed non-pending drafts can
     assert.throws(() => finishReview(first, ''));
 });
 
-import { screenIdentities as SCREEN_CATALOGUE } from '../screens/metadata/identities.ts';
+import { screenIdentities as SCREEN_CATALOGUE } from '../screens/registry/identities.ts';
 import {
     createHierarchy,
     createConfigurationCache,
@@ -370,10 +370,11 @@ import {
     orderTemplateSections,
 } from '../../framework/configuration/src/templates.ts';
 import {
+    createScreenResolver,
     resolveScreenTemplate,
     templateDefinitions,
     type TemplateScreenId,
-} from '../tenants/catalogue/src/template-configuration.ts';
+} from '../tenants/catalogue/src/configuration/screen-resolver.ts';
 test('template inheritance across all scopes and screens is immutable and cached', () => {
     for (const tenant of TENANTS)
         for (const product of PRODUCTS)
@@ -466,7 +467,7 @@ import {
     configurationStats,
     resolvePresentation,
 } from '../tenants/catalogue/src/index.ts';
-import { screenMetadata, type ScreenOverride } from '../screens/metadata/catalogue.server.ts';
+import { screenMetadata, type ScreenOverride } from '../screens/registry/catalogue.server.ts';
 test('screen indexes match independent unindexed descriptor resolution for every scope', () => {
     for (const screen of Object.keys(templateDefinitions) as TemplateScreenId[]) {
         const def = templateDefinitions[screen];
@@ -760,7 +761,7 @@ import {
     getProductDefinition,
     productRegistrations,
 } from '../tenants/catalogue/src/configuration/product-registry.ts';
-import { standardProductComposition } from '../tenants/catalogue/src/configuration/composition-contracts.ts';
+import { standardProductComposition } from '../tenants/catalogue/src/configuration/composition.ts';
 import { assertComponentId } from '../tenants/catalogue/src/configuration/component-ids.ts';
 test('registered product metadata owns compatibility, required sections and presentation IDs', () => {
     assert.deepEqual(Object.keys(productRegistrations), PRODUCTS);
@@ -917,10 +918,7 @@ test('restricted product availability is exact, validated and defaults to existi
     assert.equal(supportsScope('beta', 'unknown'), false);
 });
 
-import {
-    startApplication,
-    applicationTransition,
-} from '../screens/application-workflow/src/workflow.ts';
+import { startApplication, applicationTransition } from '../workflows/application/workflow.ts';
 test('workflow owns typed navigation, ignores stale receipt and protects completed review', () => {
     const initial = startApplication<{ name: string }>();
     assert.equal(applicationTransition(initial, { type: 'VIEW_RECEIPT_DETAILS' }), initial);
@@ -1125,4 +1123,19 @@ test('main brand defaults and tenant overrides inherit without leaking across sc
     assert.equal(child.buttonMinHeight, mainBrand.buttonMinHeight);
     assert.notEqual(child.primary, parent.primary);
     assert.equal(mainBrand.primary, alpha.primary);
+});
+
+test('combined screen resolution preserves independent scoped results and cache identity', () => {
+    const scope = { tenantId: 'delta-12', productId: 'life' } as const;
+    const resolver = createScreenResolver(scope);
+    assert.deepEqual(resolver.ancestry, ['delta', 'delta-12']);
+    const screen = resolver.resolve('A101');
+    assert.equal(screen.components, resolvePresentation('delta-12', 'life', 'A101'));
+    assert.equal(screen.template, resolveScreenTemplate('delta-12', 'life', 'A101'));
+    assert.equal(screen.template.templateId, 'registration-tabbed');
+    const snapshot = resolveApplicationConfiguration(scope);
+    assert.equal(snapshot.templates.A101, screen.template);
+    assert.ok(Object.isFrozen(screen.components));
+    assert.ok(Object.keys(screen.components).every((key) => key.startsWith('A101.')));
+    assert.throws(() => createScreenResolver({ ...scope, tenantId: 'unknown' }), /Unknown/);
 });

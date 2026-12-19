@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
-import { createSession, sameOrigin } from '../../../../src/session';
-import { isDemoUser } from '../../../../src/demo-access';
+import { createSession, sameOrigin } from '../../../../src/access/session';
+import { isDemoUser } from '../../../../src/access/demo-access';
 export async function POST(req: Request) {
     if (process.env.DEMO_MODE !== 'true') return new Response('Disabled', { status: 404 });
     if (!sameOrigin(req)) return new Response('Forbidden', { status: 403 });

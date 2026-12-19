@@ -27,14 +27,15 @@ Next.js handles authorized routes, server-rendered context/configuration and sam
 | `framework/design-system`, `framework/screen-templates` | Platform | Generic controls, providers, layout/frame/display primitives |
 | `framework/server/request-pipeline`, `framework/server/http-client` | Platform | Request context, safe execution and transport |
 | `workspace/apps/portal` | Development | Routes, session/access adapter, composition root and services |
-| `workspace/screens` | Development | Numbered screens, local metadata, journey navigation |
+| `workspace/screens` | Development | Numbered screens, local configuration, view/composition/actions |
+| `workspace/workflows` | Development | Shared journey model, transition rules and mounted runtime |
 | `workspace/screen-templates` | Development | Business template compositions, scoped adapters and renderer registry |
 | `workspace/domains`, `workspace/products` | Development | Common party fields and product components |
 | `workspace/tenants`, `workspace/shell` | Development | Policy, branding, workspace providers |
 | `workspace/services/data-access`, `workspace/contracts` | Frontend/backend | Typed transport, Zod schemas and OpenAPI |
 | `workspace/backend` | Backend | Java controllers, services, policy and demo repository |
 
-Dependencies point from workspace toward framework. Framework must not import workspace business IDs or modules. Nx/ESLint and layout guards enforce declared boundaries; actual owner teams still need repository configuration. See [ownership](workspace-framework.md) and [developer change guide](developer-change-guide.md).
+Dependencies point from workspace toward framework. Framework must not import workspace business IDs or modules. Nx/ESLint and layout guards enforce declared boundaries; actual owner teams still need repository configuration. See [responsibility hierarchy](responsibility-hierarchy.md), [ownership](workspace-framework.md) and [developer change guide](developer-change-guide.md).
 
 ## 3. Technology and status
 
@@ -114,7 +115,7 @@ flowchart TD
     I --> J[Validated response or safe error]
 ```
 
-Sources: [BFF adapter](../workspace/apps/portal/src/bff.ts), [services](../workspace/apps/portal/src/services.ts), [browser data access](../workspace/services/data-access/src/index.ts), [server data access](../workspace/services/data-access/src/server.ts), [OpenAPI](../workspace/contracts/openapi.yaml). Context is independently constructed per request and passed to singleton service methods; no mutable request fields in services. API route/session endpoints have separate lifecycles. The demo access adapter is local-only and must be replaced for production.
+Sources: [BFF adapter](../workspace/apps/portal/src/api/bff.ts), [services](../workspace/apps/portal/src/api/services.ts), [browser data access](../workspace/services/data-access/src/index.ts), [server data access](../workspace/services/data-access/src/server.ts), [OpenAPI](../workspace/contracts/openapi.yaml). Context is independently constructed per request and passed to singleton service methods; no mutable request fields in services. API route/session endpoints have separate lifecycles. The demo access adapter is local-only and must be replaced for production.
 
 Validation exists at UI, BFF and Java boundaries; frontend UI rules are not authorization and the demo backend is not equivalent to full Life schema validation. Never treat an uncertain response as a confirmed failed write or auto-retry submissions. Durable idempotency remains open.
 

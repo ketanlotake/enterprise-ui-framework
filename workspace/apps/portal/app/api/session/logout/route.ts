@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { clearSession, sameOrigin } from '../../../../src/session';
+import { clearSession, sameOrigin } from '../../../../src/access/session';
 export async function POST(req: Request) {
     if (!sameOrigin(req)) return new Response('Forbidden', { status: 403 });
     await clearSession();

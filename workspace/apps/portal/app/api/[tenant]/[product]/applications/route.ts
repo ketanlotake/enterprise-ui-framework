@@ -1,5 +1,5 @@
-import { defineApi } from '../../../../../src/bff';
-import { applicationService } from '../../../../../src/services';
+import { defineApi } from '../../../../../src/api/bff';
+import { applicationService } from '../../../../../src/api/services';
 import { RequestError, readJson } from '@framework/request-pipeline';
 import { applicationSchema } from '@company/data-access';
 export const runtime = 'nodejs';

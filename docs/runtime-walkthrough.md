@@ -6,14 +6,14 @@ This is a source-derived guide for the authorized demo, not captured runtime log
 
 | Stage | Source | Output |
 | --- | --- | --- |
-| Authorized route | portal app/[tenant]/[product]/application/page.tsx, context.ts | Verified workspace |
+| Authorized route | portal app/[tenant]/[product]/application/page.tsx, src/access/context.ts | Verified workspace |
 | Server configuration | catalogue/src/manager.ts | Immutable scope-specific snapshot |
-| Product host | portal/src/application-composition.tsx, variants | Executable variant |
-| Workflow | application-workflow/src/index.tsx, workflow.ts | Local form, navigation and selected screen |
+| Product host | portal/src/composition/application-composition.tsx, products | Executable variant |
+| Workflow | workflows/application/runtime/ApplicationWorkflow.tsx, workflow.ts | Local form, navigation and selected screen |
 | A101 START | ScreenRuntime, A101 screen | Ready; prepared draft, no additional initialization read |
-| A101 Next | RegistrationScreen | Validated REGISTRATION_COMPLETED event or local errors |
+| A101 Next | A101/view/actions.ts | Validated REGISTRATION_COMPLETED event or local errors |
 | A102 START | Confirmation definition | Payment fact derived from frozen review snapshot |
-| A102 Submit | ConfirmationScreen | Valid receipt or unconfirmed submission outcome |
+| A102 Submit | A102/view/actions.ts | Valid receipt or unconfirmed submission outcome |
 | A103 START | Completion definition | Ready only with receipt ID |
 
 A101–A103 share a single route. See [screen actions](screen-actions.md), [UI workflow](ui-workflow.md) and [screen catalogue](screens/README.md). A104/A105 receive only their page snapshot. A104 streams server count; A105 START and component use the same scoped query.
@@ -24,7 +24,7 @@ Assume valid reviewed Alpha Life data, acknowledgement checked and no active sub
 
 ### Step 1 — Browser data adapter
 
-Source: [A102](../workspace/screens/A102-confirmation/screen.tsx), [data access](../workspace/services/data-access/src/index.ts).
+Source: [A102 actions](../workspace/screens/A102-confirmation/view/actions.ts), [data access](../workspace/services/data-access/src/index.ts).
 
 Input: verified workspace plus reviewed snapshot. Output: HTTP POST /api/alpha/life/applications, Content-Type application/json, body = reviewed ApplicationInput. The browser does not send authoritative permissions as request-body fields.
 
@@ -46,7 +46,7 @@ Output: an endpoint handler produced by defineApi. The customer GET route uses t
 
 ### Step 3 — Request execution and access
 
-Source: [BFF](../workspace/apps/portal/src/bff.ts), [generic request pipeline](../framework/server/request-pipeline/src/index.ts).
+Source: [BFF](../workspace/apps/portal/src/api/bff.ts), [generic request pipeline](../framework/server/request-pipeline/src/index.ts).
 
 Input: HTTP request and route params. Executor creates a unique request ID, checks write origin, resolves trusted access via the demo adapter, validates returned scope and permission, and freezes an independent context. Example:
 
@@ -63,7 +63,7 @@ AsyncLocalStorage is for request correlation only; service receives the context 
 
 ### Step 4 — Parse and invoke stateless service
 
-Source: [pipeline](../framework/server/request-pipeline/src/index.ts), [application schema](../workspace/services/data-access/src/contracts/application.ts), [services](../workspace/apps/portal/src/services.ts).
+Source: [pipeline](../framework/server/request-pipeline/src/index.ts), [application schema](../workspace/services/data-access/src/contracts/application.ts), [services](../workspace/apps/portal/src/api/services.ts).
 
 Input: request and trusted context. Output of parse: validated ApplicationInput. readJson requires JSON, bounds body to 64 KiB by default and rejects invalid UTF-8/JSON. The singleton ApplicationService checks current A101 configured field constraints, then passes context and input to its injected server adapter. It never retains request-specific values as class members.
 
