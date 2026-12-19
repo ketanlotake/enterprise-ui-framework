@@ -1,5 +1,6 @@
 import 'server-only';
 import type { AppContext, ProductId } from '@workspace/scope';
+import type { WorkflowCheckpoint } from '@company/data-access';
 import type { ApplicationEntryConfiguration } from '@workspace/configuration-types';
 import { composeApplicationScreen } from './compose-application-screen';
 import { advanceApplication } from './workflow-action';
@@ -18,10 +19,12 @@ export async function loadProductUiProvider(productId: ProductId) {
 export function ApplicationWorkflowEntry({
     context,
     configuration,
+    checkpoint,
     ProductUiProvider,
 }: {
     context: AppContext;
     configuration: ApplicationEntryConfiguration;
+    checkpoint?: WorkflowCheckpoint;
     ProductUiProvider: Awaited<ReturnType<typeof loadProductUiProvider>>;
 }) {
     const { title, coverageOptions, employerRequired, submitLabel } = configuration.policy;
@@ -29,7 +32,20 @@ export function ApplicationWorkflowEntry({
         <ProductUiProvider
             ctx={context}
             presentation={{ title, coverageOptions, employerRequired, submitLabel }}
-            initialView={composeApplicationScreen(configuration.screen)}
+            initialCheckpoint={
+                checkpoint && {
+                    workflowId: checkpoint.workflowId,
+                    version: checkpoint.version,
+                    screenId: checkpoint.screenId,
+                    receiptId: checkpoint.receiptId,
+                    model: checkpoint.model,
+                }
+            }
+            initialView={composeApplicationScreen(
+                configuration.screen,
+                checkpoint?.payment,
+                checkpoint?.receiptId,
+            )}
             transitionAction={advanceApplication.bind(null, context.tenantId, context.productId)}
         />
     );

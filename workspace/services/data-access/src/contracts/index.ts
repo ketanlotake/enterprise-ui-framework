@@ -38,3 +38,20 @@ export const workflowAcknowledgementSchema = z
 export const workflowViewAcknowledgementSchema = workflowAcknowledgementSchema
     .omit({ payment: true })
     .strict();
+
+/** A validated saved model plus the authoritative committed position. */
+export const workflowCheckpointSchema = workflowAcknowledgementSchema
+    .extend({ model: applicationSchema })
+    .refine(
+        ({ payment, model, screenId, receiptId }) =>
+            payment === model.payment &&
+            (receiptId == null || Boolean(receiptId.trim())) &&
+            (screenId !== 'A103' || Boolean(receiptId)) &&
+            (screenId !== 'A101' || !receiptId),
+        'Invalid persisted workflow state',
+    );
+export type WorkflowCheckpoint = z.infer<typeof workflowCheckpointSchema>;
+export const workflowViewCheckpointSchema = workflowViewAcknowledgementSchema.extend({
+    model: applicationSchema,
+});
+export type WorkflowViewCheckpoint = z.infer<typeof workflowViewCheckpointSchema>;

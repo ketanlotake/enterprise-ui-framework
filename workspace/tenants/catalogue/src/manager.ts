@@ -57,16 +57,17 @@ export async function resolveApplicationScreen(
     return resolveActiveScreen(scope, screenId);
 }
 
-/** Resolve shared context and registration only on first entry. */
+/** Resolve shared context and exactly one active screen on entry. */
 export async function resolveApplicationEntry(
     scope: ConfigurationScope,
+    screenId: ApplicationScreenId = APPLICATION_SCREEN_IDS[0]!,
 ): Promise<ApplicationEntryConfiguration> {
     const { tenantId, productId } = scope;
     if (!supportsScope(tenantId, productId)) throw Error('Unknown configuration scope');
     const ancestry = tenantPath(tenantId);
     // Start active-screen rule loading before the independent synchronous policy work.
     const [screen, policy] = await Promise.all([
-        resolveActiveScreen(scope, APPLICATION_SCREEN_IDS[0]!),
+        resolveActiveScreen(scope, screenId),
         Promise.resolve().then(() => resolvePolicy(tenantCatalogue, tenantId, productId, ancestry)),
     ]);
     return Object.freeze({

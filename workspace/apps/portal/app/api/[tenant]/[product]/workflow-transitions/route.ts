@@ -13,5 +13,9 @@ export const POST = defineApi({
         if (!result.success) throw new RequestError(400);
         return result.data;
     },
-    execute: (context, input) => workflowService.executionDomain(context, input),
+    execute: async (context, input) => {
+        const { workflowId, version, screenId, receiptId, payment } =
+            await workflowService.executionDomain(context, input);
+        return { workflowId, version, screenId, receiptId, payment };
+    },
 });

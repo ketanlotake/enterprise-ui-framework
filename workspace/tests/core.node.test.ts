@@ -874,6 +874,7 @@ import {
     startApplication,
     applicationTransition,
     applyCommittedApplicationTransition,
+    restoreApplication,
 } from '../workflows/application/workflow.ts';
 test('workflow owns typed navigation, ignores stale receipt and protects completed review', () => {
     const initial = startApplication<{ name: string }>();
@@ -921,6 +922,26 @@ test('workflow owns typed navigation, ignores stale receipt and protects complet
         applicationTransition(review, { type: 'EDIT', sectionId: 'section.example' }).review.step,
         'registration',
     );
+});
+
+test('restore authoritative workflow checkpoint and protect completed receipt details', () => {
+    const model = { name: 'Saved model' };
+    assert.equal(restoreApplication({ screenId: 'A101', model }).review.step, 'registration');
+    const review = restoreApplication({ screenId: 'A102', model });
+    assert.equal(review.review.step, 'confirmation');
+    assert.deepEqual(review.review.step === 'confirmation' && review.review.snapshot, model);
+    assert.throws(() => restoreApplication({ screenId: 'A103', model }), /receipt/i);
+    assert.throws(
+        () => restoreApplication({ screenId: 'A101', model, receiptId: 'receipt' }),
+        /receipt/i,
+    );
+    const completion = restoreApplication({ screenId: 'A103', model, receiptId: 'receipt' });
+    assert.equal(completion.review.step, 'completion');
+    assert.equal(completion.showReceiptDetails, false);
+    const details = restoreApplication({ screenId: 'A102', model, receiptId: 'receipt' });
+    assert.equal(details.review.step, 'completion');
+    assert.equal(details.showReceiptDetails, true);
+    assert.equal(applicationTransition(details, { type: 'BACK' }), details);
 });
 
 test('committed application destinations are accepted only with compatible workflow state', () => {

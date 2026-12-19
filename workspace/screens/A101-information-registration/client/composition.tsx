@@ -102,7 +102,7 @@ export type RegistrationConfiguration = Pick<
     commonComponents: readonly RegistrationSectionDefinition[];
     dynamicComponents: readonly RegistrationSectionDefinition[];
     screenActions: Readonly<{
-        START: ScreenActionBinding<'noInitialization'>;
+        START: ScreenActionBinding<'initializeRegistration'>;
         NEXT: ScreenActionBinding<'validateAndContinue'>;
         CLEAR: ScreenActionBinding<'resetRegistration'>;
     }>;

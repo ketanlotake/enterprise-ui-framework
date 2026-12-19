@@ -66,7 +66,7 @@ Do not choose an identity provider, database or retention policy before the rele
 
 | ID | Task | Priority | Suggested owner | Acceptance criteria |
 | --- | --- | --- | --- | --- |
-| [ ] OPS-09 | Resume persisted workflow after browser refresh | P1 | Workspace / backend | Keep only opaque workflow ID in URL; authorize and retrieve committed data/version/current screen on entry; resolve only that screen and run START; handle missing, expired and unauthorized workflows; verify refresh, browser reopen and lost-response recovery without browser business-data storage. Deferred explicitly from PR #24. |
+| [ ] OPS-09 | Production persisted workflow resume | P1 | Workspace / backend | Demo implements opaque workflow ID, authorized read, committed model/position, START restoration and refresh. Production Cosmos DB adapter, application-list discovery, expiry/retention, incomplete draft persistence and full integrated verification remain open. See ADR-031. |
 | [ ] OPS-01 | Structured observability | P1 | Platform / DevOps | Correlated sanitized logs, metrics and distributed traces; no customer payloads or credentials in telemetry. |
 | [ ] OPS-02 | Health, readiness and failure recovery | P1 | Backend / DevOps | Dependency health and readiness, recovery/failure drills, timeouts and degraded paths; circuit breakers only if justified. |
 | [ ] OPS-03 | Load, memory and fault-isolation verification | P0 | Platform / DevOps | Representative tenant and product workload, concurrent requests, memory stabilization, p95/p99 latency, overload and noisy-neighbor tests; evaluate deployment-wide admission if needed. Depends on ARCH-03 and production topology. |
@@ -101,7 +101,7 @@ The earlier cleanup roadmap's Phase 2 referred to engineering standards, not the
 ### Hybrid architecture follow-up (ADR-017)
 - [ ] ARCH-17A: Inventory external consumers and obtain explicit approval before retiring the legacy JSON write routes and in-memory direct submission; update OpenAPI and backend tests together.
 - [ ] ARCH-17B: Compare like-for-like production-build measurements against the pre-consolidation baseline; evaluate further layout/provider projection and server START placement only with evidence.
-- Refresh recovery remains OPS-09; dynamic backend branching remains a separate business workflow requirement.
+- Production resume integration remains OPS-09; dynamic backend branching remains a separate business workflow requirement.
 
 ### PR #29 UI-only audit remediation
 
@@ -112,7 +112,7 @@ The earlier cleanup roadmap's Phase 2 referred to engineering standards, not the
 
 - Implemented on task branch: scoped UI-only transition selection, skip/repeat/back history, explicit screen entry key, typed action results, latest read cancellation, opt-in dynamic constraints and computed response-derived presentation, typed form response and recognized error mapping, browser dirty warning. Verification pending. Existing RHF field/section trigger/reset/useFieldArray and controlled dialog/table components remain the preferred implementation patterns.
 - Use the mocked interaction story to verify dependent field updates, stale result invalidation and local branching without a supporting service. Do not enable real premium/rate actions without approved contracts.
-- Still open: production workflow-specific branching with matching committed destinations, nested persisted workflows, route-wide leave guard including browser back, async section refresh/parallel operation conventions beyond independent controllers, API error code integration once real contracts exist, app-wide session/offline handling, repeatable business sections, actual file upload/download/document preview and table editing/async lookup use cases. Add only for concrete screens. Refresh recovery remains OPS-09. No backend or localization work in this phase.
+- Still open: production workflow-specific branching with matching committed destinations, nested persisted workflows, route-wide leave guard including browser back, async section refresh/parallel operation conventions beyond independent controllers, API error code integration once real contracts exist, app-wide session/offline handling, repeatable business sections, actual file upload/download/document preview and table editing/async lookup use cases. Add only for concrete screens. Production resume integration remains OPS-09. No backend or localization work in this phase.
 
 ### UI capability completion follow-up
 

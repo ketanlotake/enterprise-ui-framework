@@ -127,8 +127,8 @@ test('two mounted screens do not share mutable form state', async () => {
             </div>
         </QueryClientProvider>,
     );
-    const a = within(screen.getByTestId('a')).getByLabelText(/Full name/);
-    const b = within(screen.getByTestId('b')).getByLabelText(/Full name/);
+    const a = await within(screen.getByTestId('a')).findByLabelText(/Full name/);
+    const b = await within(screen.getByTestId('b')).findByLabelText(/Full name/);
     fireEvent.change(a, { target: { value: 'Independent name' } });
     expect(a).toHaveValue('Independent name');
     expect(b).toHaveValue('');
@@ -187,6 +187,7 @@ test(
             crossRate: null,
             accumulationRate: 3.5,
         });
+        let savedModel: dataAccess.ApplicationInput | undefined;
         const transitionAction = vi
             .fn<(input: WorkflowTransition) => Promise<unknown>>()
             .mockResolvedValueOnce({ rejected: true })
@@ -196,6 +197,7 @@ test(
                 version: request.version + 1,
                 screenId: 'A103', // Known screen, but not eligible for registration NEXT.
                 receiptId: 'unexpected',
+                model: request.data,
                 view: composeApplicationScreen(
                     await resolveApplicationScreen(ctx, 'A103'),
                     'monthly',
@@ -203,6 +205,7 @@ test(
                 ),
             }))
             .mockImplementation(async (request) => {
+                if (request.data) savedModel = request.data;
                 const screenId =
                     request.action === 'BACK'
                         ? 'A101'
@@ -220,6 +223,7 @@ test(
                     version: request.version + 1,
                     screenId,
                     receiptId,
+                    model: savedModel,
                     view: composeApplicationScreen(destination, 'monthly', receiptId),
                 };
             });
@@ -235,9 +239,9 @@ test(
                 </QueryClientProvider>,
             );
             expect(
-                screen
-                    .getByRole('heading', { name: 'Information Registration' })
-                    .closest('[data-screen-id]'),
+                (await screen.findByRole('heading', { name: 'Information Registration' })).closest(
+                    '[data-screen-id]',
+                ),
             ).toHaveAttribute('data-screen-id', 'A101');
             const initialPolicy = screen.getByRole('region', { name: 'Policy', exact: true });
             expect(within(initialPolicy).getAllByText('—')).toHaveLength(5);
@@ -352,6 +356,67 @@ test(
     },
 );
 
+test('resume committed registration model and confirmation independently without another write', async () => {
+    const workspace: AppContext = {
+        tenantId: 'beta',
+        productId: 'health',
+        userId: 'alice',
+        locale: 'en',
+        permissions: ['application:create'],
+    };
+    const model: dataAccess.ApplicationInput = {
+        name: 'Previously saved customer',
+        email: 'saved@example.test',
+        address: 'Tokyo',
+        insuredPersonName: 'Insured',
+        agentCode: 'AG001',
+        coverage: 'premium',
+        employer: 'Example Inc',
+        payment: 'annual',
+    };
+    const workflowId = '36a18302-2be2-4d3e-99d3-7a0b62f07c15';
+    const Host = healthUi.ProductUiProvider;
+    const transitionAction = vi.fn().mockImplementation(async (request: WorkflowTransition) => ({
+        workflowId,
+        version: request.version + 1,
+        screenId: 'A101',
+        model,
+        view: composeApplicationScreen(await resolveApplicationScreen(workspace, 'A101')),
+    }));
+    const entry = await resolveApplicationEntry(workspace);
+    const registration = render(
+        <Host
+            ctx={workspace}
+            {...composedProps(entry)}
+            initialCheckpoint={{ workflowId, version: 2, screenId: 'A101', model }}
+            transitionAction={transitionAction}
+        />,
+    );
+    expect(await screen.findByLabelText(/Full name/)).toHaveValue(model.name);
+    expect(screen.getByLabelText(/Email/)).toHaveValue(model.email);
+    expect(transitionAction).not.toHaveBeenCalled();
+    registration.unmount();
+    render(
+        <Host
+            ctx={workspace}
+            {...composedProps(entry)}
+            initialCheckpoint={{ workflowId, version: 3, screenId: 'A102', model }}
+            initialView={composeApplicationScreen(
+                await resolveApplicationScreen(workspace, 'A102'),
+                model.payment,
+            )}
+            transitionAction={transitionAction}
+        />,
+    );
+    expect(await screen.findByText(model.name, { exact: true })).toBeVisible();
+    expect(transitionAction).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Contractor Information' }));
+    expect(await screen.findByLabelText(/Full name/)).toHaveValue(model.name);
+    expect(transitionAction).toHaveBeenCalledWith(
+        expect.objectContaining({ workflowId, version: 3, action: 'BACK' }),
+    );
+});
+
 test('sub-tenant renders registered currency radio and inherited agent label', async () => {
     const Host = lifeUi.ProductUiProvider;
     const query = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -374,6 +439,7 @@ test('sub-tenant renders registered currency radio and inherited agent label', a
             />
         </QueryClientProvider>,
     );
+    await screen.findByRole('heading', { name: 'Information Registration' });
     expect(screen.getByRole('tab', { name: 'Contractor Information' })).toBeVisible();
     expect(screen.queryByLabelText(/Premium effective date/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: 'Policy Design' }));
@@ -410,6 +476,7 @@ test('tabbed template preserves inputs and reveals mandatory coverage on invalid
             />
         </QueryClientProvider>,
     );
+    await screen.findByRole('heading', { name: 'Information Registration' });
     expect(
         screen
             .getByRole('heading', { name: 'Information Registration' })
@@ -417,6 +484,7 @@ test('tabbed template preserves inputs and reveals mandatory coverage on invalid
     ).toHaveAttribute('data-screen-template', 'registration-tabbed');
     fireEvent.change(screen.getByLabelText(/Full name/), { target: { value: 'Retained draft' } });
     fireEvent.click(screen.getByRole('tab', { name: 'Coverage' }));
+    await screen.findByRole('heading', { name: 'Information Registration' });
     expect(screen.getByRole('combobox', { name: /Coverage/ })).toBeVisible();
     fireEvent.click(screen.getByRole('tab', { name: 'Contractor Information' }));
     expect(screen.getByLabelText(/Full name/)).toHaveValue('Retained draft');
@@ -454,6 +522,7 @@ test('reference Life design uses scoped radio choices and contextual monetary co
             />
         </QueryClientProvider>,
     );
+    await screen.findByRole('heading', { name: 'Information Registration' });
     expect(screen.getByLabelText(/Premium effective date/)).toBeVisible();
     expect(
         screen.queryByRole('radio', { name: 'Australian dollar (AUD)' }),
@@ -532,6 +601,7 @@ test('a common panel can receive paired input and review extensions without repl
             />
         </QueryClientProvider>,
     );
+    await screen.findByRole('heading', { name: 'Information Registration' });
     expect(screen.getByLabelText(/Full name/)).toBeInTheDocument();
     expect(screen.getByText('Additional contractor detail')).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: /Coverage/ })).toBeInTheDocument();
