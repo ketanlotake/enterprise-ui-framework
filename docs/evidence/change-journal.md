@@ -26,13 +26,13 @@
 
 Material development changes only. Git is the full history; entries below are descriptive milestones, not releases. Add actual evidence and open issues as work progresses.
 
-| Date | Change | References / evidence |
-| --- | --- | --- |
-| 2026-12-09 | Scoped runtime, request pipeline, tenant hierarchy and performance safeguards | [Architecture](../03-system-design.md#architecture), [historical verification](../../VERIFICATION.md) |
-| 2026-12-10 | Tablet registration/confirmation/completion; workspace/framework split and A101–A105 IDs | [Screens](../screens/README.md), [ownership](../reference/screen-configuration.md#workspace-framework) |
-| 2026-12-11 | Life design fields, hierarchical component configuration and backend checks | [Life](../products/life.md), [configuration](../reference/ui-catalogue.md#component-configuration); provisional insurer rules |
-| 2026-12-11 | Fixed unreleased V1 metadata and multi-team PR/release governance | [Development workflow](../06-engineering-governance.md#development-workflow), [commit history](#commit-history); admin enforcement pending |
-| 2026-12-11 | Living documentation index, current-state specifications, ADRs, structural docs check and PR maintenance rule | [Documentation policy](../06-engineering-governance.md#documentation-policy); structural check does not establish production readiness |
+| Date       | Change                                                                                                        | References / evidence                                                                                                                      |
+| ---------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-09 | Scoped runtime, request pipeline, tenant hierarchy and performance safeguards                                 | [Architecture](../03-system-design.md#architecture), [historical verification](../../VERIFICATION.md)                                      |
+| 2026-12-10 | Tablet registration/confirmation/completion; workspace/framework split and A101–A105 IDs                      | [Screens](../screens/README.md), [ownership](../reference/screen-configuration.md#workspace-framework)                                     |
+| 2026-12-11 | Life design fields, hierarchical component configuration and backend checks                                   | [Life](../products/life.md), [configuration](../reference/ui-catalogue.md#component-configuration); provisional insurer rules              |
+| 2026-12-11 | Fixed unreleased V1 metadata and multi-team PR/release governance                                             | [Development workflow](../06-engineering-governance.md#development-workflow), [commit history](#commit-history); admin enforcement pending |
+| 2026-12-11 | Living documentation index, current-state specifications, ADRs, structural docs check and PR maintenance rule | [Documentation policy](../06-engineering-governance.md#documentation-policy); structural check does not establish production readiness     |
 
 | 2026-12-11 | Developer-owned business templates, scoped template inheritance and typed registry; all five screens wired; required slots preserved | [Template contract](../reference/ui-catalogue.md#screen-templates), [ADR-005](../decisions/ADR-005.md); CI and review evidence in PR |
 
@@ -88,7 +88,6 @@ For future entries include work-item/PR link, changed behavior, affected documen
 
 - 2026-12-13 — Main-brand header/footer and centralized inherited visual tokens; tenant and subtenant theme applied through the shared MUI provider. See [branding](../reference/ui-catalogue.md#branding). CI and visual verification tracked in the feature PR.
 
-
 2026-12-13 — Responsibility-based workspace refactoring (ADR-014): co-located numbered screen descriptors and views; extracted A101/A102 composition/actions; moved journey state and runtime into workflows; grouped portal access/composition/API modules; consolidated configuration resolvers without changing snapshot shape or bounded cache capacities. Updated generators, guards, aliases and regression tests. Full CI and comparative production performance remain verification gates; no local browser measurements claimed. See [decision](../decisions/ADR-014.md) and [folder map](../reference/screen-configuration.md#responsibility-hierarchy).
 
 2026-12-13 — ADR-014 client naming refinement: rename numbered-screen view projects and the mounted application workflow runtime project to client/. Preserve all executable source contents, Nx project identities, public aliases, lazy imports, server configuration boundaries and generated configuration. Update scaffolding, checks, tests and current documentation. Original PR #20 passed full CI and was merged; verification of this rename is tracked separately in its PR.
@@ -96,31 +95,37 @@ For future entries include work-item/PR link, changed behavior, affected documen
 <a name="change-journal--stateless-execution-simplification--adr-015"></a>
 
 ### Stateless execution simplification — ADR-015
+
 Removed bounded runtime configuration/variant caches and cache-specific tests/metrics; static indexes are built before requests. Removed React access memoization, moved customer rows into mounted screen state, and simplified services to native factory injection. Retained independent authorization and request pipeline. Rationale and trade-offs: [ADR-015](../decisions/ADR-015.md). CI and comparative performance evidence pending; no speedup claimed.
 
 <a name="change-journal--adr-015-principles-refinement"></a>
 
 #### ADR-015 principles refinement
+
 Owner requested broader industry principle coverage and clarification of implementation rules. Added full SOLID, DRY, cohesion, loose coupling, resilience, accessibility, testability and related practices to coding standards; distinguished industry principles from project decisions. Functions and classes are both supported, with no mandatory functional-first preference. No business caches or browser business-data persistence remain project-specific restrictions. Documentation-only refinement; no source rewrite or new runtime abstractions.
 
 <a name="change-journal--architecture-compliance-follow-up"></a>
 
 #### Architecture compliance follow-up
+
 Investigated PR #22 CI: formatting failed before typecheck or tests. Adjusted reported source formatting, encapsulated static layer lookup behind a frozen get-only interface with immutable cloned values, added regression coverage and browser-storage lint restrictions. Expanded standards with information hiding, contract design, state ownership, compatibility, durable idempotency, integrity, supply chain and fitness functions. Production capabilities remain explicitly deferred pending approved requirements. CI verification pending.
 
 <a name="change-journal--authorized-page-ownership-and-execution-simplification--adr-016"></a>
 
 ### Authorized page ownership and execution simplification — ADR-016
+
 Reviewed the merged PR #22 baseline against eleven execution and engineering areas. Shared access verification, page-owned providers and explicit browser projection remove duplicate layout/page access; application branding reuses the configuration policy. Removed redundant resolver scope validation, consolidated journey provider composition, narrowed browser API scope and normalized malformed response errors. Added projection, access and transport regression tests. Retained service injection, screen START, lazy product/module loading and separate timing adapter. No version bump, runtime cache, browser storage or production security/persistence changes. Full CI and comparative performance evidence pending. See [execution audit](audits.md#execution-audit) and [ADR-016](../decisions/ADR-016.md).
 
 <a name="change-journal--ci-timing-stabilization--adr-016"></a>
 
 #### CI timing stabilization — ADR-016
+
 The PR verification run 49085311403 passed all stages (132 component/unit tests, nine Java tests, five E2E tests and the configured performance test). The concurrent push run 49085288659 exceeded Vitest's five-second whole-test timeout on the multi-screen registration review/edit test; the same test completed in 3.092 seconds in the passing run. Set a targeted 15-second whole-test budget for this scenario only; preserve assertions, individual UI waits and production performance thresholds. New revision CI pending; no runtime code change.
 
 <a name="change-journal--master-follow-up-backlog"></a>
 
 #### Master follow-up backlog
+
 Consolidated architecture recommendations, deferred ENG items, production prerequisites, operations and scale acceptance into docs/future-scope.md with stable IDs, suggested owner roles, priorities, dependencies and completion evidence. Recorded PR #23's passing 6250ad2 revision and its open merge status at time of recording. Linked existing references; documentation-only, no runtime changes or task implementation authorized. New revision verification pending.
 
 - PR #26 — Conditional presentation standardization: typed form/backend facts, denial-only guards and optional component wrapper; A101 currency visibility, A105 combined search/API facts, and Product UI Provider naming. Verification in PR checks; insurer APIs remain unconnected. See [conditional screen flow](../reference/workflow-and-interactions.md#conditional-screen-flow).
@@ -128,16 +133,19 @@ Consolidated architecture recommendations, deferred ENG items, production prereq
 <a name="change-journal--hybrid-architecture-consolidation--adr-017"></a>
 
 #### Hybrid architecture consolidation — ADR-017
+
 Moved A101–A103 composition to screen-owned server modules; removed duplicate client materialization, test-only production aggregation and unused client transition/preload adapters. A101 owns interactive form state; shared workflow retains the committed checkpoint and review snapshot. Split HTTP transport by execution boundary within one framework library. Compatibility JSON routes retained pending consumer inventory. Full CI and comparative performance evidence pending; see [ADR-017](../decisions/ADR-017.md).
 
 <a name="change-journal--architecture-governance-agent--adr-018-2026-12-14-jst"></a>
 
 #### Architecture governance agent — ADR-018 (2026-12-14 JST)
+
 Added read-only GitHub custom agent and Codex skill, canonical 16-category review guide, deterministic architecture evidence runner with tests, PR/main/manual/weekly workflow, and PR review fields. No runtime change or automatic AI approval. Full CI and semantic owner acceptance pending. See [governance](../reference/architecture-governance.md#architecture-governance) and [ADR-018](../decisions/ADR-018.md).
 
 <a name="change-journal--bounded-customer-search--adr-021-2026-12-14-jst"></a>
 
 #### Bounded customer search — ADR-021 (2026-12-14 JST)
+
 A105 reads one scoped page, validates page/query bounds, debounces and cancels stale searches, and distinguishes unfiltered customer count from matching results. Existing GET customers remains compatible. See ADR-021; CI and production-volume validation pending.
 
 <a name="change-journal--ui-first-governance-scope--adr-018-amendment-2026-12-14-jst"></a>
@@ -175,7 +183,6 @@ Extend existing action, conditional presentation and screen-entry contracts, plu
 #### Current-screen cleanup (2026-12-14 JST)
 
 Reviewed A101–A105 and their shared presentation consumers. Removed screen-to-screen type forwarding and unused implementation exports; A101 selects one registered panel component instead of creating every panel's JSX; A102 shares one existing controller between review and submitted-details mode; A105 invokes refresh directly and delegates table markup to the existing EnterpriseTable. Regression coverage retains the mandatory name column, scoped column labels/order logic, empty/filter/refresh behavior and existing action semantics. Kept A103 composer signature, documented A104 workspace details, explicit metadata, reusable framework capabilities and tests. No new generic provider or framework layer, backend or navigation changes. Full CI and visual acceptance pending.
-
 
 2026-12-15 — Screen-owned rule composition (ADR-018, PR #44): removed standalone product UI packages, relocated implementations to owning screens, extracted shared helpers, and introduced explicit scope rules and lazy module loading. Existing backend contracts and generated policy export retained. CI and owner review required before merge. See [decision](../decisions/ADR-018.md).
 
@@ -217,28 +224,28 @@ Reviewed A101–A105 and their shared presentation consumers. Removed screen-to-
 
 This is a normalized index of the initial development milestones. Original Git commit messages and SHAs are retained for shared-history safety; V2–V5 labels in historical messages did not represent releases. Future PRs use Conventional Commit titles. No release has been declared.
 
-| Commit | Normalized description |
-| --- | --- |
-| [47ce69e](https://github.com/ketanlotake/enterprise-ui-framework/commit/47ce69e046a4fc0e788457651958d38e2f52f928) | chore(repo): initialize repository |
-| [eca6325](https://github.com/ketanlotake/enterprise-ui-framework/commit/eca632520e68e6122f447423cd5e2de88e15d3d2) | feat(framework): initialize multi-tenant UI framework |
-| [18ddc02](https://github.com/ketanlotake/enterprise-ui-framework/commit/18ddc02531772311719f78ff058b8eea8601697b) | docs(architecture): consolidate developer handbook |
-| [e2aa4a1](https://github.com/ketanlotake/enterprise-ui-framework/commit/e2aa4a17d8eb49b71618fd3f1ded20509be7a7c7) | docs(architecture): compare enterprise technology alternatives |
-| [75582be](https://github.com/ketanlotake/enterprise-ui-framework/commit/75582be4ce9b133aa391da0d29cade7fd75c4fa5) | docs(architecture): summarize technology selection |
-| [fecebd0](https://github.com/ketanlotake/enterprise-ui-framework/commit/fecebd0dd23a5112c890b9de692d737763c018de) | feat(framework): implement scoped runtime and request pipeline |
-| [1bac281](https://github.com/ketanlotake/enterprise-ui-framework/commit/1bac281ce7118890b2b811c29dde4a67673b9970) | feat(tenant): add hierarchy and performance safeguards |
-| [4b819e6](https://github.com/ketanlotake/enterprise-ui-framework/commit/4b819e656fe02a26cca2741bf13bb59ba482a87a) | feat(workflow): implement tablet registration and confirmation |
-| [dfe8780](https://github.com/ketanlotake/enterprise-ui-framework/commit/dfe8780cac939d83143fd64ce790bf36041fe502) | refactor(workspace): separate platform and number screens A101–A105 |
-| [540aaf1](https://github.com/ketanlotake/enterprise-ui-framework/commit/540aaf16f7b1948be637d2a39c55a2d84abf1ec1) | feat(life): add product design fields and confirmation |
-| [073c5da](https://github.com/ketanlotake/enterprise-ui-framework/commit/073c5dad58bd8021e548ba74cbf87b8a0fb8da24) | fix(workflow): isolate product drafts and reset behavior |
-| [1d890e5](https://github.com/ketanlotake/enterprise-ui-framework/commit/1d890e5e9991454904ea7facee426626f99a90e0) | feat(life): organize product details into tablet modules |
-| [b1961c9](https://github.com/ketanlotake/enterprise-ui-framework/commit/b1961c96ba8f79b4621cd497bc8a70c87355a496) | feat(config): introduce hierarchical presentation resolver |
-| [7165d0e](https://github.com/ketanlotake/enterprise-ui-framework/commit/7165d0eb76e4d5d4071f311ef2cd424f51af31d4) | feat(config): add typed controls, defaults and field constraints |
-| [1ccc211](https://github.com/ketanlotake/enterprise-ui-framework/commit/1ccc211a9930c2cebc392a0e19583388423f3022) | feat(screens): integrate configuration across A101–A105 |
-| [e4feec0](https://github.com/ketanlotake/enterprise-ui-framework/commit/e4feec0a7a6e4f2048f005abf5abd8c4da52724b) | feat(backend): enforce shared field policy and add scoped tests |
-| [a642f58](https://github.com/ketanlotake/enterprise-ui-framework/commit/a642f5851007ed62b87ce76cf12cdf1b8326972d) | fix(workflow): preserve configured review identities and reset behavior |
-| [17bce60](https://github.com/ketanlotake/enterprise-ui-framework/commit/17bce60a10a982ee0cb2916153edae0dfcf7fb57) | fix(config): correct bounds validation and radio blur types |
-| [d955a45](https://github.com/ketanlotake/enterprise-ui-framework/commit/d955a454f19d174d2c20ac8144ef5cd0c3855660) | chore(repo): standardize unreleased v1 development baseline |
-| [90ac5ad](https://github.com/ketanlotake/enterprise-ui-framework/commit/90ac5ad19056c79a8d6ca40fe5f5af6a8fb3fe06) | ci(repo): establish multi-team review and release governance |
+| Commit                                                                                                            | Normalized description                                                         |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| [47ce69e](https://github.com/ketanlotake/enterprise-ui-framework/commit/47ce69e046a4fc0e788457651958d38e2f52f928) | chore(repo): initialize repository                                             |
+| [eca6325](https://github.com/ketanlotake/enterprise-ui-framework/commit/eca632520e68e6122f447423cd5e2de88e15d3d2) | feat(framework): initialize multi-tenant UI framework                          |
+| [18ddc02](https://github.com/ketanlotake/enterprise-ui-framework/commit/18ddc02531772311719f78ff058b8eea8601697b) | docs(architecture): consolidate developer handbook                             |
+| [e2aa4a1](https://github.com/ketanlotake/enterprise-ui-framework/commit/e2aa4a17d8eb49b71618fd3f1ded20509be7a7c7) | docs(architecture): compare enterprise technology alternatives                 |
+| [75582be](https://github.com/ketanlotake/enterprise-ui-framework/commit/75582be4ce9b133aa391da0d29cade7fd75c4fa5) | docs(architecture): summarize technology selection                             |
+| [fecebd0](https://github.com/ketanlotake/enterprise-ui-framework/commit/fecebd0dd23a5112c890b9de692d737763c018de) | feat(framework): implement scoped runtime and request pipeline                 |
+| [1bac281](https://github.com/ketanlotake/enterprise-ui-framework/commit/1bac281ce7118890b2b811c29dde4a67673b9970) | feat(tenant): add hierarchy and performance safeguards                         |
+| [4b819e6](https://github.com/ketanlotake/enterprise-ui-framework/commit/4b819e656fe02a26cca2741bf13bb59ba482a87a) | feat(workflow): implement tablet registration and confirmation                 |
+| [dfe8780](https://github.com/ketanlotake/enterprise-ui-framework/commit/dfe8780cac939d83143fd64ce790bf36041fe502) | refactor(workspace): separate platform and number screens A101–A105            |
+| [540aaf1](https://github.com/ketanlotake/enterprise-ui-framework/commit/540aaf16f7b1948be637d2a39c55a2d84abf1ec1) | feat(life): add product design fields and confirmation                         |
+| [073c5da](https://github.com/ketanlotake/enterprise-ui-framework/commit/073c5dad58bd8021e548ba74cbf87b8a0fb8da24) | fix(workflow): isolate product drafts and reset behavior                       |
+| [1d890e5](https://github.com/ketanlotake/enterprise-ui-framework/commit/1d890e5e9991454904ea7facee426626f99a90e0) | feat(life): organize product details into tablet modules                       |
+| [b1961c9](https://github.com/ketanlotake/enterprise-ui-framework/commit/b1961c96ba8f79b4621cd497bc8a70c87355a496) | feat(config): introduce hierarchical presentation resolver                     |
+| [7165d0e](https://github.com/ketanlotake/enterprise-ui-framework/commit/7165d0eb76e4d5d4071f311ef2cd424f51af31d4) | feat(config): add typed controls, defaults and field constraints               |
+| [1ccc211](https://github.com/ketanlotake/enterprise-ui-framework/commit/1ccc211a9930c2cebc392a0e19583388423f3022) | feat(screens): integrate configuration across A101–A105                        |
+| [e4feec0](https://github.com/ketanlotake/enterprise-ui-framework/commit/e4feec0a7a6e4f2048f005abf5abd8c4da52724b) | feat(backend): enforce shared field policy and add scoped tests                |
+| [a642f58](https://github.com/ketanlotake/enterprise-ui-framework/commit/a642f5851007ed62b87ce76cf12cdf1b8326972d) | fix(workflow): preserve configured review identities and reset behavior        |
+| [17bce60](https://github.com/ketanlotake/enterprise-ui-framework/commit/17bce60a10a982ee0cb2916153edae0dfcf7fb57) | fix(config): correct bounds validation and radio blur types                    |
+| [d955a45](https://github.com/ketanlotake/enterprise-ui-framework/commit/d955a454f19d174d2c20ac8144ef5cd0c3855660) | chore(repo): standardize unreleased v1 development baseline                    |
+| [90ac5ad](https://github.com/ketanlotake/enterprise-ui-framework/commit/90ac5ad19056c79a8d6ca40fe5f5af6a8fb3fe06) | ci(repo): establish multi-team review and release governance                   |
 | [79254ee](https://github.com/ketanlotake/enterprise-ui-framework/commit/79254ee60aa3082e074d7c4c9cc95619c306bd08) | fix(ci): validate pull requests against trusted policy and support merge queue |
 
 ## 2026-12-18 — Audience-based documentation consolidation
