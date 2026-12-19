@@ -111,7 +111,7 @@ The following are **provisional design and release acceptance targets**. Product
 
 | Attribute | Proposed target and evidence |
 | --- | --- |
-| User-perceived speed | Real-user p75 LCP <= 2.5 s, INP <= 200 ms, CLS <= 0.1 on supported tablet/mobile/desktop, segmented by route/device/network. Collect field data and synthetic critical journeys. |
+| User-perceived speed | Real-user p75 LCP <= 2.5 s, INP <= 200 ms, CLS <= 0.1 on supported tablet/mobile/desktop, segmented by route/device/network. Collect field data and synthetic critical processes. |
 | Screen interactions | p95 screen-to-ready <= 2 s for warm authorized navigation under agreed load; local in-memory step transitions p95 <= 300 ms. Define ready as usable primary controls, not just a loading skeleton. |
 | API response | p95 <= 500 ms and p99 <= 1.5 s for ordinary reads and non-quote synchronous writes at agreed peak load; measure end-to-end BFF path including auth and validation. Separately budget externally dependent quote/calculation operations, with clear pending/timeout states. |
 | Availability | Initial 99.9% monthly successful service availability for eligible requests, measured at the user-facing boundary; define maintenance policy, dependency failures and error-budget accounting explicitly. |
@@ -197,7 +197,7 @@ Use this guide when defining a new business capability or materially changing ar
 
 ### 1. Foundational goals
 
-**Business-first, data-centric, technology-last.** Understand business facts and their lifecycle before choosing their persistence technology. UI is a representation of business data, not the basis for database tables. Persistence is an early design concern, but database engine selection follows integrity requirements, access patterns, security and workload evidence. User journeys, accessibility, failure modes and developer needs inform all stages; this is an iterative decision sequence, not a waterfall.
+**Business-first, data-centric, technology-last.** Understand business facts and their lifecycle before choosing their persistence technology. UI is a representation of business data, not the basis for database tables. Persistence is an early design concern, but database engine selection follows integrity requirements, access patterns, security and workload evidence. User processes, accessibility, failure modes and developer needs inform all stages; this is an iterative decision sequence, not a waterfall.
 
 | Goal | Design obligation |
 | --- | --- |
@@ -214,7 +214,7 @@ Use this guide when defining a new business capability or materially changing ar
 | Technology replaceability | Prefer standard APIs and portable data; isolate external dependencies where it has practical value |
 | Cost efficiency | Evaluate infrastructure, operational support, development and migration cost over five years |
 | Developer independence | Routine safe add/modify/delete with minimal necessary files and no platform intervention |
-| Readability and accessibility | Explicit contracts, predictable implementation and usable inclusive journeys |
+| Readability and accessibility | Explicit contracts, predictable implementation and usable inclusive processes |
 
 The charter's correctness/security, file-touch, onboarding, production readiness and measurement rules remain applicable. Do not trade away data integrity or required tests for fewer files or faster rendering. No goal justifies speculative abstractions.
 
@@ -226,7 +226,7 @@ For each step record the question, known facts, assumptions, options, decision, 
 
 | Order | Decision to make | Required output / review question |
 | --- | --- | --- |
-| 01 | Business objectives and scope | Actors, journeys, use cases, outcomes, constraints, change drivers, explicit non-goals. What problem is worth solving? |
+| 01 | Business objectives and scope | Actors, processes, use cases, outcomes, constraints, change drivers, explicit non-goals. What problem is worth solving? |
 | 02 | Domain and business rules | Glossary, entities, relationships, invariants, state transitions and examples. What must always be true? |
 | 03 | Logical data architecture | Logical model, ownership/source-of-truth matrix, classifications and lifecycle. What facts exist and who owns them? |
 | 04 | Persistence semantics and integrity | Transaction boundaries, consistency, concurrency, idempotency, historical snapshots, retention/recovery and conceptual schema. What must survive failure? |

@@ -45,7 +45,7 @@ CI initially uses conservative smoke budgets (PERF_FORM_READY_MS=5000, PERF_TTFB
 
 Do not eagerly preload every tenant, persist customer data globally, defer mandatory validation, or share mutable form state. Hidden normal accordion inputs remain mounted; full template registry is unchanged pending chunk evidence. Actual deployed device/network latency is not measured by this implementation. On chunk failure, route error UI is used; never automatically retry a submission. No new dependency, version bump or configuration format.
 
-The committed transition benchmark drives NEXT, BACK, NEXT after edit and SUBMIT in a production-build Health journey. It records browser click-to-destination-ready time, decoded RSC response bytes and browser Server Action POST count, requiring one POST per transition. Conservative smoke limits PERF_TRANSITION_READY_MS=5000 and PERF_TRANSITION_RSC_BYTES=1000000 are regression guards only. These are not upstream API counts, wire bytes, p95 latency, or production capacity results. Measure against comparable pre-change builds before claiming improvement.
+The committed transition benchmark drives NEXT, BACK, NEXT after edit and SUBMIT in a production-build Health process. It records browser click-to-destination-ready time, decoded RSC response bytes and browser Server Action POST count, requiring one POST per transition. Conservative smoke limits PERF_TRANSITION_READY_MS=5000 and PERF_TRANSITION_RSC_BYTES=1000000 are regression guards only. These are not upstream API counts, wire bytes, p95 latency, or production capacity results. Measure against comparable pre-change builds before claiming improvement.
 
 ---
 
@@ -63,7 +63,7 @@ Four synthetic root tenants (`alpha`, `beta`, `gamma`, `delta`), with 32 childre
 
 ### Configuration
 
-`app/configuration/catalogue/index.ts` is the shared deployment-versioned source. TypeScript resolves product defaults and root-to-leaf tenant settings; the compiler exports the same effective coverage/employer and field rules into `backend/generated/configuration.properties`. Java loads immutable authoritative policies at startup. Allowed options replace earlier options, must be nonempty and within the base product's capabilities; inherited mandatory employer validation cannot be weakened. Themes merge tokens. Titles and labels use most-specific explicit values. D12 Life restricts coverage to 20m, inherits mandatory employer from Delta Life, changes title/theme. D20 Health restricts coverage to premium and requires employer. The UI receives the same option list and schema, while backend checks remain authoritative. The typed structural resolver applies common, product, and each ancestor tenant/tenant+product layer root-to-leaf. Delta 20 Health selects a registered coverage renderer that reuses the shared product field. Functional variants are constructed for the current journey. This example does not execute arbitrary configuration code or implement dynamic runtime configuration distribution.
+`app/configuration/catalogue/index.ts` is the shared deployment-versioned source. TypeScript resolves product defaults and root-to-leaf tenant settings; the compiler exports the same effective coverage/employer and field rules into `backend/generated/configuration.properties`. Java loads immutable authoritative policies at startup. Allowed options replace earlier options, must be nonempty and within the base product's capabilities; inherited mandatory employer validation cannot be weakened. Themes merge tokens. Titles and labels use most-specific explicit values. D12 Life restricts coverage to 20m, inherits mandatory employer from Delta Life, changes title/theme. D20 Health restricts coverage to premium and requires employer. The UI receives the same option list and schema, while backend checks remain authoritative. The typed structural resolver applies common, product, and each ancestor tenant/tenant+product layer root-to-leaf. Delta 20 Health selects a registered coverage renderer that reuses the shared product field. Functional variants are constructed for the current process. This example does not execute arbitrary configuration code or implement dynamic runtime configuration distribution.
 
 ```mermaid
 flowchart TD
@@ -71,7 +71,7 @@ flowchart TD
     C --> P[Product policy inheritance]
     P --> V[Fresh effective policy]
     V --> H[Lazy product host]
-    H --> D[Shared screen + journey-local functional variant]
+    H --> D[Shared screen + process-local functional variant]
     D --> F[Independent form and screen state]
     F --> A[Shared request pipeline]
     A --> G[Process-local upstream admission]

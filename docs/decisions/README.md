@@ -55,11 +55,12 @@
 | [ADR-039 — Component-owned resolved presentation](ADR-039.md) | Implemented on task branch; exact-revision CI and owner review required |
 | [ADR-040 — Folder structure for multi-tenant scale](ADR-040.md) | STRUCT-01 to 05 implemented on one task branch; exact-revision CI and owner review required |
 | [ADR-041 — File-name scopes, shared section variants and generated loader indexes](ADR-041.md) | Implemented on task branch; partly supersedes ADR-012 |
-| [ADR-042 — Application journey as data](ADR-042.md) | Implemented on task branch (replace only) |
+| [ADR-042 — Application process as data](ADR-042.md) | Implemented on task branch (replace only) |
 | [ADR-043 — Menu from screen metadata and one page route](ADR-043.md) | Implemented on task branch; partly supersedes ADR-016 |
 | [ADR-044 — Generators and configuration report](ADR-044.md) | Implemented on task branch |
 | [ADR-045 — Screen actions choose the next screen](ADR-045.md) | Implemented on task branch; partly supersedes ADR-011 and ADR-042 |
 | [ADR-046 — One request context and one rules load per request](ADR-046.md) | Implemented on task branch; refines ADR-015 and ADR-045 |
+| [ADR-047 — Business processes: generic runtime and one action vocabulary](ADR-047.md) | Implemented on task branch; renames journey to process; refines ADR-042, ADR-045, ADR-046 |
 
 ADRs preserve the decision context at the time it was made. Current instructions are in [architecture](../03-system-design.md#architecture). Historical verification is not evidence of current CI. Use the [ADR template](template.md) for new material decisions.
 

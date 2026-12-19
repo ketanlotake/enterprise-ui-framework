@@ -71,7 +71,7 @@ The framework is a configuration-driven modular enterprise UI with stateless req
 | Component-based UI | React screens compose reusable fields, panels, templates and product behavior. |
 | Configuration-driven architecture | Immutable typed definitions and sparse scope inheritance; no generated full combination matrix. |
 | Workflow-oriented architecture | Screen actions emit typed outcomes; the owning workflow decides navigation. |
-| Stateless request-scoped execution | Independent trusted server and backend contexts; mounted browser journey state has a separate lifecycle. |
+| Stateless request-scoped execution | Independent trusted server and backend contexts; mounted browser process state has a separate lifecycle. |
 | Dependency injection / ports and adapters | Native constructor, factory or parameter injection at infrastructure boundaries; avoid unnecessary interfaces for simple local logic. |
 | Functional core / imperative shell | Useful for deterministic logic and isolating I/O; not a mandated programming paradigm or class restriction. |
 
@@ -84,7 +84,7 @@ These choices align with useful Clean Architecture, Hexagonal Architecture and T
 | ID | Rule |
 | --- | --- |
 | P01 | No application-managed runtime caches of resolved configuration, policy, variants or completed business responses. Immutable static indexes, normal module loading, static assets and bounded infrastructure are not business caches. |
-| P02 | No application use of browser localStorage or sessionStorage for business data, request context, credentials or drafts; use mounted screen/journey state and authoritative backend persistence where required. |
+| P02 | No application use of browser localStorage or sessionStorage for business data, request context, credentials or drafts; use mounted screen/process state and authoritative backend persistence where required. |
 | P03 | Functions, classes and factory-created services are equally permitted; choose the simplest implementation that honors statelessness, encapsulation and testability. Prefer a module-level stateless function for pure resolution/validation/mapping; use a class or factory when it adds genuine encapsulation or injected dependencies. Do not create request-scoped service/resolver wrappers merely to pass context. |
 | P04 | Native TypeScript dependency injection; no external DI container or new generic execution layer without an approved ADR. |
 | P05 | Explicit verified server context; AsyncLocalStorage for infrastructure correlation rather than hidden business dependencies. Never trust browser authorization. |
@@ -185,7 +185,7 @@ Before requesting merge, inspect the architecture governance audit and request i
 <a name="development-workflow--ownership"></a>
 
 ### Ownership
-Platform: framework/**. Application development: app/screens, app/journeys, app/templates, app/configuration, app/products, app/shell, app/tenants and app/portal. Backend: backend. API contracts: app/contracts and app/data-access require both sides. Release engineering: .github/workflows and tools. QA owns acceptance coverage with feature teams. Actual team handles are not supplied; CODEOWNERS uses the repository owner as a temporary fallback. Replace it with verified accounts/teams and configure required reviews before enforcing team-specific signoff. A CODEOWNERS line with two owners means either can satisfy GitHub's code-owner review, not both; enforce cross-team approval separately where required.
+Platform: framework/**. Application development: app/screens, app/processes, app/templates, app/configuration, app/products, app/shell, app/tenants and app/portal. Backend: backend. API contracts: app/contracts and app/data-access require both sides. Release engineering: .github/workflows and tools. QA owns acceptance coverage with feature teams. Actual team handles are not supplied; CODEOWNERS uses the repository owner as a temporary fallback. Replace it with verified accounts/teams and configure required reviews before enforcing team-specific signoff. A CODEOWNERS line with two owners means either can satisfy GitHub's code-owner review, not both; enforce cross-team approval separately where required.
 
 <a name="development-workflow--commit-conventions"></a>
 

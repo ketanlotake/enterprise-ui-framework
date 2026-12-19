@@ -6,7 +6,7 @@
 
 ## End-to-end execution sequence
 
-Follow one application journey from A101 registration to A102 confirmation. The example scope is alpha/life. The browser initially receives only the current screen, not all possible workflow screens. Server Actions and ordinary typed HTTP requests are distinct execution paths.
+Follow one application process from A101 registration to A102 confirmation. The example scope is alpha/life. The browser initially receives only the current screen, not all possible workflow screens. Server Actions and ordinary typed HTTP requests are distinct execution paths.
 
 ```mermaid
 sequenceDiagram
@@ -64,7 +64,7 @@ The file/function-level [A101 trace](reference/a101-execution-walkthrough.md#a10
 - [Workflow and interaction contracts](reference/workflow-and-interactions.md): START, events, navigation, response mapping, failure behavior and committed restoration.
 - [A101 function-by-function walkthrough](reference/a101-execution-walkthrough.md): detailed file names, concrete inputs/outputs and A101 to A102 transition.
 - [Performance reference](reference/performance.md): budgets and measurement, not unsupported capacity claims.
-- [Decision journey](04-architecture-decisions.md): rationale and alternatives in the same execution order.
+- [Decision process](04-architecture-decisions.md): rationale and alternatives in the same execution order.
 
 The remaining chapters preserve the existing architectural boundaries and runtime reference, including limitations and supporting evidence.
 
@@ -72,7 +72,7 @@ The remaining chapters preserve the existing architectural boundaries and runtim
 ## Detailed chapters
 
 - [Enterprise UI Framework — current architecture](#architecture)
-- [Runtime walkthrough — current journey and API execution](#runtime-walkthrough)
+- [Runtime walkthrough — current process and API execution](#runtime-walkthrough)
 
 <a name="architecture"></a>
 
@@ -94,7 +94,7 @@ flowchart LR
     Export --> Backend
 ```
 
-Next.js handles authorized routes, server-rendered context/configuration and same-origin business APIs. The browser receives scoped data and renders React components. Spring Boot independently checks access and business policy. The application journey persists its draft, position and receipt transactionally in demo H2 storage. Insurer quote/issuance and approved production persistence remain unimplemented.
+Next.js handles authorized routes, server-rendered context/configuration and same-origin business APIs. The browser receives scoped data and renders React components. Spring Boot independently checks access and business policy. The application process persists its draft, position and receipt transactionally in demo H2 storage. Insurer quote/issuance and approved production persistence remain unimplemented.
 
 <a name="architecture--2-repository-map-and-ownership"></a>
 
@@ -109,7 +109,7 @@ Next.js handles authorized routes, server-rendered context/configuration and sam
 | `framework/request-pipeline`, `framework/http-client` | Platform | Request context, safe execution and transport |
 | `app/portal` | Development | Routes, session/access adapter, composition root and services |
 | `app/screens` | Development | Numbered screens, local configuration, server composer and client interaction |
-| `app/journeys` | Development | Shared journey model, transition rules and mounted runtime |
+| `app/processes` | Development | Shared process model, transition rules and mounted runtime |
 | `app/templates` | Development | Business template compositions, scoped adapters and renderer registry |
 | `app/screens/*/client`, `app/screens/shared`, `app/screens/catalogue` | Development | Screen-specific UI, cross-screen helpers and shared data-only descriptors |
 | `app/products`, `app/tenants` | Development | One folder per product and tenant: definitions, policy, branding and shared metadata |
@@ -168,7 +168,7 @@ A101 validates and emits an outcome; the client requests a committed NEXT transi
 | Common fields | Shared domain component |
 | Product-only fields | Product component and paired review projection |
 | Live UI condition | React or local typed conditional presentation |
-| Journey transition | Owning workflow |
+| Process transition | Owning workflow |
 
 The server resolves common → product → each tenant ancestor → ancestor/product layers; mandatory restrictions are protected. For application screens only the active resolved descriptor travels in the RSC view. Scoped static presentation is attached to its owning sections, fields, shared components, template chrome or screen actions on Node.js rather than transported as a separate map. ScreenRenderer derives a mounted lookup for existing controls and validation. See [ADR-039](decisions/ADR-039.md). The client binds interactive product components in the selected Product UI Provider. Screen-local descriptors replace older tenant-owned presentation and global indexes. Rule-module preparation runs once on lazy module evaluation; stateless functions select immutable fragments, reuse unchanged values, and construct only needed outputs. See [ADR-029](decisions/ADR-029.md). Only minimal scope identity TypeScript and authoritative Java policy properties are generated; no application configuration JSON or generated global screen registry.
 
@@ -188,7 +188,7 @@ References: [typed configuration](reference/screen-configuration.md#typed-config
 | HTTP request ID, verified identity and permissions | Individual request |
 | Dynamic presentation | Mounted screen/component only |
 
-Scope keys incorporate tenant, product, user, locale, permission set, configuration version and ancestry as applicable. Protected pages own workspace providers; leaving a route unmounts its state, while scope switches remount workspace/workflow state. A101–A103 remain one route and preserve the journey. No customer draft in localStorage or global configuration cache. Cancellation prevents stale client updates; it cannot guarantee rollback of an accepted write.
+Scope keys incorporate tenant, product, user, locale, permission set, configuration version and ancestry as applicable. Protected pages own workspace providers; leaving a route unmounts its state, while scope switches remount workspace/workflow state. A101–A103 remain one route and preserve the process. No customer draft in localStorage or global configuration cache. Cancellation prevents stale client updates; it cannot guarantee rollback of an accepted write.
 
 <a name="architecture--7-protected-http-request-execution"></a>
 
@@ -240,7 +240,7 @@ The previous 23-chapter architecture handbook mixed the original starter, techno
 <a name="architecture--stateless-execution"></a>
 
 ### Stateless execution
-See [ADR-015](decisions/ADR-015.md) and [coding standards](06-engineering-governance.md#coding-standards). Configuration results are independently resolved; immutable source indexes are shared. Server access checks remain independent at route boundaries. No application-managed cache of completed business results; browser state lives only with its mounted screen/journey.
+See [ADR-015](decisions/ADR-015.md) and [coding standards](06-engineering-governance.md#coding-standards). Configuration results are independently resolved; immutable source indexes are shared. Server access checks remain independent at route boundaries. No application-managed cache of completed business results; browser state lives only with its mounted screen/process.
 
 Functions, classes and factory-created services are valid implementations under the same statelessness and explicit dependency rules. No functional-first mandate. Business data, context, credentials and drafts must not be persisted in browser localStorage or sessionStorage. See the coding standards for industry principles versus project decisions.
 
@@ -261,7 +261,7 @@ A101 and A102 own independent product-specific calculated output summaries using
 
 <a name="runtime-walkthrough"></a>
 
-## Runtime walkthrough — current journey and API execution
+## Runtime walkthrough — current process and API execution
 
 See [A101 execution trace](reference/a101-execution-walkthrough.md#a101-execution-walkthrough) for file/function input/output details and [persistence-gated workflow](reference/workflow-and-interactions.md#persistence-gated-workflow) for the full acknowledgement and retry contract.
 
@@ -272,7 +272,7 @@ See [A101 execution trace](reference/a101-execution-walkthrough.md#a101-executio
 | Product binding | Product UI provider | Effective options, validation, defaults and executable extensions |
 | START | ScreenRuntime and local definition | Ready data or recoverable error |
 | NEXT / BACK / EDIT / SUBMIT | Local actions and ApplicationWorkflow | Typed event, existing server action request, committed acknowledgement |
-| Response | advanceApplication | Only destination screen resolved and composed |
+| Response | advanceProcess | Only destination screen resolved and composed |
 | Navigation | ApplicationWorkflow | Verified view + immutable draft/review or receipt |
 
 A101–A103 share one route; no direct browser submission adapter. Each transition uses a single browser Server Action POST. Server-side authorization and the existing backend transition remain separate necessary operations. A102 submission uses useScreenActions, not a duplicate mutation controller. The persistence lock and exact pending retry remain independent safety checks. A104 optional count streams independently and returns an unavailable status on failure; A105 START and refresh use the same typed Axios endpoint and authorized customer read. Refresh captures scope, maps validated customer DTOs into screen-owned rows, and applies them to mounted state through the existing action controller.
@@ -281,7 +281,7 @@ A101–A103 share one route; no direct browser submission adapter. Each transiti
 
 ### Existing BFF routes
 
-Customer GET uses defineApi from portal/src/api/bff.ts and createApiExecutor from framework/request-pipeline. HTTP transport is Axios in the centralized browser and upstream clients; Next Server Actions remain the framework-native transition mechanism. Each request receives its own correlation ID, resolves authorized access, validates scope and permission, parses bounded inputs where applicable, invokes the stateless service and validates the upstream response. No shared request state or browser credentials treated as authorization. The direct applications POST and JSON workflow-transitions route are compatibility endpoints; neither drives the normal screen journey. Existing contracts remain unchanged. Direct and workflow services share configured registration field checks.
+Customer GET uses defineApi from portal/src/api/bff.ts and createApiExecutor from framework/request-pipeline. HTTP transport is Axios in the centralized browser and upstream clients; Next Server Actions remain the framework-native transition mechanism. Each request receives its own correlation ID, resolves authorized access, validates scope and permission, parses bounded inputs where applicable, invokes the stateless service and validates the upstream response. No shared request state or browser credentials treated as authorization. The direct applications POST and JSON workflow-transitions route are compatibility endpoints; neither drives the normal screen process. Existing contracts remain unchanged. Direct and workflow services share configured registration field checks.
 
 <a name="runtime-walkthrough--failure-and-recovery"></a>
 
@@ -293,4 +293,4 @@ Invalid input or existing 400 rejection leaves the form available for correction
 
 ### Debugging
 
-Trace portal route → authorized context → active configuration → composer → ScreenRuntime START. For writes trace local action → ApplicationWorkflow.persist → advanceApplication → workflowService → existing transport → verified acknowledgement → committed view. For BFF reads trace defineEndpoint → BrowserApiClient (Axios) → defineApi → request executor → authorization → service → upstream Axios → response schema → apiAction mapResponse/apply (refresh). Inspect request IDs and status, not secrets or customer payloads.
+Trace portal route → authorized context → active configuration → composer → ScreenRuntime START. For writes trace local action → ApplicationWorkflow.persist → advanceProcess → processService → existing transport → verified acknowledgement → committed view. For BFF reads trace defineEndpoint → BrowserApiClient (Axios) → defineApi → request executor → authorization → service → upstream Axios → response schema → apiAction mapResponse/apply (refresh). Inspect request IDs and status, not secrets or customer payloads.

@@ -28,10 +28,10 @@ Page()
 │   └── resolveAuthorizedContext()
 ├── toBrowserContext()
 ├── Promise.all() [configuration + selected UI provider]
-│   ├── resolveApplicationEntry() [portal delegates to catalogue]
+│   ├── resolveProcessEntry() [portal delegates to catalogue]
 │   │   ├── Validate scope and read shared ancestry
 │   │   └── Promise.all()
-│   │       ├── resolveApplicationScreen()
+│   │       ├── resolveProcessScreen()
 │   │       │   ├── resolveScreenConfiguration(scope, A101)
 │   │       │   │   └── loadScreenRules() [shared immutable module indexes]
 │   │       │   └── resolveScreenComposition() [shared product base unless overridden]
@@ -72,25 +72,25 @@ RegistrationScreen (form submit)
         └── validateAndContinue() [React Hook Form handleSubmit]
             ├── Validate form with effective variant schema
             ├── Invalid: show errors; remain on A101
-            └── dispatch(REGISTRATION_COMPLETED)
+            └── dispatch(NEXT)
                 ├── Remember registration panels
                 └── ApplicationWorkflow.dispatch()
                     └── persist("NEXT", A102, data)
                         ├── Create/reuse workflow ID and version
                         ├── Retain exact pending operation
                         ├── transitionAction(request)
-                        │   └── advanceApplication() [server action]
+                        │   └── advanceProcess() [server action]
                         │       ├── Validate origin and input schema
                         │       ├── resolveAuthorizedContext()
                         │       ├── Check application:create
                         │       ├── createRequestContext() [one per request]
-                        │       ├── workflowService.executionDomain()
-                        │       │   ├── checkRegistration() [one rules load]
+                        │       ├── processService.executionDomain()
+                        │       │   ├── checkInput() [one rules load]
                         │       │   ├── chooseDestination(NEXT) [after validation]
                         │       │   └── transitionApplicationServer()
                         │       │       └── Existing supporting API
                         │       ├── Receive committed acknowledgement
-                        │       ├── resolveApplicationScreen(A102)
+                        │       ├── resolveProcessScreen(A102)
                         │       └── composeApplicationScreen(A102)
                         │           └── entries[A102] → ConfirmationEntry
                         ├── Parse acknowledgement
@@ -100,7 +100,7 @@ RegistrationScreen (form submit)
                     [dispatch continues after persist succeeds]
                     ├── applicationTransition()
                     │   └── beginReview() [clone and freeze snapshot]
-                    └── setJourney()
+                    └── setProcess()
                         └── ApplicationScreenView (A102) → ScreenRenderer
                             └── ConfirmationEntry
                                 └── ScreenRuntime
@@ -122,22 +122,22 @@ Paths are relative to the repository root.
 | Page | `app/portal/app/[tenant]/[product]/[[...screen]]/page.tsx` → `app/portal/src/screen-pages/application.tsx` |
 | requirePermission / resolveAuthorizedContext | `app/portal/src/access/context.ts` |
 | Portal configuration entry | `app/portal/src/composition/configuration.ts` |
-| resolveApplicationEntry / resolveApplicationScreen | `app/configuration/manager.ts` |
+| resolveProcessEntry / resolveProcessScreen | `app/configuration/manager.ts` |
 | resolveScreenConfiguration / resolvePresentation | `app/configuration/catalogue/screen-resolver.ts` |
 | resolvePolicy / resolveScreenComposition | `app/configuration/catalogue/policy.ts`, `app/configuration/catalogue/composition.ts` |
-| TenantProductLayout / ApplicationWorkflowEntry / composeApplicationScreen | `app/portal/src/composition/tenant-product-layout.tsx`, `app/portal/src/composition/application-workflow-entry.tsx`, `app/journeys/application/client/entries.server.tsx` |
+| TenantProductLayout / ApplicationWorkflowEntry / composeApplicationScreen | `app/portal/src/composition/tenant-product-layout.tsx`, `app/portal/src/composition/application-workflow-entry.tsx`, `app/processes/application/client/entries.server.tsx` |
 | resolveScreenConfiguration / renderRegistrationSections / prepareSections | `app/configuration/catalogue/screen-resolver.ts`, `app/screens/application/A101-information-registration/client/composition.tsx`, `app/templates/prepare-sections.ts` |
 | ConfiguredFormTree | `app/templates/ConfiguredFormTree.tsx` |
 | ProductUiProvider / bindVariant | `app/portal/src/composition/products/product-ui-provider.tsx` |
 | ScreenRenderer | `app/templates/ScreenRenderer.tsx` |
-| ApplicationWorkflow / ApplicationScreenView / dispatch / persist | `app/journeys/application/client/ApplicationWorkflow.tsx` |
-| startApplication / applicationTransition / beginReview | `app/journeys/application/workflow.ts` |
+| ApplicationWorkflow / ApplicationScreenView / dispatch / persist | `app/processes/application/client/ApplicationWorkflow.tsx` |
+| startApplication / applicationTransition / beginReview | `app/processes/application/workflow.ts` |
 | RegistrationEntry / RegistrationScreen | `app/screens/application/A101-information-registration/client/screen.tsx` |
 | useRegistrationActions | `app/screens/application/A101-information-registration/client/actions.ts` |
 | ScreenRuntime / START | `framework/screen-engine/ScreenRuntime.tsx` |
 | useScreenActions / run / runResult | `framework/screen-engine/screen-actions.tsx` |
-| advanceApplication | `app/portal/src/composition/workflow-action.tsx` |
-| workflowService / checkRegistration | `app/portal/src/api/services.ts` |
+| advanceProcess | `app/portal/src/composition/workflow-action.tsx` |
+| processService / checkInput | `app/portal/src/api/services.ts` |
 | transitionApplicationServer | `app/data-access/server.ts` |
 | validateCommittedDestination | `framework/screen-engine/workflow-transition.ts` |
 | renderConfirmationSections | `app/screens/application/A102-confirmation/client/composition.tsx` |
@@ -155,8 +155,8 @@ The current persisted destinations are fixed A101–A103; scoped branching and n
 | --- | --- | --- |
 | portal [[...screen]]/page.tsx → screen-pages/application.tsx | URL params alpha/life, path `application` | Finds A101 from its `navigation.path`; the renderer calls requirePermission |
 | portal src/access/context.ts — requirePermission / resolveAuthorizedContext | Scope, session | Authorized context; identity, permission and scope verified against existing service |
-| portal src/composition/configuration.ts — resolveApplicationEntry | Authorized scope | Timed call to catalogue |
-| catalogue/src/manager.ts — resolveApplicationEntry | Scope | Policy, ancestry and A101-only configuration |
+| portal src/composition/configuration.ts — resolveProcessEntry | Authorized scope | Timed call to catalogue |
+| catalogue/src/manager.ts — resolveProcessEntry | Scope | Policy, ancestry and A101-only configuration |
 | catalogue/src/configuration/screen-resolver.ts — resolveScreenConfiguration | Scope, screen ID | Shared rule references selected in scope precedence; fresh effective configuration |
 | catalogue/src/configuration/composition.ts — resolveScreenComposition | Product, A101, selected composition operations | Shared product base or fresh modified slots |
 
@@ -191,7 +191,7 @@ Files: portal/src/composition/application-workflow-entry.tsx, workflows/applicat
 | --- | --- | --- |
 | composition/products/life.tsx — lifeUi | Product definition, label and Life design extension | Executable bindings |
 | product-ui-provider.tsx — bindVariant | Effective policy, active components, coverage renderer | Variant with scoped options, schema, defaults and product components |
-| workflows/application/client/ApplicationWorkflow.tsx — ApplicationWorkflow | Browser workspace, initial view, server action | Registration journey and mounted checkpoint/retry state |
+| workflows/application/client/ApplicationWorkflow.tsx — ApplicationWorkflow | Browser workspace, initial view, server action | Registration process and mounted checkpoint/retry state |
 | ApplicationScreenView | Active components and coverage binding | Product variant provider around the selected entry |
 | ScreenRenderer | Active descriptor with owned presentation properties | One derived presentation lookup and template providers |
 | A101/client/screen.tsx — RegistrationEntry | Serializable section configuration, variant and optional restored draft | React Hook Form methods, panel state, RegistrationInput |
@@ -199,7 +199,7 @@ Files: portal/src/composition/application-workflow-entry.tsx, workflows/applicat
 | A101/client/composition.tsx | Component descriptors and registered coverage/design bindings | Ordered common and dynamic sections |
 | ConfiguredFormTree | Nested field/group/note descriptors, form and component presentation | React Hook Form fields using existing AppField and AppButton |
 
-Initial journey: review.step=registration, showReceiptDetails=false. Example initial form: empty party fields, coverage unset, payment monthly. Alpha Life currency is not preselected; scoped defaults apply in other tenants. No additional initialization API for A101.
+Initial process: review.step=registration, showReceiptDetails=false. Example initial form: empty party fields, coverage unset, payment monthly. Alpha Life currency is not preselected; scoped defaults apply in other tenants. No additional initialization API for A101.
 
 <a name="a101-execution-walkthrough--4-next-committed-transition-and-a102-start"></a>
 
@@ -210,11 +210,11 @@ sequenceDiagram
     actor B as Browser
     participant A as A101 actions
     participant W as ApplicationWorkflow
-    participant N as advanceApplication server action
+    participant N as advanceProcess server action
     participant S as Existing supporting service
     B->>A: Next
     A->>A: validate form
-    A->>W: REGISTRATION_COMPLETED(data)
+    A->>W: NEXT(data)
     W->>N: workflowId/version/NEXT/data
     N->>N: authorize and validate configured fields
     N->>S: existing transition API
@@ -225,12 +225,12 @@ sequenceDiagram
     W-->>B: install A102 + frozen review snapshot
 ```
 
-The Next server action is portal/src/composition/workflow-action.tsx. It uses the existing stateless workflowService and typed transport. Valid NEXT from version 0 returns version 1, screenId=A102 and prepared React view. A102 START reads the committed snapshot payment. Browser route remains unchanged. A definite rejection leaves A101 editable; an uncertain result keeps the original pending operation and offers explicit retry. No speculative navigation.
+The Next server action is portal/src/composition/workflow-action.tsx. It uses the existing stateless processService and typed transport. Valid NEXT from version 0 returns version 1, screenId=A102 and prepared React view. A102 START reads the committed snapshot payment. Browser route remains unchanged. A definite rejection leaves A101 editable; an uncertain result keeps the original pending operation and offers explicit retry. No speculative navigation.
 
 <a name="a101-execution-walkthrough--5-back-edit-and-submit"></a>
 
 ### 5. BACK, EDIT and SUBMIT
 
-A102 actions call the same workflow controller. BACK/EDIT waits for a committed A101 acknowledgement; the runtime consumes the committed backend model and edit section; registration START restores its form and mounted panel preferences. SUBMIT requires confirmation and returns a committed receipt; the runtime installs A103 only after matching acknowledgement. A103 START checks receipt. Read-only details use committed VIEW_DETAILS and BACK_TO_COMPLETION. No browser business-data storage; authorized resume by opaque workflow ID retrieves the committed model and screen before START.
+A102 actions call the same workflow controller. BACK (with section) waits for a committed A101 acknowledgement; the runtime consumes the committed backend model and edit section; registration START restores its form and mounted panel preferences. SUBMIT requires confirmation and returns a committed receipt; the runtime installs A103 only after matching acknowledgement. A103 START checks receipt. Read-only details use committed VIEW_DETAILS and BACK. No browser business-data storage; authorized resume by opaque workflow ID retrieves the committed model and screen before START.
 
 For actual verification, inspect the exact revision's core, component, E2E and performance checks. Do not infer speedup from fewer source lines.

@@ -416,9 +416,9 @@ Run `pnpm format`, `pnpm verify:config`, `pnpm typecheck`, `pnpm test:core`, `pn
 
 ## UI workflow — current design
 
-<a name="ui-workflow--screen-journey-and-state"></a>
+<a name="ui-workflow--screen-process-and-state"></a>
 
-### Screen journey and state
+### Screen process and state
 
 ```mermaid
 flowchart TD
@@ -453,7 +453,7 @@ The Life product adds 13 design/premium/payout fields and scoped presentation; s
 | File/directory | Responsibility |
 | --- | --- |
 | app/shell/index.tsx | Application header and providers |
-| app/journeys/application | Form and typed navigation |
+| app/processes/application | Form and typed navigation |
 | app/screens/application/A101-information-registration/client/ | Registration, composition and actions |
 | app/screens/application/A102-confirmation/client/ | Confirmation, composition, acknowledgement and mutation |
 | app/screens/application/A103-completion/client/screen.tsx | Receipt-guarded completion |

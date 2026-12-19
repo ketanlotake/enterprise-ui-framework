@@ -21,7 +21,7 @@ Status: current V1 demo runtime contract. No new insurer API or persistent workf
 
 | Owner                  | Responsibility                                                                                                                             |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Workflow               | START of business journey, initial screen, typed navigation outcomes, destination state eligibility, shared draft and protected completion |
+| Workflow               | START of business process, initial screen, typed navigation outcomes, destination state eligibility, shared draft and protected completion |
 | Screen definition      | Stable ID, React component and mandatory START                                                                                             |
 | Screen START           | Prepare prerequisites, validate input, load necessary data; never an irreversible write                                                    |
 | Screen/component hooks | Form validation, component operations, ordinary API queries and mutations                                                                  |
@@ -95,21 +95,21 @@ Loading -> ready/error. On error the generic runtime renders a safe message and 
 
 ### Navigation belongs to workflow
 
-The application uses existing workflow.ts as a small typed transition function, not a new framework engine. startApplication initializes the journey; ApplicationWorkflow supplies shared form state and installs the backend-acknowledged screen. Screens dispatch outcomes; the current screen action's `next` list selects the destination.
+The application uses existing workflow.ts as a small typed transition function, not a new framework engine. startApplication initializes the process; ApplicationWorkflow supplies shared form state and installs the backend-acknowledged screen. Screens dispatch outcomes; the current screen action's `next` list selects the destination.
 
 ```ts
-dispatch({ type: 'REGISTRATION_COMPLETED', data });
+dispatch({ type: 'NEXT', data });
 dispatch({ type: 'BACK' });
 dispatch({ type: 'SUBMISSION_RESULT', result: { status: 'success', receipt }, snapshot });
 ```
 
-A101 validates locally before emitting its event. The workflow freezes the snapshot. A102 owns acknowledgement and API mutation; the workflow accepts completion only for the current reviewed snapshot with a nonempty receipt. Edit/back restores the draft; receipt details cannot re-enter submission. For persisted navigation, guards in the owning workflow verify that the acknowledged screen is compatible with its business state. UI-only routing can use pure transition guards. Existing application has no extra medical or approval screen; no hypothetical route is registered. Reusable nested subflows and a generic workflow registry remain deferred until a real second journey needs them.
+A101 validates locally before emitting its event. The workflow freezes the snapshot. A102 owns acknowledgement and API mutation; the workflow accepts completion only for the current reviewed snapshot with a nonempty receipt. Edit/back restores the draft; receipt details cannot re-enter submission. For persisted navigation, guards in the owning workflow verify that the acknowledged screen is compatible with its business state. UI-only routing can use pure transition guards. Existing application has no extra medical or approval screen; no hypothetical route is registered. Reusable nested subflows and a generic workflow registry remain deferred until a real second process needs them.
 
 <a name="screen-actions--persisted-navigation-is-dynamic-by-convention"></a>
 
 #### Screen actions choose the next screen
 
-[ADR-045](../decisions/ADR-045.md). A journey screen action lists where it can go, in order. The first entry whose rule holds wins; the last entry has no rule and is the default.
+[ADR-045](../decisions/ADR-045.md). A process screen action lists where it can go, in order. The first entry whose rule holds wins; the last entry has no rule and is the default.
 
 ```ts
 // A102 configuration.server.ts
@@ -124,9 +124,24 @@ SUBMIT: { handler: 'submit', loading: 'screen', next: [{ to: 'A103' }] },
 | A102   | SUBMIT  | A103                              |
 | A103   | DETAILS | A102 (receipt details)            |
 
-Rules are named pure functions in [`rules.ts`](../../app/journeys/application/definition/rules.ts) (`submitted`, `monthlyPayment`, `annualPayment`) over the validated model, tenant, product and receipt. To change a destination for one tenant or product, set `next` in that screen's `overrides/<scope>.ts`; the most specific scope replaces the action's whole list. `pnpm config:report <tenant> <product>` prints the effective lists.
+Rules are named pure functions in [`rules.ts`](../../app/processes/application/definition/rules.ts) (`submitted`, `monthlyPayment`, `annualPayment`) over the validated model, tenant, product and receipt. To change a destination for one tenant or product, set `next` in that screen's `overrides/<scope>.ts`; the most specific scope replaces the action's whole list. `pnpm config:report <tenant> <product>` prints the effective lists.
 
-Each resolved screen carries its own scope-merged `next` lists on `screenActions`, and the browser holds only the current screen's: the entry passes the first screen's lists and each step response carries the destination's (`{ …acknowledgement, next, view }`). No journey-wide flow is sent to the browser. Screens only dispatch outcomes (`{ type: 'BACK' }`); `ApplicationWorkflow.persist(event)` takes the current screen's action list, picks the destination and sends `{ workflowId, version, action, data, requestedScreenId }`. For NEXT the portal server loads the registration rules once, validates the submitted data, then re-evaluates the rule and rejects a different proposal ([ADR-046](../decisions/ADR-046.md)). Screen metadata is the only source of these lists; the composed view does not repeat them. The backend accepts a move only if the destination is on that screen action's exported list (`scope.N.flow.<screen>.<ACTION>`) and is the screen of the resulting workflow stage, then responds with the committed `screenId`, version, optional receipt and server-composed view. The workflow checks the acknowledgement and stage eligibility before installing it. Destinations stay within the input → review → result stages; adding or skipping a step is STRUCT-10. Direct entry and resume are separately authorized; see [ADR-031](../decisions/ADR-031.md).
+Each resolved screen carries its own scope-merged `next` lists on `screenActions`, and the browser holds only the current screen's: the entry passes the first screen's lists and each step response carries the destination's (`{ …acknowledgement, next, view }`). No process-wide flow is sent to the browser. Screens only dispatch outcomes (`{ type: 'BACK' }`); `ApplicationWorkflow.persist(event)` takes the current screen's action list, picks the destination and sends `{ workflowId, version, action, data, requestedScreenId }`. For NEXT the portal server loads the registration rules once, validates the submitted data, then re-evaluates the rule and rejects a different proposal ([ADR-046](../decisions/ADR-046.md)). Screen metadata is the only source of these lists; the composed view does not repeat them. The backend accepts a move only if the destination is on that screen action's exported list (`scope.N.flow.<screen>.<ACTION>`) and is the screen of the resulting workflow stage, then responds with the committed `screenId`, version, optional receipt and server-composed view. The workflow checks the acknowledgement and stage eligibility before installing it. Destinations stay within the input → review → result stages; adding or skipping a step is STRUCT-10. Direct entry and resume are separately authorized; see [ADR-031](../decisions/ADR-031.md).
+
+#### Business processes and the action vocabulary
+
+[ADR-047](../decisions/ADR-047.md). A _process_ (for example, `application`) is the definition: its stages and the screen for each, scoped per tenant and product. A _workflow instance_ is one user's run of it (`workflowId`). The server APIs take a `processId`: `resolveProcessEntry`, `resolveProcessScreen`, `resolveStageChecks`, the `advanceProcess` server action and `processService`. The browser's write transport is the process-independent `useProcessTransport` (`#framework/screen-engine`).
+
+One name per step, end to end:
+
+| Screen action / event / transport | Meaning                                                                                |
+| --------------------------------- | -------------------------------------------------------------------------------------- |
+| `NEXT`                            | Validated input moves to review                                                        |
+| `BACK`                            | Back from here: review to input (optionally one section), or receipt details to result |
+| `SUBMIT`                          | Review is submitted and gets a receipt                                                 |
+| `DETAILS`                         | Result shows the read-only receipt details                                             |
+
+Each step response carries the destination's `next` lists, checked by `screenNextSchema`. The resolved screen keeps them in a top-level `next`, apart from its actions. The browser view gets `BrowserScreenConfiguration`, which omits them.
 
 <a name="screen-actions--ordinary-component-api-calls"></a>
 
@@ -191,7 +206,7 @@ Tests cover missing START, no-op fast path, async gating, retry, stable re-rende
 
 See [conditional screen flow](#conditional-screen-flow). The workflow selects an ordered guarded transition from typed submission results; an unconfirmed response stays on A102 with a safe message. A102 applies optional entry presentation after START, and A105 recomputes local conditional presentation after scoped query refresh.
 
-Current hybrid journey: the mandatory START lifecycle remains, while Next's Server Action returns a server-selected destination view only after committed persistence. The former custom lazyScreen/preloadWhenIdle wrapper is removed; native Next/React loading applies. See [ADR-017](../decisions/ADR-017.md).
+Current hybrid process: the mandatory START lifecycle remains, while Next's Server Action returns a server-selected destination view only after committed persistence. The former custom lazyScreen/preloadWhenIdle wrapper is removed; native Next/React loading applies. See [ADR-017](../decisions/ADR-017.md).
 
 ---
 
@@ -221,7 +236,7 @@ No business-screen transition inside A101–A103 is applied in the client until 
 | Response      | workflows/application/client/entries.server.tsx      | Server-selected React entry for the acknowledged destination                                                                                        |
 | Client        | ApplicationWorkflow.tsx                              | Validate acknowledgement and destination eligibility, install active view and navigation state together, supply interactive state and execute START |
 
-A101 NEXT stores the full validated draft and confirmation position together. A102 BACK/EDIT stores the return position before restoring the draft. SUBMIT finalizes the stored draft, not client-supplied replacement data. Completion and read-only details transitions persist their position. Failed responses leave the screen mounted. The UI retains the exact uncertain operation and offers explicit retry using the existing replay contract. Reloading a URL with an opaque workflow ID reads the last committed checkpoint. A definite initial validation rejection allows correction. During an uncertain write, the application view is inert, but shell navigation remains available. Reloading or leaving loses the mounted pending operation and unsaved edits; reopening the workflow URL reads the authoritative committed position and model. If the first attempted save did not commit, there is no checkpoint and the URL is not found. A replay of the immediately previous operation with the same version/action (and same NEXT data) returns the existing acknowledgement; stale or invalid transitions return 409. The database is scoped to tenant, product, user and workflow ID.
+A101 NEXT stores the full validated draft and confirmation position together. A102 BACK (with section) stores the return position before restoring the draft. SUBMIT finalizes the stored draft, not client-supplied replacement data. Completion and read-only details transitions persist their position. Failed responses leave the screen mounted. The UI retains the exact uncertain operation and offers explicit retry using the existing replay contract. Reloading a URL with an opaque workflow ID reads the last committed checkpoint. A definite initial validation rejection allows correction. During an uncertain write, the application view is inert, but shell navigation remains available. Reloading or leaving loses the mounted pending operation and unsaved edits; reopening the workflow URL reads the authoritative committed position and model. If the first attempted save did not commit, there is no checkpoint and the URL is not found. A replay of the immediately previous operation with the same version/action (and same NEXT data) returns the existing acknowledgement; stale or invalid transitions return 409. The database is scoped to tenant, product, user and workflow ID.
 
 Completed workflow records appear in the customer list/count. The legacy direct application endpoint still exists for API compatibility and remains a separate in-memory demo path. Do not treat it as durable submission.
 
@@ -235,11 +250,11 @@ Default: `jdbc:h2:file:./workspace-workflows`, relative to backend process worki
 
 ### Active-screen resolution
 
-Initial page calls resolveApplicationEntry(scope, screenId), defaulting to A101 only for a new workflow. For resume, the authorized checkpoint selects the current screen. Product presentation, composed view and relevant committed model cross the RSC boundary; the configuration catalogue does not. After a committed backend transition, the Server Action calls resolveApplicationScreen(context, acknowledgement.screenId) locally. The server consumes the resolved composition, section ordering and section labels and selects the destination React slots. No standalone screen, composition plan or configuration snapshot is returned to the browser. The active view carries component and template properties needed by its interactive islands, not the configuration catalogue.
+Initial page calls resolveProcessEntry(scope, processId, screenId), defaulting to A101 only for a new workflow. For resume, the authorized checkpoint selects the current screen. Product presentation, composed view and relevant committed model cross the RSC boundary; the configuration catalogue does not. After a committed backend transition, the Server Action calls resolveProcessScreen(context, acknowledgement.screenId) locally. The server consumes the resolved composition, section ordering and section labels and selects the destination React slots. No standalone screen, composition plan or configuration snapshot is returned to the browser. The active view carries component and template properties needed by its interactive islands, not the configuration catalogue.
 
 The client strictly validates acknowledgement metadata (workflowId, version, screenId, receiptId). `persist(event)` has no required destination argument: the response `screenId` selects the view; if the event provided a conditional `screenId` the request includes `requestedScreenId` and the acknowledgement must match it. `applyCommittedApplicationTransition` checks the corresponding semantic review state before committing the client checkpoint. Unknown, stale or incompatible destinations are rejected without changing screens or advancing the checkpoint, and uncertain operations retain the exact replay payload. START facts, such as committed payment frequency, are passed inside the view. The separate JSON transition API returns the backend acknowledgement only; it does not resolve a screen. No extra browser or upstream configuration request is introduced. A failed server composition leaves the previous screen visible; matching committed operations can be replayed. Resume now restores the persisted model and version using the authorized read contract; see ADR-031.
 
-Whole-journey aggregation exists only in app/tests/configuration-fixture.ts; production resolution is single-screen only.
+Whole-process aggregation exists only in app/tests/configuration-fixture.ts; production resolution is single-screen only.
 
 <a name="persistence-gated-workflow--remaining-work"></a>
 
@@ -253,7 +268,7 @@ Whole-journey aggregation exists only in app/tests/configuration-fixture.ts; pro
 
 ### Server composition boundary
 
-The server validates both resume and transition responses with workflowCheckpointSchema. The portal delegates the resolved screen to the workflow’s server-only entry map. ScreenRenderer supplies the shared template and component settings. Initial page selects the product UI provider and creates the new or resumed active screen React tree on the Next server. A101 and A102 map ordered descriptors to React sections in their client composition modules. The screen action uses a single Server Action POST; it reauthorizes independently, invokes the same workflow service, then composes only the acknowledged destination. The returned React Server Component payload contains the selected screen entry and its required configuration and provider props, plus the checkpoint. The client workflow owns mounted navigation derived from the committed backend model; A101 START initializes the form from that data after BACK/EDIT or resume, preserving mounted panel preferences when available. Product-specific interactive bindings use the selected coverage renderer token and presentation props rather than the composition plan. Template layout, tabs, actions and field interactivity remain client-side. A102 START reads payment from the committed snapshot; A103 requires the committed receipt. The JSON transition endpoint returns an acknowledgement only; it is not used by the browser journey.
+The server validates both resume and transition responses with workflowCheckpointSchema. The portal delegates the resolved screen to the workflow’s server-only entry map. ScreenRenderer supplies the shared template and component settings. Initial page selects the product UI provider and creates the new or resumed active screen React tree on the Next server. A101 and A102 map ordered descriptors to React sections in their client composition modules. The screen action uses a single Server Action POST; it reauthorizes independently, invokes the same workflow service, then composes only the acknowledged destination. The returned React Server Component payload contains the selected screen entry and its required configuration and provider props, plus the checkpoint. The client workflow owns mounted navigation derived from the committed backend model; A101 START initializes the form from that data after BACK (with section) or resume, preserving mounted panel preferences when available. Product-specific interactive bindings use the selected coverage renderer token and presentation props rather than the composition plan. Template layout, tabs, actions and field interactivity remain client-side. A102 START reads payment from the committed snapshot; A103 requires the committed receipt. The JSON transition endpoint returns an acknowledgement only; it is not used by the browser process.
 
 The Server Action is not a second navigation request and does not return JSX through JSON. No browser persistence is introduced. Recovery on refresh uses the authorized checkpoint read; see ADR-031. The RSC transport and latency require actual production build and browser CI evidence.
 
@@ -419,7 +434,7 @@ Storybook Platform/Dynamic interactions is an isolated UI-only example, not a bu
 
 ### Scope boundaries
 
-The application journey still uses the original NEXT/BACK/SUBMIT acknowledgement destinations. The local history functions do not authorize any route or persist data. Actual multi-screen business branching needs an approved workflow/contract; no backend work in this phase. Nested persisted workflows, route-wide leave handling, live uploads and session/offline policies remain separate use cases. See future-scope.md.
+The application process still uses the original NEXT/BACK/SUBMIT acknowledgement destinations. The local history functions do not authorize any route or persist data. Actual multi-screen business branching needs an approved workflow/contract; no backend work in this phase. Nested persisted workflows, route-wide leave handling, live uploads and session/offline policies remain separate use cases. See future-scope.md.
 
 <a name="dynamic-ui-interactions--current-screen-resilience-follow-up"></a>
 
@@ -433,7 +448,7 @@ The application journey still uses the original NEXT/BACK/SUBMIT acknowledgement
 
 The dependency and field-lifecycle example is synthetic. Production applicability mappings and actual iPad/focus/performance acceptance require separate evidence.
 
-The calculation result is scoped to the mounted journey and its validated input key. Changes and Clear invalidate it; late or malformed responses cannot populate the summary. A102 displays the matched result after committed NEXT, with no extra calculation request. No durable insurer result or production API is implied.
+The calculation result is scoped to the mounted process and its validated input key. Changes and Clear invalidate it; late or malformed responses cannot populate the summary. A102 displays the matched result after committed NEXT, with no extra calculation request. No durable insurer result or production API is implied.
 
 <a name="dynamic-ui-interactions--screen-owned-response-composition-adr-027"></a>
 

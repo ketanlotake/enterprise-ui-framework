@@ -19,7 +19,7 @@ Platform and application development have different responsibilities. See [archi
 | Owner | Source | Responsibility |
 | --- | --- | --- |
 | Platform | framework/contracts, configuration, screen-engine, request-pipeline, http-client, design-system, layout-primitives | Generic contracts, scope/cache/merge, START/actions, query runtime, request execution, HTTP transport, UI controls and generic layouts/frames/display primitives |
-| Development | app/portal, shell, screens, journeys, templates, products, tenants, configuration | Business routes, session/access integration, screen metadata, workflow, components, business template compositions, policy and product extensions |
+| Development | app/portal, shell, screens, processes, templates, products, tenants, configuration | Business routes, session/access integration, screen metadata, workflow, components, business template compositions, policy and product extensions |
 | Shared frontend/backend | app/data-access, app/contracts | Transport, schema and API contract |
 | Backend | backend | Java service and independent authorization, validation and persistence semantics |
 | Release/QA | tools, app/tests, CI | Verification and delivery; feature owners maintain tests |
@@ -42,7 +42,7 @@ Framework never imports workspace business IDs or components. The runtime-neutra
 
 ### Screen ownership
 
-A101–A103 have separate definitions and one mounted application workflow. A104 and A105 are standalone route views. IDs are globally stable across tenants/products; see [catalogue](../screens/README.md). The `screens` root is a foundation Nx project for data-only identity/configuration and the registry. Each numbered screen has a nested `client` feature project. Journey model and pure transitions live under `app/journeys/application`, with a separate `client` feature project that imports screen views. Screen client projects import only the shared model, not the mounted workflow client. This keeps the Nx graph acyclic without duplicating UI or weakening dependency rules. See [responsibility hierarchy](#responsibility-hierarchy). All 22 business template IDs, their registry and scoped adapters live in workspace. Platform supplies application-independent layouts, frames, action bars and comparison/timeline display primitives through `#framework/layout-primitives/index.tsx`; callers supply content, labels and presentation values. See [template ownership](ui-catalogue.md#screen-templates--ownership). Use `#app/screens/catalogue/identities.ts` for stable IDs. Imports use only two aliases, `#framework/*` and `#app/*`, followed by the file path (see [ADR-040](../decisions/ADR-040.md)).
+A101–A103 have separate definitions and one mounted application workflow. A104 and A105 are standalone route views. IDs are globally stable across tenants/products; see [catalogue](../screens/README.md). The `screens` root is a foundation Nx project for data-only identity/configuration and the registry. Each numbered screen has a nested `client` feature project. Process model and pure transitions live under `app/processes/application`, with a separate `client` feature project that imports screen views. Screen client projects import only the shared model, not the mounted workflow client. This keeps the Nx graph acyclic without duplicating UI or weakening dependency rules. See [responsibility hierarchy](#responsibility-hierarchy). All 22 business template IDs, their registry and scoped adapters live in workspace. Platform supplies application-independent layouts, frames, action bars and comparison/timeline display primitives through `#framework/layout-primitives/index.tsx`; callers supply content, labels and presentation values. See [template ownership](ui-catalogue.md#screen-templates--ownership). Use `#app/screens/catalogue/identities.ts` for stable IDs. Imports use only two aliases, `#framework/*` and `#app/*`, followed by the file path (see [ADR-040](../decisions/ADR-040.md)).
 
 <a name="workspace-framework--when-adding-functionality"></a>
 
@@ -79,8 +79,8 @@ app/                          business application
     extensions/               tenant React extensions
   templates/                  business screen templates and registry
   sections/<section>/variants/<scope>.ts   a section difference shared by several screens
-  journeys/application/       journey model, transitions and client runtime
-    definition/journey.ts     stages and the screen for each stage; variants/<scope>.ts
+  processes/application/       process model, transitions and client runtime
+    definition/process.ts     stages and the screen for each stage; variants/<scope>.ts
   screens/
     catalogue/                identities, contracts and explicit screen references
     shared/common/            data-only descriptors reused by several screens
@@ -94,13 +94,13 @@ backend/                      Spring Boot service and generated policy propertie
 tools/                        compiler, verifiers and generators
 ```
 
-**File-name scopes ([ADR-041](../decisions/ADR-041.md)).** An override, section variant or journey variant is named after the scope it applies to: `life.ts` (every tenant with Life), `delta.ts` (Delta and its sub-tenants), `delta-12.ts` (Delta 12 only), `delta.life.ts`, `delta-12.life.ts`, or a group name from `productGroups` / `tenantGroups`. Files apply from least to most specific: common, product group, product, then for each tenant from the root down: tenant, tenant with product group, tenant with product. For one scope, section variants come before the screen's own override. `pnpm compile:config` writes the lazy loader indexes from the file names; `pnpm verify:config` fails if they are stale.
+**File-name scopes ([ADR-041](../decisions/ADR-041.md)).** An override, section variant or process variant is named after the scope it applies to: `life.ts` (every tenant with Life), `delta.ts` (Delta and its sub-tenants), `delta-12.ts` (Delta 12 only), `delta.life.ts`, `delta-12.life.ts`, or a group name from `productGroups` / `tenantGroups`. Files apply from least to most specific: common, product group, product, then for each tenant from the root down: tenant, tenant with product group, tenant with product. For one scope, section variants come before the screen's own override. `pnpm compile:config` writes the lazy loader indexes from the file names; `pnpm verify:config` fails if they are stale.
 
-**Journey ([ADR-042](../decisions/ADR-042.md)).** The application stages (registration, confirmation, completion) are fixed; the screen for each stage is data in `definition/journey.ts` and can be replaced per scope. The backend reads the same steps from the generated properties. Each journey screen action lists its possible next screens with ordered rules (`next: [{ when, to }]`), which scope override files can replace ([ADR-045](../decisions/ADR-045.md)).
+**Process ([ADR-042](../decisions/ADR-042.md)).** The application stages (registration, confirmation, completion) are fixed; the screen for each stage is data in `definition/process.ts` and can be replaced per scope. The backend reads the same steps from the generated properties. Each process screen action lists its possible next screens with ordered rules (`next: [{ when, to }]`), which scope override files can replace ([ADR-045](../decisions/ADR-045.md)).
 
 **Menu and routes ([ADR-043](../decisions/ADR-043.md)).** A screen in the menu has `navigation: { path, label, permission?, order, layout? }` in its `identity.ts`. One page route, `app/portal/app/[tenant]/[product]/[[...screen]]/page.tsx`, maps the path to the screen's renderer in `app/portal/src/screen-pages/`, and each renderer performs its own access check.
 
-**Generators ([ADR-044](../decisions/ADR-044.md)).** `pnpm generate:screen A106 policy-details policy [--path policies] [--permission customer:read]`, `pnpm generate:product <id> "<Title>"` and `pnpm generate:tenant <id> "<Brand>" [--parent <tenant>]` create and register the files. `pnpm config:report <tenant> <product>` prints the policy, journey, menu and the files that apply to each screen.
+**Generators ([ADR-044](../decisions/ADR-044.md)).** `pnpm generate:screen A106 policy-details policy [--path policies] [--permission customer:read]`, `pnpm generate:product <id> "<Title>"` and `pnpm generate:tenant <id> "<Brand>" [--parent <tenant>]` create and register the files. `pnpm config:report <tenant> <product>` prints the policy, process, menu and the files that apply to each screen.
 
 ---
 
@@ -175,9 +175,9 @@ Eight resolution files became five in the historical consolidation; ADR-029 subs
 | Responsibility | Owner | Input → output |
 | --- | --- | --- |
 | Configuration | local configuration.server.ts, catalogue | Scope and descriptors → effective policy, component props, composition plan and template |
-| Workflow | app/journeys/application/workflow.ts | Current state and event → next state |
-| Workflow model | app/journeys/application/model.tsx | Product variant → validation and default data |
-| Workflow runtime | client/ApplicationWorkflow.tsx | Committed acknowledgement and prepared view → active view and journey state |
+| Workflow | app/processes/application/workflow.ts | Current state and event → next state |
+| Workflow model | app/processes/application/model.tsx | Product variant → validation and default data |
+| Workflow runtime | client/ApplicationWorkflow.tsx | Committed acknowledgement and prepared view → active view and process state |
 | Draft restoration | ApplicationWorkflow.tsx and A101 client/screen.tsx | Committed BACK → retained snapshot and restored form/panel state |
 | Lifecycle | framework screen engine, local screen definition | Screen input + START → ready data or safe failure |
 | Composition / hierarchy | client/composition.tsx, workspace templates | Section plan and form/panel state → ordered React elements |
@@ -191,9 +191,9 @@ Eight resolution files became five in the historical consolidation; ADR-029 subs
 ```mermaid
 flowchart TD
     Portal --> Catalogue
-    Portal --> Runtime[Journey runtime]
+    Portal --> Runtime[Process runtime]
     Runtime --> View[Numbered screen client]
-    Runtime --> Model[Shared journey model]
+    Runtime --> Model[Shared process model]
     View --> Model
     View --> Catalogue
     Model --> Catalogue
@@ -304,7 +304,7 @@ No generated global screen/component/template/workflow registry; the only genera
 
 ### 5. Performance and lifetime
 
-Literal lazy loaders are listed in the generated indexes. Each selected override file is deeply frozen and prepared once; normalization and prefixing happen once on evaluation. A request selects references from these indexes, reuses immutable unmodified component values and product-only base composition, and creates a fresh effective snapshot. See [ADR-029](../decisions/ADR-029.md) for lifetimes, benchmarks and trade-offs. There is no LRU, cache key for resolved results, eviction or hit/miss metric. Product variants are created for the current journey; no cross-journey variant registry retains them. Existing stage timing and production browser/load tests remain applicable. Core tests verify deterministic values, independent result identity, indexed/unindexed parity and scope isolation. See [ADR-015](../decisions/ADR-015.md).
+Literal lazy loaders are listed in the generated indexes. Each selected override file is deeply frozen and prepared once; normalization and prefixing happen once on evaluation. A request selects references from these indexes, reuses immutable unmodified component values and product-only base composition, and creates a fresh effective snapshot. See [ADR-029](../decisions/ADR-029.md) for lifetimes, benchmarks and trade-offs. There is no LRU, cache key for resolved results, eviction or hit/miss metric. Product variants are created for the current process; no cross-process variant registry retains them. Existing stage timing and production browser/load tests remain applicable. Core tests verify deterministic values, independent result identity, indexed/unindexed parity and scope isolation. See [ADR-015](../decisions/ADR-015.md).
 
 <a name="typed-configuration--6-format-and-safety-boundaries"></a>
 
@@ -501,4 +501,4 @@ Paired panel extensions may be a static product definition or a pure selector re
 
 ### Shared top-region components
 
-The active screen separately resolves `sharedComponents` (stable `shared.*` identifiers and renderer IDs). These are reusable across screens/workflows, unlike common numbered-screen sections and product/tenant-specific dynamic content. A101–A103 explicitly import the same [shared descriptors](../../app/screens/shared/common/application.ts). Scoped rules may use the same structural operations in `apply.sharedComponents`; the configuration compiler validates compatible renderers for each scope. A104/A105 currently have none. The [top-region renderer](../../app/templates/SharedComponents.tsx) reuses configured order, conditional presentation and ordinary typed React/action hooks; workflow-specific data is projected by [the application model](../../app/journeys/application/model.tsx). Shared components consume current/committed model and explicit authorized results, not other components' private state or a global store. See [ADR-032](../decisions/ADR-032.md) for data contracts, conditions, examples and limitations.
+The active screen separately resolves `sharedComponents` (stable `shared.*` identifiers and renderer IDs). These are reusable across screens/workflows, unlike common numbered-screen sections and product/tenant-specific dynamic content. A101–A103 explicitly import the same [shared descriptors](../../app/screens/shared/common/application.ts). Scoped rules may use the same structural operations in `apply.sharedComponents`; the configuration compiler validates compatible renderers for each scope. A104/A105 currently have none. The [top-region renderer](../../app/templates/SharedComponents.tsx) reuses configured order, conditional presentation and ordinary typed React/action hooks; workflow-specific data is projected by [the application model](../../app/processes/application/model.tsx). Shared components consume current/committed model and explicit authorized results, not other components' private state or a global store. See [ADR-032](../decisions/ADR-032.md) for data contracts, conditions, examples and limitations.
