@@ -1,6 +1,6 @@
 'use client';
 import { useWatch, type Control } from 'react-hook-form';
-import { createContext, useContext } from 'react';
+import { createContext, useContext, type ComponentType } from 'react';
 import { type AppContext } from '@workspace/scope';
 import { Box, Stack } from '@mui/material';
 import { WorkflowSection, PolicyCard } from '@company/screen-templates';
@@ -29,29 +29,35 @@ function useRegistration() {
     return value;
 }
 
+function ContractorFields() {
+    return (
+        <Box
+            sx={{
+                display: 'grid',
+                gridTemplateColumns: { xs: '1fr', sm: 'minmax(0,1fr) minmax(0,1fr)' },
+                gap: 2,
+                '& > :first-of-type': { gridColumn: '1 / -1' },
+            }}
+        >
+            <CustomerSection />
+            <AddressSection />
+        </Box>
+    );
+}
+
+const panelContent: Record<Panel, ComponentType> = {
+    contractor: ContractorFields,
+    insured: InsuredPersonInformation,
+    agent: AgentInformation,
+    payment: PaymentSection,
+};
+
 /** Client island: server chooses the panel and its position, client owns interaction. */
 export function RegistrationPanel({ panel }: { panel: Panel }) {
-    const current = useRegistration();
-    const { variant, panels, openPanel } = current.input;
+    const { input } = useRegistration();
+    const { variant, panels, openPanel } = input;
     const Fields = variant.panelExtensions?.[panel]?.Fields;
-    const content = {
-        contractor: (
-            <Box
-                sx={{
-                    display: 'grid',
-                    gridTemplateColumns: { xs: '1fr', sm: 'minmax(0,1fr) minmax(0,1fr)' },
-                    gap: 2,
-                    '& > :first-of-type': { gridColumn: '1 / -1' },
-                }}
-            >
-                <CustomerSection />
-                <AddressSection />
-            </Box>
-        ),
-        insured: <InsuredPersonInformation />,
-        agent: <AgentInformation />,
-        payment: <PaymentSection />,
-    };
+    const Content = panelContent[panel];
     return (
         <WorkflowSection
             configId={'section.' + panel}
@@ -59,7 +65,7 @@ export function RegistrationPanel({ panel }: { panel: Panel }) {
             open={panels[panel]}
             onToggle={() => openPanel(panel)}
         >
-            {content[panel]}
+            <Content />
             {Fields && <Fields />}
         </WorkflowSection>
     );

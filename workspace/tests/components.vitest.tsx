@@ -451,10 +451,8 @@ test('a common panel can receive paired input and review extensions without repl
     expect(screen.getAllByText('Example customer')).toHaveLength(2);
 });
 
-import {
-    CustomerSearchScreen,
-    customerSearchPresentation,
-} from '../screens/A105-customer-search/client/screen';
+import { CustomerSearchScreen } from '../screens/A105-customer-search/client/screen';
+import { customerSearchPresentation } from '../screens/A105-customer-search/client/presentation';
 import { confirmationDefinition } from '../screens/A102-confirmation/client/screen';
 import { resolvePageConfiguration } from '@company/platform-context';
 import { assertComponentId } from '../tenants/catalogue/src/configuration/component-ids';
@@ -500,15 +498,23 @@ test('customer START and real query refresh drive scoped UI without stale dynami
         ).toBeVisible();
         fireEvent.click(screen.getByRole('button', { name: 'Refresh customers' }));
         expect(await screen.findByText('Refreshed customer')).toBeVisible();
+        const table = screen.getByRole('table', { name: 'Customers' });
+        expect(within(table).getByRole('columnheader', { name: 'Name' })).toBeVisible();
+        expect(within(table).getByRole('columnheader', { name: 'Email' })).toBeVisible();
+        expect(within(table).getByText('one@example.test')).toBeVisible();
         expect(filter).toBeEnabled();
         expect(
             screen.queryByText('No policyholders are currently available. Refresh to check again.'),
         ).toBeNull();
         expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument();
         fireEvent.change(filter, { target: { value: 'Refreshed' } });
+        expect(within(table).getByText('Refreshed customer')).toBeVisible();
+        fireEvent.change(filter, { target: { value: 'no match' } });
+        expect(within(table).getByText('No customers found.')).toBeVisible();
         expect(screen.getByRole('button', { name: 'Clear search' })).toBeVisible();
         fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
         expect(filter).toHaveValue('');
+        expect(within(table).getByText('Refreshed customer')).toBeVisible();
         expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument();
         expect(fetchSpy).toHaveBeenCalledTimes(2);
     } finally {

@@ -994,8 +994,21 @@ test('reactive presentation follows scope hierarchy, preserves static constraint
         required: true,
         readOnly: true,
         options: ['allowed'],
-        disabled: true,
+        disabled: false,
     });
+    const disabledBase = {
+        ...base,
+        'Screen.field.value': { ...base['Screen.field.value'], disabled: true },
+    };
+    const disabled = resolveConditionalPresentation(
+        disabledBase,
+        'Screen',
+        scope,
+        ancestry,
+        { active: true },
+        spec,
+    );
+    assert.equal(disabled['Screen.field.value']?.disabled, true);
     assert.equal(active['Screen.action.optional']?.visible, false);
     assert.deepEqual(
         resolveConditionalPresentation(base, 'Screen', scope, ancestry, { active: false }, spec),

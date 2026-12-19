@@ -2,7 +2,7 @@
 import { useRef } from 'react';
 import { useScreenActions } from '@company/screen-engine';
 import { canSubmit } from '@workspace/application-workflow';
-import type { ConfirmationInput } from './screen';
+import type { ConfirmationInput } from '@workspace/application-model';
 
 /** Own submission, guarded review edits and mutation status for A102. */
 export function useConfirmationActions(
@@ -17,6 +17,10 @@ export function useConfirmationActions(
                 const sectionId = editSection.current;
                 await dispatch(sectionId ? { type: 'EDIT', sectionId } : { type: 'BACK' });
             },
+        },
+        BACK_TO_COMPLETION: {
+            loading: 'button',
+            execute: () => dispatch({ type: 'BACK_TO_COMPLETION' }),
         },
         SUBMIT: {
             loading: 'screen',

@@ -196,7 +196,7 @@ it('contains a rendering failure within its screen entry', () => {
             throw Error('private render error');
         },
     });
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     try {
         render(
             <>
