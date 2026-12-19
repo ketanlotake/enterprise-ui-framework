@@ -13,6 +13,8 @@ import {
     type ApplicationInput,
     type WorkflowTransition,
 } from '@company/data-access';
+import { validateCommittedDestination } from '@company/screen-engine';
+import { SESSION_EXPIRED_EVENT } from '@framework/contracts';
 import type { AppContext } from '@workspace/scope';
 import type { ApplicationScreenId } from '#workspace/screen-identities';
 import type { ComponentConfiguration, ResolvedTemplate } from '@framework/configuration';
@@ -112,6 +114,19 @@ export function ApplicationWorkflow({
                 throw Error('Workflow validation rejected');
             }
             if (
+                response &&
+                typeof response === 'object' &&
+                'sessionExpired' in response &&
+                response.sessionExpired === true
+            ) {
+                if (!replay) {
+                    pending.current = undefined;
+                    retryOperation.current = undefined;
+                }
+                window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+                throw Error('Session expired');
+            }
+            if (
                 !response ||
                 typeof response !== 'object' ||
                 !('view' in response) ||
@@ -120,13 +135,12 @@ export function ApplicationWorkflow({
                 throw Error('Missing server-composed view');
             const { view: destination, ...acknowledgement } = response;
             const result = workflowViewAcknowledgementSchema.parse(acknowledgement);
-            if (
-                result.workflowId !== current.id ||
-                result.version !== current.version + 1 ||
-                result.screenId !== target ||
-                (action === 'SUBMIT' && !result.receiptId)
-            )
-                throw Error('Invalid workflow acknowledgement');
+            validateCommittedDestination(result, {
+                workflowId: current.id,
+                version: current.version,
+                targets: [target],
+                requireReceipt: action === 'SUBMIT',
+            });
             checkpoint.current = { id: current.id, version: result.version };
             pending.current = undefined;
             retryOperation.current = undefined;

@@ -1017,7 +1017,7 @@ test('reactive presentation follows scope hierarchy, preserves static constraint
 test('dynamic rules reject unknown ids, hiding mandatory fields and changing business policy', () => {
     const scope = { tenantId: 'root', productId: 'plan' },
         base = { 'Screen.field.value': { required: true } };
-    const evaluate = (components: Record<string, unknown>) =>
+    const evaluate = (components: Record<string, unknown>, dynamicFields: string[] = []) =>
         resolveConditionalPresentation(
             base,
             'Screen',
@@ -1026,13 +1026,20 @@ test('dynamic rules reject unknown ids, hiding mandatory fields and changing bus
             {},
             {
                 ids: ['field.value'],
+                dynamicFields,
                 rules: [{ when: () => true, components: components as never }],
             },
         );
     assert.throws(() => evaluate({ 'field.unknown': { label: 'X' } }), /Unknown dynamic/);
     assert.throws(() => evaluate({ 'field.value': { visible: false } }), /Visibility/);
-    assert.throws(() => evaluate({ 'field.value': { required: false } }), /Unsupported/);
-    assert.throws(() => evaluate({ 'field.value': { options: ['forbidden'] } }), /Unsupported/);
+    assert.throws(
+        () => evaluate({ 'field.value': { required: false } }, ['field.value']),
+        /Unsupported/,
+    );
+    assert.throws(
+        () => evaluate({ 'field.value': { options: ['forbidden'] } }),
+        /Dynamic field constraints not enabled/,
+    );
     const hidden = resolveConditionalPresentation(
         { 'Screen.action.optional': { visible: false } },
         'Screen',
@@ -1215,5 +1222,128 @@ test('indexed resolvers preserve scope order and standalone duplicate validation
     assert.throws(
         () => resolveTemplateConfiguration([...templates, templates[0]!], ...args),
         /Duplicate/,
+    );
+});
+
+import {
+    selectScopedTransition,
+    startScreenHistory,
+    visitScreen,
+    backScreen,
+    validateCommittedDestination,
+} from '../../framework/client/screen-engine/src/workflow-transition.ts';
+
+test('scoped UI transition rules choose the most specific matching route and preserve entry history', () => {
+    const scope = { tenantId: 'child', productId: 'plan' };
+    const rules = [
+        { target: 'review' },
+        { productId: 'plan', when: (f: { extra: boolean }) => f.extra, target: 'details' },
+        {
+            tenantId: 'child',
+            productId: 'plan',
+            when: (f: { extra: boolean }) => f.extra,
+            target: 'extra',
+        },
+        { tenantId: 'unrelated', target: 'wrong' },
+    ];
+    assert.equal(selectScopedTransition({ extra: true }, scope, ['root', 'child'], rules), 'extra');
+    assert.equal(
+        selectScopedTransition({ extra: false }, scope, ['root', 'child'], rules),
+        'review',
+    );
+    const initial = { name: 'Original' };
+    let history = startScreenHistory<string, { name: string }>('entry', initial);
+    initial.name = 'Changed externally';
+    history = visitScreen(history, 'extra', { name: 'Extra' });
+    history = visitScreen(history, 'extra', { name: 'Second instance' });
+    assert.equal(history.entries.at(-1)?.entryKey, 2);
+    history = backScreen(history);
+    assert.equal(history.entries.at(-1)?.input.name, 'Extra');
+    assert.equal(history.entries.at(-1)?.entryKey, 3);
+    history = backScreen(history);
+    assert.equal(history.entries.at(-1)?.input.name, 'Original');
+});
+
+test('dynamic field constraints tighten static validation and revert with facts', () => {
+    const base = {
+        'Example.field.choice': { options: ['a', 'b'], required: false },
+        'Example.field.amount': { min: 10, max: 100 },
+    };
+    const scope = { tenantId: 'child', productId: 'plan' };
+    const spec = {
+        ids: ['field.choice', 'field.amount'],
+        dynamicFields: ['field.choice', 'field.amount'],
+        rules: [
+            {
+                when: (f: { active: boolean }) => f.active,
+                components: {
+                    'field.choice': { required: true, options: ['b', 'c'] },
+                    'field.amount': { min: 20, max: 200 },
+                },
+            },
+        ],
+    } satisfies ConditionalPresentationSpec<{ active: boolean }>;
+    const resolve = (active: boolean) =>
+        resolveConditionalPresentation(base, 'Example', scope, ['child'], { active }, spec);
+    const config = resolve(true);
+    assert.deepEqual(config['Example.field.choice'], { options: ['b'], required: true });
+    assert.deepEqual(config['Example.field.amount'], { min: 20, max: 100 });
+    assert.equal(configuredFieldIssues({ choice: 'a', amount: '15' }, config, 'Example').length, 2);
+    assert.equal(configuredFieldIssues({ choice: 'b', amount: '20' }, config, 'Example').length, 0);
+    assert.deepEqual(resolve(false), base);
+    assert.throws(
+        () =>
+            resolveConditionalPresentation(
+                base,
+                'Example',
+                scope,
+                ['child'],
+                { active: true },
+                { ...spec, dynamicFields: [] },
+            ),
+        /not enabled/,
+    );
+});
+
+test('committed branching accepts only an allowed destination and exact acknowledgement', () => {
+    const acknowledgement = { workflowId: 'example', version: 3, screenId: 'extra' };
+    const expected = { workflowId: 'example', version: 2, targets: ['review', 'extra'] };
+    validateCommittedDestination(acknowledgement, expected);
+    assert.throws(
+        () => validateCommittedDestination(acknowledgement, { ...expected, targets: ['review'] }),
+        /Invalid workflow acknowledgement/,
+    );
+    assert.throws(
+        () => validateCommittedDestination(acknowledgement, { ...expected, version: 1 }),
+        /Invalid workflow acknowledgement/,
+    );
+    assert.throws(
+        () => validateCommittedDestination(acknowledgement, { ...expected, requireReceipt: true }),
+        /Invalid workflow acknowledgement/,
+    );
+});
+
+test('dynamic read-only policies tighten configured fields and revert to static presentation', () => {
+    const base = { 'Example.field.code': { readOnly: false } };
+    const scope = { tenantId: 'child', productId: 'plan' };
+    const spec = {
+        ids: ['field.code'],
+        dynamicFields: ['field.code'],
+        rules: [
+            {
+                when: (facts: { locked: boolean }) => facts.locked,
+                components: { 'field.code': { readOnly: true } },
+            },
+        ],
+    } satisfies ConditionalPresentationSpec<{ locked: boolean }>;
+    assert.equal(
+        resolveConditionalPresentation(base, 'Example', scope, ['child'], { locked: true }, spec)[
+            'Example.field.code'
+        ]?.readOnly,
+        true,
+    );
+    assert.deepEqual(
+        resolveConditionalPresentation(base, 'Example', scope, ['child'], { locked: false }, spec),
+        base,
     );
 });

@@ -1,6 +1,6 @@
 import { act, renderHook, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { ActionRegion, useScreenActions } from './screen-actions';
+import { ActionRegion, resultAction, useScreenActions } from './screen-actions';
 
 function deferred() {
     let resolve!: () => void;
@@ -93,5 +93,89 @@ describe('screen action lifecycle', () => {
             </ActionRegion>,
         );
         expect(screen.queryByRole('status')).toBeNull();
+    });
+});
+
+it('returns typed results and suppresses obsolete read updates', async () => {
+    let finishFirst!: (value: number) => void;
+    let finishSecond!: (value: number) => void;
+    const first = new Promise<number>((resolve) => {
+        finishFirst = resolve;
+    });
+    const second = new Promise<number>((resolve) => {
+        finishSecond = resolve;
+    });
+    const execute = vi
+        .fn<(signal: AbortSignal) => Promise<number>>()
+        .mockReturnValueOnce(first)
+        .mockReturnValueOnce(second);
+    const apply = vi.fn<(value: number) => void>();
+    const { result } = renderHook(() =>
+        useScreenActions({
+            LOOKUP: resultAction({ execute, apply, mode: 'latest-read' }),
+            SAVE: { execute: async () => 'saved' },
+        }),
+    );
+    let old!: ReturnType<typeof result.current.runResult<'LOOKUP'>>;
+    let latest!: ReturnType<typeof result.current.runResult<'LOOKUP'>>;
+    await act(async () => {
+        old = result.current.runResult('LOOKUP');
+        latest = result.current.runResult('LOOKUP');
+        expect(await result.current.runResult('SAVE')).toEqual({ status: 'busy' });
+    });
+    expect(execute.mock.calls[0]?.[0].aborted).toBe(true);
+    await act(async () => {
+        finishSecond(42);
+        expect(await latest).toEqual({ status: 'success', value: 42 });
+        finishFirst(9);
+        expect(await old).toEqual({ status: 'obsolete' });
+    });
+    expect(apply.mock.calls).toEqual([[42]]);
+});
+
+it('invalidated dependency discards result without turning it into an API error', async () => {
+    let current = true;
+    const apply = vi.fn();
+    const work = deferred();
+    const { result } = renderHook(() =>
+        useScreenActions({
+            READ: resultAction({ execute: () => work.promise, apply, isCurrent: () => current }),
+        }),
+    );
+    let pending!: Promise<unknown>;
+    act(() => {
+        pending = result.current.runResult('READ');
+    });
+    current = false;
+    await act(async () => {
+        work.resolve();
+        expect(await pending).toEqual({ status: 'obsolete' });
+    });
+    expect(apply).not.toHaveBeenCalled();
+    expect(result.current.state.status).toBe('ready');
+});
+
+it('read cancellation cannot cancel an active write', async () => {
+    const work = deferred();
+    let signal!: AbortSignal;
+    const { result } = renderHook(() =>
+        useScreenActions({
+            SAVE: {
+                execute: (s: AbortSignal) => {
+                    signal = s;
+                    return work.promise;
+                },
+            },
+        }),
+    );
+    let pending!: Promise<boolean>;
+    act(() => {
+        pending = result.current.run('SAVE');
+        result.current.cancelRead('SAVE');
+    });
+    expect(signal.aborted).toBe(false);
+    await act(async () => {
+        work.resolve();
+        expect(await pending).toBe(true);
     });
 });

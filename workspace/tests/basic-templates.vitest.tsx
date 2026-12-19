@@ -6,6 +6,7 @@ import {
     ScreenTemplateProvider,
     type BasicTemplateProps,
 } from '@workspace/screen-templates';
+import { DynamicCompositionExample } from '../screen-templates/src/existing-pages.stories';
 import { resolveTemplateConfiguration, templateDefaults } from '@framework/configuration';
 
 const examples: readonly { props: BasicTemplateProps; slots: readonly string[] }[] = [
@@ -306,4 +307,13 @@ test('history uses caller order and supports empty state', () => {
         />,
     );
     expect(screen.getAllByRole('listitem').map((n) => n.textContent)).toEqual(['Second', 'First']);
+});
+
+test('runtime replacement selects registered templates and retains parent-owned values', () => {
+    render(<DynamicCompositionExample />);
+    fireEvent.change(screen.getByLabelText('Shared value'), { target: { value: 'Retained' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Switch presentation' }));
+    expect(screen.getByText('Extended information')).toBeVisible();
+    expect(screen.getByLabelText('Shared value')).toHaveValue('Retained');
+    expect(screen.getByText('Required summary')).toBeVisible();
 });
