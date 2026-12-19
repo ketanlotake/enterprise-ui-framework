@@ -24,11 +24,11 @@ Next.js handles authorized routes, server-rendered context/configuration and sam
 | `framework/configuration` | Platform | Scope hierarchy, immutable merge, composition, templates, caches |
 | `framework/client/screen-engine` | Platform | Screen entry, START, actions, transition guard helper |
 | `framework/client/runtime` | Platform | Workspace query client |
-| `framework/design-system`, `framework/screen-templates` | Platform | Generic controls, providers and UI primitives |
+| `framework/design-system`, `framework/screen-templates` | Platform | Generic controls, providers, layout/frame/display primitives |
 | `framework/server/request-pipeline`, `framework/server/http-client` | Platform | Request context, safe execution and transport |
 | `workspace/apps/portal` | Development | Routes, session/access adapter, composition root and services |
 | `workspace/screens` | Development | Numbered screens, local metadata, journey navigation |
-| `workspace/screen-templates` | Development | Business layouts and renderer registry |
+| `workspace/screen-templates` | Development | Business template compositions, scoped adapters and renderer registry |
 | `workspace/domains`, `workspace/products` | Development | Common party fields and product components |
 | `workspace/tenants`, `workspace/shell` | Development | Policy, branding, workspace providers |
 | `workspace/services/data-access`, `workspace/contracts` | Frontend/backend | Typed transport, Zod schemas and OpenAPI |
