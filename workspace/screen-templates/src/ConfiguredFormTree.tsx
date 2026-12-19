@@ -7,23 +7,43 @@ import {
     ConfiguredOrder,
     useComponentPresentation,
 } from '@framework/design-system';
-import type { ConfiguredComponent, ConfiguredField } from '@framework/configuration';
+import {
+    componentEventAction,
+    type ComponentEvent,
+    type ComponentEventBinding,
+    type ConfiguredComponent,
+    type ConfiguredField,
+} from '@framework/configuration';
 import { WorkflowSection } from './WorkflowLayout';
 
 type FormTreeBindings = {
     units?: Readonly<Record<string, string | undefined>>;
-    runAction?: (id: string) => void;
+    events?: readonly ComponentEventBinding[];
+    runAction?: (id: string, event: ComponentEvent) => void;
     disabledActions?: readonly string[];
 };
 
 function ConfiguredFieldRenderer({
     node,
     units,
+    events,
     runAction,
     disabledActions,
 }: { node: ConfiguredField } & FormTreeBindings) {
-    const { control } = useFormContext();
+    const { control, getValues } = useFormContext();
     const presentation = useComponentPresentation(node.id);
+    const changeAction = componentEventAction(events, node.id, 'onChange');
+    const blurAction = componentEventAction(events, node.id, 'onBlur');
+    const focusAction = componentEventAction(events, node.id, 'onFocus');
+    const selectAction = componentEventAction(events, node.id, 'onSelect');
+    const clearAction = componentEventAction(events, node.id, 'onClear');
+    const canDispatch = !node.disabled && !presentation?.disabled && !presentation?.readOnly;
+    function emit(action: string | undefined, event: ComponentEvent) {
+        if (!action || !canDispatch || disabledActions?.includes(action)) return;
+        if (!runAction) throw Error('Component event handler required: ' + action);
+        runAction(action, event);
+    }
+    const value = () => String(getValues(node.name) ?? '');
     const unit = units?.[node.id] ?? node.unit;
     const adornment = unit ? <InputAdornment position="end">{unit}</InputAdornment> : undefined;
     const fieldElement = (
@@ -42,6 +62,58 @@ function ConfiguredFieldRenderer({
                 return (
                     <AppField
                         {...binding}
+                        {...(changeAction || selectAction || clearAction
+                            ? {
+                                  onChange: (event) => {
+                                      const previous = value();
+                                      field.onChange(event);
+                                      const next = value();
+                                      if (next === previous) return;
+                                      // A semantic event takes precedence over the generic change.
+                                      if (clearAction && previous !== '' && next === '')
+                                          emit(clearAction, {
+                                              componentId: node.id,
+                                              event: 'onClear',
+                                              value: next,
+                                          });
+                                      else if (selectAction && node.options)
+                                          emit(selectAction, {
+                                              componentId: node.id,
+                                              event: 'onSelect',
+                                              value: next,
+                                          });
+                                      else
+                                          emit(changeAction, {
+                                              componentId: node.id,
+                                              event: 'onChange',
+                                              value: next,
+                                          });
+                                  },
+                              }
+                            : {})}
+                        {...(blurAction
+                            ? {
+                                  onBlur: (event) => {
+                                      field.onBlur();
+                                      if (event.currentTarget.contains(event.relatedTarget)) return;
+                                      emit(blurAction, {
+                                          componentId: node.id,
+                                          event: 'onBlur',
+                                          value: value(),
+                                      });
+                                  },
+                              }
+                            : {})}
+                        {...(focusAction
+                            ? {
+                                  onFocus: () =>
+                                      emit(focusAction, {
+                                          componentId: node.id,
+                                          event: 'onFocus',
+                                          value: value(),
+                                      }),
+                              }
+                            : {})}
                         inputRef={ref}
                         value={field.value ?? ''}
                         configId={node.id}
@@ -70,6 +142,7 @@ function ConfiguredFieldRenderer({
     );
     const button = node.button;
     if (!button) return fieldElement;
+    const clickAction = componentEventAction(events, button.id, 'onClick') ?? button.action;
     const actionButton = (
         <AppButton
             configId={button.id}
@@ -78,12 +151,13 @@ function ConfiguredFieldRenderer({
             variant="outlined"
             disabled={
                 button.disabled ||
-                !button.action ||
+                !clickAction ||
                 !runAction ||
-                disabledActions?.includes(button.action)
+                disabledActions?.includes(clickAction)
             }
             onClick={() => {
-                if (button.action) runAction?.(button.action);
+                if (clickAction)
+                    runAction?.(clickAction, { componentId: button.id, event: 'onClick' });
             }}
         >
             {button.label}
@@ -157,6 +231,8 @@ export function ConfiguredFormTree({
     nodes,
     ...bindings
 }: { nodes: readonly ConfiguredComponent[] } & FormTreeBindings) {
+    if (bindings.events?.length && !bindings.runAction)
+        throw Error('Component event handler required');
     return (
         <ConfiguredOrder
             items={nodes.map((node) => ({

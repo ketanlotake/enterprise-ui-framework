@@ -73,3 +73,5 @@ Literal lazy rule loaders remain registered at module initialization. Each selec
 ## 6. Format and safety boundaries
 
 Application configuration is TypeScript; standard tooling JSON and HTTP JSON are not prohibited. Do not serialize executable rule functions or import full server configuration into client roots. Conditional rules use instance-local typed facts, separate from static resolution. Backend constraints must not trust browser values. Dynamic configuration distribution, rollout and invalidation across replicas are future work, not current features.
+
+Optional screen-owned component event bindings use the same selected scope fragments (`apply.events`), with the most-specific binding replacing the same component/event pair. A101 merges these with its common bindings, validates compatible active targets and actions, and serializes `rules.events` separately from `rules.presentation`. Execution remains client-side and business-owned. See [ADR-034](decisions/ADR-034.md).

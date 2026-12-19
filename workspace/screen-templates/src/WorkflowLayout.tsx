@@ -9,7 +9,12 @@ import {
 } from '@framework/design-system';
 import { useScreenTemplate, SectionExpansionContext } from './context';
 import { StepFrame, ActionBar } from '@framework/screen-templates';
-import type { ConfiguredSummaryField } from '@framework/configuration';
+import {
+    componentEventAction,
+    type ComponentEvent,
+    type ComponentEventBinding,
+    type ConfiguredSummaryField,
+} from '@framework/configuration';
 
 // Static, translucent-looking surfaces: no live blur, animation or image assets.
 const surface = {
@@ -125,6 +130,9 @@ export function WorkflowSection({
     children,
     open,
     onToggle,
+    events,
+    runAction,
+    disabledActions,
     onEdit,
     disabled,
 }: {
@@ -134,6 +142,9 @@ export function WorkflowSection({
     children: ReactNode;
     open?: boolean;
     onToggle?: () => void;
+    events?: readonly ComponentEventBinding[];
+    runAction?: (id: string, event: ComponentEvent) => void;
+    disabledActions?: readonly string[];
     onEdit?: () => void;
     disabled?: boolean;
 }) {
@@ -142,6 +153,15 @@ export function WorkflowSection({
     const template = useScreenTemplate();
     const id = useId();
     const toggle = useContext(SectionExpansionContext) ? undefined : onToggle;
+    function toggleSection() {
+        toggle?.();
+        if (!configId || disabled || !toggle) return;
+        const event = open ? 'onCollapse' : 'onExpand';
+        const action = componentEventAction(events, configId, event);
+        if (!action || disabledActions?.includes(action)) return;
+        if (!runAction) throw Error('Component event handler required: ' + action);
+        runAction(action, { componentId: configId, event, expanded: !open });
+    }
     return (
         <Paper component="section" variant="outlined" sx={surface} aria-labelledby={`${id}-title`}>
             <Stack
@@ -156,7 +176,7 @@ export function WorkflowSection({
                         disabled={disabled}
                         aria-expanded={open}
                         aria-controls={`${id}-content`}
-                        onClick={toggle}
+                        onClick={toggleSection}
                         sx={{
                             flex: 1,
                             minWidth: 0,

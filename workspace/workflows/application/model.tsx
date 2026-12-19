@@ -35,6 +35,7 @@ import {
     type ComponentConfiguration,
     type DeclarativePresentationSpec,
     type ConfiguredComponent,
+    type ComponentEventBinding,
     type FieldIssue,
 } from '@framework/configuration';
 import { applicationSchema, type ApplicationInput } from '@company/data-access';
@@ -77,6 +78,7 @@ export type RegistrationRenderer = Readonly<{
         workspace: AppContext;
         presentation?: DeclarativePresentationSpec;
         nodes?: readonly ConfiguredComponent[];
+        events?: readonly ComponentEventBinding[];
     }>;
 }>;
 export type ReviewRows = (

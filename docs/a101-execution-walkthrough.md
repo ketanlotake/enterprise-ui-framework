@@ -157,7 +157,7 @@ sequenceDiagram
     A-->>P: selected ProductUiProvider + initialView + bound server action
 ```
 
-Files: portal/src/composition/application-workflow-entry.tsx, compose-application-screen.tsx, screens/A101-information-registration/server/compose.tsx, screen-templates/src/prepare-sections.ts. Product fields are included only where the resolved composition requires them. The A101 client receives serializable commonComponents, dynamicComponents (including child field trees), rules and screenActions; it creates ordered React sections using renderRegistrationSections and prepareSections. Coverage remains a registered specialized component. The page passes policy.brand to TenantProductLayout so it does not resolve brand twice.
+Files: portal/src/composition/application-workflow-entry.tsx, compose-application-screen.tsx, screens/A101-information-registration/server/compose.tsx, screen-templates/src/prepare-sections.ts. Product fields are included only where the resolved composition requires them. The A101 client receives serializable commonComponents, dynamicComponents (including child field trees), rules (presentation and events) and screenActions; it creates ordered React sections using renderRegistrationSections and prepareSections. Coverage remains a registered specialized component. The page passes policy.brand to TenantProductLayout so it does not resolve brand twice.
 
 ## 3. Client entry and START
 

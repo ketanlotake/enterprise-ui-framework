@@ -3,6 +3,7 @@ import {
     mergeTemplateConfiguration,
     mergeDeclarativePresentation,
     componentTreeIds,
+    mergeComponentEvents,
 } from '#framework/configuration';
 import { loadScreenRules, type PreparedScreenRule } from '#workspace/screen-metadata';
 import { tenantPath, supportsScope, type TenantId, type ProductId } from '../scope.ts';
@@ -38,7 +39,10 @@ function templateFor(screenId: TemplateScreenId, rules: readonly PreparedScreenR
 export async function resolveScreenConfiguration(scope: Scope, screenId: TemplateScreenId) {
     const rules = await selectedRules(scope, screenId);
     const formComponents = rules.flatMap(({ apply }) => apply.formComponents ?? []);
-    componentTreeIds(formComponents);
+    const events = mergeComponentEvents(
+        rules.flatMap(({ apply }) => (apply.events ? [apply.events] : [])),
+    );
+    componentTreeIds(formComponents, events);
     let summaryFields: PreparedScreenRule['apply']['summaryFields'];
     for (const { apply } of rules) if (apply.summaryFields) summaryFields = apply.summaryFields;
     return {
@@ -52,6 +56,7 @@ export async function resolveScreenConfiguration(scope: Scope, screenId: Templat
             rules.flatMap(({ apply }) => (apply.presentation ? [apply.presentation] : [])),
         ),
         formComponents: Object.freeze(formComponents),
+        events,
         template: templateFor(screenId, rules),
         composition: resolveScreenComposition(
             scope.productId,

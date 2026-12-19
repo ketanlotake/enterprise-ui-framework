@@ -4,9 +4,10 @@ import { panelTitles } from '@workspace/application-sections';
 import { RegistrationEntry, type RegistrationConfiguration } from '@workspace/screen-registration';
 import {
     registrationActions,
+    resolveRegistrationEvents,
     registrationPanelFields,
 } from '#workspace/registration-configuration';
-import { componentTreeIds, selectDeclarativePresentation } from '@framework/configuration';
+import { selectDeclarativePresentation } from '@framework/configuration';
 
 /** Transport only validated section descriptors; React composition belongs to the client. */
 export function composeRegistration(screen: ActiveScreenConfiguration) {
@@ -16,7 +17,6 @@ export function composeRegistration(screen: ActiveScreenConfiguration) {
         if (Object.hasOwn(panelTitles, section.renderer)) {
             const panel = section.renderer as keyof typeof registrationPanelFields;
             const children = registrationPanelFields[panel];
-            componentTreeIds(children);
             commonComponents.push({ ...section, position, children });
         } else if (section.id === 'section.productFields') {
             dynamicComponents.push({ ...section, position, children: screen.formComponents ?? [] });
@@ -29,6 +29,11 @@ export function composeRegistration(screen: ActiveScreenConfiguration) {
             });
         } else throw Error('Unregistered registration renderer: ' + section.renderer);
     }
+    const events = resolveRegistrationEvents(
+        commonComponents,
+        dynamicComponents.flatMap(({ children }) => children),
+        screen.events ?? [],
+    );
     const presentation = selectDeclarativePresentation(
         screen.presentation,
         (id) => !id.startsWith('shared.'),
@@ -43,7 +48,7 @@ export function composeRegistration(screen: ActiveScreenConfiguration) {
                     screenId: screen.screenId,
                     template: screen.template,
                     components: screen.components,
-                    ...(presentation ? { rules: presentation } : {}),
+                    rules: { presentation, events },
                     commonComponents,
                     dynamicComponents,
                     screenActions: registrationActions,

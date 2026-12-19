@@ -49,6 +49,7 @@ async function resolveActiveScreen(
         composition,
         presentation,
         formComponents,
+        events,
         summaryFields,
         sharedComponents,
     } = await resolveScreenConfiguration(scope, screenId);
@@ -61,6 +62,7 @@ async function resolveActiveScreen(
         sharedComponents,
         ...(presentation ? { presentation } : {}),
         ...(formComponents.length ? { formComponents } : {}),
+        ...(events.length ? { events } : {}),
         ...(summaryFields ? { summaryFields } : {}),
     });
 }

@@ -253,6 +253,13 @@ export function AppField({
                     name={props.name}
                     value={props.value ?? ''}
                     onChange={props.onChange}
+                    onFocus={(event) => {
+                        if (
+                            event.target instanceof HTMLInputElement &&
+                            !event.currentTarget.contains(event.relatedTarget)
+                        )
+                            props.onFocus?.(event as unknown as FocusEvent<HTMLInputElement>);
+                    }}
                     onBlur={(event) => {
                         if (event.target instanceof HTMLInputElement)
                             props.onBlur?.(event as unknown as FocusEvent<HTMLInputElement>);
