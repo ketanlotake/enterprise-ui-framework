@@ -3,7 +3,7 @@ import { tenantCatalogue } from './catalogue/index.ts';
 import { resolvePolicy, type EffectivePolicy } from './catalogue/policy.ts';
 import { resolveScreenConfiguration } from './catalogue/screen-resolver.ts';
 import { resolveApplicationJourney } from './catalogue/journey-resolver.ts';
-import { resolveApplicationFlow, resolveScreenFlow } from './catalogue/flow-resolver.ts';
+import { resolveScreenFlow } from './catalogue/flow-resolver.ts';
 import { journeyScreen } from '#app/journeys/application/definition/journey.ts';
 import { chooseDestination } from '#app/journeys/application/definition/rules.ts';
 import type { TemplateScreenId } from './catalogue/contracts.ts';
@@ -59,13 +59,11 @@ export async function resolveApplicationEntry(
     ]);
     if (!journey.steps.some((step) => step.screen === screenId))
         throw Error('Screen is not part of this journey');
-    const flow = await resolveApplicationFlow(scope, ancestry, journey);
     return Object.freeze({
         scope: Object.freeze({ tenantId, productId }),
         ancestry,
         policy,
         journey,
-        flow,
         screen,
     });
 }

@@ -1268,7 +1268,6 @@ test('journey entry and transitions resolve only one screen and preserve scoped 
     const full = await resolveApplicationConfiguration(scope);
     assert.deepEqual(Object.keys(entry).sort(), [
         'ancestry',
-        'flow',
         'journey',
         'policy',
         'scope',
@@ -2268,4 +2267,22 @@ test('a scope override replaces one action next-screen list, most specific last'
         () => mergeScreenFlow('A101', actions, [{ apply: { next: { SAVE: [{ to: 'A102' }] } } }]),
         /Unknown screen action/,
     );
+});
+test('each resolved screen carries only its own next-screen lists (ADR-045)', async () => {
+    const { resolveScreenConfiguration } =
+        await import('#app/configuration/catalogue/screen-resolver.ts');
+    const { screenNext, defaultApplicationFlow } =
+        await import('#app/journeys/application/definition/rules.ts');
+    for (const screenId of ['A101', 'A102', 'A103'] as const) {
+        const screen = await resolveScreenConfiguration(
+            { tenantId: 'delta-12', productId: 'life' },
+            screenId,
+        );
+        assert.deepEqual(screenNext(screen.screenActions), defaultApplicationFlow[screenId]);
+    }
+    const dashboard = await resolveScreenConfiguration(
+        { tenantId: 'alpha', productId: 'life' },
+        'A104',
+    );
+    assert.deepEqual(screenNext(dashboard.screenActions), {});
 });

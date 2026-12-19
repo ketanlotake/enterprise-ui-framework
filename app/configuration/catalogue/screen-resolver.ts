@@ -14,6 +14,7 @@ import {
     type PreparedScreenRule,
 } from '#app/screens/catalogue/catalogue.server.ts';
 import { loadScreenRules } from './scope-rules.ts';
+import { mergeScreenFlow } from './flow-resolver.ts';
 import { tenantPath, supportsScope, type TenantId, type ProductId } from '../scope.ts';
 import { templateDefinitions, type TemplateScreenId } from './contracts.ts';
 import { resolveScreenComposition, resolveSharedComponents } from './composition.ts';
@@ -145,6 +146,9 @@ export async function resolveScreenConfiguration<S extends TemplateScreenId>(
         ) ?? events;
     const chrome = elements(['screen', 'layout']);
     const template = templateFor(screenId, rules);
+    // Each action carries its scope's next-screen list, so the browser only ever holds the
+    // current screen's rules (ADR-045).
+    const next = mergeScreenFlow(screenId, metadata.screenActions, rules);
     const screenActions = Object.freeze(
         Object.fromEntries(
             Object.entries(metadata.screenActions).map(([name, action]) => {
@@ -153,6 +157,7 @@ export async function resolveScreenConfiguration<S extends TemplateScreenId>(
                     name,
                     Object.freeze({
                         ...action,
+                        ...(next[name] ? { next: next[name] } : {}),
                         ...(presentation ? { presentation } : {}),
                         ...ownedElements(name),
                     }),

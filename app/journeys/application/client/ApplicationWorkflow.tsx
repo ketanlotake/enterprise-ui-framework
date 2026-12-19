@@ -48,7 +48,7 @@ import {
 import {
     chooseDestination,
     defaultApplicationFlow,
-    type ApplicationFlow,
+    type ScreenNext,
 } from '#app/journeys/application/definition/rules.ts';
 import { Alert, Box, Button } from '@mui/material';
 import { LoadingState } from '#framework/layout-primitives/index.tsx';
@@ -73,6 +73,8 @@ export const ProductBindingProvider = ProductBindings.Provider;
 type Journey = {
     navigation: ApplicationNavigation<ApplicationInput>;
     screenId: ApplicationScreenId;
+    /** The current screen's next-screen lists only (ADR-045). */
+    next: ScreenNext;
     view: ReactNode;
     draft?: Readonly<ApplicationInput>;
     initialSection?: string;
@@ -110,7 +112,7 @@ export function ApplicationWorkflow({
     transitionAction,
     calculatePremium,
     journey: steps = applicationJourney,
-    flow = defaultApplicationFlow,
+    next: initialNext,
 }: {
     workspace: AppContext;
     initialView: ReactNode;
@@ -119,21 +121,27 @@ export function ApplicationWorkflow({
     calculatePremium?: PremiumCalculationService;
     /** The scope's resolved journey; the base journey when no variant applies. */
     journey?: ApplicationJourney;
-    /** Next-screen lists of each journey screen's actions (ADR-045). */
-    flow?: ApplicationFlow;
+    /** Next-screen lists of the initial screen's actions; each step brings the next one's. */
+    next?: ScreenNext;
 }) {
     const [journey, setJourney] = useState<Journey>(() => ({
         navigation: initialCheckpoint
             ? restoreApplication(initialCheckpoint, steps)
             : startApplication<ApplicationInput>(),
         screenId: initialCheckpoint?.screenId ?? journeyScreen(steps, 'registration'),
+        next:
+            initialNext ??
+            defaultApplicationFlow[
+                initialCheckpoint?.screenId ?? journeyScreen(steps, 'registration')
+            ] ??
+            {},
         view: initialView,
         draft:
             initialCheckpoint?.screenId === journeyScreen(steps, 'registration')
                 ? initialCheckpoint.model
                 : undefined,
     }));
-    const { navigation, screenId, view, draft, initialSection } = journey;
+    const { navigation, screenId, next, view, draft, initialSection } = journey;
     const state = navigation.review;
     const [registrationPanels, rememberPanels] = useState<Record<Panel, boolean>>();
     const [premiumCalculation, setPremiumCalculation] = useState<PremiumCalculationState>();
@@ -180,7 +188,7 @@ export function ApplicationWorkflow({
         // server accepts it only if it is on that action's allowed list (ADR-045).
         const requestedScreenId =
             event.screenId ??
-            chooseDestination(flow[screenId]?.[screenAction(event.type)], {
+            chooseDestination(next[screenAction(event.type)], {
                 tenantId: workspace.tenantId,
                 productId: workspace.productId,
                 model:
@@ -244,7 +252,11 @@ export function ApplicationWorkflow({
                 !response.view
             )
                 throw Error('Missing server-composed view');
-            const { view: destination, ...acknowledgement } = response;
+            const {
+                view: destination,
+                next: destinationNext,
+                ...acknowledgement
+            } = response as { view: unknown; next?: ScreenNext };
             const result = workflowViewCheckpointSchema.parse(acknowledgement);
             validateCommittedDestination(result, {
                 workflowId: current.id,
@@ -284,6 +296,7 @@ export function ApplicationWorkflow({
             setUncertain(false);
             return {
                 screenId: result.screenId,
+                next: destinationNext ?? defaultApplicationFlow[result.screenId] ?? {},
                 view: destination as ReactNode,
                 receiptId: result.receiptId,
                 navigation: committedNavigation,
@@ -305,7 +318,12 @@ export function ApplicationWorkflow({
         if (!pending.current) retryOperation.current = () => submit(screenId);
         const result = await persist({ type: 'SUBMIT', snapshot: state.snapshot, screenId });
         if (!result.receiptId) throw Error('Committed receipt required');
-        setJourney({ screenId: result.screenId, view: result.view, navigation: result.navigation });
+        setJourney({
+            screenId: result.screenId,
+            next: result.next,
+            view: result.view,
+            navigation: result.navigation,
+        });
         return { id: result.receiptId };
     }
 
@@ -327,6 +345,7 @@ export function ApplicationWorkflow({
             destination.navigation.review.step === 'registration' && state.step === 'confirmation';
         setJourney({
             screenId: destination.screenId,
+            next: destination.next,
             view: destination.view,
             navigation: destination.navigation,
             draft: destination.draft,
