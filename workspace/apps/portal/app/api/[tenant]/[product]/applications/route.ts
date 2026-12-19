@@ -12,5 +12,5 @@ export const POST = defineApi({
         if (!result.success) throw new RequestError(400);
         return result.data;
     },
-    execute: (context, input) => applicationService.executionDomain(context, input),
+    execute: applicationService.executionDomain,
 });

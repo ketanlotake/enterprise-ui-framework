@@ -50,7 +50,6 @@ export function mergeComponentEvents(
 export type ConfiguredButton = Readonly<{
     id: string;
     label: string;
-    action?: string;
     disabled?: boolean;
     placement?: 'inline' | 'below';
 }>;
@@ -118,7 +117,6 @@ export function componentTreeIds(
                 if (node.button) {
                     register(node.button.id);
                     if (
-                        !node.button.action &&
                         !node.button.disabled &&
                         !componentEventAction(events, node.button.id, 'onClick')
                     )
@@ -156,12 +154,7 @@ export function validateComponentEvents(
             'onClear',
             ...(node.options ? ['onSelect' as const] : []),
         ]);
-        if (node.button) {
-            supported.set(node.button.id, ['onClick']);
-            const binding = componentEventAction(bindings, node.button.id, 'onClick');
-            if (binding && node.button.action && binding !== node.button.action)
-                throw Error('Conflicting component event action: ' + node.button.id);
-        }
+        if (node.button) supported.set(node.button.id, ['onClick']);
     }
     nodes.forEach(visit);
     const seen = new Set<string>();

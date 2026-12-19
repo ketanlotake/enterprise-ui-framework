@@ -25,6 +25,7 @@ The layer builder qualifies the ID as A101.field.lifeDesign.currency. Merge orde
 | Optional visibility | Only explicitly opted-in optional controls; required fields/actions protected |
 | Defaults and constraints | Supported choices, required additions, read-only with default, numeric/length limits and precision |
 | Structure | Registered screen composition and templates; no arbitrary executable configuration |
+| Events | Typed rules.events bindings for supported interactions and registered screen-local actions. Enabled attached buttons require onClick; disabled unconnected buttons may omit it. |
 
 Inherited constraints cannot be weakened; options must remain compatible with product rules. BFF and Java validate configured restrictions, but full business/insurer validation parity remains open. New IDs/properties require a consuming renderer or validation adapter and tests. See [component catalogue](component-catalogue.md).
 

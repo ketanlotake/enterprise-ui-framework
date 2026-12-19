@@ -83,7 +83,7 @@ Run `pnpm generate:screen A106 policy-details` using the next unused ID (A106 at
 | --- | --- |
 | Required initial read | Typed, replay-safe screen START; reuse scoped query |
 | Already prepared input | Explicit noInitialization |
-| Independent component operation | React hook / TanStack Query and typed service |
+| Independent component operation | Local React hook and typed service (or existing action controller) |
 | Coordinated screen action | Optional useScreenActions and appropriate loading region |
 | Change destination based on result | Typed outcome and guard in owning workflow |
 | Change UI after START or current query | Local ConditionalPresentation or ordinary React |
