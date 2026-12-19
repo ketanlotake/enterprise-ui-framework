@@ -131,7 +131,7 @@ export function renderRegistrationSections(configuration: RegistrationConfigurat
 }
 
 /** Only this card subscribes to the coverage field; typing in other sections does not update it. */
-export function RegistrationPolicy({
+export function RegistrationCoverage({
     control,
     variant,
 }: {

@@ -1,10 +1,10 @@
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import { resolvePageConfiguration } from '../../../../src/composition/configuration';
 import { requirePermission } from '../../../../src/access/context';
-import { WorkspacePage } from '../../../../src/composition/workspace-page';
+import { TenantProductLayout } from '../../../../src/composition/tenant-product-layout';
 import { CustomerSearchScreen } from '@workspace/customer-search';
 import { toBrowserContext } from '@workspace/scope';
-export default async function Page({
+export default async function CustomerSearchPage({
     params,
 }: {
     params: Promise<{
@@ -13,14 +13,17 @@ export default async function Page({
     }>;
 }) {
     const { tenant, product } = await params;
-    const authorized = await requirePermission(tenant, product, 'customer:read');
-    const ctx = toBrowserContext(authorized);
+    const authorizedContext = await requirePermission(tenant, product, 'customer:read');
+    const browserContext = toBrowserContext(authorizedContext);
     return (
-        <WorkspacePage ctx={ctx}>
+        <TenantProductLayout context={browserContext}>
             <CustomerSearchScreen
-                ctx={ctx}
-                configuration={await resolvePageConfiguration(authorized, SCREEN_IDS.customers)}
+                ctx={browserContext}
+                configuration={await resolvePageConfiguration(
+                    authorizedContext,
+                    SCREEN_IDS.customers,
+                )}
             />
-        </WorkspacePage>
+        </TenantProductLayout>
     );
 }

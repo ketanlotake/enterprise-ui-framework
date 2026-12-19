@@ -40,7 +40,7 @@ export default createProductUiProvider({
     coverageLabel:value=>({domestic:'Domestic',international:'International'} as Record<string,string>)[value]??value
 }).ProductUiProvider;
 ```
-Register metadata in product-registry.ts, lazy host in application-composition.tsx, update the explicit API product enum and affected tests; regenerate configuration. Tenant business title overrides go in tenant.ts; screen layout overrides go in the owning screen metadata. Only create a separate product Nx library and alias when actual custom React implementation requires it. New business fields also require approved data/transport contracts, authoritative backend validation, defaults and confirmation rendering.
+Register metadata in product-registry.ts, lazy host in application-workflow-entry.tsx, update the explicit API product enum and affected tests; regenerate configuration. Tenant business title overrides go in tenant.ts; screen layout overrides go in the owning screen metadata. Only create a separate product Nx library and alias when actual custom React implementation requires it. New business fields also require approved data/transport contracts, authoritative backend validation, defaults and confirmation rendering.
 
 ## Existing variations and guarantees
 

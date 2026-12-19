@@ -1,6 +1,6 @@
 import { Button, NativeSelect } from '@mui/material';
 import { demoUsers } from '../../src/access/demo-access';
-export default function Login() {
+export default function SignInPage() {
     return (
         <main style={{ maxWidth: 460, margin: '60px auto', padding: 24 }}>
             <h1>Demo sign in</h1>

@@ -13,19 +13,19 @@ import {
     useWorkflowSession,
     useApplicationVariant,
     type ConfirmationInput,
-    type ServerSections,
+    type RenderedSections,
 } from '@workspace/application-model';
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import { WorkflowFrame, WorkflowColumns, WorkflowActions } from '@company/screen-templates';
 import { AppButton, useComponentPresentation } from '@company/design-system';
 import { Alert, Box, Checkbox, FormControlLabel, Typography } from '@mui/material';
-import { ConfirmationPolicy, ReviewSectionProvider } from './composition';
+import { ConfirmationCoverageSummary, ReviewSectionProvider } from './composition';
 import { useConfirmationActions } from './actions';
 import { APPLICATION_STEPS } from '@workspace/application-workflow';
 type StartData = { payment: ApplicationInput['payment'] };
 function ConfirmationScreen({
     input,
-}: ScreenProps<ConfirmationInput & { sections: ServerSections }, AppContext, StartData>) {
+}: ScreenProps<ConfirmationInput & { sections: RenderedSections }, AppContext, StartData>) {
     const { variant, state } = input;
     const [confirmed, setConfirmed] = useState(false);
     const { actions, pending, complete, edit } = useConfirmationActions(input, confirmed);
@@ -56,7 +56,7 @@ function ConfirmationScreen({
                             id: 'coverage',
                             label: 'Coverage',
                             node: (
-                                <ConfirmationPolicy
+                                <ConfirmationCoverageSummary
                                     variant={variant}
                                     data={state.snapshot}
                                     onEdit={complete ? undefined : () => edit('coverage')}
@@ -170,7 +170,7 @@ export function ConfirmationEntry({
     sections,
     payment,
 }: {
-    sections: ServerSections;
+    sections: RenderedSections;
     payment: ApplicationInput['payment'];
 }) {
     const session = useWorkflowSession(SCREEN_IDS.confirmation);

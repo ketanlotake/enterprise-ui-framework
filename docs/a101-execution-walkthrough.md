@@ -19,8 +19,8 @@ Page()
 │       ├── resolver.resolve(A101)
 │       └── resolveScreenComposition()
 ├── toBrowserContext()
-└── WorkspacePage
-    └── ApplicationComposition()
+└── TenantProductLayout
+    └── ApplicationWorkflowEntry()
         ├── Select product provider (life / health)
         ├── composeApplicationScreen(A101)
         │   └── composeRegistration()
@@ -103,7 +103,7 @@ Paths are relative to the repository root.
 | resolveApplicationEntry / resolveActiveScreen / resolveApplicationScreen | `workspace/tenants/catalogue/src/manager.ts` |
 | createScreenResolver | `workspace/tenants/catalogue/src/configuration/screen-resolver.ts` |
 | resolvePolicy / resolveScreenComposition | `workspace/tenants/catalogue/src/configuration/policy.ts`, `workspace/tenants/catalogue/src/configuration/composition.ts` |
-| WorkspacePage / ApplicationComposition / composeApplicationScreen | `workspace/apps/portal/src/composition/workspace-page.tsx`, `workspace/apps/portal/src/composition/application-composition.tsx`, `workspace/apps/portal/src/composition/compose-application-screen.tsx` |
+| TenantProductLayout / ApplicationWorkflowEntry / composeApplicationScreen | `workspace/apps/portal/src/composition/tenant-product-layout.tsx`, `workspace/apps/portal/src/composition/application-workflow-entry.tsx`, `workspace/apps/portal/src/composition/compose-application-screen.tsx` |
 | composeRegistration / renderRegistrationSections / prepareSections | `workspace/screens/A101-information-registration/server/compose.tsx`, `workspace/screens/A101-information-registration/client/composition.tsx`, `workspace/screen-templates/src/prepare-sections.ts` |
 | ConfiguredFormTree | `workspace/screen-templates/src/ConfiguredFormTree.tsx` |
 | ProductUiProvider / bindVariant | `workspace/apps/portal/src/composition/products/product-ui-provider.tsx` |
@@ -142,7 +142,7 @@ Illustrative context: tenantId=alpha, productId=life, userId=alice, locale=en, p
 ```mermaid
 sequenceDiagram
     participant P as Authorized page
-    participant A as ApplicationComposition
+    participant A as ApplicationWorkflowEntry
     participant C as composeApplicationScreen
     participant R as composeRegistration
     P->>A: ctx + A101 configuration
@@ -154,7 +154,7 @@ sequenceDiagram
     A-->>P: selected ProductUiProvider + initialView + bound server action
 ```
 
-Files: portal/src/composition/application-composition.tsx, compose-application-screen.tsx, screens/A101-information-registration/server/compose.tsx, screen-templates/src/prepare-sections.ts. Product fields are included only where the resolved composition requires them. The A101 client receives serializable commonComponents, dynamicComponents (including child field trees), rules and screenActions; it creates ordered React sections using renderRegistrationSections and prepareSections. Coverage remains a registered specialized component. The page passes policy.brand to WorkspacePage so it does not resolve brand twice.
+Files: portal/src/composition/application-workflow-entry.tsx, compose-application-screen.tsx, screens/A101-information-registration/server/compose.tsx, screen-templates/src/prepare-sections.ts. Product fields are included only where the resolved composition requires them. The A101 client receives serializable commonComponents, dynamicComponents (including child field trees), rules and screenActions; it creates ordered React sections using renderRegistrationSections and prepareSections. Coverage remains a registered specialized component. The page passes policy.brand to TenantProductLayout so it does not resolve brand twice.
 
 ## 3. Client entry and START
 

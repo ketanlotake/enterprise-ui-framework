@@ -34,7 +34,7 @@ workspace/apps/portal/src/          workspace/apps/portal/src/
   context.ts, session.ts             access/
   demo-access.ts                     composition/
   configuration.ts                     configuration.ts
-  application-composition.tsx          application-composition.tsx
+  application-workflow-entry.tsx          application-workflow-entry.tsx
   variants/                           products/
     shared.tsx                           product-ui-provider.tsx
     life.tsx, health.tsx                 life.tsx, health.tsx

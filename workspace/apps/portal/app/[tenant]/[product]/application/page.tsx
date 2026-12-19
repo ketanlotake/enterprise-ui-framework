@@ -1,9 +1,9 @@
 import { requirePermission } from '../../../../src/access/context';
 import { resolveApplicationEntry } from '../../../../src/composition/configuration';
-import { ApplicationComposition } from '../../../../src/composition/application-composition';
-import { WorkspacePage } from '../../../../src/composition/workspace-page';
+import { ApplicationWorkflowEntry } from '../../../../src/composition/application-workflow-entry';
+import { TenantProductLayout } from '../../../../src/composition/tenant-product-layout';
 import { toBrowserContext } from '@workspace/scope';
-export default async function Page({
+export default async function InsuranceApplicationPage({
     params,
 }: {
     params: Promise<{
@@ -12,12 +12,12 @@ export default async function Page({
     }>;
 }) {
     const { tenant, product } = await params;
-    const authorized = await requirePermission(tenant, product, 'application:create');
-    const configuration = await resolveApplicationEntry(authorized);
-    const ctx = toBrowserContext(authorized);
+    const authorizedContext = await requirePermission(tenant, product, 'application:create');
+    const configuration = await resolveApplicationEntry(authorizedContext);
+    const browserContext = toBrowserContext(authorizedContext);
     return (
-        <WorkspacePage ctx={ctx} brand={configuration.policy.brand}>
-            <ApplicationComposition ctx={ctx} configuration={configuration} />
-        </WorkspacePage>
+        <TenantProductLayout context={browserContext} brand={configuration.policy.brand}>
+            <ApplicationWorkflowEntry context={browserContext} configuration={configuration} />
+        </TenantProductLayout>
     );
 }

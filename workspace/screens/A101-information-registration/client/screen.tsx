@@ -11,7 +11,7 @@ import {
     useApplicationVariant,
     applicationDefaults,
     type RegistrationInput,
-    type ServerSections,
+    type RenderedSections,
 } from '@workspace/application-model';
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import { APPLICATION_STEPS } from '@workspace/application-workflow';
@@ -25,14 +25,14 @@ import { AppButton, useUnsavedChangesWarning } from '@company/design-system';
 import { Alert, Box } from '@mui/material';
 import { useRegistrationActions } from './actions';
 import {
-    RegistrationPolicy,
+    RegistrationCoverage,
     RegistrationProvider,
     renderRegistrationSections,
     type RegistrationConfiguration,
 } from './composition';
 
 type RegistrationScreenInput = RegistrationInput & {
-    sections: ServerSections;
+    sections: RenderedSections;
     screenActions: RegistrationConfiguration['screenActions'];
 };
 
@@ -73,7 +73,7 @@ function RegistrationScreen({ input }: ScreenProps<RegistrationScreenInput, AppC
                                 id: 'coverage',
                                 label: 'Coverage',
                                 node: (
-                                    <RegistrationPolicy
+                                    <RegistrationCoverage
                                         control={methods.control}
                                         variant={variant}
                                     />

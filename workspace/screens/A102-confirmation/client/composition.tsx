@@ -9,7 +9,7 @@ import { createContext, useContext } from 'react';
 const paymentLabel = (value: ApplicationInput['payment']) =>
     value === 'annual' ? 'Annual' : 'Monthly';
 
-export function ConfirmationPolicy({
+export function ConfirmationCoverageSummary({
     variant,
     data,
     onEdit,

@@ -8,7 +8,7 @@ import { usePathname } from 'next/navigation';
 import { DesignProvider, SessionExpiredDialog, type Brand } from '@company/design-system';
 import { SESSION_EXPIRED_EVENT } from '@framework/contracts';
 import { can, type AppContext } from '@workspace/scope';
-const workspaceSurface = {
+const tenantSurface = {
     flex: 1,
     bgcolor: 'background.default',
     color: 'text.primary',
@@ -16,19 +16,19 @@ const workspaceSurface = {
     '& a:not(.MuiButtonBase-root)': { color: 'primary.main' },
 };
 
-function Navigation({
-    ctx,
+function TenantNavigationLayout({
+    context,
     brand,
     children,
 }: {
-    ctx: AppContext;
+    context: AppContext;
     brand: Brand;
     children: ReactNode;
 }) {
-    const [navOpen, setNavOpen] = useState(true);
-    const [offline, setOffline] = useState(false);
+    const [isNavigationOpen, setIsNavigationOpen] = useState(true);
+    const [isOffline, setIsOffline] = useState(false);
     useEffect(() => {
-        const update = () => setOffline(!navigator.onLine);
+        const update = () => setIsOffline(!navigator.onLine);
         update();
         window.addEventListener('online', update);
         window.addEventListener('offline', update);
@@ -37,18 +37,18 @@ function Navigation({
             window.removeEventListener('offline', update);
         };
     }, []);
-    const connectivityNotice = offline && (
+    const connectivityNotice = isOffline && (
         <Alert severity="warning">
             You are offline. Keep this page open and retry failed operations when connected.
         </Alert>
     );
-    const toggle = () => setNavOpen((open) => !open);
-    const t = useTranslations('nav');
-    const base = `/${ctx.tenantId}/${ctx.productId}`;
+    const toggleNavigation = () => setIsNavigationOpen((open) => !open);
+    const translate = useTranslations('nav');
+    const scopePath = `/${context.tenantId}/${context.productId}`;
     const pathname = usePathname();
-    if (pathname === `${base}/application`)
+    if (pathname === `${scopePath}/application`)
         return (
-            <Box sx={workspaceSurface}>
+            <Box sx={tenantSurface}>
                 <Box
                     sx={{
                         bgcolor: 'background.paper',
@@ -63,11 +63,11 @@ function Navigation({
                     }}
                 >
                     <Link
-                        href={base}
+                        href={scopePath}
                         aria-label="Insurance workspace home"
                         style={{ textDecoration: 'none' }}
                     >
-                        {t('dashboard')}
+                        {translate('dashboard')}
                     </Link>
                     <Stack direction="row" alignItems="center" spacing={1.5} sx={{ minWidth: 0 }}>
                         <Typography
@@ -79,7 +79,7 @@ function Navigation({
                         </Typography>
                         <Box
                             component="span"
-                            aria-label={`Signed in as ${ctx.userId}`}
+                            aria-label={`Signed in as ${context.userId}`}
                             sx={{
                                 width: 36,
                                 height: 36,
@@ -92,7 +92,7 @@ function Navigation({
                                 fontWeight: 600,
                             }}
                         >
-                            {ctx.userId.slice(0, 2).toUpperCase()}
+                            {context.userId.slice(0, 2).toUpperCase()}
                         </Box>
                     </Stack>
                 </Box>
@@ -107,33 +107,33 @@ function Navigation({
             </Box>
         );
     return (
-        <Box sx={workspaceSurface}>
+        <Box sx={tenantSurface}>
             <Box sx={{ bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider' }}>
                 <Toolbar sx={{ gap: 2, flexWrap: 'wrap' }}>
                     <Button
                         color="primary"
-                        onClick={toggle}
-                        aria-expanded={navOpen}
+                        onClick={toggleNavigation}
+                        aria-expanded={isNavigationOpen}
                         aria-controls="main-nav"
                     >
-                        {t('menu')}
+                        {translate('menu')}
                     </Button>
                     <Typography variant="h6" sx={{ flexGrow: 1 }}>
-                        {brand.name} · {ctx.productId}
+                        {brand.name} · {context.productId}
                     </Typography>
-                    <Typography variant="body2">{ctx.userId}</Typography>
+                    <Typography variant="body2">{context.userId}</Typography>
                     <Button color="primary" href="/select">
-                        {t('switch')}
+                        {translate('switch')}
                     </Button>
                     <form action="/api/session/logout" method="post">
                         <Button color="primary" type="submit">
-                            {t('logout')}
+                            {translate('logout')}
                         </Button>
                     </form>
                 </Toolbar>
             </Box>
             <Container maxWidth="lg" sx={{ py: 3 }}>
-                {navOpen && (
+                {isNavigationOpen && (
                     <Stack
                         component="nav"
                         id="main-nav"
@@ -142,12 +142,14 @@ function Navigation({
                         spacing={2}
                         sx={{ mb: 3, flexWrap: 'wrap' }}
                     >
-                        <Link href={base}>{t('dashboard')}</Link>
-                        {can(ctx, 'customer:read') && (
-                            <Link href={`${base}/customers`}>{t('customers')}</Link>
+                        <Link href={scopePath}>{translate('dashboard')}</Link>
+                        {can(context, 'customer:read') && (
+                            <Link href={`${scopePath}/customers`}>{translate('customers')}</Link>
                         )}
-                        {can(ctx, 'application:create') && (
-                            <Link href={`${base}/application`}>{t('application')}</Link>
+                        {can(context, 'application:create') && (
+                            <Link href={`${scopePath}/application`}>
+                                {translate('application')}
+                            </Link>
                         )}
                     </Stack>
                 )}
@@ -181,22 +183,22 @@ const messages = {
         },
     },
 };
-export function PlatformProviders({
-    ctx,
+export function TenantApplicationShell({
+    context,
     brand,
     children,
 }: {
-    ctx: AppContext;
+    context: AppContext;
     brand: Brand;
     children: ReactNode;
 }) {
-    const [expired, setExpired] = useState(false);
+    const [isSessionExpired, setIsSessionExpired] = useState(false);
     useEffect(() => {
-        const expire = () => setExpired(true);
+        const expire = () => setIsSessionExpired(true);
         window.addEventListener(SESSION_EXPIRED_EVENT, expire);
         return () => window.removeEventListener(SESSION_EXPIRED_EVENT, expire);
     }, []);
-    const [query] = useState(
+    const [queryClient] = useState(
         () =>
             new QueryClient({
                 defaultOptions: {
@@ -207,19 +209,19 @@ export function PlatformProviders({
     );
     useEffect(
         () => () => {
-            void query.cancelQueries();
+            void queryClient.cancelQueries();
         },
-        [query],
+        [queryClient],
     );
     return (
-        <QueryClientProvider client={query}>
-            <NextIntlClientProvider locale={ctx.locale} messages={messages[ctx.locale]}>
+        <QueryClientProvider client={queryClient}>
+            <NextIntlClientProvider locale={context.locale} messages={messages[context.locale]}>
                 <DesignProvider brand={brand} baseline={false}>
-                    <Navigation ctx={ctx} brand={brand}>
+                    <TenantNavigationLayout context={context} brand={brand}>
                         {children}
-                    </Navigation>
+                    </TenantNavigationLayout>
                     <SessionExpiredDialog
-                        open={expired}
+                        open={isSessionExpired}
                         message="Sign in again. Leaving loses any unsaved changes; pending writes are not automatically retried."
                         onSignIn={() => window.location.assign('/login')}
                     />
@@ -229,4 +231,4 @@ export function PlatformProviders({
     );
 }
 
-export { BrandShell } from './branding';
+export { MainBrandLayout } from './branding';

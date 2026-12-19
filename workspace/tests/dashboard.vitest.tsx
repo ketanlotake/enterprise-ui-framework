@@ -2,7 +2,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { type ReactElement, type ReactNode } from 'react';
 import { render, screen } from '@testing-library/react';
 import type { AppContext } from '@workspace/scope';
-import Dashboard from '../apps/portal/app/[tenant]/[product]/page';
+import DashboardPage from '../apps/portal/app/[tenant]/[product]/page';
 
 const mocks = vi.hoisted(() => ({ requireContext: vi.fn(), getCustomerCountServer: vi.fn() }));
 vi.mock('server-only', () => ({}));
@@ -10,8 +10,8 @@ vi.mock('../apps/portal/src/access/context', () => ({ requireContext: mocks.requ
 vi.mock('@company/data-access/server', () => ({
     getCustomerCountServer: mocks.getCustomerCountServer,
 }));
-vi.mock('../apps/portal/src/composition/workspace-page', () => ({
-    WorkspacePage: ({ children }: { children: ReactNode }) => children,
+vi.mock('../apps/portal/src/composition/tenant-product-layout', () => ({
+    TenantProductLayout: ({ children }: { children: ReactNode }) => children,
 }));
 const ctx: AppContext = {
     tenantId: 'alpha',
@@ -26,7 +26,7 @@ beforeEach(() => {
 });
 
 async function dashboardCount() {
-    const page = (await Dashboard({
+    const page = (await DashboardPage({
         params: Promise.resolve({ tenant: 'alpha', product: 'life' }),
     })) as ReactElement<{
         children: ReactElement<{ count: ReactElement<{ children: ReactElement }> }>;

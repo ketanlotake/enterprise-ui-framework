@@ -2,7 +2,7 @@ import { test, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { useTheme } from '@mui/material';
 import { AppButton, createBrandTheme, DesignProvider } from '@company/design-system';
-import { BrandShell } from '@company/platform-shell';
+import { MainBrandLayout } from '@company/platform-shell';
 import { mainBrand, resolveTenantPolicy } from '@company/platform-context';
 
 function Probe() {
@@ -13,12 +13,12 @@ function Probe() {
 test('main header and footer stay outside the tenant theme', () => {
     const tenant = resolveTenantPolicy('delta-12', 'life').brand;
     const { rerender } = render(
-        <BrandShell brand={mainBrand}>
+        <MainBrandLayout brand={mainBrand}>
             <DesignProvider brand={tenant} baseline={false}>
                 <Probe />
                 <AppButton>Continue</AppButton>
             </DesignProvider>
-        </BrandShell>,
+        </MainBrandLayout>,
     );
     expect(screen.getByRole('banner')).toHaveTextContent(mainBrand.name);
     expect(screen.getByRole('contentinfo')).toHaveTextContent(mainBrand.name);
@@ -32,11 +32,11 @@ test('main header and footer stay outside the tenant theme', () => {
         'MuiButton-containedPrimary',
     );
     rerender(
-        <BrandShell brand={mainBrand}>
+        <MainBrandLayout brand={mainBrand}>
             <DesignProvider brand={resolveTenantPolicy('alpha', 'life').brand} baseline={false}>
                 <Probe />
             </DesignProvider>
-        </BrandShell>,
+        </MainBrandLayout>,
     );
     expect(screen.getByTestId('tenant-primary')).toHaveTextContent(mainBrand.primary);
     expect(screen.getByRole('banner')).toHaveTextContent(mainBrand.name);
