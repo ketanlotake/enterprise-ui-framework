@@ -7,6 +7,7 @@ import { lifeUi } from '#app/portal/src/composition/products/life.tsx';
 import { healthUi } from '#app/portal/src/composition/products/health.tsx';
 import { prepareSections } from '#app/templates/prepare-sections.ts';
 import { composeApplicationScreen } from '#app/journeys/application/client/entries.server.tsx';
+import { screenNext } from '#app/journeys/application/definition/rules.ts';
 import type { AppContext } from '#app/configuration/scope.ts';
 import type { ApplicationEntryConfiguration } from '#app/configuration/snapshot.ts';
 import type { WorkflowTransition } from '#app/data-access/index.ts';
@@ -36,8 +37,16 @@ function bindTestVariant(
         screen.find((section) => section.id === 'coverage')?.renderer,
     );
 }
+/** What the server action returns for a destination: its view and only its next-screen lists. */
+function screenResult(destination: Parameters<typeof composeApplicationScreen>[0]) {
+    return {
+        view: composeApplicationScreen(destination),
+        next: screenNext(destination.screenActions),
+    };
+}
 function composedProps(configuration: ApplicationEntryConfiguration) {
     return {
+        next: screenNext(configuration.screen.screenActions),
         presentation: {
             title: configuration.policy.title,
             coverageOptions: configuration.policy.coverageOptions,
@@ -214,7 +223,7 @@ test(
                 screenId: 'A103', // Known screen, but not eligible for registration NEXT.
                 receiptId: 'unexpected',
                 model: request.data,
-                view: composeApplicationScreen(await resolveApplicationScreen(ctx, 'A103')),
+                ...screenResult(await resolveApplicationScreen(ctx, 'A103')),
             }))
             .mockImplementation(async (request) => {
                 if (request.data) savedModel = request.data;
@@ -236,7 +245,7 @@ test(
                     screenId,
                     receiptId,
                     model: savedModel,
-                    view: composeApplicationScreen(destination),
+                    ...screenResult(destination),
                 };
             });
         render(
@@ -389,7 +398,7 @@ test('resume committed registration model and confirmation independently without
         version: request.version + 1,
         screenId: 'A101',
         model,
-        view: composeApplicationScreen(await resolveApplicationScreen(workspace, 'A101')),
+        ...screenResult(await resolveApplicationScreen(workspace, 'A101')),
     }));
     const entry = await resolveApplicationEntry(workspace);
     const registration = render(
@@ -410,6 +419,7 @@ test('resume committed registration model and confirmation independently without
             ctx={workspace}
             {...composedProps(entry)}
             initialCheckpoint={{ workflowId, version: 3, screenId: 'A102', model }}
+            next={screenNext(confirmation.screenActions)}
             initialView={composeApplicationScreen({
                 ...confirmation,
                 rules: {
@@ -764,7 +774,9 @@ test('registration transports serializable component descriptors for client comp
     expect(view.props).not.toHaveProperty('screen');
     expect(view.props).not.toHaveProperty('composition');
     expect(view.props).not.toHaveProperty('components');
-    expect(view.props.configuration).toBe(configuration.screen);
+    // Same descriptors, minus the next-screen lists that travel once as the workflow's `next`.
+    expect(view.props.configuration.commonComponents).toBe(configuration.screen.commonComponents);
+    expect(view.props.configuration.screenActions.NEXT).not.toHaveProperty('next');
     expect(view.props.configuration.sharedComponents).toEqual([
         { id: 'shared.progress', renderer: 'workflow.progress' },
     ]);
@@ -788,7 +800,7 @@ test('registration transports serializable component descriptors for client comp
         'coverage',
     ]);
     expect(JSON.parse(JSON.stringify(definition))).toEqual(definition);
-    expect(definition).toBe(configuration.screen);
+    expect(definition).toBe(view.props.configuration);
     expect(definition.rules).toBeDefined();
     expect(definition.screenActions).toHaveProperty('NEXT.handler', 'validateAndContinue');
 });
@@ -886,4 +898,15 @@ test('an inherited key cannot select a workflow entry', async () => {
             screenId: 'constructor',
         } as unknown as typeof screen),
     ).toThrow('Unknown application screen');
+});
+
+test('the composed view leaves out next-screen lists; the workflow receives them once', async () => {
+    const ctx = { tenantId: 'alpha', productId: 'life' } as const;
+    const screen = await resolveApplicationScreen(ctx, 'A102');
+    const view = composeApplicationScreen(screen) as ReactElement<{
+        configuration: { screenActions: Record<string, { next?: unknown }> };
+    }>;
+    for (const action of Object.values(view.props.configuration.screenActions))
+        expect(action).not.toHaveProperty('next');
+    expect(screenNext(screen.screenActions)).toHaveProperty('BACK');
 });

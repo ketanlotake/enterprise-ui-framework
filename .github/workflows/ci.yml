@@ -22,6 +22,7 @@ jobs:
       - run: pnpm test:generators
       - run: pnpm verify:config
       - run: pnpm verify:config-boundary
+      - run: pnpm verify:cycles
       - run: pnpm verify:version
       - run: pnpm verify:docs
       - run: pnpm verify:layout

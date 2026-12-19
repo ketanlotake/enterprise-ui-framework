@@ -1,12 +1,8 @@
 'use server';
 import { headers } from 'next/headers';
 import { ApiError, workflowTransitionSchema } from '#app/data-access/index.ts';
-import {
-    can,
-    expectedRegistrationNext,
-    resolveApplicationScreen,
-} from '#app/configuration/index.ts';
-import { RequestError } from '#framework/request-pipeline/index.ts';
+import { can, resolveApplicationScreen } from '#app/configuration/index.ts';
+import { createRequestContext, RequestError } from '#framework/request-pipeline/index.ts';
 import { resolveAuthorizedContext } from '../access/context';
 import { workflowService } from '../api/services';
 import { composeApplicationScreen } from '#app/journeys/application/client/entries.server.tsx';
@@ -28,23 +24,11 @@ export async function advanceApplication(tenant: string, product: string, input:
     );
     if (!authorized) return { sessionExpired: true } as const;
     if (!can(authorized, 'application:create')) throw Error('Permission denied');
-    const context = Object.freeze({
-        ...authorized,
-        permissions: Object.freeze([...authorized.permissions]),
-        requestId,
-    });
-    let transition = parsed.data;
-    // NEXT carries the data its rules read, so the server picks the destination itself and
-    // rejects a different browser proposal (ADR-045). Other actions are checked by the backend.
-    if (transition.action === 'NEXT' && transition.data) {
-        const expected = await expectedRegistrationNext(context, transition.data);
-        if (transition.requestedScreenId !== undefined && transition.requestedScreenId !== expected)
-            return { rejected: true } as const;
-        transition = { ...transition, requestedScreenId: expected };
-    }
+    const context = createRequestContext(authorized, requestId);
     let committed;
     try {
-        committed = await workflowService.executionDomain(context, transition);
+        // The service validates the data and, for NEXT, picks the destination (ADR-045).
+        committed = await workflowService.executionDomain(context, parsed.data);
     } catch (error) {
         // A validation rejection is definitive for a new request, not an earlier uncertain write.
         if ((error instanceof RequestError || error instanceof ApiError) && error.status === 400)

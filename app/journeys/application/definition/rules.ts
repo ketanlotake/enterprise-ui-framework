@@ -55,30 +55,19 @@ export function possibleDestinations(destinations: readonly FlowDestination[] | 
     return [...new Set((destinations ?? []).map(({ to }) => to))].sort();
 }
 
-/**
- * The common flow, used when a caller passes none (tests and stories). It must equal the `next`
- * lists in the screens' metadata; `pnpm verify:config` fails if they differ.
- */
-export const defaultApplicationFlow: ApplicationFlow = Object.freeze({
-    A101: Object.freeze({ NEXT: Object.freeze([{ to: 'A102' }]) }),
-    A102: Object.freeze({
-        BACK: Object.freeze([{ when: 'submitted', to: 'A103' }, { to: 'A101' }]),
-        SUBMIT: Object.freeze([{ to: 'A103' }]),
-    }),
-    A103: Object.freeze({ DETAILS: Object.freeze([{ to: 'A102' }]) }),
-});
-
 /** Next-screen lists of one screen's actions, as the browser holds them for the current screen. */
 export type ScreenNext = Readonly<Record<string, readonly FlowDestination[]>>;
 
+/** Any screen action: only its optional next-screen list matters here. */
+type ActionWithNext = { readonly handler: string; readonly next?: readonly FlowDestination[] };
+
 /** Read the next-screen lists from a resolved screen's actions (ADR-045). */
-export function screenNext(screenActions: object): ScreenNext {
-    const actions = screenActions as Readonly<
-        Record<string, { next?: readonly FlowDestination[] }>
-    >;
+export function screenNext(screenActions: Readonly<Record<string, ActionWithNext>>): ScreenNext {
     return Object.freeze(
         Object.fromEntries(
-            Object.entries(actions).flatMap(([action, { next }]) => (next ? [[action, next]] : [])),
+            Object.entries<ActionWithNext>(screenActions).flatMap(([action, { next }]) =>
+                next ? [[action, next]] : [],
+            ),
         ),
     );
 }
