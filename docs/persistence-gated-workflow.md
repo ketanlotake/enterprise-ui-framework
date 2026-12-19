@@ -32,7 +32,7 @@ Initial page calls resolveApplicationEntry(scope), which returns shared policy, 
 
 The client strictly validates acknowledgement metadata (workflowId, version, screenId, receiptId). START facts, such as committed payment frequency, are passed inside the view. The separate JSON transition API returns the backend acknowledgement only; it does not resolve a screen. No extra browser or upstream configuration request is introduced. A failed server composition leaves the previous screen visible; matching committed operations can be replayed. Browser refresh recovery remains OPS-09.
 
-Whole-journey resolution remains a verification helper for parity tests, not the runtime page or transition path.
+Whole-journey aggregation exists only in workspace/tests/configuration-fixture.ts; production resolution is single-screen only.
 
 ## Remaining work
 
@@ -42,6 +42,8 @@ Whole-journey resolution remains a verification helper for parity tests, not the
 
 ## Server composition boundary
 
-Initial page selects the product UI provider and creates the registration React tree on the Next server. The browser does not map a section plan to screen components. The screen action uses a single Server Action POST; it reauthorizes independently, invokes the same workflow service, then composes only the acknowledged destination. The returned React Server Component payload contains the selected screen entry and ordered section islands with their required provider props, plus the checkpoint. The client workflow owns navigation and the committed review snapshot; A101 owns its form while mounted and restores the draft and panel state after a successful BACK/EDIT. Product-specific interactive bindings use the selected coverage renderer token and presentation props rather than the composition plan. Template layout, tabs, actions and field interactivity remain client-side. A102 START consumes the backend's committed payment fact; A103 requires the committed receipt. The JSON transition endpoint returns an acknowledgement only; it is not used by the browser journey.
+The lightweight portal composer registry delegates to the owning screen's server/compose.tsx. Initial page selects the product UI provider and creates the registration React tree on the Next server. The browser does not map a section plan to screen components. The screen action uses a single Server Action POST; it reauthorizes independently, invokes the same workflow service, then composes only the acknowledged destination. The returned React Server Component payload contains the selected screen entry and ordered section islands with their required provider props, plus the checkpoint. The client workflow owns navigation and the committed review snapshot; A101 owns its form while mounted and restores the draft and panel state after a successful BACK/EDIT. Product-specific interactive bindings use the selected coverage renderer token and presentation props rather than the composition plan. Template layout, tabs, actions and field interactivity remain client-side. A102 START consumes the backend's committed payment fact; A103 requires the committed receipt. The JSON transition endpoint returns an acknowledgement only; it is not used by the browser journey.
 
 The Server Action is not a second navigation request and does not return JSX through JSON. No browser persistence is introduced. Recovery on refresh remains OPS-09. The RSC transport and latency require actual production build and browser CI evidence.
+
+The old client materialization and idle screen preload helpers are removed. Browser data access retains reads, while navigation writes use the Server Action. Compatibility JSON routes remain explicitly separate. See [ADR-017](decisions/ADR-017.md).

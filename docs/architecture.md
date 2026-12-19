@@ -8,13 +8,13 @@
 flowchart LR
     Browser[Browser: React screens] --> Next[Next.js portal / BFF]
     Next --> Backend[Spring Boot services]
-    Backend --> Demo[In-memory demo customers]
+    Backend --> Demo[H2 demo workflow records]
     Config[Typed tenant and screen metadata] --> Next
     Config --> Export[Generated Java properties]
     Export --> Backend
 ```
 
-Next.js handles authorized routes, server-rendered context/configuration and same-origin business APIs. The browser receives scoped data and renders React components. Spring Boot independently checks access and business policy. It stores a demo customer on submission; no real insurance application, quote, policy issuance or persistent draft is implemented.
+Next.js handles authorized routes, server-rendered context/configuration and same-origin business APIs. The browser receives scoped data and renders React components. Spring Boot independently checks access and business policy. The application journey persists its draft, position and receipt transactionally in demo H2 storage. Insurer quote/issuance and approved production persistence remain unimplemented.
 
 ## 2. Repository map and ownership
 
@@ -25,9 +25,9 @@ Next.js handles authorized routes, server-rendered context/configuration and sam
 | `framework/client/screen-engine` | Platform | Screen entry, START, actions, transition guard helper |
 | `framework/client/runtime` | Platform | Workspace operation client |
 | `framework/design-system`, `framework/screen-templates` | Platform | Generic controls, providers, layout/frame/display primitives |
-| `framework/server/request-pipeline`, `framework/server/http-client` | Platform | Request context, safe execution and transport |
+| `framework/server/request-pipeline`, `framework/http-client` | Platform | Request context, safe execution and transport |
 | `workspace/apps/portal` | Development | Routes, session/access adapter, composition root and services |
-| `workspace/screens` | Development | Numbered screens, local configuration, client/composition/actions |
+| `workspace/screens` | Development | Numbered screens, local configuration, server composer and client interaction |
 | `workspace/workflows` | Development | Shared journey model, transition rules and mounted runtime |
 | `workspace/screen-templates` | Development | Business template compositions, scoped adapters and renderer registry |
 | `workspace/domains`, `workspace/products` | Development | Common party fields and product components |
@@ -55,20 +55,18 @@ Version ranges are the V1 development baseline, not a security or support guaran
 
 ```mermaid
 flowchart TD
-    R[Authorized Next route] --> C[Server configuration snapshot]
-    C --> H[Lazy product UI provider]
-    H --> V[Executable variant + validation schema]
-    V --> W[Workflow: form and navigation state]
-    W --> S[ScreenRuntime: mandatory START]
-    S --> U[Numbered screen React component]
-    U --> T[Workspace template registry]
-    T --> F[Shared domain / product fields]
+    R[Authorized Next route or committed transition] --> C[Active screen configuration]
+    C --> S[Screen-owned server composer]
+    S --> W[Workflow acknowledgement and prepared React view]
+    W --> U[Client screen entry and START]
+    U --> T[Workspace template layout]
+    T --> F[Shared domain and product fields]
     F --> D[Framework design system / MUI]
 ```
 
 The application route is shared by A101 registration, A102 confirmation and A103 completion; A104 dashboard and A105 customer search have their own routes. Read [A101 execution with inputs and outputs](a101-execution-walkthrough.md) for concrete values and file paths. [Screen actions](screen-actions.md) defines the mandatory lifecycle and [conditional flow](conditional-screen-flow.md) describes live presentation.
 
-A101 validates and emits an outcome, the workflow freezes the snapshot and selects A102. A102 owns acknowledgement and submission. Only the workflow accepts a valid receipt for the current snapshot and selects A103. No new generic workflow registry, screen-action registry or runtime rule language.
+A101 validates and emits an outcome; the client requests a committed NEXT transition, Spring Boot persists and acknowledges the destination, and Next composes it. A102 requests SUBMIT; the backend finalizes the stored draft. The client installs the acknowledged view and checks the receipt and version. No new generic workflow registry, screen-action registry or runtime rule language.
 
 ## 5. Configuration and variation
 
@@ -82,7 +80,7 @@ A101 validates and emits an outcome, the workflow freezes the snapshot and selec
 | Live UI condition | React or local typed conditional presentation |
 | Journey transition | Owning workflow |
 
-The server resolves common → product → each tenant ancestor → ancestor/product layers; mandatory restrictions are protected. It passes an immutable route-specific snapshot to the client. The client binds actual components in the selected lazy host. Screen-local descriptors replace older tenant-owned presentation and global indexes. Only minimal scope identity TypeScript and authoritative Java policy properties are generated; no application configuration JSON or generated global screen registry.
+The server resolves common → product → each tenant ancestor → ancestor/product layers; mandatory restrictions are protected. For application screens the resolved configuration stays server-side; prepared slots and provider props travel in the RSC view. The client binds interactive product components in the selected Product UI Provider. Screen-local descriptors replace older tenant-owned presentation and global indexes. Only minimal scope identity TypeScript and authoritative Java policy properties are generated; no application configuration JSON or generated global screen registry.
 
 References: [typed configuration](typed-configuration.md), [screen metadata](screen-owned-configuration.md), [composition](screen-composition.md), [templates](screen-templates.md), [component IDs](component-catalogue.md).
 
@@ -93,7 +91,7 @@ References: [typed configuration](typed-configuration.md), [screen metadata](scr
 | Static definitions and finite lookup indexes | Module initialization, read-only; resolved configuration is per execution |
 | Browser API client and stateless server services | Module instance; never hold request-specific values |
 | QueryClient, theme, shell state | Mounted authorized workspace |
-| Draft form, panels, review snapshot and navigation | Mounted application workflow |
+| Draft form and panels: active A101; review snapshot, return preferences and navigation | Mounted application workflow |
 | Screen context and START result | Mounted screen entry |
 | HTTP request ID, verified identity and permissions | Individual request |
 | Dynamic presentation | Mounted screen/component only |
@@ -117,12 +115,12 @@ flowchart TD
 
 Sources: [BFF adapter](../workspace/apps/portal/src/api/bff.ts), [services](../workspace/apps/portal/src/api/services.ts), [browser data access](../workspace/services/data-access/src/index.ts), [server data access](../workspace/services/data-access/src/server.ts), [OpenAPI](../workspace/contracts/openapi.yaml). Context is independently constructed per request and passed to dependency-injected service functions; no mutable request fields in services. API route/session endpoints have separate lifecycles. The demo access adapter is local-only and must be replaced for production.
 
-Validation exists at UI, BFF and Java boundaries; frontend UI rules are not authorization and the demo backend is not equivalent to full Life schema validation. Never treat an uncertain response as a confirmed failed write or auto-retry submissions. Durable idempotency remains open.
+Validation exists at UI, BFF and Java boundaries; frontend UI rules are not authorization and the demo backend is not equivalent to full Life schema validation. Never treat an uncertain response as a confirmed failed write or auto-retry submissions. Immediate prior-operation replay is implemented for the demo workflow; production idempotency history remains open.
 
 ## 8. Performance and resilience
 
 - Route-specific static snapshots and screen-local indexed merges; no runtime configuration caching.
-- Lazy product UI providers and deferred A102/A103 definitions; idle preloading does not execute START.
+- Lazy product UI providers and server-selected active screen views; no legacy client screen preload wrapper.
 - Screen-owned customer data lifetime, streamed dashboard count, no bulk speculative scope prefetch.
 - Per-process upstream admission, timeout, safe error handling, request correlation.
 - Measure a production build, not development compilation; no production capacity or latency claim.
@@ -146,3 +144,7 @@ Functions, classes and factory-created services are valid implementations under 
 
 ## Authorized page ownership
 See [ADR-016](decisions/ADR-016.md). Protected pages resolve access once, use an explicit browser context projection, and compose the page-scoped provider with WorkspacePage. The root layout retains main-brand chrome. A shared server-only access operation is also called independently by protected APIs; no result is reused across requests. Application branding comes from the already-resolved policy. WorkflowScreen centralizes provider composition; each screen retains typed input, START and its own actions. Transport validation maps malformed successful responses to safe 502 errors.
+
+## Hybrid consolidation
+
+See [ADR-017](decisions/ADR-017.md) for screen-owned composers, client ownership, transport split, test-only aggregation and preserved compatibility paths.

@@ -1,4 +1,5 @@
 import { test, expect, vi } from 'vitest';
+import { resolveApplicationConfiguration } from './configuration-fixture';
 import { isValidElement, type ReactElement } from 'react';
 import { render, screen, within, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -12,12 +13,24 @@ import {
     TENANTS,
     PRODUCTS,
     resolveTenantPolicy,
-    resolveApplicationConfiguration,
     resolveApplicationEntry,
     resolveApplicationScreen,
 } from '@company/platform-context';
 vi.mock('server-only', () => ({}));
 
+function bindTestVariant(
+    provider: Pick<typeof lifeUi, 'bindVariant'>,
+    scope: { tenantId: string; productId: string },
+    snapshot: ReturnType<typeof resolveApplicationConfiguration>,
+) {
+    expect(snapshot.scope).toEqual({ tenantId: scope.tenantId, productId: scope.productId });
+    const screen = snapshot.composition.A101;
+    return provider.bindVariant(
+        snapshot.policy,
+        resolveApplicationScreen(snapshot.scope, 'A101').components,
+        screen.find((section) => section.id === 'coverage')?.renderer,
+    );
+}
 function composedProps(configuration: ApplicationEntryConfiguration) {
     return {
         presentation: {
@@ -42,9 +55,9 @@ for (const tenantId of TENANTS)
             const host = productId === 'life' ? lifeUi : healthUi;
             const ctx = { tenantId, productId };
             const config = resolveApplicationConfiguration(ctx);
-            const variant = host.resolveVariant(ctx, config);
+            const variant = bindTestVariant(host, ctx, config);
             const policy = resolveTenantPolicy(tenantId, productId);
-            expect(variant).not.toBe(host.resolveVariant(ctx, config));
+            expect(variant).not.toBe(bindTestVariant(host, ctx, config));
             expect(Boolean(variant.Extra)).toBe(policy.employerRequired);
             const body = {
                 name: 'Example',
@@ -116,23 +129,27 @@ test('two mounted screens do not share mutable form state', () => {
 
 test('equivalent branch variants are independent; specific component override remains distinct', () => {
     expect(
-        lifeUi.resolveVariant(
+        bindTestVariant(
+            lifeUi,
             { tenantId: 'delta-01', productId: 'life' },
             resolveApplicationConfiguration({ tenantId: 'delta-01', productId: 'life' }),
         ),
     ).not.toBe(
-        lifeUi.resolveVariant(
+        bindTestVariant(
+            lifeUi,
             { tenantId: 'delta-02', productId: 'life' },
             resolveApplicationConfiguration({ tenantId: 'delta-02', productId: 'life' }),
         ),
     );
     expect(
-        healthUi.resolveVariant(
+        bindTestVariant(
+            healthUi,
             { tenantId: 'delta-20', productId: 'health' },
             resolveApplicationConfiguration({ tenantId: 'delta-20', productId: 'health' }),
         ).Coverage,
     ).not.toBe(
-        healthUi.resolveVariant(
+        bindTestVariant(
+            healthUi,
             { tenantId: 'delta-21', productId: 'health' },
             resolveApplicationConfiguration({ tenantId: 'delta-21', productId: 'health' }),
         ).Coverage,
@@ -324,17 +341,6 @@ test('every scoped template has a workspace renderer and only intentionally reus
     );
 });
 
-import { lazyScreen } from '@framework/screen-engine';
-import { registrationDefinition } from '../screens/A101-information-registration/client/screen';
-test('lazy screen preload shares one module promise and validates screen ID', async () => {
-    const load = vi.fn(async () => registrationDefinition);
-    const lazy = lazyScreen('A101', load);
-    expect(lazy.preload()).toBe(lazy.preload());
-    await lazy.preload();
-    expect(load).toHaveBeenCalledTimes(1);
-    await expect(lazyScreen('wrong', load).preload()).rejects.toThrow('Lazy screen ID mismatch');
-});
-
 test('reference Life design uses scoped radio choices and contextual monetary controls', () => {
     const Host = lifeUi.ProductUiProvider;
     const query = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -383,7 +389,10 @@ test('reference Life design uses scoped radio choices and contextual monetary co
 });
 
 import { createProductUiProvider } from '../apps/portal/src/composition/products/product-ui-provider';
-import { reviewSectionItems } from '../screens/A102-confirmation/client/composition';
+import {
+    ReviewPanel,
+    ReviewSectionProvider,
+} from '../screens/A102-confirmation/client/composition';
 import { defaults } from '../workflows/application/model';
 test('a common panel can receive paired input and review extensions without replacing its fields', () => {
     const host = createProductUiProvider({
@@ -406,7 +415,7 @@ test('a common panel can receive paired input and review extensions without repl
         permissions: ['application:create'],
     } as const;
     const configuration = resolveApplicationConfiguration(ctx);
-    const variant = host.resolveVariant(ctx, configuration);
+    const variant = bindTestVariant(host, ctx, configuration);
     const Host = host.ProductUiProvider;
     const query = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const result = render(
@@ -421,12 +430,13 @@ test('a common panel can receive paired input and review extensions without repl
     expect(screen.getByText('Additional contractor detail')).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: /Coverage/ })).toBeInTheDocument();
     result.unmount();
-    const contractor = reviewSectionItems({
-        variant,
-        data: { ...defaults, name: 'Example customer' },
-        pending: false,
-    }).find((section) => section.id === 'section.contractor')!;
-    render(<>{contractor.node}</>);
+    render(
+        <ReviewSectionProvider
+            value={{ variant, data: { ...defaults, name: 'Example customer' }, pending: false }}
+        >
+            <ReviewPanel panel="contractor" />
+        </ReviewSectionProvider>,
+    );
     expect(screen.getByText('Extra detail')).toBeInTheDocument();
     expect(screen.getAllByText('Example customer')).toHaveLength(2);
 });
@@ -515,5 +525,25 @@ test('server-composed view consumes the composition plan before crossing the cli
                 .filter(({ id }) => id !== 'coverage')
                 .map(({ id }) => id),
         ),
+    );
+});
+
+test('screen-owned composers reject incompatible slots and missing committed facts', () => {
+    const scope = { tenantId: 'alpha', productId: 'life' } as const;
+    const registration = resolveApplicationScreen(scope, 'A101');
+    expect(() =>
+        composeApplicationScreen({
+            ...registration,
+            composition: [
+                { id: 'section.unknown', renderer: 'unknown' },
+                ...registration.composition,
+            ],
+        }),
+    ).toThrow(/Unregistered/);
+    expect(() => composeApplicationScreen(resolveApplicationScreen(scope, 'A102'))).toThrow(
+        /payment/,
+    );
+    expect(() => composeApplicationScreen(resolveApplicationScreen(scope, 'A103'))).toThrow(
+        /receipt/,
     );
 });

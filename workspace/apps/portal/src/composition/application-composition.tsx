@@ -1,8 +1,13 @@
 import 'server-only';
-import type { AppContext } from '@workspace/scope';
+import type { AppContext, ProductId } from '@workspace/scope';
 import type { ApplicationEntryConfiguration } from '@workspace/configuration-types';
 import { composeApplicationScreen } from './compose-application-screen';
 import { advanceApplication } from './workflow-action';
+
+const productProviders = {
+    life: () => import('./products/life'),
+    health: () => import('./products/health'),
+} satisfies Record<ProductId, () => Promise<{ default: typeof import('./products/life').default }>>;
 
 export async function ApplicationComposition({
     ctx,
@@ -11,10 +16,7 @@ export async function ApplicationComposition({
     ctx: AppContext;
     configuration: ApplicationEntryConfiguration;
 }) {
-    const ProductUiProvider =
-        ctx.productId === 'life'
-            ? (await import('./products/life')).default
-            : (await import('./products/health')).default;
+    const ProductUiProvider = (await productProviders[ctx.productId]()).default;
     const { title, coverageOptions, employerRequired, submitLabel } = configuration.policy;
     return (
         <ProductUiProvider

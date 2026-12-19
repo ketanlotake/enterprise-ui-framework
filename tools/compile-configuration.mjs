@@ -53,7 +53,7 @@ import { tenantCatalogue } from '../workspace/tenants/catalogue/src/configuratio
 import { assertComponentId } from '../workspace/tenants/catalogue/src/configuration/component-ids.ts';
 import {
     compositionDefinitions,
-    resolveApplicationComposition,
+    resolveScreenComposition,
 } from '../workspace/tenants/catalogue/src/configuration/composition.ts';
 import { templateDefinitions } from '../workspace/tenants/catalogue/src/configuration/contracts.ts';
 import { resolvePolicy } from '../workspace/tenants/catalogue/src/configuration/policy.ts';
@@ -108,7 +108,8 @@ for (const tenantId of hierarchy.ids)
                 if (!products.includes(key)) throw Error('Unknown tenant product ' + key);
         }
         const policy = resolvePolicy(catalogue, tenantId, productId, ancestry);
-        resolveApplicationComposition(scope, ancestry);
+        for (const id of Object.keys(compositionDefinitions))
+            resolveScreenComposition(scope, ancestry, id);
         const eligible = productAllowsTenant(productTenants, tenantId, productId);
         let registrationComponents;
         for (const [id, def] of Object.entries(templateDefinitions)) {

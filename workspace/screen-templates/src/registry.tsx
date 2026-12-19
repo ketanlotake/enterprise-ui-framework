@@ -1,8 +1,7 @@
 'use client';
 import type { ComponentType, ComponentProps } from 'react';
 import { Box } from '@mui/material';
-import { useScreenConfiguration, useComponentPresentation } from '@framework/design-system';
-import { orderTemplateSections } from '@framework/configuration';
+import { useComponentPresentation } from '@framework/design-system';
 import { BaseWorkflowFrame, BaseWorkflowActions } from './WorkflowLayout';
 import { TwoColumn, SingleColumn, Tabbed, type LayoutProps, type TemplateSection } from './layouts';
 import {
@@ -116,34 +115,16 @@ export function WorkflowColumns({
     aside,
     revealAll,
     initialSection,
-    prepared = false,
 }: {
     sections: readonly TemplateSection[];
     aside: TemplateSection;
     revealAll?: boolean;
     initialSection?: string;
-    prepared?: boolean;
 }) {
-    const template = useScreenTemplate(),
-        { screenId, configuration } = useScreenConfiguration();
+    const template = useScreenTemplate();
     const layout = useComponentPresentation('layout'),
         entry = get(template.templateId, 'registration-two-column');
     if (entry.kind !== 'workflow') throw Error('Incompatible columns template');
-    const items = prepared
-        ? sections
-        : orderTemplateSections(
-              sections,
-              template.sectionOrder,
-              (id) => configuration[screenId + '.' + id]?.order,
-          ).map((s) => ({
-              ...s,
-              label:
-                  configuration[screenId + '.' + s.id]?.label ??
-                  (s.labelConfigId
-                      ? configuration[screenId + '.' + s.labelConfigId]?.label
-                      : undefined) ??
-                  s.label,
-          }));
     const Layout = entry.Columns;
     const config =
         layout?.columns === 1 && Layout === TwoColumn
@@ -152,7 +133,7 @@ export function WorkflowColumns({
     return (
         <Box data-template-id={template.templateId || 'registration-two-column'}>
             <Layout
-                sections={items}
+                sections={sections}
                 aside={aside}
                 config={config}
                 deferInactiveSections={entry.deferInactiveSections}
