@@ -158,16 +158,14 @@ export function resolveConditionalPresentation<Facts, Id extends string>(
     if ([...fields].some((id) => !ids.has(id) || !id.startsWith('field.')))
         throw Error('Unknown dynamic field ID');
     if ([...optional].some((id) => !ids.has(id))) throw Error('Unknown optional presentation ID');
-    const applicable = spec.rules
-        .map((rule, index) => ({
-            rule,
-            index,
-            rank: ranks.get(configurationKey(rule.tenantId, rule.productId)),
-        }))
-        .filter((item) => item.rank !== undefined)
-        .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0) || a.index - b.index);
+    // Bucket by scope rank in one pass; preserve authored order within each scope.
+    const buckets: ConditionalRule<Facts, Id>[][] = Array.from({ length: ranks.size }, () => []);
+    for (const rule of spec.rules) {
+        const rank = ranks.get(configurationKey(rule.tenantId, rule.productId));
+        if (rank !== undefined) buckets[rank]!.push(rule);
+    }
     const result: Record<string, ComponentPresentation> = { ...base };
-    for (const { rule } of applicable) {
+    for (const rule of buckets.flat()) {
         const conditionMatches =
             typeof rule.when === 'function'
                 ? rule.when(facts)
@@ -225,12 +223,12 @@ export function resolveConditionalPresentation<Facts, Id extends string>(
             const merged = { ...prior, ...value };
             if (prior?.required) merged.required = true;
             if (prior?.readOnly) merged.readOnly = true;
-            if (value.options)
+            if (value.options) {
+                const allowed = prior?.options ? new Set(prior.options) : undefined;
                 merged.options = Object.freeze(
-                    value.options.filter(
-                        (option) => !prior?.options || prior.options.includes(option),
-                    ),
+                    value.options.filter((option) => !allowed || allowed.has(option)),
                 );
+            }
             if (value.min !== undefined && prior?.min !== undefined)
                 merged.min = Math.max(value.min, prior.min);
             if (value.max !== undefined && prior?.max !== undefined)
