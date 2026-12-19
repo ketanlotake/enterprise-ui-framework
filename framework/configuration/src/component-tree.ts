@@ -1,9 +1,14 @@
+import type { ComponentPresentation } from './index.ts';
+
+export type ResolvedPresentation = Readonly<{ presentation?: ComponentPresentation }>;
+
 /** Standard field trees are data; specialized components remain registered React code. */
-type NodeLayout = Readonly<{
-    id: string;
-    optional?: boolean;
-    wide?: boolean;
-}>;
+type NodeLayout = ResolvedPresentation &
+    Readonly<{
+        id: string;
+        optional?: boolean;
+        wide?: boolean;
+    }>;
 
 /** Only events supported by the actual renderer can be bound. No executable callbacks in metadata. */
 export type FieldEventName = 'onChange' | 'onBlur' | 'onFocus' | 'onSelect' | 'onClear';
@@ -47,12 +52,13 @@ export function mergeComponentEvents(
     return Object.freeze([...result.values()]);
 }
 
-export type ConfiguredButton = Readonly<{
-    id: string;
-    label: string;
-    disabled?: boolean;
-    placement?: 'inline' | 'below';
-}>;
+export type ConfiguredButton = ResolvedPresentation &
+    Readonly<{
+        id: string;
+        label: string;
+        disabled?: boolean;
+        placement?: 'inline' | 'below';
+    }>;
 
 export type ConfiguredField = NodeLayout &
     Readonly<{
@@ -172,12 +178,13 @@ export function validateComponentEvents(
 }
 
 /** Read-only summary layout; values arrive separately from runtime state. */
-export type ConfiguredSummaryField = Readonly<{
-    id: string;
-    name: string;
-    label: string;
-    format?: 'currency' | 'decimal' | 'percent';
-}>;
+export type ConfiguredSummaryField = ResolvedPresentation &
+    Readonly<{
+        id: string;
+        name: string;
+        label: string;
+        format?: 'currency' | 'decimal' | 'percent';
+    }>;
 
 export function summaryFieldIds(fields: readonly ConfiguredSummaryField[]): readonly string[] {
     const ids = new Set<string>();

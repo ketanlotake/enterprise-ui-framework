@@ -41,6 +41,9 @@ export default defineScreenMetadata({
     identity,
     screenActions: registrationActions,
     fields: registrationCommonComponents,
+    presentationOwners: {
+        coverage: ['card.policy', 'field.coverage', 'field.employer'],
+    },
     resolveEvents: resolveRegistrationEvents,
     sharedComponents: applicationSharedComponents,
     templates: [

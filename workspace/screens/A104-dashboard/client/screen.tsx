@@ -40,13 +40,7 @@ export function DashboardScreen({
     configuration: PageConfiguration;
 }) {
     return (
-        <ScreenRenderer
-            screenId={SCREEN_IDS.dashboard}
-            components={configuration.components}
-            template={configuration.template}
-            sharedComponents={configuration.sharedComponents}
-            sharedPresentation={configuration.rules.sharedPresentation}
-        >
+        <ScreenRenderer configuration={configuration}>
             <ScreenRuntime
                 definition={dashboardDefinition}
                 workspace={ctx}

@@ -1,5 +1,7 @@
 import type {
     ComponentConfiguration,
+    ComponentPresentation,
+    ResolvedPresentation,
     ResolvedTemplate,
     ComposedSection,
     DeclarativePresentationSpec,
@@ -13,18 +15,26 @@ import type { TemplateScreenId } from './configuration/contracts.ts';
 import type { ApplicationScreenId } from '#workspace/screen-identities';
 export type ConfigurationScope = Readonly<{ tenantId: TenantId; productId: ProductId }>;
 import type { screenMetadata } from '#workspace/screen-metadata';
+export type PresentationElement = Readonly<{ id: string; presentation: ComponentPresentation }>;
+export type ResolvedScreenTemplate = ResolvedTemplate &
+    Readonly<{ elements?: readonly PresentationElement[] }>;
+export type ResolvedScreenAction = ResolvedPresentation &
+    Readonly<{ elements?: readonly PresentationElement[] }>;
 export type ScreenSection = ComposedSection &
+    ResolvedPresentation &
     Readonly<{
         position: number;
         children: readonly ConfiguredComponent[];
         summaryFields?: readonly ConfiguredSummaryField[];
+        elements?: readonly PresentationElement[];
     }>;
+
+type ResolvedActions<A> = { readonly [K in keyof A]: A[K] & ResolvedScreenAction };
 
 export type ScreenConfiguration<S extends TemplateScreenId = TemplateScreenId> = Readonly<{
     screenId: S;
-    components: ComponentConfiguration;
-    template: ResolvedTemplate;
-    sharedComponents: readonly ComposedSection[];
+    template: ResolvedScreenTemplate;
+    sharedComponents: readonly (ComposedSection & ResolvedPresentation)[];
     commonComponents: readonly ScreenSection[];
     dynamicComponents: readonly ScreenSection[];
     rules: Readonly<{
@@ -32,7 +42,7 @@ export type ScreenConfiguration<S extends TemplateScreenId = TemplateScreenId> =
         sharedPresentation?: DeclarativePresentationSpec;
         events: readonly ComponentEventBinding[];
     }>;
-    screenActions: (typeof screenMetadata)[S]['screenActions'];
+    screenActions: ResolvedActions<(typeof screenMetadata)[S]['screenActions']>;
 }>;
 export type PageConfiguration = ScreenConfiguration & { readonly scope: ConfigurationScope };
 export type ActiveScreenConfiguration = {
@@ -44,3 +54,33 @@ export type ApplicationEntryConfiguration = Readonly<{
     policy: EffectivePolicy;
     screen: ActiveScreenConfiguration;
 }>;
+
+/** One derived, screen-local lookup for existing UI controls and validation consumers.
+ * The transport contains only the owning descriptors, never this index. */
+export function screenPresentation(screen: ScreenConfiguration): ComponentConfiguration {
+    const result: Record<string, ComponentPresentation> = {};
+    function visit(node: Readonly<{ id: string }> & ResolvedPresentation) {
+        if (!node.presentation) return;
+        const key = screen.screenId + '.' + node.id;
+        if (Object.hasOwn(result, key)) throw Error('Duplicate resolved presentation: ' + key);
+        result[key] = node.presentation;
+    }
+    function walk(node: ConfiguredComponent) {
+        visit(node);
+        if (node.type === 'group') node.children.forEach(walk);
+        if (node.type === 'field' && node.button) visit(node.button);
+    }
+    screen.template.elements?.forEach(visit);
+    screen.sharedComponents.forEach(visit);
+    for (const section of [...screen.commonComponents, ...screen.dynamicComponents]) {
+        visit(section);
+        section.children.forEach(walk);
+        section.summaryFields?.forEach(visit);
+        section.elements?.forEach(visit);
+    }
+    for (const [name, action] of Object.entries(screen.screenActions)) {
+        visit({ id: 'action.' + name.toLowerCase(), presentation: action.presentation });
+        action.elements?.forEach(visit);
+    }
+    return Object.freeze(result);
+}

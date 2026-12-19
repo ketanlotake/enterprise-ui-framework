@@ -5,8 +5,10 @@ import {
     mergeDeclarativePresentation,
     componentTreeIds,
     mergeComponentEvents,
+    type ConfiguredComponent,
+    type ResolvedPresentation,
 } from '#framework/configuration';
-import type { ScreenSection, ScreenConfiguration } from '../snapshot.ts';
+import type { ScreenSection, ScreenConfiguration, PresentationElement } from '../snapshot.ts';
 import {
     screenMetadata,
     loadScreenRules,
@@ -55,9 +57,51 @@ export async function resolveScreenConfiguration<S extends TemplateScreenId>(
     let summaryFields: PreparedScreenRule['apply']['summaryFields'];
     for (const { apply } of rules) if (apply.summaryFields) summaryFields = apply.summaryFields;
     const metadata = screenMetadata[screenId];
-    const sharedComponents = resolveSharedComponents(
-        screenId,
-        rules.flatMap(({ apply }) => apply.sharedComponents ?? []),
+    const properties = new Map(Object.entries(componentsFor(rules)));
+    const owners = metadata.presentationOwners ?? {};
+    function take(id: string) {
+        const key = screenId + '.' + id;
+        const value = properties.get(key);
+        properties.delete(key);
+        return value;
+    }
+    function attach<T extends { id: string }>(descriptor: T): T & ResolvedPresentation {
+        const presentation = take(descriptor.id);
+        return presentation ? Object.freeze({ ...descriptor, presentation }) : descriptor;
+    }
+    function elements(ids: readonly string[]): readonly PresentationElement[] | undefined {
+        const items = ids.flatMap((id) => {
+            const presentation = take(id);
+            return presentation ? [Object.freeze({ id, presentation })] : [];
+        });
+        return items.length ? Object.freeze(items) : undefined;
+    }
+    function ownedElements(id: string) {
+        const items = elements(Object.hasOwn(owners, id) ? (owners[id] ?? []) : []);
+        return items ? { elements: items } : {};
+    }
+    function resolveTree(nodes: readonly ConfiguredComponent[]): readonly ConfiguredComponent[] {
+        let changed = false;
+        const resolved = nodes.map((node) => {
+            let result = attach(node);
+            if (result.type === 'group') {
+                const children = resolveTree(result.children);
+                if (children !== result.children) result = Object.freeze({ ...result, children });
+            }
+            if (result.type === 'field' && result.button) {
+                const button = attach(result.button);
+                if (button !== result.button) result = Object.freeze({ ...result, button });
+            }
+            changed ||= result !== node;
+            return result;
+        });
+        return changed ? Object.freeze(resolved) : nodes;
+    }
+    const sharedComponents = Object.freeze(
+        resolveSharedComponents(
+            screenId,
+            rules.flatMap(({ apply }) => apply.sharedComponents ?? []),
+        ).map(attach),
     );
     const presentation = mergeDeclarativePresentation(
         rules.flatMap(({ apply }) => (apply.presentation ? [apply.presentation] : [])),
@@ -74,7 +118,7 @@ export async function resolveScreenConfiguration<S extends TemplateScreenId>(
     const commonComponents: ScreenSection[] = [];
     const dynamicComponents: ScreenSection[] = [];
     const design = metadata.composition?.designSlot?.id;
-    for (const [position, slot] of slots.entries()) {
+    for (const [position, slot] of [...slots, ...(metadata.fixedComponents ?? [])].entries()) {
         const isDesign = slot.id === design;
         const dynamic = isDesign || slot.id === 'coverage';
         const children = isDesign
@@ -83,10 +127,13 @@ export async function resolveScreenConfiguration<S extends TemplateScreenId>(
         const target = dynamic ? dynamicComponents : commonComponents;
         target.push(
             Object.freeze({
-                ...slot,
+                ...attach(slot),
                 position,
-                children: Object.freeze(children),
-                ...(slot.id === 'coverage' && summaryFields ? { summaryFields } : {}),
+                children: Object.freeze(resolveTree(children)),
+                ...(slot.id === 'coverage' && summaryFields
+                    ? { summaryFields: Object.freeze(summaryFields.map(attach)) }
+                    : {}),
+                ...ownedElements(slot.id),
             }),
         );
     }
@@ -96,10 +143,28 @@ export async function resolveScreenConfiguration<S extends TemplateScreenId>(
             design && slots.some((slot) => slot.id === design) ? formComponents : [],
             events,
         ) ?? events;
+    const chrome = elements(['screen', 'layout']);
+    const template = templateFor(screenId, rules);
+    const screenActions = Object.freeze(
+        Object.fromEntries(
+            Object.entries(metadata.screenActions).map(([name, action]) => {
+                const presentation = take('action.' + name.toLowerCase());
+                return [
+                    name,
+                    Object.freeze({
+                        ...action,
+                        ...(presentation ? { presentation } : {}),
+                        ...ownedElements(name),
+                    }),
+                ];
+            }),
+        ),
+    ) as ScreenConfiguration<S>['screenActions'];
+    if (properties.size)
+        throw Error('Unowned screen presentation: ' + [...properties.keys()].join(', '));
     return Object.freeze({
         screenId,
-        components: Object.freeze({ ...componentsFor(rules) }),
-        template: templateFor(screenId, rules),
+        template: chrome ? Object.freeze({ ...template, elements: chrome }) : template,
         sharedComponents,
         commonComponents: Object.freeze(commonComponents),
         dynamicComponents: Object.freeze(dynamicComponents),
@@ -108,7 +173,7 @@ export async function resolveScreenConfiguration<S extends TemplateScreenId>(
             ...(shared ? { sharedPresentation: shared } : {}),
             events: bindings,
         }),
-        screenActions: metadata.screenActions,
+        screenActions,
     });
 }
 

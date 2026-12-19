@@ -19,7 +19,9 @@ import { SESSION_EXPIRED_EVENT } from '@framework/contracts';
 import type { AppContext } from '@workspace/scope';
 import type { ApplicationScreenId } from '#workspace/screen-identities';
 import type { ComponentConfiguration } from '@framework/configuration';
-import { ScreenRenderer, type ScreenRendererProps } from '@workspace/screen-templates';
+import { ScreenRenderer } from '@workspace/screen-templates';
+import { useScreenConfiguration } from '@framework/design-system';
+import type { ActiveScreenConfiguration } from '@workspace/configuration-types';
 import {
     startApplication,
     restoreApplication,
@@ -335,25 +337,37 @@ export function ApplicationWorkflow({
 
 /** A server-composed view carries only the props needed by its interactive islands. */
 export function ApplicationScreenView({
-    screenId,
-    components,
+    configuration,
     coverageRenderer,
     children,
-    ...layout
-}: ScreenRendererProps & {
-    screenId: ApplicationScreenId;
+}: {
+    configuration: ActiveScreenConfiguration;
     coverageRenderer?: string;
+    children: ReactNode;
 }) {
-    useWorkflowSession(screenId);
+    useWorkflowSession(configuration.screenId);
+    return (
+        <ScreenRenderer configuration={configuration} orderedSections>
+            <BoundApplicationVariant coverageRenderer={coverageRenderer}>
+                {children}
+            </BoundApplicationVariant>
+        </ScreenRenderer>
+    );
+}
+
+function BoundApplicationVariant({
+    coverageRenderer,
+    children,
+}: {
+    coverageRenderer?: string;
+    children: ReactNode;
+}) {
+    const { configuration: components } = useScreenConfiguration();
     const bind = useContext(ProductBindings);
     if (!bind) throw Error('Product UI bindings required');
     const variant = useMemo(
         () => bind(components, coverageRenderer),
         [bind, components, coverageRenderer],
     );
-    return (
-        <ScreenRenderer screenId={screenId} components={components} {...layout}>
-            <ApplicationVariantProvider value={variant}>{children}</ApplicationVariantProvider>
-        </ScreenRenderer>
-    );
+    return <ApplicationVariantProvider value={variant}>{children}</ApplicationVariantProvider>;
 }
