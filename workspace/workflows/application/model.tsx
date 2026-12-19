@@ -10,6 +10,8 @@ import {
     configuredDefaults,
     configuredFieldIssues,
     type ComponentConfiguration,
+    type DeclarativePresentationSpec,
+    type ConfiguredComponent,
     type FieldIssue,
 } from '@framework/configuration';
 import { applicationSchema, type ApplicationInput } from '@company/data-access';
@@ -48,7 +50,11 @@ export type ServerSections = readonly TemplateSection[];
 
 export type CoverageComponent = ComponentType<{ options: readonly string[] }>;
 export type RegistrationRenderer = Readonly<{
-    Component: ComponentType<{ workspace: AppContext }>;
+    Component: ComponentType<{
+        workspace: AppContext;
+        presentation?: DeclarativePresentationSpec;
+        nodes?: readonly ConfiguredComponent[];
+    }>;
 }>;
 export type ReviewRows = (
     data: Readonly<ApplicationInput>,

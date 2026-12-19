@@ -917,6 +917,9 @@ test('workflow owns typed navigation, ignores stale receipt and protects complet
 import { selectTransition } from '#framework/workflow-transition';
 import {
     resolveConditionalPresentation,
+    evaluatePresentationCondition,
+    componentTreeIds,
+    configuredField,
     type ConditionalPresentationSpec,
 } from '../../framework/configuration/src/index.ts';
 test('ordered workflow guards choose a destination from validated response, or no match', () => {
@@ -1164,6 +1167,7 @@ test('journey entry and transitions resolve only one screen and preserve scoped 
         assert.deepEqual(Object.keys(screen).sort(), [
             'components',
             'composition',
+            ...(screenId === 'A101' ? ['formComponents', 'presentation'] : []),
             'screenId',
             'template',
         ]);
@@ -1391,4 +1395,61 @@ test('screen rule loading selects the requested product and tenant group only', 
     assert.ok(delta.some(({ when }) => when.productId === 'health'));
     assert.ok(delta.some(({ when }) => when.tenantGroup === 'delta'));
     assert.ok(delta.every(({ when }) => when.productId !== 'life'));
+});
+
+test('presentation conditions handle missing values and unsafe paths', () => {
+    const facts = { form: { currency: 'USD', count: 0, confirmed: false } };
+    const condition = {
+        all: [
+            { path: 'form.currency', operator: 'notEmpty' },
+            { path: 'form.currency', operator: 'notEquals', value: 'JPY' },
+        ],
+    } as const;
+    assert.equal(evaluatePresentationCondition(condition, facts), true);
+    const count = { path: 'form.count', operator: 'notEmpty' } as const;
+    const confirmed = { path: 'form.confirmed', operator: 'notEmpty' } as const;
+    assert.equal(evaluatePresentationCondition(count, facts), true);
+    assert.equal(evaluatePresentationCondition(confirmed, facts), true);
+    const missing = { path: 'form.missing', operator: 'notEquals', value: 'JPY' } as const;
+    assert.equal(evaluatePresentationCondition(missing, facts), false);
+    const unsafe = { path: 'constructor.name', operator: 'exists' } as const;
+    const run = () => evaluatePresentationCondition(unsafe, facts);
+    assert.throws(run, /Invalid presentation fact path/);
+});
+
+test('Life presentation is serializable and isolated from Health', async () => {
+    const scope = { tenantId: 'alpha', productId: 'life' } as const;
+    const life = await resolveApplicationScreen(scope, 'A101');
+    const health = await resolveApplicationScreen({ ...scope, productId: 'health' }, 'A101');
+    const presentation = life.presentation;
+    assert.ok(presentation);
+    assert.deepEqual(JSON.parse(JSON.stringify(presentation)), presentation);
+    assert.equal(health.presentation, undefined);
+    function resolve(currency: string) {
+        const facts = { form: { currency, course: '', premiumMethod: '' } };
+        const config = resolveConditionalPresentation(
+            life.components,
+            'A101',
+            scope,
+            ['alpha'],
+            facts,
+            presentation!,
+        );
+        return config;
+    }
+    const usd = resolve('USD');
+    const jpy = resolve('JPY');
+    const aud = resolve('AUD');
+    assert.equal(usd['A101.field.lifeDesign.exchangeRate']?.required, true);
+    assert.equal(jpy['A101.field.lifeDesign.exchangeRate']?.disabled, true);
+    assert.equal(jpy['A101.field.lifeDesign.exchangeRate']?.required, undefined);
+    assert.equal(aud['A101.field.lifeDesign.crossRate']?.visible, undefined);
+});
+
+test('component trees reject duplicate identities and invalid field paths', () => {
+    const field = configuredField('name', { label: 'Name' });
+    assert.deepEqual(componentTreeIds([field]), ['field.name']);
+    assert.throws(() => componentTreeIds([field, field]), /duplicate component ID/);
+    const invalid = { ...field, name: 'other' };
+    assert.throws(() => componentTreeIds([invalid]), /Invalid configured field path/);
 });

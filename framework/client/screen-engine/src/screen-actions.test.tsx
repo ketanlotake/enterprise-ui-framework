@@ -1,6 +1,6 @@
 import { act, renderHook, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { ActionRegion, resultAction, useScreenActions } from './screen-actions';
+import { ActionRegion, resultAction, useScreenActions, bindScreenActions } from './screen-actions';
 
 function deferred() {
     let resolve!: () => void;
@@ -267,4 +267,13 @@ it('cancelled reads settle even if an adapter ignores the signal', async () => {
     expect(await pending).toBe(false);
     expect(result.current.state.status).toBe('ready');
     work.resolve();
+});
+
+it('action definitions bind only registered handlers and retain read execution mode', () => {
+    const execute = () => 'value';
+    const definitions = { LOAD: { handler: 'load', loading: 'screen' } } as const;
+    const handlers = { load: { execute, mode: 'latest-read' } } as const;
+    const bound = bindScreenActions(definitions, handlers);
+    expect(bound.LOAD).toEqual({ execute, mode: 'latest-read', loading: 'screen' });
+    expect(() => bindScreenActions(definitions, {} as typeof handlers)).toThrow(/Unregistered/);
 });

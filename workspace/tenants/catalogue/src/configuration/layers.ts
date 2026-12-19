@@ -3,6 +3,7 @@ import {
     indexScopedLayers,
     type ComponentLayer,
     type TemplateLayer,
+    componentTreeIds,
 } from '#framework/configuration';
 /** Index each screen independently; normal page resolution never merges another screen's patches. */
 import {
@@ -54,7 +55,21 @@ export function configurationForScreen(id: TemplateScreenId, rules: readonly Scr
             ? [{ tenantId: p.tenantId, productId: p.productId, operations: p.composition }]
             : [],
     );
+    const runtime = patches.flatMap((p) => {
+        if (p.formComponents) componentTreeIds(p.formComponents);
+        return p.presentation || p.formComponents
+            ? [
+                  {
+                      tenantId: p.tenantId,
+                      productId: p.productId,
+                      presentation: p.presentation,
+                      formComponents: p.formComponents,
+                  },
+              ]
+            : [];
+    });
     return Object.freeze({
+        runtime: indexScopedLayers(runtime),
         components: indexScopedLayers(components),
         templates: indexScopedLayers(templates),
         composition: indexScopedLayers(compositions),
