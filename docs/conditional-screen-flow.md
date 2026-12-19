@@ -4,7 +4,7 @@ Status: merged in PR #11; full CI passed.
 
 ## Ownership and execution
 
-The workflow owns destinations, not component APIs. A screen emits a typed, validated outcome; a pure guard selects the first matching transition. If no match exists, the caller must explicitly stay or reject. An unconditional transition belongs last. No new workflow registry, DSL, persistence engine or generated files.
+A screen emits a typed, validated outcome and may select an optional destination using conditions in its executable action. For UI-only transitions a pure guard selects the first matching transition. For persisted transitions the backend checks any screen-selected destination before commitment and acknowledges the actual destination and the owning workflow verifies its semantic state compatibility before the UI installs it. No navigation-mode configuration is required. If no match exists, the caller must explicitly stay or reject. An unconditional transition belongs last. No new workflow registry, DSL, persistence engine or generated files.
 
 The existing typed screen input carries the workflow-owned data required for the entry. START loads or derives typed prerequisites. Ordinary React Hook Form and TanStack Query continue owning live local values and API responses. Do not copy whole responses into shared workflow state; pass only the facts another screen actually needs.
 
@@ -19,7 +19,7 @@ const target=selectTransition(result, [
 ]);
 ```
 
-Actual application flow: A101 validates and emits registration data; the workflow freezes its snapshot. A102 submits to the existing BFF, dispatches SUBMISSION_RESULT (success receipt or unconfirmed), and the workflow accepts completion only for the active snapshot and nonblank receipt. Failed or malformed responses stay on confirmation with a safe warning; obsolete responses are ignored. No auto-retry of writes. There is no real medical eligibility API or extra review screen; future workflow-specific routes can use the same guard helper.
+Actual application flow: A101 validates and emits registration data; the workflow freezes its snapshot. A102 submits to the existing BFF, dispatches SUBMISSION_RESULT (success receipt or unconfirmed), and the workflow accepts completion only for the active snapshot and nonblank receipt. Failed or malformed responses stay on confirmation with a safe warning; obsolete responses are ignored. No auto-retry of writes. There is no real medical eligibility API or extra review screen. A102 BACK now chooses A101 for editable review or A103 for completed receipt details using the same handler. Future persisted branches use the same acknowledged-destination protocol without an extra navigation mode; the service and workflow must support the destination and its state prerequisites. See [ADR-030](decisions/ADR-030.md).
 
 ## Entry presentation
 

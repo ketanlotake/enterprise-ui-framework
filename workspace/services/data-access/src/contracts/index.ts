@@ -22,6 +22,7 @@ export const workflowTransitionSchema = z.object({
     version: z.number().int().nonnegative(),
     action: z.enum(['NEXT', 'BACK', 'SUBMIT', 'VIEW_DETAILS', 'BACK_TO_COMPLETION']),
     data: applicationSchema.optional(),
+    requestedScreenId: z.enum(['A101', 'A102', 'A103']).optional(),
 });
 export type WorkflowTransition = z.infer<typeof workflowTransitionSchema>;
 export const workflowAcknowledgementSchema = z

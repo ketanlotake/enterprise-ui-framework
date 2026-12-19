@@ -84,7 +84,7 @@ function ConfirmationScreen({
                             configId="action.backToCompletion"
                             variant="outlined"
                             disabled={pending}
-                            onClick={() => void actions.run('BACK_TO_COMPLETION')}
+                            onClick={() => void actions.run('BACK')}
                         >
                             Back to completion
                         </AppButton>

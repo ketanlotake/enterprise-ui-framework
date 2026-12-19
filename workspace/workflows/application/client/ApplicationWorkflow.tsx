@@ -23,7 +23,9 @@ import { ComponentConfigurationProvider } from '@framework/design-system';
 import {
     startApplication,
     applicationTransition,
+    applyCommittedApplicationTransition,
     type ApplicationEvent,
+    type NavigationEvent,
     type ApplicationNavigation,
 } from '@workspace/application-workflow';
 import type { Panel } from '@workspace/application-sections';
@@ -35,7 +37,7 @@ import {
     type PremiumCalculationService,
     type PremiumCalculationState,
 } from '@workspace/application-model';
-import { SCREEN_IDS } from '#workspace/screen-identities';
+import { APPLICATION_SCREEN_IDS, SCREEN_IDS } from '#workspace/screen-identities';
 import { Alert, Box, Button } from '@mui/material';
 import { LoadingState } from '@framework/screen-templates';
 export {
@@ -92,14 +94,44 @@ export function ApplicationWorkflow({
     const saving = useRef(false);
 
     async function persist(
-        action: WorkflowTransition['action'],
-        target: ApplicationScreenId,
-        data?: ApplicationInput,
+        event:
+            | NavigationEvent<ApplicationInput>
+            | {
+                  type: 'SUBMIT';
+                  snapshot: Readonly<ApplicationInput>;
+                  screenId?: ApplicationScreenId;
+              },
     ) {
+        let action: WorkflowTransition['action'];
+        switch (event.type) {
+            case 'REGISTRATION_COMPLETED':
+                action = 'NEXT';
+                break;
+            case 'BACK':
+            case 'EDIT':
+                action = 'BACK';
+                break;
+            case 'VIEW_RECEIPT_DETAILS':
+                action = 'VIEW_DETAILS';
+                break;
+            case 'BACK_TO_COMPLETION':
+                action = 'BACK_TO_COMPLETION';
+                break;
+            case 'SUBMIT':
+                action = 'SUBMIT';
+                break;
+        }
         if (saving.current) throw Error('Workflow transition already executing');
         saving.current = true;
         const current = (checkpoint.current ??= { id: crypto.randomUUID(), version: 0 });
-        const request = { workflowId: current.id, version: current.version, action, data };
+        const data = event.type === 'REGISTRATION_COMPLETED' ? event.data : undefined;
+        const request = {
+            workflowId: current.id,
+            version: current.version,
+            action,
+            data,
+            ...(event.screenId === undefined ? {} : { requestedScreenId: event.screenId }),
+        };
         const replay = pending.current !== undefined;
         try {
             if (pending.current && JSON.stringify(request) !== JSON.stringify(pending.current))
@@ -143,9 +175,24 @@ export function ApplicationWorkflow({
             validateCommittedDestination(result, {
                 workflowId: current.id,
                 version: current.version,
-                targets: [target],
+                targets: event.screenId === undefined ? APPLICATION_SCREEN_IDS : [event.screenId],
                 requireReceipt: action === 'SUBMIT',
             });
+            // Check the acknowledged destination's business-state prerequisites before
+            // accepting its checkpoint. The server, not the screen action, selects the view.
+            const committedEvent: ApplicationEvent<ApplicationInput> =
+                event.type === 'SUBMIT'
+                    ? {
+                          type: 'SUBMISSION_RESULT',
+                          result: { status: 'success', receipt: { id: result.receiptId ?? '' } },
+                          snapshot: event.snapshot,
+                      }
+                    : event;
+            const committedNavigation = applyCommittedApplicationTransition(
+                navigation,
+                committedEvent,
+                result.screenId,
+            );
             checkpoint.current = { id: current.id, version: result.version };
             pending.current = undefined;
             retryOperation.current = undefined;
@@ -154,6 +201,7 @@ export function ApplicationWorkflow({
                 screenId: result.screenId,
                 view: destination as ReactNode,
                 receiptId: result.receiptId,
+                navigation: committedNavigation,
             };
         } catch (error) {
             setUncertain(Boolean(pending.current));
@@ -163,56 +211,38 @@ export function ApplicationWorkflow({
         }
     }
 
-    async function submit() {
+    async function submit(screenId?: ApplicationScreenId) {
         if (state.step !== 'confirmation') throw Error('Confirmation required');
-        if (!pending.current) retryOperation.current = submit;
-        const result = await persist('SUBMIT', SCREEN_IDS.completion);
+        if (!pending.current) retryOperation.current = () => submit(screenId);
+        const result = await persist({ type: 'SUBMIT', snapshot: state.snapshot, screenId });
         if (!result.receiptId) throw Error('Committed receipt required');
-        const receipt = { id: result.receiptId };
-        setJourney((current) => ({
-            screenId: result.screenId,
-            view: result.view,
-            navigation: applicationTransition(current.navigation, {
-                type: 'SUBMISSION_RESULT',
-                result: { status: 'success', receipt },
-                snapshot: state.snapshot,
-            }),
-        }));
-        return receipt;
+        setJourney({ screenId: result.screenId, view: result.view, navigation: result.navigation });
+        return { id: result.receiptId };
     }
 
     async function dispatch(event: ApplicationEvent<ApplicationInput>) {
-        if (event.type !== 'SUBMISSION_RESULT' && !pending.current) {
+        if (event.type === 'SUBMISSION_RESULT') {
+            if (event.result.status === 'unconfirmed')
+                setJourney((current) => ({
+                    ...current,
+                    navigation: applicationTransition(current.navigation, event),
+                }));
+            return;
+        }
+        if (!pending.current) {
             const original = structuredClone(event);
             retryOperation.current = () => dispatch(original);
         }
-        let destination = { screenId, view };
-        switch (event.type) {
-            case 'REGISTRATION_COMPLETED':
-                destination = await persist('NEXT', SCREEN_IDS.confirmation, event.data);
-                break;
-            case 'BACK':
-            case 'EDIT':
-                destination = await persist('BACK', SCREEN_IDS.registration);
-                break;
-            case 'VIEW_RECEIPT_DETAILS':
-                destination = await persist('VIEW_DETAILS', SCREEN_IDS.confirmation);
-                break;
-            case 'BACK_TO_COMPLETION':
-                destination = await persist('BACK_TO_COMPLETION', SCREEN_IDS.completion);
-                break;
-            case 'SUBMISSION_RESULT':
-                if (event.result.status === 'success') return;
-                break;
-        }
+        const destination = await persist(event);
         const returning =
-            (event.type === 'EDIT' || event.type === 'BACK') && state.step === 'confirmation';
-        setJourney((current) => ({
-            ...destination,
-            navigation: applicationTransition(current.navigation, event),
+            destination.navigation.review.step === 'registration' && state.step === 'confirmation';
+        setJourney({
+            screenId: destination.screenId,
+            view: destination.view,
+            navigation: destination.navigation,
             draft: returning ? state.snapshot : undefined,
             initialSection: returning && event.type === 'EDIT' ? event.sectionId : undefined,
-        }));
+        });
     }
 
     return (

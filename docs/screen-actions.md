@@ -6,15 +6,15 @@ Status: current V1 demo runtime contract. No new insurer API or persistent workf
 
 | Owner | Responsibility |
 | --- | --- |
-| Workflow | START of business journey, initial screen, typed navigation outcomes, conditional transitions, shared draft and protected completion |
+| Workflow | START of business journey, initial screen, typed navigation outcomes, destination state eligibility, shared draft and protected completion |
 | Screen definition | Stable ID, React component and mandatory START |
 | Screen START | Prepare prerequisites, validate input, load necessary data; never an irreversible write |
 | Screen/component hooks | Form validation, component operations, ordinary API queries and mutations |
 | Services | Typed API transport and business service integration |
 | Platform runtime | Entry lifecycle, loading, retry, cooperative cancellation, optional coordinated action helper |
-| Backend | Authoritative permissions, validation and transactions |
+| Backend | Authoritative permissions, validation, transactions and committed destination |
 
-No API action registry in defineScreen, no destination IDs in screen action handlers, no new workflow DSL, dependencies or application JSON. Templates and tenant/product overrides stay in the existing typed hierarchy and cannot bypass mandatory business checks.
+No API action registry in defineScreen, no mandatory destination IDs or navigation mode flags in action handlers, no new workflow DSL, dependencies or application JSON. Templates and tenant/product overrides stay in the existing typed hierarchy and cannot bypass mandatory business checks.
 
 ## Mandatory START
 
@@ -70,7 +70,7 @@ Loading -> ready/error. On error the generic runtime renders a safe message and 
 
 ## Navigation belongs to workflow
 
-The application uses existing workflow.ts as a small typed transition function, not a new framework engine. startApplication initializes the journey; ApplicationWorkflow supplies shared form state and chooses the screen. Screens dispatch outcomes, not destination IDs.
+The application uses existing workflow.ts as a small typed transition function, not a new framework engine. startApplication initializes the journey; ApplicationWorkflow supplies shared form state and installs the backend-acknowledged screen. Screens dispatch outcomes, optionally including a condition-selected destination.
 
 ```ts
 dispatch({type:'REGISTRATION_COMPLETED', data});
@@ -78,7 +78,25 @@ dispatch({type:'BACK'});
 dispatch({type:'SUBMISSION_RESULT', result:{status:'success',receipt}, snapshot});
 ```
 
-A101 validates locally before emitting its event. The workflow freezes the snapshot. A102 owns acknowledgement and API mutation; the workflow accepts completion only for the current reviewed snapshot with a nonempty receipt. Edit/back restores the draft; receipt details cannot re-enter submission. Guards and conditional routing belong in the owning workflow's transition function. Existing application has no extra medical or approval screen; no hypothetical route is registered. Reusable nested subflows and a generic workflow registry remain deferred until a real second journey needs them.
+A101 validates locally before emitting its event. The workflow freezes the snapshot. A102 owns acknowledgement and API mutation; the workflow accepts completion only for the current reviewed snapshot with a nonempty receipt. Edit/back restores the draft; receipt details cannot re-enter submission. For persisted navigation, guards in the owning workflow verify that the acknowledged screen is compatible with its business state. UI-only routing can use pure transition guards. Existing application has no extra medical or approval screen; no hypothetical route is registered. Reusable nested subflows and a generic workflow registry remain deferred until a real second journey needs them.
+
+### Persisted navigation is dynamic by convention
+
+A screen action declares execution (and optional loading), not a navigation mode or mandatory destination. It may select a destination in its executable handler using validated form values, query results, prior-screen facts or scope. For example, the existing A101 NEXT handler binds `execute` to `validateAndContinue`, which emits `REGISTRATION_COMPLETED` with validated data. No `navigation.type`, `nextScreenId` configuration, or static action-to-screen mapping is required.
+
+The actual A102 BACK handler now has two conditional destinations: A101 for editable review and A103 for read-only completed receipt detail. It emits an existing operation with the optional `screenId` selected in the handler:
+
+```ts
+await dispatch(
+    state.step === 'completion'
+        ? { type: 'BACK_TO_COMPLETION', screenId: SCREEN_IDS.completion }
+        : { type: 'BACK', screenId: SCREEN_IDS.registration },
+);
+```
+
+The workflow sends `{ workflowId, version, action, data, requestedScreenId? }`. If a screen action omits `screenId`, no target is added and the existing backend-selected route is used. If the action selects a destination, the backend independently checks its eligibility against the current state before committing; a different or ineligible destination is rejected. It responds with the existing `screenId`, version, optional receipt and server-composed view. `ApplicationWorkflow.persist(event)` checks the exact acknowledgement, the optional selected screen and semantic state eligibility before accepting the checkpoint. It installs the returned view and navigation state together. No browser-controlled authorization, new mode or extra request. See [ADR-030](decisions/ADR-030.md).
+
+The demo still supports A101–A103; the actual conditional BACK action reuses these existing permitted transitions. Additional branches require a registered destination with compatible entry state and authoritative service permission, not another framework configuration category. Direct entry/resume remains separately authorized.
 
 ## Ordinary component API calls
 

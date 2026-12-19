@@ -41,7 +41,7 @@ export type ConfirmationInput = {
     state: Exclude<ReviewState<ApplicationInput>, { step: 'registration' }>;
     submissionUnconfirmed?: boolean;
     dispatch: (event: ApplicationEvent<ApplicationInput>) => Promise<void>;
-    submit: () => Promise<{ id: string }>;
+    submit: (screenId?: ApplicationScreenId) => Promise<{ id: string }>;
     serverPayment?: ApplicationInput['payment'];
 };
 export type CompletionInput = {
@@ -199,7 +199,7 @@ export type ApplicationSession = {
     draft?: Readonly<ApplicationInput>;
     initialSection?: string;
     dispatch: (event: ApplicationEvent<ApplicationInput>) => Promise<void>;
-    submit: () => Promise<{ id: string }>;
+    submit: (screenId?: ApplicationScreenId) => Promise<{ id: string }>;
     registrationPanels?: Record<ApplicationPanel, boolean>;
     rememberPanels: (panels: Record<ApplicationPanel, boolean>) => void;
     calculatePremium?: PremiumCalculationService;

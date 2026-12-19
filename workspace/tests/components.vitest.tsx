@@ -165,8 +165,8 @@ test('equivalent branch variants are independent; specific component override re
 
 // Full multi-screen interaction test; allow for shared CI runner contention.
 test(
-    'review/edit waits for persistence and retains draft and calculated policy without final submission',
-    { timeout: 15_000 },
+    'committed review/edit retains draft; conditional BACK returns to registration or completion',
+    { timeout: 25_000 },
     async () => {
         const Host = lifeUi.ProductUiProvider;
         const query = new QueryClient({
@@ -191,14 +191,36 @@ test(
             .fn<(input: WorkflowTransition) => Promise<unknown>>()
             .mockResolvedValueOnce({ rejected: true })
             .mockRejectedValueOnce(Error('Persistence failed'))
+            .mockImplementationOnce(async (request) => ({
+                workflowId: request.workflowId,
+                version: request.version + 1,
+                screenId: 'A103', // Known screen, but not eligible for registration NEXT.
+                receiptId: 'unexpected',
+                view: composeApplicationScreen(
+                    await resolveApplicationScreen(ctx, 'A103'),
+                    'monthly',
+                    'unexpected',
+                ),
+            }))
             .mockImplementation(async (request) => {
-                const screenId = request.action === 'BACK' ? 'A101' : 'A102';
+                const screenId =
+                    request.action === 'BACK'
+                        ? 'A101'
+                        : request.action === 'SUBMIT' || request.action === 'BACK_TO_COMPLETION'
+                          ? 'A103'
+                          : 'A102';
+                const receiptId = ['SUBMIT', 'VIEW_DETAILS', 'BACK_TO_COMPLETION'].includes(
+                    request.action,
+                )
+                    ? 'receipt-1'
+                    : undefined;
                 const destination = await resolveApplicationScreen(ctx, screenId);
                 return {
                     workflowId: request.workflowId,
                     version: request.version + 1,
                     screenId,
-                    view: composeApplicationScreen(destination, 'monthly'),
+                    receiptId,
+                    view: composeApplicationScreen(destination, 'monthly', receiptId),
                 };
             });
         try {
@@ -282,6 +304,11 @@ test(
             expect(screen.getByLabelText(/Full name/)).toHaveValue('Corrected Customer A');
             expect(screen.getByLabelText(/Full name/).closest('[inert]')).not.toBeNull();
             fireEvent.click(retry);
+            await waitFor(() => expect(transitionAction).toHaveBeenCalledTimes(3));
+            await waitFor(() => expect(retry).toBeEnabled());
+            expect(screen.getByRole('heading', { name: 'Information Registration' })).toBeVisible();
+            expect(screen.getByLabelText(/Full name/).closest('[inert]')).not.toBeNull();
+            fireEvent.click(retry);
             const heading = await screen.findByRole('heading', {
                 name: 'Confirm Your Information',
             });
@@ -291,15 +318,34 @@ test(
             expect(within(confirmedPolicy).getByText('¥15,000,000')).toBeVisible();
             expect(calculatePremium).toHaveBeenCalledTimes(3);
             expect(screen.getByRole('button', { name: 'Submit application' })).toBeDisabled();
-            expect(transitionAction).toHaveBeenCalledTimes(3);
+            expect(transitionAction).toHaveBeenCalledTimes(4);
             expect(transitionAction.mock.calls[2][0]).toEqual(transitionAction.mock.calls[1][0]);
+            expect(transitionAction.mock.calls[3][0]).toEqual(transitionAction.mock.calls[1][0]);
+            expect(transitionAction.mock.calls[3][0]).not.toHaveProperty('screenId');
             fireEvent.click(screen.getByRole('button', { name: 'Edit Contractor Information' }));
             await waitFor(() =>
                 expect(screen.getByLabelText(/Full name/)).toHaveValue('Corrected Customer A'),
             );
-            expect(transitionAction).toHaveBeenCalledTimes(4);
+            expect(transitionAction).toHaveBeenCalledTimes(5);
             expect(screen.getByLabelText(/Address/)).toHaveValue('Tokyo');
             expect(screen.getByLabelText(/Single-payment premium/)).toHaveValue('1000000');
+            expect(transitionAction.mock.calls[4][0]).toMatchObject({
+                action: 'BACK',
+                requestedScreenId: 'A101',
+            });
+            fireEvent.click(screen.getByRole('button', { name: /Next: Confirmation/ }));
+            await screen.findByRole('heading', { name: 'Confirm Your Information' });
+            fireEvent.click(screen.getByRole('checkbox', { name: /I confirm/ }));
+            fireEvent.click(screen.getByRole('button', { name: 'Submit application' }));
+            await screen.findByRole('heading', { name: 'Application confirmed.' });
+            fireEvent.click(screen.getByRole('button', { name: /View application details/ }));
+            await screen.findByRole('heading', { name: 'Application Details' });
+            fireEvent.click(screen.getByRole('button', { name: 'Back to completion' }));
+            await screen.findByRole('heading', { name: 'Application confirmed.' });
+            expect(transitionAction.mock.calls[8][0]).toMatchObject({
+                action: 'BACK_TO_COMPLETION',
+                requestedScreenId: 'A103',
+            });
         } finally {
             query.clear();
         }
