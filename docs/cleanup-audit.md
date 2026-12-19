@@ -41,3 +41,35 @@ Keep all existing regression intent. Replace full-index comparison with independ
 7. Delivery and UI growth: i18n beyond menu strings, reusable accessible field/loading/error conventions, screen scaffolding with minimal references, scenario-based performance budgets, review ownership. Introduce additional workflow abstractions only for demonstrated multiple journeys.
 
 The cleanup roadmap's Phase 2 engineering standards are tracked in [future scope](future-scope.md), with priorities and acceptance criteria. They remain deferred; no standards implementation is part of this cleanup.
+
+## 2026-12-16 — Post-revert frontend cleanup
+
+Reviewed the restored main revision `a94f96916730ce7fb14034cb068ec2b22b7c011d` (PR #54).
+All 358 tracked files were matched to their Git blob hashes before targeted frontend source,
+test, documentation, import/alias and entry-point scans. The following are confirmed removals,
+not a new screen configuration design.
+
+| Removed item | Consumer evidence and retained behavior |
+| --- | --- |
+| CustomerSection and AddressSection | No imports, stories or tests reference these former registration field renderers. A101 now owns the descriptors in configuration.server.ts and renders them through ConfiguredFormTree in client/composition.tsx. A105 CustomersScreen remains. |
+| InsuredPersonInformation and AgentInformation, including PartySections.tsx and its barrel re-export | Names appeared only in the declarations and the unused re-export. The same A101 configured form path renders insured name and agent code, including tenant label overrides. |
+| PaymentSection | No consumer. The payment descriptor in A101 supplies monthly/annual options; the common configured form and confirmation path remain. |
+| measureServerStageSync | No runtime, test or documentation reference to this synchronous SSR helper. Retain measureServerStage for active server composition timings and createTimings, including its tested measureSync method, for request-local timings. |
+| @framework/screen-engine alias | No import or documented consumer. Preserve the active @company/screen-engine alias and the entire screen engine. |
+
+Production/configuration footprint: five existing files touched (one deleted, four shortened),
+105 net lines removed, no new source files or dependencies. Documentation changes are counted
+separately. No folder was proved wholly redundant: the customer project still owns A105,
+the application model still owns workflow/form contracts, and screen-local rule manifests,
+tenant extensions, platform and workspace template alternatives, and documented optional
+capabilities are live or intentionally supported.
+
+Local checks after cleanup: 54 core tests and four PR-policy tests passed; compiler
+validated 360 screen scopes and 72 backend policy scopes with unchanged generated artifacts.
+Layout, documentation (95 index links) and version guards passed. The dependency-dependent
+architecture-review test could not start locally because TypeScript is not installed; full CI
+(including lint, typecheck, component, browser, security and performance checks) is required. No new ADR is required because this only removes unconsumed code and one alias,
+without changing the adopted screen configuration structure, trust boundaries or API contract.
+No comparative performance improvement is claimed. Backend implementation, localization,
+generated configuration and dependency lockfile are untouched. Full CI and independent owner
+review remain required before squash merge.

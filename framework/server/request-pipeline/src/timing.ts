@@ -42,12 +42,3 @@ export async function measureServerStage<T>(stage: string, work: () => Promise<T
         console.info('[ui-perf]', stage, (performance.now() - start).toFixed(1) + 'ms');
     }
 }
-export function measureServerStageSync<T>(stage: string, work: () => T): T {
-    if (process.env.PERF_LOG !== 'true') return work();
-    const start = performance.now();
-    try {
-        return work();
-    } finally {
-        console.info('[ui-perf]', stage, (performance.now() - start).toFixed(1) + 'ms');
-    }
-}
