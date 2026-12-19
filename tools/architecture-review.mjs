@@ -148,7 +148,9 @@ function main(args) {
     const base = args.length
         ? git(['rev-parse', '--verify', args[1] + '^{commit}']).trim()
         : undefined;
-    console.log('# Architecture governance evidence\n');
+    console.log('# UI-first architecture governance evidence\n');
+    console.log('Review phase: frontend and Next.js/BFF; supporting backend contract only.');
+    console.log('Backend redesign and localization are deferred. Existing gates remain intact.');
     console.log('Commit: ' + head);
     console.log('Scope: ' + (base ? 'PR comparison against ' + base : 'full repository') + '\n');
     if (base) {
@@ -193,7 +195,7 @@ function main(args) {
     );
     for (const problem of problems) console.error(problem);
     console.log(
-        'Semantic review: NOT VERIFIED. Full CI, security, performance and owner review remain independent requirements.',
+        'Semantic UI review: NOT VERIFIED. UX, API-failure resilience, customization and frontend performance require evidence. Full CI and owner review remain independent requirements.',
     );
     console.log(
         'Deterministic verdict: ' +
