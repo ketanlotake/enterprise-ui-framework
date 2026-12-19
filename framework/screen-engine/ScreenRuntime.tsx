@@ -191,7 +191,7 @@ class ScreenErrorBoundary extends Component<{ children: ReactNode }, { failed: b
 }
 
 /** Apply entry presentation after START, for the current mounted entry. */
-export function ScreenContent<Input, C extends WorkspaceContext, Data>({
+function ScreenContent<Input, C extends WorkspaceContext, Data>({
     definition,
     ...props
 }: ScreenProps<Input, C, Data> & { definition: ScreenDefinition<Input, C, Data> }) {

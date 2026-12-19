@@ -5,7 +5,7 @@ import { productAllowsTenant, type ProductTenantRestrictions } from './eligibili
 import type { ProductId } from './catalogue/contracts.ts';
 export type { ProductId } from './catalogue/contracts.ts';
 export type TenantId = string;
-export const CONFIGURATION_VERSION = raw.version;
+const CONFIGURATION_VERSION = raw.version;
 export const PRODUCTS = Object.freeze([...raw.products] as ProductId[]);
 const hierarchy = createHierarchy<{ parentId?: string }>(raw.tenants);
 export const TENANTS = hierarchy.ids;

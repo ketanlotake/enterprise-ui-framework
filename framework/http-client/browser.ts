@@ -18,7 +18,7 @@ const transport = axios.create({
     validateStatus: () => true,
 });
 
-export class BrowserApiClient {
+class BrowserApiClient {
     async request<Input, Result>(
         endpoint: Endpoint<Input, Result>,
         input: Input,

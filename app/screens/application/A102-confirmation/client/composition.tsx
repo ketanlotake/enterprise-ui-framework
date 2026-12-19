@@ -119,7 +119,7 @@ export function ReviewPanel({ panel }: { panel: Panel }) {
         </WorkflowSection>
     );
 }
-export function ReviewDesign() {
+function ReviewDesign() {
     const { variant, data, edit, pending } = useReviewSections();
     const design = variant.design?.review;
     if (!design) throw Error('Product review required');
