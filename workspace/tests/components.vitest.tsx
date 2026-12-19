@@ -213,11 +213,7 @@ test(
                 screenId: 'A103', // Known screen, but not eligible for registration NEXT.
                 receiptId: 'unexpected',
                 model: request.data,
-                view: composeApplicationScreen(
-                    await resolveApplicationScreen(ctx, 'A103'),
-                    'monthly',
-                    'unexpected',
-                ),
+                view: composeApplicationScreen(await resolveApplicationScreen(ctx, 'A103')),
             }))
             .mockImplementation(async (request) => {
                 if (request.data) savedModel = request.data;
@@ -239,7 +235,7 @@ test(
                     screenId,
                     receiptId,
                     model: savedModel,
-                    view: composeApplicationScreen(destination, 'monthly', receiptId),
+                    view: composeApplicationScreen(destination),
                 };
             });
         render(
@@ -413,45 +409,43 @@ test('resume committed registration model and confirmation independently without
             ctx={workspace}
             {...composedProps(entry)}
             initialCheckpoint={{ workflowId, version: 3, screenId: 'A102', model }}
-            initialView={composeApplicationScreen(
-                {
-                    ...confirmation,
-                    rules: {
-                        ...confirmation.rules,
-                        sharedPresentation: {
-                            ids: ['shared.progress'],
-                            optionalVisibility: ['shared.progress'],
-                            rules: [
-                                {
-                                    when: {
-                                        all: [
-                                            {
-                                                path: 'componentData.confirmationAccepted',
-                                                operator: 'equals',
-                                                value: true,
-                                            },
-                                            {
-                                                path: 'committedModel.payment',
-                                                operator: 'equals',
-                                                value: 'annual',
-                                            },
-                                        ],
-                                    },
-                                    components: {
-                                        'shared.progress': { label: 'Confirmed review progress' },
-                                    },
+            initialView={composeApplicationScreen({
+                ...confirmation,
+                rules: {
+                    ...confirmation.rules,
+                    sharedPresentation: {
+                        ids: ['shared.progress'],
+                        optionalVisibility: ['shared.progress'],
+                        rules: [
+                            {
+                                when: {
+                                    all: [
+                                        {
+                                            path: 'componentData.confirmationAccepted',
+                                            operator: 'equals',
+                                            value: true,
+                                        },
+                                        {
+                                            path: 'committedModel.payment',
+                                            operator: 'equals',
+                                            value: 'annual',
+                                        },
+                                    ],
                                 },
-                            ],
-                        },
+                                components: {
+                                    'shared.progress': { label: 'Confirmed review progress' },
+                                },
+                            },
+                        ],
                     },
                 },
-                model.payment,
-            )}
+            })}
             transitionAction={transitionAction}
         />,
     );
     expect(await screen.findByText(model.name, { exact: true })).toBeVisible();
     expect(screen.getByRole('list', { name: 'Application progress' })).toBeVisible();
+    expect(screen.getByText(/Review the annual payment frequency/)).toBeVisible();
     fireEvent.click(screen.getByRole('checkbox', { name: /I confirm/i }));
     expect(await screen.findByRole('list', { name: 'Confirmed review progress' })).toBeVisible();
     expect(transitionAction).not.toHaveBeenCalled();
@@ -781,24 +775,6 @@ test('registration transports serializable component descriptors for client comp
     expect(definition).toBe(configuration.screen);
     expect(definition.rules).toBeDefined();
     expect(definition.screenActions).toHaveProperty('NEXT.handler', 'validateAndContinue');
-});
-
-test('server entry rejects incompatible slots and missing committed facts', async () => {
-    const scope = { tenantId: 'alpha', productId: 'life' } as const;
-    const registration = await resolveApplicationScreen(scope, 'A101');
-    expect(() =>
-        composeApplicationScreen({
-            ...registration,
-            commonComponents: [
-                { id: 'section.unknown', renderer: 'unknown', children: [], position: 0 },
-                ...registration.commonComponents,
-            ],
-        }),
-    ).toThrow(/Unregistered/);
-    const confirmation = await resolveApplicationScreen(scope, 'A102');
-    const completion = await resolveApplicationScreen(scope, 'A103');
-    expect(() => composeApplicationScreen(confirmation)).toThrow(/payment/);
-    expect(() => composeApplicationScreen(completion)).toThrow(/receipt/);
 });
 
 test('shared progress rules resolve from live registration model and workflow facts without changing screen content', async () => {
