@@ -45,7 +45,7 @@ workspace/apps/portal/src/          workspace/apps/portal/src/
 
 ```text
 catalogue/src/
-  manager.ts                       → manager.ts (snapshot + policy cache)
+  manager.ts                       → manager.ts (fresh snapshot + policy resolution)
   hierarchy.ts                     → manager.ts
   configuration/policy.ts          → configuration/policy.ts (pure)
   component-configuration.ts       → configuration/screen-resolver.ts

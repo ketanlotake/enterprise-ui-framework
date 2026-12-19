@@ -1,6 +1,5 @@
 'use client';
-import { useState } from 'react';
-import { queryOptions, useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
 import { useFormContext, useFormState } from 'react-hook-form';
 import { Table, TableBody, TableCell, TableHead, TableRow } from '@mui/material';
 import {
@@ -9,9 +8,9 @@ import {
     useScreenConfiguration,
     ConditionalPresentation,
 } from '@company/design-system';
-import { ErrorState, LoadingState, SearchListTemplate } from '@company/screen-templates';
+import { ErrorState, SearchListTemplate } from '@company/screen-templates';
 import { ActionRegion } from '@company/screen-engine';
-import { scopeKey, tenantPath, type AppContext } from '@workspace/scope';
+import { tenantPath, type AppContext } from '@workspace/scope';
 import type { ConditionalPresentationSpec } from '@framework/configuration';
 import { getCustomers, type Customer, type ApplicationInput } from '@company/data-access';
 export function CustomerSection() {
@@ -56,34 +55,60 @@ export function AddressSection() {
         />
     );
 }
-/** One scoped query contract shared by START and the component. */
-export function customerListOptions(ctx: AppContext) {
-    return queryOptions({
-        queryKey: ['customers', ...scopeKey(ctx)],
-        queryFn: ({ signal }) => getCustomers(ctx, signal),
-        staleTime: 30_000,
-    });
-}
 export type CustomerPresentationFacts = Readonly<{
     count: number | undefined;
     status: 'pending' | 'success' | 'error';
 }>;
 export function CustomersScreen({
     ctx,
-    initialCount,
+    initialCustomers,
     presentation,
 }: {
     ctx: AppContext;
-    initialCount?: number;
+    initialCustomers: Customer[];
     presentation?: ConditionalPresentationSpec<CustomerPresentationFacts>;
 }) {
     const [filter, setFilter] = useState('');
-    const query = useQuery(customerListOptions(ctx));
-    const content = <CustomerResults query={query} filter={filter} setFilter={setFilter} />;
+    const [data, setData] = useState(initialCustomers);
+    const [status, setStatus] = useState<'success' | 'error'>('success');
+    const [isFetching, setFetching] = useState(false);
+    const active = useRef<AbortController | null>(null);
+    useEffect(() => () => active.current?.abort(), []);
+    async function refetch() {
+        if (active.current) return;
+        const controller = new AbortController();
+        active.current = controller;
+        setFetching(true);
+        try {
+            const customers = await getCustomers(ctx, controller.signal);
+            if (!controller.signal.aborted) {
+                setData(customers);
+                setStatus('success');
+            }
+        } catch {
+            if (!controller.signal.aborted) {
+                setData([]);
+                setStatus('error');
+            }
+        } finally {
+            if (active.current === controller) active.current = null;
+            if (!controller.signal.aborted) setFetching(false);
+        }
+    }
+    const content = (
+        <CustomerResults
+            data={data}
+            isFetching={isFetching}
+            isError={status === 'error'}
+            onRefresh={refetch}
+            filter={filter}
+            setFilter={setFilter}
+        />
+    );
     if (!presentation) return content;
     const facts: CustomerPresentationFacts = {
-        count: query.isError ? undefined : (query.data?.length ?? initialCount),
-        status: query.status,
+        count: status === 'error' ? undefined : data.length,
+        status,
     };
     return (
         <ConditionalPresentation
@@ -97,11 +122,17 @@ export function CustomersScreen({
     );
 }
 function CustomerResults({
-    query,
+    data,
+    isFetching,
+    isError,
+    onRefresh,
     filter,
     setFilter,
 }: {
-    query: UseQueryResult<Customer[], Error>;
+    data: Customer[];
+    isFetching: boolean;
+    isError: boolean;
+    onRefresh: () => Promise<void>;
     filter: string;
     setFilter: (value: string) => void;
 }) {
@@ -117,7 +148,7 @@ function CustomerResults({
         }))
         .filter((col) => col.id === 'name' || col.config?.visible !== false)
         .sort((a, b) => (a.config?.order ?? a.index * 10) - (b.config?.order ?? b.index * 10));
-    const rows = (query.data ?? []).filter((c) =>
+    const rows = data.filter((c) =>
         `${c.name} ${c.email}`.toLowerCase().includes(filter.toLowerCase()),
     );
     return (
@@ -133,18 +164,16 @@ function CustomerResults({
                     />
                     <AppButton
                         variant="outlined"
-                        disabled={query.isFetching}
-                        onClick={() => void query.refetch({ cancelRefetch: false })}
+                        disabled={isFetching}
+                        onClick={() => void onRefresh()}
                     >
                         Refresh customers
                     </AppButton>
                 </>
             }
         >
-            <ActionRegion busy={query.isFetching && !query.isPending} label="Refreshing customers…">
-                {query.isPending ? (
-                    <LoadingState />
-                ) : query.isError ? (
+            <ActionRegion busy={isFetching} label="Refreshing customers…">
+                {isError ? (
                     <ErrorState message="Could not load customers. Refresh to retry." />
                 ) : (
                     <Table aria-label="Customers">

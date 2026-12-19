@@ -37,3 +37,7 @@ Establish consistent, low-friction engineering standards before scaling to more 
 - Other proposed work (error/API contracts, observability, accessibility/visual regression, localization, production identity and transaction persistence) remains in the [cleanup audit](cleanup-audit.md) and [project status](project-status.md).
 
 Update this page when a future standards PR is approved or merged. Until then all ENG items remain deferred.
+
+## Architecture compliance follow-up (ADR-015)
+
+Current implementation adds a browser-storage lint restriction, immutable static index copies and regression coverage. Existing request isolation, admission, config parity and boundary tests remain in place. The following are not implemented by this change: production SSO/revocation, durable application persistence and idempotency, approved retention/audit requirements, automated API compatibility, repository-wide secret and vulnerability scanning, frozen lockfile adoption, measured coverage thresholds, deployment-wide admission, production observability and accessibility certification. Each requires its own reviewed acceptance evidence. Existing formatting is already configured; ENG-02 is ongoing enforcement rather than a missing formatter.

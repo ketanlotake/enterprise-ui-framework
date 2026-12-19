@@ -49,20 +49,16 @@ sequenceDiagram
     participant C as composition.ts
     P->>A: resolveApplicationConfiguration(ctx)
     A->>M: resolveApplicationConfiguration(ctx)
-    alt Snapshot cache miss
-        M->>S: createScreenResolver(scope)
-        S-->>M: ancestry + scoped resolver
-        M->>M: policyForScope → resolvePolicy (on miss)
-        loop A101, A102, A103
-            M->>S: resolver.resolve(screenId)
-            S-->>M: components + template
-        end
-        M->>C: resolveApplicationComposition(scope, ancestry)
-        C-->>M: A101/A102 plans
-        M->>M: Freeze and cache snapshot
-    else Snapshot cache hit
-        Note over M: Reuse immutable snapshot
+    M->>S: createScreenResolver(scope)
+    S-->>M: ancestry + scoped resolver
+    M->>M: resolvePolicy
+    loop A101, A102, A103
+        M->>S: resolver.resolve(screenId)
+        S-->>M: components + template
     end
+    M->>C: resolveApplicationComposition(scope, ancestry)
+    C-->>M: A101/A102 plans
+    M->>M: Freeze fresh snapshot
     M-->>A: ApplicationConfiguration
     A-->>P: ApplicationConfiguration
 ```
@@ -72,9 +68,9 @@ Sources: [portal adapter](../workspace/apps/portal/src/composition/configuration
 | Call | Input | Output |
 | --- | --- | --- |
 | createScreenResolver | alpha/life | ancestry [alpha] and scoped resolver |
-| policyForScope | scope + ancestry | coverageOptions [10m, 20m], employerRequired false, submit label, brand |
+| resolvePolicy | scope + ancestry | coverageOptions [10m, 20m], employerRequired false, submit label, brand |
 | resolver.resolve(A101) | A101 | resolved components + registration-two-column template |
-| configurationForScreen | screen ID (on cache miss) | indexed sparse layers |
+| configurationForScreen | screen ID | indexed sparse layers |
 | resolveComponentConfiguration / resolveTemplateConfiguration | selected applicable layers | immutable field map / template |
 | resolveApplicationComposition | scope + ancestry | ordered plans for A101 and A102 |
 
@@ -106,7 +102,7 @@ Final snapshot (condensed):
 }
 ```
 
-This is serializable data; no React functions and no separate configuration HTTP request. Public standalone resolver calls retain their independent caches. See [typed configuration](typed-configuration.md).
+This is serializable data; no React functions and no separate configuration HTTP request. Standalone resolver calls return fresh results. See [typed configuration](typed-configuration.md).
 
 ## 3. Product host
 
@@ -128,7 +124,7 @@ sequenceDiagram
 
 Sources: [application composition](../workspace/apps/portal/src/composition/application-composition.tsx), [Life registration](../workspace/apps/portal/src/composition/products/life.tsx), [product host](../workspace/apps/portal/src/composition/products/product-host.tsx), [model](../workspace/workflows/application/model.tsx).
 
-The selected host resolves coverage.life to LifeCoverage and supplies the paired LifeProductDesign/lifeDesignSummary, product defaults and validation. Equivalent variants are cached. Output: executable variant (component functions, configuration, coverage options and Zod schema). Health is not eagerly rendered.
+The selected host resolves coverage.life to LifeCoverage and supplies the paired LifeProductDesign/lifeDesignSummary, product defaults and validation. Variants are constructed for the current journey. Output: executable variant (component functions, configuration, coverage options and Zod schema). Health is not eagerly rendered.
 
 ## 4. Workflow and lifecycle
 
@@ -236,7 +232,7 @@ Example valid event data (abbreviated): name John Tanaka, coverage 10m, payment 
 | Order | Breakpoint | Inspect |
 | --- | --- | --- |
 | 1 | access/context.ts requirePermission, requireContext | Verified scope |
-| 2 | manager.ts resolveApplicationConfiguration | Snapshot and cache |
+| 2 | manager.ts resolveApplicationConfiguration | Fresh snapshot |
 | 3 | screen-resolver.ts createScreenResolver, resolve | Scoped components/template |
 | 4 | configuration/composition.ts resolveApplicationComposition | Section plan |
 | 5 | product-host.tsx resolveVariant | Executable variant |
@@ -247,4 +243,4 @@ Example valid event data (abbreviated): name John Tanaka, coverage 10m, payment 
 | 10 | A101/client/actions.ts useRegistrationActions | Validation callback / event |
 | 11 | workflow.ts applicationTransition | Next state |
 
-Cache hits may bypass inner resolver breakpoints; React may re-render. Use synthetic test data, not customer data, in debugging. See [runtime/API walkthrough](runtime-walkthrough.md) for the protected submission sequence.
+React may re-render; each resolution performs the applicable merge. Use synthetic test data, not customer data, in debugging. See [runtime/API walkthrough](runtime-walkthrough.md) for the protected submission sequence.

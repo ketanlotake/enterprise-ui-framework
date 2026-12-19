@@ -21,9 +21,9 @@ Next.js handles authorized routes, server-rendered context/configuration and sam
 | Directory | Owner | Purpose |
 | --- | --- | --- |
 | `framework/core/contracts` | Platform | Generic typed contracts |
-| `framework/configuration` | Platform | Scope hierarchy, immutable merge, composition, templates, caches |
+| `framework/configuration` | Platform | Scope hierarchy, immutable merge, composition, templates |
 | `framework/client/screen-engine` | Platform | Screen entry, START, actions, transition guard helper |
-| `framework/client/runtime` | Platform | Workspace query client |
+| `framework/client/runtime` | Platform | Workspace operation client |
 | `framework/design-system`, `framework/screen-templates` | Platform | Generic controls, providers, layout/frame/display primitives |
 | `framework/server/request-pipeline`, `framework/server/http-client` | Platform | Request context, safe execution and transport |
 | `workspace/apps/portal` | Development | Routes, session/access adapter, composition root and services |
@@ -43,7 +43,7 @@ Dependencies point from workspace toward framework. Framework must not import wo
 | --- | --- |
 | Frontend | Next.js 16, React 19, TypeScript strict, Nx 22, MUI 7 |
 | Forms and validation | React Hook Form and Zod 4 |
-| Server state | TanStack Query 5; local React state for UI; no Zustand |
+| Server state | Local React screen state for reads; TanStack mutation coordination; no retained inactive results |
 | HTTP | Native fetch through scoped adapters and generic request pipeline |
 | Localization | next-intl 4, demo menu translations |
 | Backend | Spring Boot 3.5, Java 21, Maven |
@@ -90,7 +90,7 @@ References: [typed configuration](typed-configuration.md), [screen metadata](scr
 
 | Resource | Lifetime |
 | --- | --- |
-| Static definitions, policy/configuration caches | Module/process, immutable and bounded |
+| Static definitions and finite lookup indexes | Module initialization, read-only; resolved configuration is per execution |
 | Browser API client and stateless server services | Module instance; never hold request-specific values |
 | QueryClient, theme, shell state | Mounted authorized workspace |
 | Draft form, panels, review snapshot and navigation | Mounted application workflow |
@@ -115,15 +115,15 @@ flowchart TD
     I --> J[Validated response or safe error]
 ```
 
-Sources: [BFF adapter](../workspace/apps/portal/src/api/bff.ts), [services](../workspace/apps/portal/src/api/services.ts), [browser data access](../workspace/services/data-access/src/index.ts), [server data access](../workspace/services/data-access/src/server.ts), [OpenAPI](../workspace/contracts/openapi.yaml). Context is independently constructed per request and passed to singleton service methods; no mutable request fields in services. API route/session endpoints have separate lifecycles. The demo access adapter is local-only and must be replaced for production.
+Sources: [BFF adapter](../workspace/apps/portal/src/api/bff.ts), [services](../workspace/apps/portal/src/api/services.ts), [browser data access](../workspace/services/data-access/src/index.ts), [server data access](../workspace/services/data-access/src/server.ts), [OpenAPI](../workspace/contracts/openapi.yaml). Context is independently constructed per request and passed to dependency-injected service functions; no mutable request fields in services. API route/session endpoints have separate lifecycles. The demo access adapter is local-only and must be replaced for production.
 
 Validation exists at UI, BFF and Java boundaries; frontend UI rules are not authorization and the demo backend is not equivalent to full Life schema validation. Never treat an uncertain response as a confirmed failed write or auto-retry submissions. Durable idempotency remains open.
 
 ## 8. Performance and resilience
 
-- Route-specific static snapshots and screen-local indexed merges; bounded process-local caches.
+- Route-specific static snapshots and screen-local indexed merges; no runtime configuration caching.
 - Lazy product hosts and deferred A102/A103 definitions; idle preloading does not execute START.
-- Scoped query lifetime, streamed dashboard count, no bulk speculative scope prefetch.
+- Screen-owned customer data lifetime, streamed dashboard count, no bulk speculative scope prefetch.
 - Per-process upstream admission, timeout, safe error handling, request correlation.
 - Measure a production build, not development compilation; no production capacity or latency claim.
 
@@ -138,3 +138,8 @@ Do not introduce a new abstraction for routine tenant/product/screen changes wit
 ## Historical reference
 
 The previous 23-chapter architecture handbook mixed the original starter, technology alternatives, and successive implementation notes. Its full text is preserved in [Git history at the pre-refactor main commit](https://github.com/ketanlotake/enterprise-ui-framework/blob/d3a44191b7f06ed3a3e8b0df5c48c44509c012ed/docs/architecture.md). It is historical, not current implementation guidance. Verification milestones remain in [VERIFICATION.md](../VERIFICATION.md).
+
+## Stateless execution
+See [ADR-015](decisions/ADR-015.md) and [coding standards](coding-standards.md). Configuration results are independently resolved; immutable source indexes are shared. Server access checks remain independent at route boundaries. No application-managed cache of completed business results; browser state lives only with its mounted screen/journey.
+
+Functions, classes and factory-created services are valid implementations under the same statelessness and explicit dependency rules. No functional-first mandate. Business data, context, credentials and drafts must not be persisted in browser localStorage or sessionStorage. See the coding standards for industry principles versus project decisions.

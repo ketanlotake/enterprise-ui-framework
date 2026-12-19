@@ -51,12 +51,13 @@ function screenIndexes(id: TemplateScreenId) {
         composition: indexScopedLayers(compositions),
     });
 }
-const perScreen = new Map<TemplateScreenId, ReturnType<typeof screenIndexes>>();
+// Construct the finite definition index once; no request can add entries.
+const perScreen = Object.freeze(
+    Object.fromEntries(
+        (Object.keys(screenMetadata) as TemplateScreenId[]).map((id) => [id, screenIndexes(id)]),
+    ),
+) as Readonly<Record<TemplateScreenId, ReturnType<typeof screenIndexes>>>;
 export function configurationForScreen(id: TemplateScreenId) {
-    let index = perScreen.get(id);
-    if (!index) {
-        index = screenIndexes(id);
-        perScreen.set(id, index);
-    }
-    return index;
+    if (!Object.hasOwn(perScreen, id)) throw Error('Unknown screen: ' + id);
+    return perScreen[id];
 }

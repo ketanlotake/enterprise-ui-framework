@@ -1,7 +1,7 @@
 'use client';
 import { createApplication, type ApplicationInput } from '@company/data-access';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { scopeKey, type AppContext } from '@workspace/scope';
+import { useMutation } from '@tanstack/react-query';
+import { type AppContext } from '@workspace/scope';
 import { useScreenActions } from '@company/screen-engine';
 import { canSubmit } from '@workspace/application-workflow';
 import type { ConfirmationInput } from './screen';
@@ -12,13 +12,10 @@ export function useConfirmationActions(
     { state, dispatch }: Pick<ConfirmationInput, 'state' | 'dispatch'>,
     confirmed: boolean,
 ) {
-    const cache = useQueryClient();
     const mutation = useMutation({
         mutationFn: (data: ApplicationInput) => createApplication(workspace, data),
         retry: false,
-        onSuccess: () => {
-            void cache.invalidateQueries({ queryKey: ['customers', ...scopeKey(workspace)] });
-        },
+        gcTime: 0,
     });
     const actions = useScreenActions({
         SUBMIT: {
