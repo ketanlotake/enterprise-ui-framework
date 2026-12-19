@@ -34,6 +34,7 @@
 - [ ] Version/layout checks, lint and typecheck
 - [ ] Relevant unit, integration and E2E tests
 - [ ] Build/CI passed
+- [ ] Merge into main using Squash and merge only (one Conventional Commit per PR).
 
 ## Release / rollback
 <!-- Feature flag, migration, rollout/backport or revert plan if relevant. -->

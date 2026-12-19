@@ -1190,6 +1190,7 @@ test('journey entry and transitions resolve only one screen and preserve scoped 
             'composition',
             ...(screenId === 'A101' ? ['formComponents', 'presentation'] : []),
             'screenId',
+            ...(screenId !== 'A103' ? ['summaryFields'] : []),
             'template',
         ]);
         assert.ok(Object.keys(screen.components).every((id) => id.startsWith(screenId + '.')));
@@ -1203,6 +1204,25 @@ test('journey entry and transitions resolve only one screen and preserve scoped 
         );
     }
     assert.deepEqual((await resolveApplicationScreen(scope, 'A103')).composition, []);
+});
+
+test('policy layouts are scoped and contain no runtime values', async () => {
+    const lifeScope = { tenantId: 'alpha', productId: 'life' } as const;
+    const healthScope = { tenantId: 'alpha', productId: 'health' } as const;
+    for (const screenId of ['A101', 'A102'] as const) {
+        const life = await resolveApplicationScreen(lifeScope, screenId);
+        const health = await resolveApplicationScreen(healthScope, screenId);
+        const names = life.summaryFields?.map(({ name }) => name);
+        assert.deepEqual(names, [
+            'insuredAmount',
+            'premiumAmount',
+            'exchangeRate',
+            'crossRate',
+            'accumulationRate',
+        ]);
+        assert.equal(health.summaryFields, undefined);
+        assert.ok(life.summaryFields?.every((field) => !Object.hasOwn(field, 'value')));
+    }
 });
 
 test('backend guard wins over scoped presentation and reverts when facts change', () => {

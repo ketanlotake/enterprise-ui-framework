@@ -18,7 +18,12 @@ export function composeRegistration(screen: ActiveScreenConfiguration) {
         } else if (section.id === 'section.productFields') {
             dynamicComponents.push({ ...section, position, children: screen.formComponents ?? [] });
         } else if (section.id === 'coverage') {
-            dynamicComponents.push({ ...section, position, children: [] });
+            dynamicComponents.push({
+                ...section,
+                position,
+                children: [],
+                ...(screen.summaryFields ? { summaryFields: screen.summaryFields } : {}),
+            });
         } else throw Error('Unregistered registration renderer: ' + section.renderer);
     }
     const coverageRenderer = screen.composition.find(({ id }) => id === 'coverage')?.renderer;

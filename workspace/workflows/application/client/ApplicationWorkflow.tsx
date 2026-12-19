@@ -32,6 +32,8 @@ import {
     useWorkflowSession,
     ApplicationVariantProvider,
     type ApplicationVariant,
+    type PremiumCalculationService,
+    type PremiumCalculationState,
 } from '@workspace/application-model';
 import { SCREEN_IDS } from '#workspace/screen-identities';
 import { Alert, Box, Button } from '@mui/material';
@@ -66,10 +68,12 @@ export function ApplicationWorkflow({
     workspace,
     initialView,
     transitionAction,
+    calculatePremium,
 }: {
     workspace: AppContext;
     initialView: ReactNode;
     transitionAction: (input: WorkflowTransition) => Promise<unknown>;
+    calculatePremium?: PremiumCalculationService;
 }) {
     const [journey, setJourney] = useState<Journey>(() => ({
         navigation: startApplication<ApplicationInput>(),
@@ -79,6 +83,7 @@ export function ApplicationWorkflow({
     const { navigation, screenId, view, draft, initialSection } = journey;
     const state = navigation.review;
     const [registrationPanels, rememberPanels] = useState<Record<Panel, boolean>>();
+    const [premiumCalculation, setPremiumCalculation] = useState<PremiumCalculationState>();
     const checkpoint = useRef<{ id: string; version: number } | undefined>(undefined);
     const pending = useRef<WorkflowTransition | undefined>(undefined);
     const retryOperation = useRef<(() => Promise<unknown>) | undefined>(undefined);
@@ -222,6 +227,9 @@ export function ApplicationWorkflow({
                 submit,
                 registrationPanels,
                 rememberPanels,
+                calculatePremium,
+                premiumCalculation,
+                setPremiumCalculation,
             }}
         >
             {uncertain && (

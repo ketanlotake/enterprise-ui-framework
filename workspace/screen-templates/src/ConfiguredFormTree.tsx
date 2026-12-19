@@ -13,12 +13,14 @@ import { WorkflowSection } from './WorkflowLayout';
 type FormTreeBindings = {
     units?: Readonly<Record<string, string | undefined>>;
     runAction?: (id: string) => void;
+    disabledActions?: readonly string[];
 };
 
 function ConfiguredFieldRenderer({
     node,
     units,
     runAction,
+    disabledActions,
 }: { node: ConfiguredField } & FormTreeBindings) {
     const { control } = useFormContext();
     const presentation = useComponentPresentation(node.id);
@@ -74,7 +76,12 @@ function ConfiguredFieldRenderer({
             configurableVisibility
             type="button"
             variant="outlined"
-            disabled={button.disabled || !button.action || !runAction}
+            disabled={
+                button.disabled ||
+                !button.action ||
+                !runAction ||
+                disabledActions?.includes(button.action)
+            }
             onClick={() => {
                 if (button.action) runAction?.(button.action);
             }}

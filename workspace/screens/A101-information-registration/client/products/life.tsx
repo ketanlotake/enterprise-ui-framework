@@ -3,7 +3,7 @@ import { useFormContext, useWatch } from 'react-hook-form';
 import { Stack } from '@mui/material';
 import { useScreenConfiguration, ConditionalPresentation } from '@company/design-system';
 import { ConfiguredFormTree } from '@company/screen-templates';
-import { useScreenActions } from '@company/screen-engine';
+import { awaitAbortable, useScreenActions } from '@company/screen-engine';
 import {
     configuredDefaults,
     type ConfiguredComponent,
@@ -12,8 +12,16 @@ import {
 import { tenantPath, type AppContext } from '@workspace/scope';
 import type { ApplicationInput } from '@company/data-access';
 import { lifeDesignDefaults } from '@workspace/shared-life';
+import {
+    useApplicationVariant,
+    useWorkflowSession,
+    premiumCalculationKey,
+    premiumCalculationSchema,
+    type PremiumCalculationState,
+} from '@workspace/application-model';
+import { SCREEN_IDS } from '#workspace/screen-identities';
 
-/** Product binding: domain-specific display units and the registered reset action only. */
+/** Product-specific display units and registered reset/calculation actions. */
 export function LifeProductDesign({
     workspace,
     presentation,
@@ -23,7 +31,9 @@ export function LifeProductDesign({
     presentation?: DeclarativePresentationSpec;
     nodes?: readonly ConfiguredComponent[];
 }) {
-    const { control, setValue } = useFormContext<ApplicationInput>();
+    const { control, setValue, getValues } = useFormContext<ApplicationInput>();
+    const variant = useApplicationVariant();
+    const { calculatePremium, setPremiumCalculation } = useWorkflowSession(SCREEN_IDS.registration);
     const { configuration, screenId } = useScreenConfiguration();
     const [course, currency, premiumMethod, receiptCurrency] = useWatch({
         control,
@@ -38,6 +48,7 @@ export function LifeProductDesign({
         RESET_DESIGN: {
             loading: 'none',
             execute: () => {
+                setPremiumCalculation(undefined);
                 const defaults = configuredDefaults(
                     { lifeDesign: { ...lifeDesignDefaults } },
                     configuration,
@@ -47,6 +58,44 @@ export function LifeProductDesign({
                     shouldDirty: true,
                     shouldValidate: true,
                 });
+            },
+        },
+        CALCULATE_PREMIUM: {
+            loading: 'button',
+            mode: 'latest-read',
+            execute: async (signal) => {
+                if (!calculatePremium) return;
+                const input = variant.schema.safeParse(getValues());
+                if (!input.success) {
+                    setPremiumCalculation({ status: 'error' });
+                    return;
+                }
+                const inputKey = premiumCalculationKey(input.data);
+                if (!inputKey) throw Error('Invalid calculation input');
+                const pending: PremiumCalculationState = { status: 'loading', inputKey };
+                setPremiumCalculation(pending);
+                try {
+                    const result = premiumCalculationSchema.parse(
+                        await awaitAbortable(
+                            calculatePremium(structuredClone(input.data), signal),
+                            signal,
+                        ),
+                    );
+                    if (result.currency !== input.data.lifeDesign?.currency)
+                        throw Error('Calculation currency mismatch');
+                    if (signal.aborted) return;
+                    setPremiumCalculation((current) =>
+                        current !== pending
+                            ? current
+                            : premiumCalculationKey(getValues()) === inputKey
+                              ? { status: 'ready', inputKey, result: Object.freeze(result) }
+                              : undefined,
+                    );
+                } catch {
+                    setPremiumCalculation((current) =>
+                        current === pending ? { status: 'error', inputKey } : current,
+                    );
+                }
             },
         },
     });
@@ -69,9 +118,14 @@ export function LifeProductDesign({
                         'field.lifeDesign.exchangeRate': foreign ? 'JPY / ' + currency : undefined,
                         'field.lifeDesign.desiredPayment': receiptUnit || undefined,
                     }}
+                    disabledActions={[
+                        ...(!calculatePremium || actions.busy ? ['CALCULATE_PREMIUM'] : []),
+                        ...(actions.busy ? ['RESET_DESIGN'] : []),
+                    ]}
                     runAction={(id) => {
-                        if (id !== 'RESET_DESIGN') throw Error('Unregistered Life action: ' + id);
-                        void actions.run(id);
+                        if (id === 'RESET_DESIGN' || id === 'CALCULATE_PREMIUM')
+                            void actions.run(id);
+                        else throw Error('Unregistered Life action: ' + id);
                     }}
                 />
             </Stack>

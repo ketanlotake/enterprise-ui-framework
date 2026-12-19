@@ -1,5 +1,6 @@
 'use client';
 import type { ApplicationInput } from '@company/data-access';
+import type { ConfiguredSummaryField } from '@framework/configuration';
 import { useState } from 'react';
 import { tenantPath } from '@workspace/scope';
 import type { AppContext } from '@company/platform-context';
@@ -25,7 +26,14 @@ import { APPLICATION_STEPS } from '@workspace/application-workflow';
 type StartData = { payment: ApplicationInput['payment'] };
 function ConfirmationScreen({
     input,
-}: ScreenProps<ConfirmationInput & { sections: RenderedSections }, AppContext, StartData>) {
+}: ScreenProps<
+    ConfirmationInput & {
+        sections: RenderedSections;
+        summaryFields?: readonly ConfiguredSummaryField[];
+    },
+    AppContext,
+    StartData
+>) {
     const { variant, state } = input;
     const [confirmed, setConfirmed] = useState(false);
     const { actions, pending, complete, edit } = useConfirmationActions(input, confirmed);
@@ -61,6 +69,7 @@ function ConfirmationScreen({
                                     data={state.snapshot}
                                     onEdit={complete ? undefined : () => edit('coverage')}
                                     disabled={pending}
+                                    summaryFields={input.summaryFields}
                                 />
                             ),
                         }}
@@ -169,8 +178,10 @@ export const confirmationDefinition = defineScreen({
 export function ConfirmationEntry({
     sections,
     payment,
+    summaryFields,
 }: {
     sections: RenderedSections;
+    summaryFields?: readonly ConfiguredSummaryField[];
     payment: ApplicationInput['payment'];
 }) {
     const session = useWorkflowSession(SCREEN_IDS.confirmation);
@@ -193,6 +204,7 @@ export function ConfirmationEntry({
                 submissionUnconfirmed: session.navigation.submissionUnconfirmed,
                 sections,
                 serverPayment: payment,
+                summaryFields,
             }}
         />
     );

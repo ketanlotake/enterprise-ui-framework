@@ -149,3 +149,5 @@ See [ADR-016](decisions/ADR-016.md). Protected pages resolve access once, use an
 ## Hybrid consolidation
 
 See [ADR-017](decisions/ADR-017.md) for screen-owned composers, client ownership, transport split, test-only aggregation and preserved compatibility paths.
+
+A101 and A102 own independent product-specific calculated output summaries using the same generic renderer. The Life Policy layout starts empty; only a validated injected calculation response populates the mounted workflow result. A102 displays matching data without recalculation. The portal does not connect a live insurer calculation service. See [ADR-025](decisions/ADR-025.md).

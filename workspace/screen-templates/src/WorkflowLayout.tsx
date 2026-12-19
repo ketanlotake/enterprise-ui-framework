@@ -9,6 +9,7 @@ import {
 } from '@framework/design-system';
 import { useScreenTemplate, SectionExpansionContext } from './context';
 import { StepFrame, ActionBar } from '@framework/screen-templates';
+import type { ConfiguredSummaryField } from '@framework/configuration';
 
 // Static, translucent-looking surfaces: no live blur, animation or image assets.
 const surface = {
@@ -337,6 +338,51 @@ export function SummaryRows({ rows }: { rows: readonly (readonly [string, string
         </Box>
     );
 }
+/** Standard read-only projection of configured fields and separately supplied runtime values. */
+export function ConfiguredSummary({
+    title,
+    fields,
+    data,
+    message,
+}: {
+    title: string;
+    fields: readonly ConfiguredSummaryField[];
+    data?: Readonly<Record<string, string | number | null | undefined>>;
+    message?: string;
+}) {
+    const { screenId, configuration } = useScreenConfiguration();
+    const visibleFields = fields.filter(
+        (field) => configuration[screenId + '.' + field.id]?.visible !== false,
+    );
+    const display = ({ name, format }: ConfiguredSummaryField) => {
+        const value = data && Object.hasOwn(data, name) ? data[name] : undefined;
+        if (value == null || value === '') return '—';
+        if (typeof value !== 'number') return value;
+        if (format === 'currency') {
+            const currency = data?.currency;
+            return typeof currency === 'string' && /^[A-Z]{3}$/.test(currency)
+                ? new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(value)
+                : String(value);
+        }
+        return format === 'percent' ? String(value) + '%' : String(value);
+    };
+    const rows = visibleFields.map(
+        (field) => [field.label, display(field), field.id.slice(4)] as const,
+    );
+    const cardStyle = { ...surface, p: 2 };
+    return (
+        <Paper component="section" aria-label={title} variant="outlined" sx={cardStyle}>
+            <Typography component="h2" variant="h6" sx={{ mb: 1 }}>
+                {title}
+            </Typography>
+            <SummaryRows rows={rows} />
+            <Typography role="status" variant="caption" color="text.secondary" display="block">
+                {message}
+            </Typography>
+        </Paper>
+    );
+}
+
 export function BaseWorkflowActions({ children }: { children: ReactNode }) {
     const template = useScreenTemplate();
     return (
