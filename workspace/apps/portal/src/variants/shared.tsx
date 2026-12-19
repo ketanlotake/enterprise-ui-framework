@@ -2,7 +2,7 @@
 import { defineApplicationVariant, StandardCoverage, ApplicationWorkflow, type ApplicationVariant, type CoverageComponent, type ProductDesign, type PanelExtensions, type ProductValidation } from '@company/application';
 import { EmploymentSection } from '@company/tenants';
 import { scopeKey, type AppContext, type ProductId, type TenantId } from '@workspace/scope';
-import { SCREEN_IDS } from '#workspace/screen-ids';
+import { SCREEN_IDS } from '#workspace/screen-identities';
 import type { ApplicationConfiguration } from '@workspace/configuration-types';
 import { createConfigurationCache } from '@framework/configuration';
 /** Product-local executable registration; only the selected lazy host imports its implementations. */

@@ -102,10 +102,7 @@
       ],
       "#framework/workflow-transition": ["framework/client/screen-engine/src/workflow-transition.ts"],
       "#workspace/screen-identities": ["workspace/screens/metadata/identities.ts"],
-      "#workspace/screen-metadata": ["workspace/screens/metadata/catalogue.server.ts"],
-      "#workspace/screen-ids": [
-        "workspace/tenants/catalogue/src/screen-ids.ts"
-      ]
+      "#workspace/screen-metadata": ["workspace/screens/metadata/catalogue.server.ts"]
     }
   }
 }

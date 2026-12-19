@@ -2,7 +2,7 @@
 import { defineScreen, noInitialization, ScreenRuntime, type ScreenProps } from '@company/screen-engine';
 import type { ReactNode } from 'react';
 import { PageTemplate, FormSection, ScreenTemplateProvider } from '@company/screen-templates';
-import { SCREEN_IDS } from '../catalogue';
+import { SCREEN_IDS } from '#workspace/screen-identities';
 import { ComponentConfigurationProvider } from '@framework/design-system';
 import type { AppContext } from '@workspace/scope';
 import type { PageConfiguration } from '@workspace/configuration-types';

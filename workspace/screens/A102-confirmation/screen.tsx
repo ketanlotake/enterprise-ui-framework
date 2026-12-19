@@ -6,7 +6,7 @@ import { scopeKey, tenantPath } from '@workspace/scope';
 import type { AppContext } from '@company/platform-context';
 import { defineScreen, useScreenActions, ActionRegion, type ScreenProps } from '@company/screen-engine';
 import type { ApplicationVariant } from '../application-workflow/src/model';
-import { SCREEN_IDS } from '../catalogue';
+import { SCREEN_IDS } from '#workspace/screen-identities';
 import { WorkflowFrame, WorkflowColumns, WorkflowActions } from '@company/screen-templates';
 import { AppButton, useComponentPresentation } from '@company/design-system';
 import { Alert, Box, Checkbox, FormControlLabel, Typography } from '@mui/material';

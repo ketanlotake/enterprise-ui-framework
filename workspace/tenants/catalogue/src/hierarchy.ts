@@ -2,7 +2,6 @@ import { createConfigurationCache, configurationKey } from '#framework/configura
 import { tenantCatalogue } from './configuration/index.ts';
 import { resolvePolicy, type EffectivePolicy } from './configuration/policy.ts';
 import { CONFIGURATION_VERSION, supportsScope, tenantPath, type TenantId, type ProductId } from './scope.ts';
-export * from './scope.ts';
 export type { EffectivePolicy };
 const resolveCached=createConfigurationCache<EffectivePolicy>(()=>true,128);
 export const policyCacheStats=resolveCached.stats;

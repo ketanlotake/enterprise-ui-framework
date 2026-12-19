@@ -51,4 +51,12 @@ The feature branch localizes the five screen metadata descriptors and their spar
 
 ## Conditional screen flow
 
-PR #10 merged after all required CI passed. The subsequent feature branch adds typed guarded workflow result selection, entry presentation after START (A102), and live scoped query-driven presentation (A105). Dynamic patches are UI-only and instance-local; no new API or generated registry. See [conditional screen flow](conditional-screen-flow.md). Latest CI and owner review required.
+PR #10 merged after all required CI passed. The subsequent feature branch adds typed guarded workflow result selection, entry presentation after START (A102), and live scoped query-driven presentation (A105). Dynamic patches are UI-only and instance-local; no new API or generated registry. See [conditional screen flow](conditional-screen-flow.md). PR #11 merged after full CI passed.
+
+## Repository cleanup increment
+
+Removed the obsolete global configuration aggregation and indexes, unused compatibility contracts and screen ID forwarding modules. Both compiler and runtime now resolve the screen-local configuration; the two existing generated outputs remain subject to byte-for-byte verification. Removed the unused mock fixture module and the Zustand dependency used only for a navigation toggle; local React state preserves the menu and per-workspace QueryClient isolation remains. See [cleanup audit](cleanup-audit.md). Latest cleanup CI and owner review required.
+
+## Deferred engineering standards (cleanup roadmap Phase 2)
+
+Recorded in [future scope](future-scope.md). All engineering standards improvements are deferred; this is distinct from the system-design persistence Phase 2 above. No implementation is included in the cleanup PR.

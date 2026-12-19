@@ -41,3 +41,7 @@ Every new screen declares START (use noInitialization for prepared input); the g
 ## Conditional behavior
 
 Use ordinary React for local conditions. For a coordinated screen presentation change, declare a small local conditional rule against typed input/START data or current query facts. For navigation, use an ordered guard in the owning workflow and dispatch typed validated outcomes. Keep static hierarchy caches separate from live presentation; see [conditional screen flow](conditional-screen-flow.md).
+
+## Cleanup baseline
+
+Use `#workspace/screen-identities` for numbered screen references; obsolete forwarding modules were removed. The presentation resolver requires a screen ID, and new screen overrides must not recreate a global full-scope index. Shared state should be justified by actual consumers; use React state for local controls and TanStack Query for server data. See [cleanup audit](cleanup-audit.md).
