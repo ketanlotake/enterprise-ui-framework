@@ -7,7 +7,9 @@
 | `workspace/tenants/catalogue/src/configuration/tenants/**/tenant.ts` | Identity/parent, branding, business policy and tenant-product policy |
 | `workspace/tenants/catalogue/src/configuration/products/<product>/definition.ts` | Coverage, design capability, optional eligible tenants and alternate coverage variants |
 | `workspace/screens/<screen>/identity.ts` | Stable screen ID, key, name and folder |
-| `workspace/screens/<screen>/configuration.server.ts` | Supported templates, local component IDs, required slots and sparse presentation/structural overrides |
+| `workspace/screens/<screen>/configuration.server.ts` | Common supported templates, local component IDs and required slots |
+| `workspace/screens/<screen>/configuration/{products,tenants}/` | Explicit scoped rules and composition fragments |
+| `workspace/screens/<screen>/configuration/rules.server.ts` | Registered lazy rule module loaders |
 | `workspace/screens/registry/identities.ts`, `catalogue.server.ts` | Small explicit screen references |
 
 The source of truth is modular TypeScript, not application JSON. Tenant/product definitions must not duplicate screen-specific settings. Generic contracts and resolver logic live in framework; workspace supplies actual business IDs and values. See [screen metadata](screen-owned-configuration.md) for authoring examples.
@@ -28,18 +30,18 @@ flowchart LR
 | Source | Result |
 | --- | --- |
 | `scope.ts`, `manager.ts`, `configuration/policy.ts` | Eligible exact scope, ancestry, effective policy and pure policy resolution |
-| `configuration/layers.ts` | Screen-local indexes, qualified component IDs; built lazily per screen |
+| `configuration/layers.ts` | Load selected rule modules; match selectors, qualify component IDs and compose indexed fragments |
 | `configuration/screen-resolver.ts` | Combined per-screen presentation and template resolution; fresh results per execution |
 | `configuration/composition.ts` | A101/A102 ordered required section plans |
 | `manager.ts`, `snapshot.ts` | Immutable application or page snapshot |
 
-For each snapshot, manager creates a validated screen resolver, reuses its ancestry, resolves policy, then resolves components and templates together for each application screen before resolving composition. The public resolver functions remain available; the serialized snapshot is unchanged.
+For each snapshot, manager creates a validated screen resolver, loads only the requested screen's selected rule modules, evaluates selectors, then resolves components, template and composition together. The asynchronous resolver preserves the serialized snapshot shape.
 
-All files in the table are under `workspace/tenants/catalogue/src`. After authorization, application routes receive scope, ancestry, policy, component map for A101–A103, A101/A102 composition and three templates. Standalone routes receive just their own components and template. The client receives serializable metadata, not the full server catalogue or React functions. No additional configuration HTTP call. The selected host binds the actual React components and schema. See [A101 worked outputs](a101-execution-walkthrough.md).
+All files in the table are under `workspace/tenants/catalogue/src`. After authorization, application entry receives scope, ancestry, policy and only A101's configuration; transitions resolve only the committed destination screen. Standalone routes receive just their own components and template. The client receives serializable metadata, not the full server catalogue or React functions. No additional configuration HTTP call. The selected host binds the actual React components and schema. See [A101 worked outputs](a101-execution-walkthrough.md).
 
-## 3. Inheritance
+## 3. Explicit rule composition
 
-Common → product → root tenant → root/product → child tenant → child/product (repeat down ancestry). Later explicit presentation properties win subject to protected business/visibility constraints. Source declaration order does not determine scope precedence. Product eligibility is an exact optional allowlist; no child inheritance of eligibility. User authorization remains independent.
+Common → product → matching tenant-group → matching tenant-group/product → exact tenant → exact tenant/product. Group membership is explicit; exact tenant rules do not inherit. Matched fragments retain deterministic scope precedence and protected business/visibility constraints. Policy and branding inheritance remain separate. Product eligibility is an exact optional allowlist; no child inheritance of eligibility. User authorization remains independent.
 
 Example Delta-12 Life: coverage narrowed to 20m by tenant policy; mandatory employer inherited from Delta Life; A101 tabbed layout and AUD currency default from screen metadata. No copied screen or tenant-wide presentation manifest.
 
@@ -64,7 +66,7 @@ No generated global screen/component/template/workflow registry. Next imports au
 
 ## 5. Performance and lifetime
 
-Static screen-local indexes are constructed at module initialization from finite authored definitions. Each request resolves only applicable layers and returns a fresh immutable snapshot. There is no LRU, cache key for resolved results, eviction or hit/miss metric. Product variants are created for the current journey; no cross-journey variant registry retains them. Existing stage timing and production browser/load tests remain applicable. Core tests verify deterministic values, independent result identity, indexed/unindexed parity and scope isolation. See [ADR-015](decisions/ADR-015.md).
+Only literal lazy loader references are registered at module initialization. Each request loads the selected product and tenant rule modules for one screen, composes matching fragments and returns a fresh immutable snapshot. There is no LRU, cache key for resolved results, eviction or hit/miss metric. Product variants are created for the current journey; no cross-journey variant registry retains them. Existing stage timing and production browser/load tests remain applicable. Core tests verify deterministic values, independent result identity, indexed/unindexed parity and scope isolation. See [ADR-015](decisions/ADR-015.md).
 
 ## 6. Format and safety boundaries
 

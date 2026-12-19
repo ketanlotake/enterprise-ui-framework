@@ -4,7 +4,7 @@ Status: implemented demo; options and rules are provisional, not approved insura
 
 ## 1. Sources and data contract
 
-Sources: [Life UI](../../workspace/products/life/src/index.tsx), [Zod model](../../workspace/services/data-access/src/contracts/life-design.ts), [API contract](../../workspace/contracts/openapi.yaml). Payload is nested under lifeDesign; A101 field IDs are A101.field.lifeDesign.<key>, and A102 row IDs use A102.row.lifeDesign.<key>.
+Sources: [Life UI](../../workspace/screens/A101-information-registration/client/products/life.tsx), [Zod model](../../workspace/services/data-access/src/contracts/life-design.ts), [API contract](../../workspace/contracts/openapi.yaml). Payload is nested under lifeDesign; A101 field IDs are A101.field.lifeDesign.<key>, and A102 row IDs use A102.row.lifeDesign.<key>.
 
 ## 2. Fields and validation
 

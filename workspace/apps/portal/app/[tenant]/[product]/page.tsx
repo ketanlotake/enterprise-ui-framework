@@ -34,7 +34,7 @@ export default async function Dashboard({
             <DashboardScreen
                 ctx={ctx}
                 count={count}
-                configuration={resolvePageConfiguration(authorized, SCREEN_IDS.dashboard)}
+                configuration={await resolvePageConfiguration(authorized, SCREEN_IDS.dashboard)}
             />
         </WorkspacePage>
     );

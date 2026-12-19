@@ -4,6 +4,8 @@ const fieldPrefix = SCREEN_IDS.registration + '.field.';
 import {
     screenMetadata,
     screenIdentities,
+    screenRuleLoaders,
+    loadAllScreenRules,
 } from '../workspace/screens/registry/catalogue.server.ts';
 // Discovery validates author-owned descriptors; it does not generate registries.
 const screenRoot = new URL('../workspace/screens/', import.meta.url);
@@ -57,7 +59,11 @@ import {
 } from '../workspace/tenants/catalogue/src/configuration/composition.ts';
 import { templateDefinitions } from '../workspace/tenants/catalogue/src/configuration/contracts.ts';
 import { resolvePolicy } from '../workspace/tenants/catalogue/src/configuration/policy.ts';
-import { configurationForScreen } from '../workspace/tenants/catalogue/src/configuration/layers.ts';
+import {
+    configurationForScreen,
+    loadConfigurationForScreen,
+    rulePatch,
+} from '../workspace/tenants/catalogue/src/configuration/layers.ts';
 import {
     createHierarchy,
     resolveComponentConfiguration,
@@ -70,11 +76,27 @@ const catalogue = tenantCatalogue,
 const productTenants = buildProductTenantRestrictions(hierarchy.ids, productRegistrations);
 // Validate every authored scope and component before resolving eligible screens.
 for (const [id, descriptor] of Object.entries(screenMetadata)) {
-    configurationForScreen(id); // includes duplicate scope detection
+    const rules = await loadAllScreenRules(id);
+    configurationForScreen(id, rules); // includes duplicate scope detection
+    const folder = descriptor.identity.folder;
+    for (const kind of ['products', 'tenants']) {
+        const directory = new URL(folder + '/configuration/' + kind + '/', screenRoot);
+        const files = existsSync(directory)
+            ? readdirSync(directory)
+                  .filter((name) => name.endsWith('.ts'))
+                  .sort()
+            : [];
+        const owners = Object.keys(screenRuleLoaders[id]?.[kind] ?? {});
+        const registered = owners.map((name) => name + '.ts').sort();
+        if (JSON.stringify(files) !== JSON.stringify(registered)) {
+            throw Error('Unregistered screen rule module: ' + id + '/' + kind);
+        }
+    }
     for (const product of Object.keys(descriptor.productComponents))
         if (!products.includes(product))
             throw Error('Unknown component product: ' + id + '/' + product);
-    for (const patch of descriptor.overrides) {
+    for (const rule of rules) {
+        const patch = rulePatch(rule);
         const { tenantId, productId } = patch;
         if (
             (tenantId !== undefined && !hierarchy.has(tenantId)) ||
@@ -108,12 +130,13 @@ for (const tenantId of hierarchy.ids)
                 if (!products.includes(key)) throw Error('Unknown tenant product ' + key);
         }
         const policy = resolvePolicy(catalogue, tenantId, productId, ancestry);
-        for (const id of Object.keys(compositionDefinitions))
-            resolveScreenComposition(scope, ancestry, id);
         const eligible = productAllowsTenant(productTenants, tenantId, productId);
         let registrationComponents;
         for (const [id, def] of Object.entries(templateDefinitions)) {
-            const index = configurationForScreen(id);
+            const index = await loadConfigurationForScreen(id, scope, ancestry);
+            if (Object.hasOwn(compositionDefinitions, id)) {
+                resolveScreenComposition(scope, ancestry, id, index);
+            }
             const components = resolveComponentConfiguration(
                 selectScopedLayers(index.components, scope, ancestry),
                 scope,

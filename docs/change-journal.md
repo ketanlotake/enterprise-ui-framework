@@ -121,3 +121,6 @@ Extend existing action, conditional presentation and screen-entry contracts, plu
 ### Current-screen cleanup (2026-12-14 JST)
 
 Reviewed A101–A105 and their shared presentation consumers. Removed screen-to-screen type forwarding and unused implementation exports; A101 selects one registered panel component instead of creating every panel's JSX; A102 shares one existing controller between review and submitted-details mode; A105 invokes refresh directly and delegates table markup to the existing EnterpriseTable. Regression coverage retains the mandatory name column, scoped column labels/order logic, empty/filter/refresh behavior and existing action semantics. Kept A103 composer signature, documented A104 workspace details, explicit metadata, reusable framework capabilities and tests. No new generic provider or framework layer, backend or navigation changes. Full CI and visual acceptance pending.
+
+
+2026-12-15 — Screen-owned rule composition (ADR-018, PR #44): removed standalone product UI packages, relocated implementations to owning screens, extracted shared helpers, and introduced explicit scope rules and lazy module loading. Existing backend contracts and generated policy export retained. CI and owner review required before merge. See [decision](decisions/ADR-018.md).

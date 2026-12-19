@@ -19,6 +19,15 @@ export type ScreenOverride<
     components?: Readonly<Partial<Record<Id, ComponentPresentation>>>;
     composition?: readonly CompositionOperation[];
 }>;
+/** Declarative selectors select fragments explicitly, rather than inheriting UI patches. */
+export type ScreenRule = Readonly<{
+    when: Readonly<{ productId?: string; tenantId?: string; tenantGroup?: string }>;
+    apply: Omit<ScreenOverride, 'tenantId' | 'productId'>;
+}>;
+export type ScreenRuleLoaders = Readonly<{
+    products: Readonly<Record<string, () => Promise<{ default: readonly ScreenRule[] }>>>;
+    tenants: Readonly<Record<string, () => Promise<{ default: readonly ScreenRule[] }>>>;
+}>;
 export type ProductSlot = Readonly<{ id: string; rendererSuffix: string }>;
 export type ScreenComposition = Readonly<{
     registry: CompositionRegistry;
@@ -47,7 +56,6 @@ export function defineScreenMetadata<
     componentIds: C;
     productComponents: P;
     composition?: O;
-    overrides: readonly ScreenOverride<C[number] | P[keyof P][number], T[number], S[number]>[];
 }) {
     return Object.freeze(definition);
 }

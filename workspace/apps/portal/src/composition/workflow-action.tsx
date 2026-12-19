@@ -38,7 +38,7 @@ export async function advanceApplication(tenant: string, product: string, input:
         throw error;
     }
     const { payment, ...acknowledgement } = committed;
-    const screen = resolveApplicationScreen(context, acknowledgement.screenId);
+    const screen = await resolveApplicationScreen(context, acknowledgement.screenId);
     return {
         ...acknowledgement,
         view: composeApplicationScreen(screen, payment, acknowledgement.receiptId),
