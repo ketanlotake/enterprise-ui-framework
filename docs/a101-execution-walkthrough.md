@@ -15,7 +15,7 @@ Page()
 ├── resolveApplicationEntry() [portal delegates to catalogue]
 │   ├── createScreenResolver()
 │   ├── resolvePolicy()
-│   └── activeScreen()
+│   └── resolveActiveScreen()
 │       ├── resolver.resolve(A101)
 │       └── resolveScreenComposition()
 ├── toBrowserContext()
@@ -51,7 +51,7 @@ Page()
 RegistrationScreen (form submit)
 └── actions.run("NEXT")
     └── runResult("NEXT")
-        └── review() [React Hook Form handleSubmit]
+        └── validateAndContinue() [React Hook Form handleSubmit]
             ├── Validate form with effective variant schema
             ├── Invalid: show errors; remain on A101
             └── dispatch(REGISTRATION_COMPLETED)
@@ -100,7 +100,7 @@ Paths are relative to the repository root.
 | Page | `workspace/apps/portal/app/[tenant]/[product]/application/page.tsx` |
 | requirePermission / resolveAuthorizedContext | `workspace/apps/portal/src/access/context.ts` |
 | Portal configuration entry | `workspace/apps/portal/src/composition/configuration.ts` |
-| resolveApplicationEntry / activeScreen / resolveApplicationScreen | `workspace/tenants/catalogue/src/manager.ts` |
+| resolveApplicationEntry / resolveActiveScreen / resolveApplicationScreen | `workspace/tenants/catalogue/src/manager.ts` |
 | createScreenResolver | `workspace/tenants/catalogue/src/configuration/screen-resolver.ts` |
 | resolvePolicy / resolveScreenComposition | `workspace/tenants/catalogue/src/configuration/policy.ts`, `workspace/tenants/catalogue/src/configuration/composition.ts` |
 | WorkspacePage / ApplicationComposition / composeApplicationScreen | `workspace/apps/portal/src/composition/workspace-page.tsx`, `workspace/apps/portal/src/composition/application-composition.tsx`, `workspace/apps/portal/src/composition/compose-application-screen.tsx` |

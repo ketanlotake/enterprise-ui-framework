@@ -21,22 +21,22 @@ export function configurationForScreen(id: TemplateScreenId, rules: readonly Scr
     if (!Object.hasOwn(screenMetadata, id)) throw Error('Unknown screen: ' + id);
     const screen = screenMetadata[id];
     const patches = rules.map(rulePatch);
-    const scopes = new Set<string>();
+    const scopeKeys = new Set<string>();
     for (const patch of patches) {
         const key = configurationKey(patch.tenantId, patch.productId);
-        if (scopes.has(key)) throw Error('Duplicate screen override: ' + id + '/' + key);
-        scopes.add(key);
+        if (scopeKeys.has(key)) throw Error('Duplicate screen override: ' + id + '/' + key);
+        scopeKeys.add(key);
     }
-    const components: ComponentLayer[] = patches.flatMap((p) =>
-        p.components
+    const components: ComponentLayer[] = patches.flatMap((patch) =>
+        patch.components
             ? [
                   {
-                      tenantId: p.tenantId,
-                      productId: p.productId,
+                      tenantId: patch.tenantId,
+                      productId: patch.productId,
                       components: Object.fromEntries(
-                          Object.entries(p.components)
-                              .filter(([, v]) => v !== undefined)
-                              .map(([local, v]) => [id + '.' + local, v]),
+                          Object.entries(patch.components)
+                              .filter(([, presentation]) => presentation !== undefined)
+                              .map(([localId, presentation]) => [id + '.' + localId, presentation]),
                       ) as ComponentLayer['components'],
                   },
               ]
@@ -44,32 +44,44 @@ export function configurationForScreen(id: TemplateScreenId, rules: readonly Scr
     );
     const templates: TemplateLayer[] = [
         { screens: { [id]: { templateId: screen.templates[0] } } },
-        ...patches.flatMap((p) =>
-            p.template
-                ? [{ tenantId: p.tenantId, productId: p.productId, screens: { [id]: p.template } }]
+        ...patches.flatMap((patch) =>
+            patch.template
+                ? [
+                      {
+                          tenantId: patch.tenantId,
+                          productId: patch.productId,
+                          screens: { [id]: patch.template },
+                      },
+                  ]
                 : [],
         ),
     ];
-    const compositions = patches.flatMap((p) =>
-        p.composition
-            ? [{ tenantId: p.tenantId, productId: p.productId, operations: p.composition }]
-            : [],
-    );
-    const runtime = patches.flatMap((p) => {
-        if (p.formComponents) componentTreeIds(p.formComponents);
-        return p.presentation || p.formComponents
+    const compositions = patches.flatMap((patch) =>
+        patch.composition
             ? [
                   {
-                      tenantId: p.tenantId,
-                      productId: p.productId,
-                      presentation: p.presentation,
-                      formComponents: p.formComponents,
+                      tenantId: patch.tenantId,
+                      productId: patch.productId,
+                      operations: patch.composition,
+                  },
+              ]
+            : [],
+    );
+    const runtimeLayers = patches.flatMap((patch) => {
+        if (patch.formComponents) componentTreeIds(patch.formComponents);
+        return patch.presentation || patch.formComponents
+            ? [
+                  {
+                      tenantId: patch.tenantId,
+                      productId: patch.productId,
+                      presentation: patch.presentation,
+                      formComponents: patch.formComponents,
                   },
               ]
             : [];
     });
     return Object.freeze({
-        runtime: indexScopedLayers(runtime),
+        runtime: indexScopedLayers(runtimeLayers),
         components: indexScopedLayers(components),
         templates: indexScopedLayers(templates),
         composition: indexScopedLayers(compositions),

@@ -33,7 +33,7 @@ export const templateDefaults: Omit<ResolvedTemplate, 'templateId'> = Object.fre
     sectionOrder: Object.freeze([]),
 });
 const booleanKeys = ['showProgress', 'showSubtitle', 'sidebarVisible', 'stickyActions'];
-const enums: Record<string, readonly string[]> = {
+const allowedPropertyValues: Record<string, readonly string[]> = {
     sidebarPosition: ['left', 'right', 'top', 'bottom'],
     headerAlign: ['start', 'center'],
     actionAlign: ['start', 'center', 'end'],
@@ -71,9 +71,9 @@ export function resolveTemplateConfiguration(
         for (const [prop, value] of Object.entries(patch)) {
             const valid =
                 (booleanKeys.includes(prop) && typeof value === 'boolean') ||
-                (Object.hasOwn(enums, prop) &&
+                (Object.hasOwn(allowedPropertyValues, prop) &&
                     typeof value === 'string' &&
-                    enums[prop]!.includes(value)) ||
+                    allowedPropertyValues[prop]!.includes(value)) ||
                 (prop === 'templateId' &&
                     typeof value === 'string' &&
                     allowedIds.includes(value)) ||
@@ -85,7 +85,10 @@ export function resolveTemplateConfiguration(
                 (prop === 'sectionOrder' &&
                     Array.isArray(value) &&
                     new Set(value).size === value.length &&
-                    value.every((v) => typeof v === 'string' && allowedSections.includes(v)));
+                    value.every(
+                        (sectionId) =>
+                            typeof sectionId === 'string' && allowedSections.includes(sectionId),
+                    ));
             if (!valid) throw Error('Invalid template property: ' + screenId + '.' + prop);
         }
     }
@@ -102,7 +105,7 @@ export function orderTemplateSections<T extends { id: string }>(
     sectionOrder: readonly string[],
     componentOrder: (id: string) => number | undefined = () => undefined,
 ): T[] {
-    const rank = new Map(sectionOrder.map((id, i) => [id, i]));
+    const rank = new Map(sectionOrder.map((id, index) => [id, index]));
     return items
         .map((item, index) => ({
             item,
@@ -116,5 +119,5 @@ export function orderTemplateSections<T extends { id: string }>(
                 a.order - b.order ||
                 a.index - b.index,
         )
-        .map((x) => x.item);
+        .map(({ item }) => item);
 }

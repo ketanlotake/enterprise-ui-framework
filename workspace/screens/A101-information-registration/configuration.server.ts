@@ -13,8 +13,8 @@ import {
 /** Common screen actions are data; the UI resolves their registered implementations. */
 export const registrationActions = {
     START: { handler: 'noInitialization', loading: 'none' },
-    NEXT: { handler: 'review', loading: 'button' },
-    CLEAR: { handler: 'clear', loading: 'none' },
+    NEXT: { handler: 'validateAndContinue', loading: 'button' },
+    CLEAR: { handler: 'resetRegistration', loading: 'none' },
 } as const;
 
 export const registrationPanelFields = {

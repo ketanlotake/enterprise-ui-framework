@@ -19,41 +19,45 @@ export function resolveComposition(
         if (!registry[id]!.includes(renderer))
             throw Error('Incompatible composition renderer: ' + id + '/' + renderer);
     };
-    const index = (id: string) => {
-        const i = sections.findIndex((section) => section.id === id);
-        if (i < 0) throw Error('Unknown active composition section: ' + id);
-        return i;
+    const findSectionIndex = (id: string) => {
+        const sectionIndex = sections.findIndex((section) => section.id === id);
+        if (sectionIndex < 0) throw Error('Unknown active composition section: ' + id);
+        return sectionIndex;
     };
     const insert = (section: ComposedSection, after: string | null) => {
-        if (sections.some((s) => s.id === section.id))
+        if (sections.some((existing) => existing.id === section.id))
             throw Error('Duplicate composition section: ' + section.id);
-        sections.splice(after === null ? 0 : index(after) + 1, 0, section);
+        sections.splice(after === null ? 0 : findSectionIndex(after) + 1, 0, section);
     };
     for (const section of base) {
         validate(section.id, section.renderer);
-        if (sections.some((s) => s.id === section.id))
+        if (sections.some((existing) => existing.id === section.id))
             throw Error('Duplicate composition section: ' + section.id);
         sections.push({ ...section });
     }
-    for (const op of operations) {
-        switch (op.kind) {
+    for (const operation of operations) {
+        switch (operation.kind) {
             case 'add':
-                validate(op.id, op.renderer);
-                insert({ id: op.id, renderer: op.renderer }, op.after);
+                validate(operation.id, operation.renderer);
+                insert({ id: operation.id, renderer: operation.renderer }, operation.after);
                 break;
             case 'remove':
-                if (required.includes(op.id)) throw Error('Required composition section: ' + op.id);
-                sections.splice(index(op.id), 1);
+                if (required.includes(operation.id))
+                    throw Error('Required composition section: ' + operation.id);
+                sections.splice(findSectionIndex(operation.id), 1);
                 break;
             case 'replace':
-                validate(op.id, op.renderer);
-                sections[index(op.id)] = { id: op.id, renderer: op.renderer };
+                validate(operation.id, operation.renderer);
+                sections[findSectionIndex(operation.id)] = {
+                    id: operation.id,
+                    renderer: operation.renderer,
+                };
                 break;
             case 'move': {
-                if (op.after === op.id)
-                    throw Error('Composition section cannot anchor to itself: ' + op.id);
-                const [section] = sections.splice(index(op.id), 1);
-                insert(section!, op.after);
+                if (operation.after === operation.id)
+                    throw Error('Composition section cannot anchor to itself: ' + operation.id);
+                const [section] = sections.splice(findSectionIndex(operation.id), 1);
+                insert(section!, operation.after);
                 break;
             }
             default:
@@ -61,7 +65,7 @@ export function resolveComposition(
         }
     }
     for (const id of required)
-        if (!sections.some((s) => s.id === id))
+        if (!sections.some((section) => section.id === id))
             throw Error('Required composition section missing: ' + id);
-    return Object.freeze(sections.map((s) => Object.freeze(s)));
+    return Object.freeze(sections.map((section) => Object.freeze(section)));
 }

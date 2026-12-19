@@ -10,17 +10,21 @@ import {
 import type { ConfiguredComponent, ConfiguredField } from '@framework/configuration';
 import { WorkflowSection } from './WorkflowLayout';
 
-type TreeBindings = {
+type FormTreeBindings = {
     units?: Readonly<Record<string, string | undefined>>;
     runAction?: (id: string) => void;
 };
 
-function Field({ node, units, runAction }: { node: ConfiguredField } & TreeBindings) {
+function ConfiguredFieldRenderer({
+    node,
+    units,
+    runAction,
+}: { node: ConfiguredField } & FormTreeBindings) {
     const { control } = useFormContext();
-    const config = useComponentPresentation(node.id);
+    const presentation = useComponentPresentation(node.id);
     const unit = units?.[node.id] ?? node.unit;
     const adornment = unit ? <InputAdornment position="end">{unit}</InputAdornment> : undefined;
-    const field = (
+    const fieldElement = (
         <Controller
             name={node.name}
             control={control}
@@ -28,7 +32,7 @@ function Field({ node, units, runAction }: { node: ConfiguredField } & TreeBindi
                 const { ref, ...binding } = field;
                 const options = node.options?.filter(
                     ([value]) =>
-                        config?.options ||
+                        presentation?.options ||
                         !node.defaultOptions ||
                         node.defaultOptions.includes(value) ||
                         field.value === value,
@@ -63,8 +67,8 @@ function Field({ node, units, runAction }: { node: ConfiguredField } & TreeBindi
         />
     );
     const button = node.button;
-    if (!button) return field;
-    const action = (
+    if (!button) return fieldElement;
+    const actionButton = (
         <AppButton
             configId={button.id}
             configurableVisibility
@@ -80,8 +84,8 @@ function Field({ node, units, runAction }: { node: ConfiguredField } & TreeBindi
     );
     return button.placement === 'below' ? (
         <Stack spacing={1.25} alignItems="flex-start">
-            {field}
-            {action}
+            {fieldElement}
+            {actionButton}
         </Stack>
     ) : (
         <Box
@@ -100,16 +104,19 @@ function Field({ node, units, runAction }: { node: ConfiguredField } & TreeBindi
                 },
             }}
         >
-            {field}
-            {action}
+            {fieldElement}
+            {actionButton}
         </Box>
     );
 }
 
-function RenderNode({ node, ...bindings }: { node: ConfiguredComponent } & TreeBindings) {
-    const config = useComponentPresentation(node.id);
+function ConfiguredNodeRenderer({
+    node,
+    ...bindings
+}: { node: ConfiguredComponent } & FormTreeBindings) {
+    const presentation = useComponentPresentation(node.id);
     if (node.type === 'group') {
-        const columns = config?.columns === 2 ? 'repeat(2,minmax(0,1fr))' : 'minmax(0,1fr)';
+        const columns = presentation?.columns === 2 ? 'repeat(2,minmax(0,1fr))' : 'minmax(0,1fr)';
         return (
             <WorkflowSection configId={node.id} title={node.label} icon="shield">
                 <Box
@@ -128,7 +135,7 @@ function RenderNode({ node, ...bindings }: { node: ConfiguredComponent } & TreeB
     return (
         <Box sx={{ minWidth: 0, gridColumn: node.wide ? '1 / -1' : undefined }}>
             {node.type === 'field' ? (
-                <Field node={node} {...bindings} />
+                <ConfiguredFieldRenderer node={node} {...bindings} />
             ) : (
                 <Typography variant="caption" color="text.secondary">
                     {node.text}
@@ -142,13 +149,13 @@ function RenderNode({ node, ...bindings }: { node: ConfiguredComponent } & TreeB
 export function ConfiguredFormTree({
     nodes,
     ...bindings
-}: { nodes: readonly ConfiguredComponent[] } & TreeBindings) {
+}: { nodes: readonly ConfiguredComponent[] } & FormTreeBindings) {
     return (
         <ConfiguredOrder
             items={nodes.map((node) => ({
                 id: node.id,
                 optional: node.optional,
-                node: <RenderNode node={node} {...bindings} />,
+                node: <ConfiguredNodeRenderer node={node} {...bindings} />,
             }))}
         />
     );

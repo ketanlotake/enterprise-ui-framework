@@ -1,4 +1,4 @@
-import type { TenantCatalogue, Brand, PolicyPatch as Patch, ProductId } from './contracts.ts';
+import type { TenantCatalogue, Brand, PolicyPatch, ProductId } from './contracts.ts';
 import { mainBrand } from './main-brand.ts';
 export type EffectivePolicy = Readonly<{
     coverageOptions: readonly string[];
@@ -13,13 +13,13 @@ export function resolvePolicy(
     productId: ProductId,
     ancestry: readonly string[],
 ): EffectivePolicy {
-    const base = catalogue.products[productId].coverageOptions;
-    let coverageOptions: readonly string[] = base;
+    const productCoverageOptions = catalogue.products[productId].coverageOptions;
+    let coverageOptions: readonly string[] = productCoverageOptions;
     let employerRequired = false;
     let submitLabel = 'Submit application';
     let title: string | undefined;
     let brand: Brand = { ...mainBrand, name: tenantId };
-    function apply(patch?: Patch) {
+    function applyPolicyPatch(patch?: PolicyPatch) {
         if (!patch) return;
         if (patch.coverageOptions !== undefined) coverageOptions = patch.coverageOptions;
         // Mandatory inherited constraints cannot be weakened by a child.
@@ -31,13 +31,13 @@ export function resolvePolicy(
     for (const id of ancestry) {
         const tenant = catalogue.tenants[id]!;
         if (tenant.brand) brand = { ...brand, ...tenant.brand };
-        apply(tenant.settings);
-        apply(tenant.products?.[productId]);
+        applyPolicyPatch(tenant.settings);
+        applyPolicyPatch(tenant.products?.[productId]);
     }
     if (
         !coverageOptions.length ||
         new Set(coverageOptions).size !== coverageOptions.length ||
-        !coverageOptions.every((v) => base.includes(v))
+        !coverageOptions.every((option) => productCoverageOptions.includes(option))
     )
         throw new Error('Invalid coverage options');
     return Object.freeze({

@@ -27,12 +27,12 @@ export async function resolveAuthorizedContext(
         throw new RequestError(404);
     const userId = await measureServerStage('session', getUser);
     if (!userId) throw new RequestError(401);
-    const ctx = await measureServerStage('backend-context', () =>
+    const context = await measureServerStage('backend-context', () =>
         getContext({ tenantId: tenant, productId: product, userId, requestId }),
     );
-    if (ctx.tenantId !== tenant || ctx.productId !== product || ctx.userId !== userId)
+    if (context.tenantId !== tenant || context.productId !== product || context.userId !== userId)
         throw new RequestError(403);
-    return ctx as AuthorizedContext;
+    return context as AuthorizedContext;
 }
 
 export async function requireContext(tenant: string, product: string) {
@@ -50,7 +50,7 @@ export async function requireContext(tenant: string, product: string) {
 }
 
 export async function requirePermission(tenant: string, product: string, permission: Permission) {
-    const ctx = await requireContext(tenant, product);
-    if (!can(ctx, permission)) notFound();
-    return ctx;
+    const context = await requireContext(tenant, product);
+    if (!can(context, permission)) notFound();
+    return context;
 }

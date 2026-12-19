@@ -61,7 +61,7 @@ export function evaluatePresentationCondition(
         return condition.any.some((item) => evaluatePresentationCondition(item, facts));
     if ('not' in condition) return !evaluatePresentationCondition(condition.not, facts);
     const actual = readFact(facts, condition.path);
-    const empty = actual === undefined || actual === null || actual === '';
+    const isEmpty = actual === undefined || actual === null || actual === '';
     switch (condition.operator) {
         case 'equals':
             return actual === condition.value;
@@ -70,9 +70,9 @@ export function evaluatePresentationCondition(
         case 'in':
             return condition.value.some((value) => actual === value);
         case 'notEmpty':
-            return !empty;
+            return !isEmpty;
         case 'isEmpty':
-            return empty;
+            return isEmpty;
         case 'exists':
             return actual !== undefined;
         default:
@@ -97,14 +97,14 @@ export function mergeDeclarativePresentation(
     specs: readonly DeclarativePresentationSpec[],
 ): DeclarativePresentationSpec | undefined {
     if (!specs.length) return undefined;
-    const ids = specs.flatMap((spec) => spec.ids);
-    const optional = specs.flatMap((spec) => spec.optionalVisibility ?? []);
-    const fields = specs.flatMap((spec) => spec.dynamicFields ?? []);
+    const componentIds = specs.flatMap((spec) => spec.ids);
+    const optionalComponentIds = specs.flatMap((spec) => spec.optionalVisibility ?? []);
+    const dynamicFieldIds = specs.flatMap((spec) => spec.dynamicFields ?? []);
     const rules = specs.flatMap((spec) => spec.rules);
     return Object.freeze({
-        ids: Object.freeze([...new Set(ids)]),
-        optionalVisibility: Object.freeze([...new Set(optional)]),
-        dynamicFields: Object.freeze([...new Set(fields)]),
+        ids: Object.freeze([...new Set(componentIds)]),
+        optionalVisibility: Object.freeze([...new Set(optionalComponentIds)]),
+        dynamicFields: Object.freeze([...new Set(dynamicFieldIds)]),
         rules: Object.freeze(rules),
     });
 }
@@ -168,11 +168,11 @@ export function resolveConditionalPresentation<Facts, Id extends string>(
         .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0) || a.index - b.index);
     const result: Record<string, ComponentPresentation> = { ...base };
     for (const { rule } of applicable) {
-        const matches =
+        const conditionMatches =
             typeof rule.when === 'function'
                 ? rule.when(facts)
                 : evaluatePresentationCondition(rule.when, facts);
-        if (!matches) continue;
+        if (!conditionMatches) continue;
         const patches =
             typeof rule.components === 'function' ? rule.components(facts) : rule.components;
         for (const [id, value] of Object.entries(patches) as [
@@ -183,7 +183,7 @@ export function resolveConditionalPresentation<Facts, Id extends string>(
             if (!ids.has(id) || !/^[-\w]+(?:\.[-\w]+)+$/.test(id))
                 throw Error('Unknown dynamic component: ' + id);
             for (const [key, v] of Object.entries(value)) {
-                const fieldProperty = [
+                const isFieldConstraint = [
                     'required',
                     'readOnly',
                     'options',
@@ -193,7 +193,7 @@ export function resolveConditionalPresentation<Facts, Id extends string>(
                     'maxLength',
                     'validationMessage',
                 ].includes(key);
-                if (fieldProperty && !fields.has(id))
+                if (isFieldConstraint && !fields.has(id))
                     throw Error('Dynamic field constraints not enabled: ' + id);
                 const valid =
                     ((key === 'label' || key === 'description' || key === 'validationMessage') &&
