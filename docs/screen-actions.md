@@ -61,7 +61,7 @@ Lazy preload caches module definitions, never START data or user context. The ac
 | Screen | START |
 | --- | --- |
 | A101 | Explicit noInitialization; form defaults and existing draft supplied by parent workflow |
-| A102 | Check the supplied review snapshot |
+| A102 | Check the supplied review snapshot and prepare payment frequency facts |
 | A103 | Check receipt ID |
 | A104 | Explicit noInitialization; authorized count stays streamed from server |
 | A105 | Fetch required customers through shared scoped TanStack query options; fresh cache reused |
@@ -75,7 +75,7 @@ The application uses existing workflow.ts as a small typed transition function, 
 ```ts
 dispatch({type:'REGISTRATION_COMPLETED', data});
 dispatch({type:'BACK'});
-dispatch({type:'SUBMISSION_COMPLETED', receiptId:receipt.id, snapshot});
+dispatch({type:'SUBMISSION_RESULT', result:{status:'success',receipt}, snapshot});
 ```
 
 A101 validates locally before emitting its event. The workflow freezes the snapshot. A102 owns acknowledgement and API mutation; the workflow accepts completion only for the current reviewed snapshot with a nonempty receipt. Edit/back restores the draft; receipt details cannot re-enter submission. Guards and conditional routing belong in the owning workflow's transition function. Existing application has no extra medical or approval screen; no hypothetical route is registered. Reusable nested subflows and a generic workflow registry remain deferred until a real second journey needs them.
@@ -108,3 +108,7 @@ ActionRegion exposes a status and aria-busy; it is not an automatic modal overla
 ## Verification
 
 Tests cover missing START, no-op fast path, async gating, retry, stable re-render, scope cancellation, lazy preload vs actual entry, action locking, regional status, workflow outcome guards and obsolete receipts. Existing integration and browser regression tests remain required. Run pnpm verify:layout, pnpm verify:docs, pnpm verify:config, pnpm lint, pnpm typecheck, pnpm test:core, pnpm test and pnpm build. CI evidence is linked in PR #9; previous green checks apply only to the earlier action-helper revision. No local full build, device or browser verification is claimed for this revision.
+
+## Conditional response-driven behavior
+
+See [conditional screen flow](conditional-screen-flow.md). The workflow selects an ordered guarded transition from typed submission results; an unconfirmed response stays on A102 with a safe message. A102 applies optional entry presentation after START, and A105 recomputes local conditional presentation after scoped query refresh.

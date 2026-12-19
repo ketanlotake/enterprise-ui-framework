@@ -35,3 +35,6 @@ Framework and generic shared utilities must not embed product, tenant, screen or
 
 ## Screen entry and navigation
 Every numbered screen declares START through defineScreen and renders through ScreenRuntime; use noInitialization explicitly for prepared inputs. START is read-only, replay-safe, and respects scope/cancellation. Keep ordinary component API operations in hooks/services; useScreenActions is optional for coordination, not an action registry. Business workflows alone choose screen destinations from typed outcomes. Preserve validated snapshots, receipt guards, lazy preload and authoritative backend checks. See docs/screen-actions.md and ADR-011.
+
+## Conditional screen flow
+Use typed screen outcomes and pure ordered guards in the owning workflow. Conditional screen presentation is optional, local executable TypeScript; evaluate after START or from live component query/form facts. Never store user-specific presentation in a shared configuration cache, import server metadata into the client, or bypass business validation/authorization through UI patches. Use explicit optional-visibility IDs and allowlisted UI properties. Do not register arbitrary component APIs or introduce a rule DSL. See docs/conditional-screen-flow.md and ADR-013.

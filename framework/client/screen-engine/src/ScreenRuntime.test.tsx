@@ -66,3 +66,23 @@ describe('mandatory screen START',()=>{
         expect(START).toHaveBeenCalledTimes(1);
     });
 });
+
+import { AppButton, ComponentConfigurationProvider } from '@framework/design-system';
+it('lazy START presentation uses previous input and entry result without rerunning START',async()=>{
+    const START=vi.fn(async()=>({available:true}));
+    const definition=defineScreen({
+        id:'example',Component:(_:ScreenProps<{show:boolean},WorkspaceContext,{available:boolean}>)=><AppButton configId="action.continue">Continue</AppButton>,
+        START,presentation:{ids:['action.continue'],rules:[{
+            when:({input,startData})=>input.show&&startData.available,
+            components:{'action.continue':{label:'Ready to continue'}}
+        }]}
+    });
+    const loaded=lazyScreen('example',async()=>definition);
+    const configuration={'example.action.continue':{label:'Default'}};
+    const renderEntry=(show:boolean)=><ComponentConfigurationProvider screenId="example" configuration={configuration}><ScreenRuntime definition={loaded.definition} workspace={workspace} input={{show}}/></ComponentConfigurationProvider>;
+    const {rerender}=render(renderEntry(true));
+    expect(await screen.findByRole('button',{name:'Ready to continue'})).toBeVisible();
+    rerender(renderEntry(false));
+    expect(await screen.findByRole('button',{name:'Default'})).toBeVisible();
+    expect(START).toHaveBeenCalledTimes(1);
+});

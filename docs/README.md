@@ -20,6 +20,7 @@ This is the entry point for the living documentation of the enterprise UI framew
 | Component-driven shared workflow and exceptional composition | [Screen composition](screen-composition.md) |
 | Scoped business screen templates | [Screen template contract](screen-templates.md) |
 | Mandatory START, screen actions and workflow navigation | [Action contract and developer guide](screen-actions.md) |
+| Conditional navigation and reactive presentation | [Conditional screen flow](conditional-screen-flow.md) |
 | UI principles and workflow | [UI workflow](ui-workflow.md) |
 | A101–A105 screen specifications | [Screen catalogue](screens/README.md) |
 | Life product fields and rules | [Life design specification](products/life.md) |

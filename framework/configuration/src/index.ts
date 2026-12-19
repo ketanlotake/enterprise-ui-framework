@@ -42,7 +42,7 @@ export function selectScopedLayers<T>(index:ReadonlyMap<string,T>,scope:{tenantI
 }
 
 /** Generic presentation patches. Business validation and handlers are not data-configurable. */
-export type ComponentPresentation = Readonly<{ label?: string; description?: string; visible?: boolean; order?: number; columns?: 1|2; component?: 'select'|'radio'; variant?: 'text'|'outlined'|'contained'; options?: readonly string[]; defaultValue?: string; required?: boolean; readOnly?: boolean; minLength?: number; maxLength?: number; min?: number; max?: number; precision?: number; expanded?: boolean; validationMessage?: string }>;
+export type ComponentPresentation = Readonly<{ label?: string; description?: string; visible?: boolean; disabled?: boolean; order?: number; columns?: 1|2; component?: 'select'|'radio'; variant?: 'text'|'outlined'|'contained'; options?: readonly string[]; defaultValue?: string; required?: boolean; readOnly?: boolean; minLength?: number; maxLength?: number; min?: number; max?: number; precision?: number; expanded?: boolean; validationMessage?: string }>;
 export type ComponentLayer = Readonly<{ tenantId?: string; productId?: string; components: Readonly<Record<string, ComponentPresentation>> }>;
 export type ComponentConfiguration = Readonly<Record<string, ComponentPresentation>>;
 export function resolveComponentConfiguration(layers: readonly ComponentLayer[], scope: { tenantId: string; productId: string }, ancestry: readonly string[]): ComponentConfiguration {
@@ -59,7 +59,7 @@ export function resolveComponentConfiguration(layers: readonly ComponentLayer[],
         for(const [id,patch] of Object.entries(layer?.components??{})) {
             if(!/^[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)+$/.test(id)) throw new Error('Invalid component ID: '+id);
             for(const [key,value] of Object.entries(patch)) {
-                if(!(['label','description','defaultValue','validationMessage'].includes(key)&&typeof value==='string'||['visible','required','readOnly','expanded'].includes(key)&&typeof value==='boolean'||['order','min','max','minLength','maxLength','precision'].includes(key)&&typeof value==='number'&&Number.isFinite(value)&&(!['minLength','maxLength','precision'].includes(key)||Number.isSafeInteger(value)&&value>=0)||key==='columns'&&(value===1||value===2)||key==='component'&&['select','radio'].includes(String(value))||key==='variant'&&['text','outlined','contained'].includes(String(value))||key==='options'&&Array.isArray(value)&&value.length>0&&value.every(v=>typeof v==='string')&&new Set(value).size===value.length)) throw new Error('Invalid presentation property: '+key);
+                if(!(['label','description','defaultValue','validationMessage'].includes(key)&&typeof value==='string'||['visible','disabled','required','readOnly','expanded'].includes(key)&&typeof value==='boolean'||['order','min','max','minLength','maxLength','precision'].includes(key)&&typeof value==='number'&&Number.isFinite(value)&&(!['minLength','maxLength','precision'].includes(key)||Number.isSafeInteger(value)&&value>=0)||key==='columns'&&(value===1||value===2)||key==='component'&&['select','radio'].includes(String(value))||key==='variant'&&['text','outlined','contained'].includes(String(value))||key==='options'&&Array.isArray(value)&&value.length>0&&value.every(v=>typeof v==='string')&&new Set(value).size===value.length)) throw new Error('Invalid presentation property: '+key);
             }
             const prior=result[id], merged={...prior,...patch};
             if(prior?.required)merged.required=true;
@@ -116,3 +116,5 @@ export function configuredDefaults<T extends object>(source:T,config:ComponentCo
 export * from './templates.ts';
 
 export * from './composition.ts';
+
+export * from './conditional-presentation.ts';

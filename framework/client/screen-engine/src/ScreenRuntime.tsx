@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useId, useState, type ComponentType } from 'react';
 import { Alert, Box, Button, CircularProgress, Stack } from '@mui/material';
+import { ConditionalPresentation } from '@framework/design-system';
+import type { ConditionalPresentationSpec } from '@framework/configuration';
 import type { WorkspaceContext } from '@framework/contracts';
 
 export interface ScreenExecutionContext<C extends WorkspaceContext = WorkspaceContext> {
@@ -17,10 +19,13 @@ export interface ScreenProps<Input, C extends WorkspaceContext = WorkspaceContex
     readonly input: Input;
     readonly startData: Data;
 }
+export type ScreenPresentationFacts<Input,C extends WorkspaceContext,Data>=Readonly<{workspace:C;input:Input;startData:Data}>;
+export type ScreenPresentation<Input,C extends WorkspaceContext,Data>=ConditionalPresentationSpec<ScreenPresentationFacts<Input,C,Data>> & Readonly<{ancestry?:(workspace:C)=>readonly string[]}>;
 export interface ScreenDefinition<Input, C extends WorkspaceContext = WorkspaceContext, Data = void> {
     readonly id: string;
     readonly Component: ComponentType<ScreenProps<Input,C,Data>>;
     readonly START: (context: ScreenStartContext<Input,C>) => Data | Promise<Data>;
+    readonly presentation?:ScreenPresentation<Input,C,Data>;
 }
 /** Explicit, synchronous no-op lifecycle for screens with prepared input. */
 export function noInitialization(): void { return undefined; }
@@ -70,10 +75,19 @@ function ScreenEntry<Input,C extends WorkspaceContext,Data>({definition, workspa
         });
         return () => controller.abort();
     }, [entry, immediate, attempt]);
-    const Component = entry.definition.Component;
     return <div data-screen-id={entry.definition.id} data-screen-status={state.status}>
         {state.status === 'loading' ? <Box role="status" aria-label="Loading screen" sx={{p:4,textAlign:'center'}}><CircularProgress aria-hidden="true"/><Box>Preparing screen…</Box></Box>
             : state.status === 'error' ? <Stack spacing={2} sx={{p:2}}><Alert severity="error">Unable to initialize screen. Please try again.</Alert><Box><Button variant="outlined" onClick={()=>{setState({status:'loading'});setAttempt(n=>n+1);}}>Retry</Button></Box></Stack>
-            : <Component context={entry.context} input={input} startData={state.data}/>}
+            : <ScreenContent definition={entry.definition} context={entry.context} input={input} startData={state.data}/>}
     </div>;
+}
+
+/** Apply entry presentation after START, including for lazily loaded definitions. */
+export function ScreenContent<Input,C extends WorkspaceContext,Data>({definition,...props}:ScreenProps<Input,C,Data>&{definition:ScreenDefinition<Input,C,Data>}){
+    const Component=definition.Component;
+    const spec=definition.presentation;
+    if(!spec)return <Component {...props}/>;
+    const workspace=props.context.workspace;
+    return <ConditionalPresentation screenId={definition.id} scope={workspace} ancestry={spec.ancestry?.(workspace)??[workspace.tenantId]}
+        facts={{workspace,input:props.input,startData:props.startData}} spec={spec}><Component {...props}/></ConditionalPresentation>;
 }

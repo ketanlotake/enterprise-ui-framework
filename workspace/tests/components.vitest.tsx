@@ -170,3 +170,31 @@ test('a common panel can receive paired input and review extensions without repl
     expect(screen.getByText('Extra detail')).toBeInTheDocument();
     expect(screen.getAllByText('Example customer')).toHaveLength(2);
 });
+
+import { CustomerSearchScreen, customerSearchPresentation } from '../screens/A105-customer-search/screen';
+import { confirmationDefinition } from '../screens/A102-confirmation/screen';
+import { resolvePageConfiguration } from '@company/platform-context';
+import { assertComponentId } from '../tenants/catalogue/src/configuration/component-ids';
+test('dynamic presentation targets declared screen-local component ids',()=>{
+    for(const id of customerSearchPresentation.ids)assertComponentId('A105.'+id);
+    for(const id of confirmationDefinition.presentation?.ids??[])assertComponentId('A102.'+id);
+});
+test('customer START and real query refresh drive scoped UI without stale dynamic patch',async()=>{
+    const ctx={tenantId:'delta-12',productId:'life',userId:'alice',locale:'en',permissions:['customer:read']} as const;
+    const workspace={...ctx,permissions:[...ctx.permissions]};
+    const query=new QueryClient({defaultOptions:{queries:{retry:false}}});
+    const fetchSpy=vi.spyOn(globalThis,'fetch')
+        .mockResolvedValueOnce(new Response(JSON.stringify([]),{status:200}))
+        .mockResolvedValueOnce(new Response(JSON.stringify([{id:'one',name:'Refreshed customer',email:'one@example.test'}]),{status:200}));
+    try{
+        render(<QueryClientProvider client={query}><CustomerSearchScreen ctx={workspace} configuration={resolvePageConfiguration(workspace,'A105')}/></QueryClientProvider>);
+        const filter=await screen.findByLabelText('Search policyholders');
+        expect(filter).toBeDisabled();
+        expect(screen.getByText('No policyholders are currently available. Refresh to check again.')).toBeVisible();
+        fireEvent.click(screen.getByRole('button',{name:'Refresh customers'}));
+        expect(await screen.findByText('Refreshed customer')).toBeVisible();
+        expect(filter).toBeEnabled();
+        expect(screen.queryByText('No policyholders are currently available. Refresh to check again.')).toBeNull();
+        expect(fetchSpy).toHaveBeenCalledTimes(2);
+    }finally{fetchSpy.mockRestore();query.clear();}
+});
