@@ -13,3 +13,4 @@ export {
     resolveApplicationConfiguration,
     configurationStats,
 } from './manager.ts';
+export { mainBrand } from './configuration/main-brand.ts';

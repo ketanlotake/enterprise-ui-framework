@@ -1,21 +1,22 @@
+import { Button, NativeSelect } from '@mui/material';
 import { demoUsers } from '../../src/demo-access';
 export default function Login() {
     return (
-        <main style={{ maxWidth: 460, margin: '60px auto', padding: 24, fontFamily: 'Arial' }}>
+        <main style={{ maxWidth: 460, margin: '60px auto', padding: 24 }}>
             <h1>Demo sign in</h1>
             <p>Local demonstration only. No real identity verification.</p>
             <form action="/api/session/login" method="post">
                 <label htmlFor="user">Demo user </label>
-                <select id="user" name="user">
+                <NativeSelect inputProps={{ id: 'user', name: 'user' }}>
                     {Object.entries(demoUsers).map(([id, user]) => (
                         <option key={id} value={id}>
                             {user.label}
                         </option>
                     ))}
-                </select>
-                <button type="submit" style={{ marginLeft: 12 }}>
+                </NativeSelect>
+                <Button type="submit" variant="contained" sx={{ ml: 1.5 }}>
                     Sign in
-                </button>
+                </Button>
             </form>
         </main>
     );

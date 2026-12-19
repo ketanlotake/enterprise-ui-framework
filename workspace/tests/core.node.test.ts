@@ -1111,3 +1111,18 @@ test('dynamic rules reject unknown ids, hiding mandatory fields and changing bus
     );
     assert.equal(hidden['Screen.action.optional']?.visible, false);
 });
+
+test('main brand defaults and tenant overrides inherit without leaking across scopes', async () => {
+    const { mainBrand, resolveTenantPolicy } = await import('../tenants/catalogue/src/index.ts');
+    const alpha = resolveTenantPolicy('alpha', 'life').brand;
+    const parent = resolveTenantPolicy('delta', 'life').brand;
+    const child = resolveTenantPolicy('delta-12', 'life').brand;
+    assert.equal(alpha.primary, mainBrand.primary);
+    assert.equal(child.primary, '#7c3aed');
+    assert.equal(child.radius, parent.radius);
+    assert.equal(child.background, mainBrand.background);
+    assert.equal(child.fontFamily, mainBrand.fontFamily);
+    assert.equal(child.buttonMinHeight, mainBrand.buttonMinHeight);
+    assert.notEqual(child.primary, parent.primary);
+    assert.equal(mainBrand.primary, alpha.primary);
+});

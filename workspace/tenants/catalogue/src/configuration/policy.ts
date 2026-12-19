@@ -1,4 +1,5 @@
 import type { TenantCatalogue, Brand, PolicyPatch as Patch, ProductId } from './contracts.ts';
+import { mainBrand } from './main-brand.ts';
 export type EffectivePolicy = Readonly<{
     coverageOptions: readonly string[];
     employerRequired: boolean;
@@ -17,7 +18,7 @@ export function resolvePolicy(
     let employerRequired = false;
     let submitLabel = 'Submit application';
     let title: string | undefined;
-    let brand: Brand = { name: tenantId, primary: '#2453a6', radius: 8 };
+    let brand: Brand = { ...mainBrand, name: tenantId };
     function apply(patch?: Patch) {
         if (!patch) return;
         if (patch.coverageOptions !== undefined) coverageOptions = patch.coverageOptions;
