@@ -135,6 +135,10 @@ export function defineScreenMetadata<
     identity: I;
     screenActions: A;
     fields?: Readonly<Record<string, { children: readonly ConfiguredComponent[] }>>;
+    /** JSX-owned presentation targets that belong to a composed section or screen action. */
+    presentationOwners?: Readonly<Record<string, readonly string[]>>;
+    /** Fixed common elements of standalone or completion screens. */
+    fixedComponents?: readonly ComposedSection[];
     resolveEvents?: (
         sections: readonly { id: string; children: readonly ConfiguredComponent[] }[],
         nodes: readonly ConfiguredComponent[],

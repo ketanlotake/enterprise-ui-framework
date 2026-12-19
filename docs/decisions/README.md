@@ -52,6 +52,8 @@
 | [ADR-037 — Unified screen configuration](ADR-037.md) | Implemented on branch, pending review |
 | [ADR-038 — Shared screen renderer and workflow entries](ADR-038.md) | Implemented on branch, pending review |
 
+| [ADR-039 — Component-owned resolved presentation](ADR-039.md) | Implemented on task branch; exact-revision CI and owner review required |
+
 ADRs preserve the decision context at the time it was made. Current instructions are in [architecture](../03-system-design.md#architecture). Historical verification is not evidence of current CI. Use the [ADR template](template.md) for new material decisions.
 
 | [ADR-018 — Screen-owned rules and product UI](ADR-018.md) | Proposed in PR #44; CI required |

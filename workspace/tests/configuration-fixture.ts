@@ -8,7 +8,7 @@ import {
     resolveApplicationScreen,
     tenantPath,
 } from '../tenants/catalogue/src/index.ts';
-import type { ConfigurationScope } from '../tenants/catalogue/src/snapshot.ts';
+import { screenPresentation, type ConfigurationScope } from '../tenants/catalogue/src/snapshot.ts';
 import {
     compositionDefinitions,
     type CompositionScreenId,
@@ -28,7 +28,7 @@ export async function resolveApplicationConfiguration(scope: ConfigurationScope)
     const composition = {} as Record<CompositionScreenId, readonly ComposedSection[]>;
     for (const id of APPLICATION_SCREEN_IDS) {
         const screen = await resolveApplicationScreen(scope, id);
-        Object.assign(components, screen.components);
+        Object.assign(components, screenPresentation(screen));
         templates[id] = screen.template;
         if (Object.hasOwn(compositionDefinitions, id))
             composition[id as CompositionScreenId] = Object.freeze(

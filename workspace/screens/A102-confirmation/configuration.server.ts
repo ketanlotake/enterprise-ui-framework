@@ -18,6 +18,21 @@ export default defineScreenMetadata({
         SUBMIT: { handler: 'submit', loading: 'screen' },
     } as const,
     sharedComponents: applicationSharedComponents,
+    presentationOwners: {
+        ...Object.fromEntries(
+            Object.values(confirmationCommonComponents).map(({ id, children }) => [
+                id,
+                [id + '.edit', ...children.map(({ field }) => 'row.' + field)],
+            ]),
+        ),
+        'section.productDesign': [
+            'section.productDesign.edit',
+            ...prefixedIds('row.lifeDesign', lifeDesignFields),
+        ],
+        coverage: ['card.policy', 'action.editProduct'],
+        BACK: ['action.backToCompletion'],
+        SUBMIT: ['field.confirmed'],
+    },
     templates: [
         'confirmation-two-column',
         'confirmation-single-column',

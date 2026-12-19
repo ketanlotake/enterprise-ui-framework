@@ -62,6 +62,7 @@ import {
 } from '../workspace/tenants/catalogue/src/configuration/composition.ts';
 import { templateDefinitions } from '../workspace/tenants/catalogue/src/configuration/contracts.ts';
 import { resolvePolicy } from '../workspace/tenants/catalogue/src/configuration/policy.ts';
+import { resolveScreenConfiguration } from '../workspace/tenants/catalogue/src/configuration/screen-resolver.ts';
 import {
     createHierarchy,
     mergeComponentConfiguration,
@@ -197,7 +198,10 @@ for (const tenantId of hierarchy.ids)
                 def.ids,
                 def.sections,
             );
-            if (eligible) count++;
+            if (eligible) {
+                await resolveScreenConfiguration(scope, id);
+                count++;
+            }
         }
         if (eligible) scopes.push({ ...scope, policy, components: registrationComponents ?? {} });
     }

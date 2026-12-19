@@ -11,6 +11,8 @@
 
 ## V1 change journal
 
+- [ADR-039](../decisions/ADR-039.md) removes the resolved top-level components map for A101–A105; static presentation travels with its owner. Existing sparse scope rules, dynamic conditions and backend constraints are retained. Local checks: 69 core tests, 178 component/runtime tests, 360 screen scopes/72 backend policy scopes, frontend and configuration type checks and client boundary checks passed. Exact PR CI and owner review remain necessary.
+
 - [ADR-038](../decisions/ADR-038.md) moves application entry selection into the workflow and shares ScreenRenderer across A101–A105. Registration and confirmation share section preparation. All twelve scoped layout IDs remain available.
 
 - Simplified [ADR-037](../decisions/ADR-037.md) delivery. Removed duplicate portal checks and the separate payment prop. Regression tests cover invalid renderer and coverage changes, missing payment, blank receipts and resumed annual payment.

@@ -1,3 +1,4 @@
+import { screenPresentation } from '../tenants/catalogue/src/snapshot.ts';
 import test from 'node:test';
 import { resolveApplicationConfiguration } from './configuration-fixture.ts';
 import assert from 'node:assert/strict';
@@ -531,11 +532,11 @@ test('authorized route snapshots contain only requested scope and workflow scree
     assert.deepEqual(Object.keys(application.templates), ['A101', 'A102', 'A103']);
     assert.equal(application.templates.A101.templateId, 'registration-tabbed');
     assert.ok(Object.keys(application.components).every((id) => /^A10[123]\./.test(id)));
-    assert.ok(Object.keys(page.components).every((id) => id.startsWith('A105.')));
-    assert.equal(page.components['A105.field.filter']?.label, 'Search policyholders');
+    assert.ok(Object.keys(screenPresentation(page)).every((id) => id.startsWith('A105.')));
+    assert.equal(screenPresentation(page)['A105.field.filter']?.label, 'Search policyholders');
     assert.ok(Object.isFrozen(application.components));
     assert.deepEqual(JSON.parse(JSON.stringify(page)).scope, scope);
-    assert.equal(Object.getPrototypeOf(page.components), Object.prototype);
+    assert.equal(Object.getPrototypeOf(screenPresentation(page)), Object.prototype);
     await assert.rejects(
         () => resolveApplicationConfiguration({ tenantId: 'unknown', productId: 'life' }),
         /Unknown/,
@@ -1189,19 +1190,19 @@ test('main brand defaults and tenant overrides inherit without leaking across sc
 test('combined screen resolution preserves independent fresh scoped results', async () => {
     const scope = { tenantId: 'delta-12', productId: 'life' } as const;
     const screen = await resolveScreenConfiguration(scope, 'A101');
-    assert.deepEqual(screen.components, {
+    assert.deepEqual(screenPresentation(screen), {
         ...(await resolvePresentation('delta-12', 'life', 'A101')),
     });
     assert.notEqual(
-        screen.components,
-        (await resolveScreenConfiguration(scope, 'A101')).components,
+        screenPresentation(screen),
+        screenPresentation(await resolveScreenConfiguration(scope, 'A101')),
     );
     assert.deepEqual(screen.template, await resolveScreenTemplate('delta-12', 'life', 'A101'));
     assert.equal(screen.template.templateId, 'registration-tabbed');
     const snapshot = await resolveApplicationConfiguration(scope);
     assert.deepEqual(snapshot.templates.A101, screen.template);
-    assert.ok(Object.isFrozen(screen.components));
-    assert.ok(Object.keys(screen.components).every((key) => key.startsWith('A101.')));
+    assert.ok(Object.isFrozen(screenPresentation(screen)));
+    assert.ok(Object.keys(screenPresentation(screen)).every((key) => key.startsWith('A101.')));
     await assert.rejects(
         () => resolveScreenConfiguration({ ...scope, tenantId: 'unknown' }, 'A101'),
         /Unknown/,
@@ -1287,7 +1288,6 @@ test('journey entry and transitions resolve only one screen and preserve scoped 
         const screen = await resolveApplicationScreen(scope, screenId);
         assert.deepEqual(Object.keys(screen).sort(), [
             'commonComponents',
-            'components',
             'dynamicComponents',
             'rules',
             'screenActions',
@@ -1295,11 +1295,13 @@ test('journey entry and transitions resolve only one screen and preserve scoped 
             'sharedComponents',
             'template',
         ]);
-        assert.ok(Object.keys(screen.components).every((id) => id.startsWith(screenId + '.')));
-        assert.equal(Object.getPrototypeOf(screen.components), Object.prototype);
+        assert.ok(
+            Object.keys(screenPresentation(screen)).every((id) => id.startsWith(screenId + '.')),
+        );
+        assert.equal(Object.getPrototypeOf(screenPresentation(screen)), Object.prototype);
         assert.deepEqual(screen.template, full.templates[screenId]);
         assert.deepEqual(
-            screen.components,
+            screenPresentation(screen),
             Object.fromEntries(
                 Object.entries(full.components).filter(([id]) => id.startsWith(screenId + '.')),
             ),
@@ -1611,7 +1613,7 @@ test('Life presentation is serializable and isolated from Health', async () => {
             backend: { calculationStatus },
         };
         const config = resolveConditionalPresentation(
-            life.components,
+            screenPresentation(life),
             'A101',
             scope,
             ['alpha'],
@@ -1710,10 +1712,10 @@ test('shared policy definitions and tenant labels are explicitly reused across s
         const registration = await resolveApplicationScreen(life, 'A101');
         const confirmation = await resolveApplicationScreen(life, 'A102');
         const expected = tenantId.startsWith('delta') ? 'Advisor code' : undefined;
-        assert.equal(registration.components['A101.field.agentCode']?.label, expected);
-        assert.equal(confirmation.components['A102.row.agentCode']?.label, expected);
-        assert.equal(registration.components['A102.row.agentCode'], undefined);
-        assert.equal(confirmation.components['A101.field.agentCode'], undefined);
+        assert.equal(screenPresentation(registration)['A101.field.agentCode']?.label, expected);
+        assert.equal(screenPresentation(confirmation)['A102.row.agentCode']?.label, expected);
+        assert.equal(screenPresentation(registration)['A102.row.agentCode'], undefined);
+        assert.equal(screenPresentation(confirmation)['A101.field.agentCode'], undefined);
     }
 });
 
@@ -1748,16 +1750,16 @@ test('prepared rule modules reuse immutable authored fragments across concurrent
     for (const [i, screen] of results.entries()) {
         assert.deepEqual(screen, expected[i % 3]);
         assert.notEqual(screen, expected[i % 3]);
-        assert.ok(Object.isFrozen(screen.components));
+        assert.ok(Object.isFrozen(screenPresentation(screen)));
     }
     // Unchanged presentation values and base composition share immutable references.
     const [a, b] = [results[0]!, results[3]!];
-    const [field] = Object.keys(a.components);
+    const [field] = Object.keys(screenPresentation(a));
     assert.ok(field);
-    assert.equal(a.components[field!], b.components[field!]);
-    assert.ok(Object.isFrozen(a.components[field!]));
+    assert.equal(screenPresentation(a)[field!], screenPresentation(b)[field!]);
+    assert.ok(Object.isFrozen(screenPresentation(a)[field!]));
     assert.equal(a.commonComponents[0]!.children, b.commonComponents[0]!.children);
-    assert.notEqual(a.components, b.components);
+    assert.notEqual(screenPresentation(a), screenPresentation(b));
     assert.notEqual(a.dynamicComponents, results[2]!.dynamicComponents);
     assert.equal(results[2]!.dynamicComponents.at(-1)?.renderer, 'coverage.health.delta20');
 });
@@ -1973,8 +1975,14 @@ test('common section descriptors and product components stay independent of tena
                 );
             }
             assert.deepEqual(
-                registration.dynamicComponents.find((slot) => slot.id === 'section.productFields')
-                    ?.children ?? [],
+                JSON.parse(
+                    JSON.stringify(
+                        registration.dynamicComponents.find(
+                            (slot) => slot.id === 'section.productFields',
+                        )?.children ?? [],
+                        (key, value) => (key === 'presentation' ? undefined : value),
+                    ),
+                ),
                 productId === 'life' ? lifeFormComponents : [],
             );
             const events = resolveRegistrationEvents(
@@ -1999,6 +2007,14 @@ test('all registered screens return one serializable scoped descriptor contract'
             for (const screenId of ['A101', 'A102', 'A103', 'A104', 'A105'] as const) {
                 const screen = await resolveScreenConfiguration({ tenantId, productId }, screenId);
                 assert.equal(screen.screenId, screenId);
+                assert.equal('components' in screen, false);
+                assert.deepEqual(screenPresentation(screen), {
+                    ...(await resolvePresentation(tenantId, productId, screenId)),
+                });
+                assert.deepEqual(
+                    screenPresentation(JSON.parse(JSON.stringify(screen))),
+                    screenPresentation(screen),
+                );
                 assert.ok(screen.screenActions.START.handler);
                 assert.ok(Array.isArray(screen.rules.events));
                 assert.ok(
@@ -2023,4 +2039,93 @@ test('registration composition rejects unknown panel renderers and missing cover
         () => resolveScreenComposition('life', 'A101', [{ kind: 'remove', id: 'coverage' }]),
         /required/i,
     );
+});
+
+test('resolved properties live with their actual component owners', async () => {
+    const scope = { tenantId: 'delta-12', productId: 'life' } as const;
+    const registration = await resolveScreenConfiguration(scope, 'A101');
+    const agent = registration.commonComponents.find(({ id }) => id === 'section.agent');
+    assert.equal(agent?.children[0]?.presentation?.label, 'Advisor code');
+    const design = registration.dynamicComponents.find(({ id }) => id === 'section.productFields');
+    const group = design?.children.find(({ id }) => id === 'section.productDesign');
+    assert.equal(group?.presentation?.label, 'Policy Design');
+    assert.ok(group?.type === 'group');
+    const currency = group.children.find(({ id }) => id === 'field.lifeDesign.currency');
+    assert.deepEqual(currency?.presentation, {
+        label: 'Contract currency',
+        component: 'radio',
+        defaultValue: 'AUD',
+        options: ['USD', 'AUD', 'JPY'],
+    });
+    assert.ok(currency?.type === 'field');
+    assert.deepEqual(currency.options, [
+        ['USD', 'US dollar (USD)'],
+        ['AUD', 'Australian dollar (AUD)'],
+        ['JPY', 'Japanese yen (JPY)'],
+    ]);
+    const review = await resolveScreenConfiguration(scope, 'A102');
+    assert.equal(
+        review.commonComponents
+            .find(({ id }) => id === 'section.agent')
+            ?.elements?.find(({ id }) => id === 'row.agentCode')?.presentation.label,
+        'Advisor code',
+    );
+    assert.equal(
+        review.dynamicComponents
+            .find(({ id }) => id === 'section.productDesign')
+            ?.elements?.find(({ id }) => id === 'row.lifeDesign.currency')?.presentation.label,
+        'Contract currency',
+    );
+    const search = await resolveScreenConfiguration(scope, 'A105');
+    assert.equal(
+        search.commonComponents.find(({ id }) => id === 'field.filter')?.presentation?.label,
+        'Search policyholders',
+    );
+    assert.equal('components' in registration, false);
+    assert.equal('components' in review, false);
+    assert.equal('components' in search, false);
+});
+
+test('derived presentation includes chrome, shared, component button, summary and action targets', async () => {
+    const base = await resolveScreenConfiguration(
+        { tenantId: 'alpha', productId: 'health' },
+        'A101',
+    );
+    const presentation = { label: 'Scoped label' };
+    const screen = {
+        ...base,
+        template: { ...base.template, elements: [{ id: 'layout', presentation }] },
+        sharedComponents: [{ id: 'shared.progress', renderer: 'workflow.progress', presentation }],
+        commonComponents: [
+            {
+                id: 'section.test',
+                position: 0,
+                renderer: 'test',
+                children: [
+                    {
+                        id: 'field.example',
+                        name: 'example',
+                        label: 'Example',
+                        type: 'field' as const,
+                        button: { id: 'action.lookup', label: 'Lookup', presentation },
+                    },
+                ],
+                summaryFields: [
+                    { id: 'row.example', name: 'example', label: 'Example', presentation },
+                ],
+            },
+        ],
+        dynamicComponents: [],
+        screenActions: {
+            ...base.screenActions,
+            NEXT: { ...base.screenActions.NEXT, presentation },
+        },
+    };
+    assert.deepEqual(screenPresentation(screen), {
+        'A101.layout': presentation,
+        'A101.shared.progress': presentation,
+        'A101.action.lookup': presentation,
+        'A101.row.example': presentation,
+        'A101.action.next': presentation,
+    });
 });

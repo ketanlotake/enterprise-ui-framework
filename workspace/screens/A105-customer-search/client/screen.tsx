@@ -40,13 +40,7 @@ export function CustomerSearchScreen({
     if (!('REFRESH' in configuration.screenActions))
         throw Error('Customer search actions required');
     return (
-        <ScreenRenderer
-            screenId={SCREEN_IDS.customers}
-            components={configuration.components}
-            template={configuration.template}
-            sharedComponents={configuration.sharedComponents}
-            sharedPresentation={configuration.rules.sharedPresentation}
-        >
+        <ScreenRenderer configuration={configuration}>
             <ScreenRuntime
                 definition={customerSearchDefinition}
                 workspace={ctx}

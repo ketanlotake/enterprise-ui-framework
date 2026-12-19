@@ -1,38 +1,32 @@
 'use client';
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { ComponentConfigurationProvider } from '@framework/design-system';
-import type {
-    ComponentConfiguration,
-    ResolvedTemplate,
-    ComposedSection,
-    DeclarativePresentationSpec,
-} from '@framework/configuration';
+import { screenPresentation, type ScreenConfiguration } from '@workspace/configuration-types';
 import { ScreenTemplateProvider } from './context';
 
 export type ScreenRendererProps = {
-    screenId: string;
-    template: ResolvedTemplate;
-    components: ComponentConfiguration;
-    sharedComponents: readonly ComposedSection[];
-    sharedPresentation?: DeclarativePresentationSpec;
+    configuration: ScreenConfiguration;
+    /** Workflow sections have already been ordered by their owning composition. */
+    orderedSections?: boolean;
     children: ReactNode;
 };
 
-/** Bind the active layout and component settings around the screen-owned runtime. */
-export function ScreenRenderer({
-    screenId,
-    template,
-    components,
-    sharedComponents,
-    sharedPresentation,
-    children,
-}: ScreenRendererProps) {
+/** Bind one derived presentation index to the active mounted screen. */
+export function ScreenRenderer({ configuration, orderedSections, children }: ScreenRendererProps) {
+    const presentation = useMemo(() => screenPresentation(configuration), [configuration]);
     return (
-        <ComponentConfigurationProvider screenId={screenId} configuration={components}>
+        <ComponentConfigurationProvider
+            screenId={configuration.screenId}
+            configuration={presentation}
+        >
             <ScreenTemplateProvider
-                configuration={template}
-                sharedComponents={sharedComponents}
-                sharedPresentation={sharedPresentation}
+                configuration={
+                    orderedSections
+                        ? { ...configuration.template, sectionOrder: [] }
+                        : configuration.template
+                }
+                sharedComponents={configuration.sharedComponents}
+                sharedPresentation={configuration.rules.sharedPresentation}
             >
                 {children}
             </ScreenTemplateProvider>

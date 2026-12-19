@@ -158,7 +158,7 @@ The current persisted destinations are fixed A101–A103; scoped branching and n
 | catalogue/src/configuration/screen-resolver.ts — resolveScreenConfiguration | Scope, screen ID | Shared rule references selected in scope precedence; fresh effective configuration |
 | catalogue/src/configuration/composition.ts — resolveScreenComposition | Product, A101, selected composition operations | Shared product base or fresh modified slots |
 
-Illustrative context: tenantId=alpha, productId=life, userId=alice, locale=en, permissions=[customer:read, application:create]. The browser receives only toBrowserContext's allowlisted fields. Entry contains {scope, ancestry, policy, screen}; screen contains {screenId: A101, components, template, sharedComponents, commonComponents, dynamicComponents, rules, screenActions} for Life. A102/A103 are not resolved.
+Illustrative context: tenantId=alpha, productId=life, userId=alice, locale=en, permissions=[customer:read, application:create]. The browser receives only toBrowserContext's allowlisted fields. Entry contains {scope, ancestry, policy, screen}; screen contains {screenId: A101, template, sharedComponents, commonComponents, dynamicComponents, rules, screenActions} for Life. A102/A103 are not resolved.
 
 <a name="a101-execution-walkthrough--2-server-composition"></a>
 
@@ -191,7 +191,7 @@ Files: portal/src/composition/application-workflow-entry.tsx, workflows/applicat
 | product-ui-provider.tsx — bindVariant | Effective policy, active components, coverage renderer | Variant with scoped options, schema, defaults and product components |
 | workflows/application/client/ApplicationWorkflow.tsx — ApplicationWorkflow | Browser workspace, initial view, server action | Registration journey and mounted checkpoint/retry state |
 | ApplicationScreenView | Active components and coverage binding | Product variant provider around the selected entry |
-| ScreenRenderer | Active template, component settings and shared presentation | Scoped component and template providers |
+| ScreenRenderer | Active descriptor with owned presentation properties | One derived presentation lookup and template providers |
 | A101/client/screen.tsx — RegistrationEntry | Serializable section configuration, variant and optional restored draft | React Hook Form methods, panel state, RegistrationInput |
 | framework/client/screen-engine/src/ScreenRuntime.tsx | Definition, workspace, input | START executes once per mounted entry; A101 START selects a prepared saved model or scoped defaults before form mounting |
 | A101/client/composition.tsx | Component descriptors and registered coverage/design bindings | Ordered common and dynamic sections |

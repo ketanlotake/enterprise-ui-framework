@@ -26,14 +26,7 @@ export function composeApplicationScreen<S extends ApplicationScreenId>(
             ? screen.dynamicComponents.find((slot) => slot.id === 'coverage')?.renderer
             : undefined;
     return (
-        <ApplicationScreenView
-            screenId={screen.screenId}
-            template={{ ...screen.template, sectionOrder: [] }}
-            components={screen.components}
-            sharedComponents={screen.sharedComponents}
-            sharedPresentation={screen.rules.sharedPresentation}
-            coverageRenderer={coverageRenderer}
-        >
+        <ApplicationScreenView configuration={screen} coverageRenderer={coverageRenderer}>
             {entry}
         </ApplicationScreenView>
     );

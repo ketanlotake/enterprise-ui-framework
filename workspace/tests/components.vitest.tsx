@@ -763,8 +763,9 @@ test('registration transports serializable component descriptors for client comp
     expect(isValidElement(view)).toBe(true);
     expect(view.props).not.toHaveProperty('screen');
     expect(view.props).not.toHaveProperty('composition');
-    expect(view.props.template.sectionOrder).toEqual([]);
-    expect(view.props.sharedComponents).toEqual([
+    expect(view.props).not.toHaveProperty('components');
+    expect(view.props.configuration).toBe(configuration.screen);
+    expect(view.props.configuration.sharedComponents).toEqual([
         { id: 'shared.progress', renderer: 'workflow.progress' },
     ]);
     const entry = view.props.children as ReactElement<{
@@ -860,17 +861,15 @@ test('section preparation preserves source arrays and renders a dedicated slot s
         { id: 'first', position: 1 },
     ]);
     const dynamicComponents = Object.freeze([
-        { id: 'middle', position: 2 },
+        { id: 'middle', position: 2, presentation: { label: 'Custom title' } },
         { id: 'aside', position: 3 },
     ]);
     const renderSection = vi.fn(({ id }: { id: string }) => ({ id, label: id, node: null }));
     const sections = prepareSections(
         {
-            screenId: 'A101',
             commonComponents,
             dynamicComponents,
             template: { ...screen.template, sectionOrder: ['last'] },
-            components: { 'A101.middle': { label: 'Custom title' } },
         },
         'aside',
         renderSection,

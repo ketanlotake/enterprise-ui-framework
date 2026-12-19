@@ -8,6 +8,10 @@ export default defineScreenMetadata({
         DETAILS: { handler: 'viewDetails', loading: 'button' },
     } as const,
     sharedComponents: applicationSharedComponents,
+    fixedComponents: [
+        { id: 'card.policy', renderer: 'policy-card' },
+        { id: 'message.success', renderer: 'completion-message' },
+    ],
     templates: ['completion-centered', 'completion-wide'] as const,
     sections: [] as const,
     componentIds: [
