@@ -11,11 +11,11 @@ import {
     type ReactNode,
 } from 'react';
 import {
-    workflowViewCheckpointSchema,
-    screenNextSchema,
-    type WorkflowViewCheckpoint,
+    applicationViewCheckpointSchema,
+    applicationNextSchema,
+    type ApplicationViewCheckpoint,
     type ApplicationInput,
-    type WorkflowTransition,
+    type ApplicationTransition,
 } from '#app/data-access/index.ts';
 import { ProcessRetryNotice, useProcessTransport } from '#framework/screen-engine/index.ts';
 import type { AppContext } from '#app/configuration/scope.ts';
@@ -44,10 +44,10 @@ import {
 } from '#app/processes/application/model.tsx';
 import {
     applicationProcess,
-    processScreen,
     type ApplicationProcess,
 } from '#app/processes/application/definition/process.ts';
-import { chooseDestination, type ScreenNext } from '#app/processes/application/definition/rules.ts';
+import { chooseDestination } from '#app/processes/application/definition/rules.ts';
+import { processScreen, type ScreenNext } from '#framework/configuration/index.ts';
 import { LoadingState } from '#framework/layout-primitives/index.tsx';
 export {
     defineApplicationVariant,
@@ -97,8 +97,8 @@ export function ApplicationWorkflow({
 }: {
     workspace: AppContext;
     initialView: ReactNode;
-    initialCheckpoint?: WorkflowViewCheckpoint;
-    transitionAction: (input: WorkflowTransition) => Promise<unknown>;
+    initialCheckpoint?: ApplicationViewCheckpoint;
+    transitionAction: (input: ApplicationTransition) => Promise<unknown>;
     calculatePremium?: PremiumCalculationService;
     /** The scope's resolved process; the base process when no variant applies. */
     processDefinition?: ApplicationProcess;
@@ -124,8 +124,8 @@ export function ApplicationWorkflow({
     const transport = useProcessTransport({
         initial: initialCheckpoint,
         transitionAction,
-        parseAcknowledgement: (value) => workflowViewCheckpointSchema.parse(value),
-        parseNext: (value): ScreenNext => screenNextSchema.parse(value),
+        parseAcknowledgement: (value) => applicationViewCheckpointSchema.parse(value),
+        parseNext: (value): ScreenNext => applicationNextSchema.parse(value),
         onStarted: setWorkflowUrl,
     });
 
@@ -139,7 +139,7 @@ export function ApplicationWorkflow({
               },
     ) {
         // One name end to end: the event type is the screen action and the transport action.
-        const action: WorkflowTransition['action'] = event.type;
+        const action: ApplicationTransition['action'] = event.type;
         // The current screen's action chooses the destination from its next-screen rules; the
         // server accepts it only if it is on that action's allowed list (ADR-045).
         const requestedScreenId =
@@ -307,7 +307,7 @@ export function ApplicationScreenView({
     coverageRenderer,
     children,
 }: {
-    configuration: ActiveBrowserScreenConfiguration;
+    configuration: ActiveBrowserScreenConfiguration<ApplicationScreenId>;
     coverageRenderer?: string;
     children: ReactNode;
 }) {

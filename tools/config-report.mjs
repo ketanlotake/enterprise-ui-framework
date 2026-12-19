@@ -5,7 +5,7 @@ import { isProduct, isTenant, supportsScope, tenantPath } from '../app/configura
 import { resolveTenantPolicy } from '../app/configuration/manager.ts';
 import { resolveScreenConfiguration } from '../app/configuration/catalogue/screen-resolver.ts';
 import { resolveProcess } from '../app/configuration/catalogue/process-resolver.ts';
-import { resolveApplicationFlow } from '../app/configuration/catalogue/flow-resolver.ts';
+import { resolveProcessFlow } from '../app/configuration/catalogue/flow-resolver.ts';
 import { scopeVocabulary } from '../app/configuration/catalogue/scope-rules.ts';
 import { scopeNameChain } from '../app/configuration/scope-names.ts';
 import { screenMetadata } from '../app/screens/catalogue/catalogue.server.ts';
@@ -61,7 +61,7 @@ out(
 );
 out();
 out('## Next-screen rules');
-const flow = await resolveApplicationFlow(scope, ancestry, processDefinition);
+const flow = await resolveProcessFlow(scope, ancestry, processDefinition);
 for (const [screen, actions] of Object.entries(flow))
     for (const [action, next] of Object.entries(actions))
         out(

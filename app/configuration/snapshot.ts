@@ -8,13 +8,12 @@ import type {
     ConfiguredComponent,
     ComponentEventBinding,
     ConfiguredSummaryField,
+    ProcessDefinition,
+    ScreenNext,
 } from '#framework/configuration/index.ts';
 import type { ProductId, TenantId } from './scope.ts';
 import type { EffectivePolicy } from './catalogue/policy.ts';
 import type { TemplateScreenId } from './catalogue/contracts.ts';
-import type { ApplicationScreenId } from '#app/screens/catalogue/identities.ts';
-import type { ApplicationProcess } from '#app/processes/application/definition/process.ts';
-import type { ScreenNext } from '#app/processes/application/definition/rules.ts';
 export type ConfigurationScope = Readonly<{ tenantId: TenantId; productId: ProductId }>;
 import type { screenMetadata } from '#app/screens/catalogue/catalogue.server.ts';
 export type PresentationElement = Readonly<{ id: string; presentation: ComponentPresentation }>;
@@ -50,9 +49,10 @@ export type ScreenConfiguration<S extends TemplateScreenId = TemplateScreenId> =
     next: ScreenNext;
 }>;
 export type PageConfiguration = ScreenConfiguration & { readonly scope: ConfigurationScope };
-export type ActiveScreenConfiguration = {
-    [S in ApplicationScreenId]: ScreenConfiguration<S>;
-}[ApplicationScreenId];
+/** One of a process's screens, resolved; a union over the screens it may render. */
+export type ActiveScreenConfiguration<S extends TemplateScreenId = TemplateScreenId> = {
+    [K in S]: ScreenConfiguration<K>;
+}[S];
 /**
  * What a screen view receives in the browser: the resolved screen without its next-screen lists,
  * which reach the browser once, as the process runtime's `next` (ADR-045, ADR-047).
@@ -61,16 +61,20 @@ export type BrowserScreenConfiguration<S extends TemplateScreenId = TemplateScre
     ScreenConfiguration<S>,
     'next'
 >;
-export type ActiveBrowserScreenConfiguration = {
-    [S in ApplicationScreenId]: BrowserScreenConfiguration<S>;
-}[ApplicationScreenId];
-export type ApplicationEntryConfiguration = Readonly<{
+export type ActiveBrowserScreenConfiguration<S extends TemplateScreenId = TemplateScreenId> = {
+    [K in S]: BrowserScreenConfiguration<K>;
+}[S];
+/** What opening any process resolves: shared context plus exactly one active screen (ADR-048). */
+export type ProcessEntryConfiguration<
+    D extends ProcessDefinition = ProcessDefinition,
+    S extends TemplateScreenId = TemplateScreenId,
+> = Readonly<{
     scope: ConfigurationScope;
     ancestry: readonly string[];
     policy: EffectivePolicy;
     /** The scope's resolved process steps; serializable and small. */
-    processDefinition: ApplicationProcess;
-    screen: ActiveScreenConfiguration;
+    processDefinition: D;
+    screen: ActiveScreenConfiguration<S>;
 }>;
 
 /** One derived, screen-local lookup for existing UI controls and validation consumers.

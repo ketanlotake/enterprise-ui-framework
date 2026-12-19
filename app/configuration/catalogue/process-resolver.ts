@@ -1,49 +1,57 @@
-import {
-    applicationProcess,
-    applyProcessVariants,
-    type ApplicationProcess,
-    type ProcessVariant,
-} from '#app/processes/application/definition/process.ts';
+import { applyProcessVariants } from '#framework/configuration/index.ts';
+import { applicationRegistration } from '#app/processes/application/definition/registration.ts';
 import { scopeNameChain } from '../scope-names.ts';
-import { processVariantLoaders } from '#app/processes/application/definition/variants.generated.ts';
 import { scopeVocabulary } from './scope-rules.ts';
-import { APPLICATION_SCREEN_IDS } from '#app/screens/catalogue/identities.ts';
-
-type Loaders = Readonly<Record<string, () => Promise<{ default: ProcessVariant }>>>;
+import type { Permission } from '../scope.ts';
 
 /**
- * Every business process: its base definition, the screens it may use and its scope variants.
- * A new process adds one entry here and one folder under app/processes/ (ADR-047).
+ * The process registry: one line per business process. Each process registers itself in
+ * `app/processes/<process>/definition/registration.ts`; the shared manager, service and transport
+ * read only that contract and never import a process's own types (ADR-047, ADR-048).
  */
 const processes = Object.freeze({
-    application: Object.freeze({
-        definition: applicationProcess,
-        screens: APPLICATION_SCREEN_IDS,
-        variants: processVariantLoaders.application as Loaders,
-    }),
-});
-export type ProcessId = keyof typeof processes;
+    application: applicationRegistration,
+} satisfies Record<string, { permission: Permission }>);
+type Registry = typeof processes;
+export type ProcessId = keyof Registry;
+/** The registration of one process. */
+export type ProcessRegistrationOf<P extends ProcessId> = Registry[P];
+/** The base definition type of one process: its id, stages and screens. */
+export type ProcessDefinitionOf<P extends ProcessId> = Registry[P]['definition'];
+/** The stages of one process. */
+export type ProcessStageOf<P extends ProcessId> = ProcessDefinitionOf<P>['steps'][number]['stage'];
+/** Every screen one process may render. */
+export type ProcessScreenOf<P extends ProcessId> = Registry[P]['screens'][number];
+/** Every screen of every process. */
+export type AnyProcessScreen = ProcessScreenOf<ProcessId>;
+
 export const PROCESS_IDS = Object.freeze(Object.keys(processes) as ProcessId[]);
 export function isProcessId(value: string): value is ProcessId {
     return Object.hasOwn(processes, value);
 }
+export function processRegistration<P extends ProcessId>(processId: P): Registry[P] {
+    return processes[processId];
+}
 /** Whether a screen can be one of this process's steps (in its base or any scope variant). */
-export function isProcessScreen(processId: ProcessId, screenId: string) {
+export function isProcessScreen<P extends ProcessId>(
+    processId: P,
+    screenId: string,
+): screenId is ProcessScreenOf<P> {
     return (processes[processId].screens as readonly string[]).includes(screenId);
 }
 
 /** The first screen of a process's base definition: where a new instance starts. */
-export function startScreen(processId: ProcessId) {
+export function startScreen<P extends ProcessId>(processId: P): ProcessScreenOf<P> {
     return processes[processId].definition.steps[0]!.screen;
 }
 
 /** Resolve one process for one scope; nothing is retained across calls. */
-export async function resolveProcess(
+export async function resolveProcess<P extends ProcessId>(
     scope: Readonly<{ tenantId: string; productId: string }>,
     ancestry: readonly string[],
-    processId: ProcessId,
-): Promise<ApplicationProcess> {
-    const { definition, variants } = processes[processId];
+    processId: P,
+): Promise<ProcessDefinitionOf<P>> {
+    const { definition, variants, screens } = processes[processId];
     const names = scopeNameChain(scope, ancestry, scopeVocabulary).filter((name) =>
         Object.hasOwn(variants, name),
     );
@@ -51,5 +59,5 @@ export async function resolveProcess(
     const modules = await Promise.all(names.map(async (name) => (await variants[name]!()).default));
     for (const variant of modules)
         if (variant.processId !== definition.id) throw Error('Invalid process variant ownership');
-    return applyProcessVariants(definition, modules);
+    return applyProcessVariants(definition, modules, screens);
 }

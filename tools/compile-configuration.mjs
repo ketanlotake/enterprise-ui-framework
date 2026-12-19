@@ -77,14 +77,15 @@ import {
 import { templateDefinitions } from '../app/configuration/catalogue/contracts.ts';
 import { resolvePolicy } from '../app/configuration/catalogue/policy.ts';
 import { resolveScreenConfiguration } from '../app/configuration/catalogue/screen-resolver.ts';
-import { resolveProcess } from '../app/configuration/catalogue/process-resolver.ts';
 import {
-    APPLICATION_STAGES,
+    PROCESS_IDS,
+    processRegistration,
+    resolveProcess,
+} from '../app/configuration/catalogue/process-resolver.ts';
+import { resolveProcessFlow } from '../app/configuration/catalogue/flow-resolver.ts';
+import {
+    possibleDestinations,
     processStage,
-} from '../app/processes/application/definition/process.ts';
-import { resolveApplicationFlow } from '../app/configuration/catalogue/flow-resolver.ts';
-import { isFlowRule, possibleDestinations } from '../app/processes/application/definition/rules.ts';
-import {
     createHierarchy,
     mergeComponentConfiguration,
     mergeTemplateConfiguration,
@@ -169,19 +170,12 @@ for (const [id, descriptor] of Object.entries(screenMetadata)) {
             throw Error('Unknown composition screen ' + id);
     }
 }
-// Which stage an action may lead to from which stage; the workflow state machine enforces the same.
-const flowStages = {
-    'registration.NEXT': ['confirmation'],
-    'confirmation.BACK': ['registration', 'completion'],
-    'confirmation.SUBMIT': ['completion'],
-    'completion.DETAILS': ['confirmation'],
-};
-function validateFlow(flow, processDefinition, where) {
+// Each process registers which stage an action may lead to; its state machine enforces the same.
+function validateFlow(flow, processDefinition, { moves, rules }, where) {
     for (const { screen, stage } of processDefinition.steps)
         for (const [action, next] of Object.entries(flow[screen] ?? {})) {
             const key = stage + '.' + action;
-            if (!flowStages[key])
-                throw Error('Unexpected next-screen action ' + screen + '.' + action);
+            if (!moves[key]) throw Error('Unexpected next-screen action ' + screen + '.' + action);
             if (!next.length || next.at(-1).when !== undefined)
                 throw Error(
                     'Next-screen list must end with a default: ' +
@@ -192,10 +186,10 @@ function validateFlow(flow, processDefinition, where) {
                         action,
                 );
             for (const { when, to } of next) {
-                if (when !== undefined && !isFlowRule(when))
+                if (when !== undefined && !Object.hasOwn(rules, when))
                     throw Error('Unknown next-screen rule ' + when + ' in ' + where);
                 const target = processDefinition.steps.find((step) => step.screen === to);
-                if (!target || !flowStages[key].includes(processStage(processDefinition, to)))
+                if (!target || !moves[key].includes(processStage(processDefinition, to)))
                     throw Error(
                         'Ineligible next screen ' +
                             screen +
@@ -281,14 +275,29 @@ for (const tenantId of hierarchy.ids)
                 count++;
             }
         }
-        const processDefinition = await resolveProcess(scope, ancestry, 'application');
-        if (
-            processDefinition.steps.length !== APPLICATION_STAGES.length ||
-            APPLICATION_STAGES.some((stage, i) => processDefinition.steps[i]?.stage !== stage)
-        )
-            throw Error('Process stages must stay in order: ' + tenantId + '/' + productId);
-        const flow = await resolveApplicationFlow(scope, ancestry, processDefinition);
-        validateFlow(flow, processDefinition, tenantId + '/' + productId);
+        // Every registered process is checked for every scope; the mock backend serves one.
+        const processes = {};
+        for (const processId of PROCESS_IDS) {
+            const registration = processRegistration(processId);
+            const base = registration.definition.steps;
+            const processDefinition = await resolveProcess(scope, ancestry, processId);
+            if (
+                processDefinition.steps.length !== base.length ||
+                base.some(({ stage }, i) => processDefinition.steps[i]?.stage !== stage)
+            )
+                throw Error(
+                    'Process stages must stay in order: ' +
+                        processId +
+                        ' ' +
+                        tenantId +
+                        '/' +
+                        productId,
+                );
+            const flow = await resolveProcessFlow(scope, ancestry, processDefinition);
+            validateFlow(flow, processDefinition, registration, tenantId + '/' + productId);
+            processes[processId] = { processDefinition, flow };
+        }
+        const { processDefinition, flow } = processes.application;
         if (eligible)
             scopes.push({
                 ...scope,

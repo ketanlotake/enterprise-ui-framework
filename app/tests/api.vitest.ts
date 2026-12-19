@@ -8,11 +8,11 @@ import { SESSION_EXPIRED_EVENT } from '#framework/contracts/index.ts';
 import {
     getCustomers,
     customersSchema,
-    workflowViewAcknowledgementSchema,
-    workflowAcknowledgementSchema,
-    workflowTransitionSchema,
-    workflowCheckpointSchema,
-    workflowViewCheckpointSchema,
+    applicationViewAcknowledgementSchema,
+    applicationAcknowledgementSchema,
+    applicationTransitionSchema,
+    applicationCheckpointSchema,
+    applicationViewCheckpointSchema,
 } from '#app/data-access/index.ts';
 
 const origin = 'http://localhost:3000';
@@ -138,23 +138,24 @@ test('view response acknowledgement contains no standalone screen configuration'
         screenId: 'A102',
         receiptId: null,
     };
-    expect(workflowViewAcknowledgementSchema.safeParse(acknowledgement).success).toBe(true);
+    expect(applicationViewAcknowledgementSchema.safeParse(acknowledgement).success).toBe(true);
     expect(
-        workflowViewAcknowledgementSchema.safeParse({ ...acknowledgement, screen: {} }).success,
+        applicationViewAcknowledgementSchema.safeParse({ ...acknowledgement, screen: {} }).success,
     ).toBe(false);
     expect(
-        workflowViewAcknowledgementSchema.safeParse({ ...acknowledgement, payment: 'monthly' })
+        applicationViewAcknowledgementSchema.safeParse({ ...acknowledgement, payment: 'monthly' })
             .success,
     ).toBe(false);
     expect(
-        workflowViewAcknowledgementSchema.safeParse({ ...acknowledgement, screenId: 'unknown' })
+        applicationViewAcknowledgementSchema.safeParse({ ...acknowledgement, screenId: 'unknown' })
             .success,
     ).toBe(false);
     expect(
-        workflowAcknowledgementSchema.safeParse({ ...acknowledgement, payment: 'monthly' }).success,
+        applicationAcknowledgementSchema.safeParse({ ...acknowledgement, payment: 'monthly' })
+            .success,
     ).toBe(true);
     expect(
-        workflowAcknowledgementSchema.safeParse({
+        applicationAcknowledgementSchema.safeParse({
             ...acknowledgement,
             payment: 'monthly',
             screen: {},
@@ -168,12 +169,13 @@ test('screen event destination is optional and must name a known application scr
         version: 1,
         action: 'BACK',
     };
-    expect(workflowTransitionSchema.parse(request)).not.toHaveProperty('requestedScreenId');
+    expect(applicationTransitionSchema.parse(request)).not.toHaveProperty('requestedScreenId');
     expect(
-        workflowTransitionSchema.parse({ ...request, requestedScreenId: 'A101' }).requestedScreenId,
+        applicationTransitionSchema.parse({ ...request, requestedScreenId: 'A101' })
+            .requestedScreenId,
     ).toBe('A101');
     expect(
-        workflowTransitionSchema.safeParse({ ...request, requestedScreenId: 'A105' }).success,
+        applicationTransitionSchema.safeParse({ ...request, requestedScreenId: 'A105' }).success,
     ).toBe(false);
 });
 
@@ -194,13 +196,13 @@ test('persisted checkpoint requires saved model and consistent position, payment
         receiptId: null,
     };
     expect(
-        workflowCheckpointSchema.safeParse({ ...metadata, payment: 'annual', model }).success,
+        applicationCheckpointSchema.safeParse({ ...metadata, payment: 'annual', model }).success,
     ).toBe(true);
     expect(
-        workflowCheckpointSchema.safeParse({ ...metadata, payment: 'monthly', model }).success,
+        applicationCheckpointSchema.safeParse({ ...metadata, payment: 'monthly', model }).success,
     ).toBe(false);
     expect(
-        workflowCheckpointSchema.safeParse({
+        applicationCheckpointSchema.safeParse({
             ...metadata,
             payment: 'annual',
             model,
@@ -208,7 +210,7 @@ test('persisted checkpoint requires saved model and consistent position, payment
         }).success,
     ).toBe(false);
     expect(
-        workflowCheckpointSchema.safeParse({
+        applicationCheckpointSchema.safeParse({
             ...metadata,
             payment: 'annual',
             model,
@@ -216,22 +218,22 @@ test('persisted checkpoint requires saved model and consistent position, payment
         }).success,
     ).toBe(false);
     const review = { ...metadata, screenId: 'A102', model };
-    expect(workflowCheckpointSchema.safeParse(review).success).toBe(false);
+    expect(applicationCheckpointSchema.safeParse(review).success).toBe(false);
     const completion = { ...review, screenId: 'A103', payment: model.payment };
-    expect(workflowCheckpointSchema.safeParse({ ...completion, receiptId: '   ' }).success).toBe(
+    expect(applicationCheckpointSchema.safeParse({ ...completion, receiptId: '   ' }).success).toBe(
         false,
     );
     expect(
-        workflowCheckpointSchema.safeParse({ ...completion, receiptId: 'receipt' }).success,
+        applicationCheckpointSchema.safeParse({ ...completion, receiptId: 'receipt' }).success,
     ).toBe(true);
-    expect(workflowViewCheckpointSchema.safeParse({ ...metadata, model }).success).toBe(true);
-    expect(workflowViewCheckpointSchema.safeParse(metadata).success).toBe(false);
+    expect(applicationViewCheckpointSchema.safeParse({ ...metadata, model }).success).toBe(true);
+    expect(applicationViewCheckpointSchema.safeParse(metadata).success).toBe(false);
 });
 
 test('next-screen lists in a step response are schema-checked', async () => {
-    const { screenNextSchema } = await import('#app/data-access/index.ts');
+    const { applicationNextSchema } = await import('#app/data-access/index.ts');
     const valid = { BACK: [{ when: 'submitted', to: 'A103' }, { to: 'A101' }] };
-    expect(screenNextSchema.parse(valid)).toEqual(valid);
+    expect(applicationNextSchema.parse(valid)).toEqual(valid);
     for (const invalid of [
         { BACK: [] }, // empty list
         { BACK: [{ when: 'submitted', to: 'A103' }] }, // no unconditional default
@@ -239,5 +241,5 @@ test('next-screen lists in a step response are schema-checked', async () => {
         { back: [{ to: 'A101' }] }, // not an action name
         { BACK: [{ to: 'A101', extra: true }] }, // unknown property
     ])
-        expect(screenNextSchema.safeParse(invalid).success).toBe(false);
+        expect(applicationNextSchema.safeParse(invalid).success).toBe(false);
 });

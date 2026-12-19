@@ -132,6 +132,21 @@ Each resolved screen carries its own scope-merged `next` lists on `screenActions
 
 [ADR-047](../decisions/ADR-047.md). A _process_ (for example, `application`) is the definition: its stages and the screen for each, scoped per tenant and product. A _workflow instance_ is one user's run of it (`workflowId`). The server APIs take a `processId`: `resolveProcessEntry`, `resolveProcessScreen`, `resolveStageChecks`, the `advanceProcess` server action and `processService`. The browser's write transport is the process-independent `useProcessTransport` (`#framework/screen-engine`).
 
+[ADR-048](../decisions/ADR-048.md). The shared manager knows a process only through its registration:
+
+```
+app/processes/<process>/
+  definition/process.ts        stages, steps (ProcessDefinition<Id, Stage, Screen>)
+  definition/rules.ts          named next-screen rules
+  definition/registration.ts   defineProcess({ definition, screens, variants,
+                               inputStage, permission, rules, moves })
+  client/<Process>Workflow.tsx business-specific controller on useProcessTransport
+app/configuration/catalogue/process-resolver.ts   one line per process (registry)
+app/portal/src/api/process-bindings.ts            one line per process (schema, commit, view)
+```
+
+The manager, `processService`, `advanceProcess`, `snapshot.ts` and `contracts/process.ts` never import a process's own types. A process builds its transport schemas from the shared factories (`processTransitionSchema`, `processViewAcknowledgementSchema`, `screenNextSchema`).
+
 One name per step, end to end:
 
 | Screen action / event / transport | Meaning                                                                                |
@@ -141,7 +156,7 @@ One name per step, end to end:
 | `SUBMIT`                          | Review is submitted and gets a receipt                                                 |
 | `DETAILS`                         | Result shows the read-only receipt details                                             |
 
-Each step response carries the destination's `next` lists, checked by `screenNextSchema`. The resolved screen keeps them in a top-level `next`, apart from its actions. The browser view gets `BrowserScreenConfiguration`, which omits them.
+Each step response carries the destination's `next` lists, checked by the process's own `screenNextSchema` instance (`applicationNextSchema`). The resolved screen keeps them in a top-level `next`, apart from its actions. The browser view gets `BrowserScreenConfiguration`, which omits them.
 
 <a name="screen-actions--ordinary-component-api-calls"></a>
 

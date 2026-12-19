@@ -1,9 +1,9 @@
 import { screenMetadata } from '#app/screens/catalogue/catalogue.server.ts';
-import type { ApplicationProcess } from '#app/processes/application/definition/process.ts';
 import type {
-    ApplicationFlow,
     FlowDestination,
-} from '#app/processes/application/definition/rules.ts';
+    ProcessDefinition,
+    ScreenNext,
+} from '#framework/configuration/index.ts';
 import { loadScreenRules } from './scope-rules.ts';
 
 type Scope = Readonly<{ tenantId: string; productId: string }>;
@@ -45,12 +45,15 @@ export async function resolveScreenFlow(
     return mergeScreenFlow(screenId, actions, await loadScreenRules(screenId, scope, ancestry));
 }
 
-/** The flow of every screen in the scope's application process; small and serializable. */
-export async function resolveApplicationFlow(
+/** Resolved destinations for every screen and action of one process in one scope. */
+export type ProcessFlow = Readonly<Partial<Record<string, ScreenNext>>>;
+
+/** The flow of every screen in the scope's process; small and serializable. */
+export async function resolveProcessFlow(
     scope: Scope,
     ancestry: readonly string[],
-    processDefinition: ApplicationProcess,
-): Promise<ApplicationFlow> {
+    processDefinition: ProcessDefinition<string, string, keyof typeof screenMetadata>,
+): Promise<ProcessFlow> {
     const entries = await Promise.all(
         processDefinition.steps.map(
             async ({ screen }) =>

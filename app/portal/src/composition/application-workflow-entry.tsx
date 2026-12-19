@@ -1,7 +1,7 @@
 import 'server-only';
 import type { AppContext, ProductId } from '#app/configuration/scope.ts';
-import type { WorkflowCheckpoint } from '#app/data-access/index.ts';
-import type { ApplicationEntryConfiguration } from '#app/configuration/snapshot.ts';
+import type { ApplicationCheckpoint } from '#app/data-access/index.ts';
+import type { ApplicationEntryConfiguration } from '#app/processes/application/model.tsx';
 import { composeApplicationScreen } from '#app/processes/application/client/entries.server.tsx';
 import { advanceProcess } from './workflow-action';
 
@@ -24,7 +24,7 @@ export function ApplicationWorkflowEntry({
 }: {
     context: AppContext;
     configuration: ApplicationEntryConfiguration;
-    checkpoint?: WorkflowCheckpoint;
+    checkpoint?: ApplicationCheckpoint;
     ProductUiProvider: Awaited<ReturnType<typeof loadProductUiProvider>>;
 }) {
     const { title, coverageOptions, employerRequired, submitLabel } = configuration.policy;

@@ -13,6 +13,14 @@ export {
     resolveProcessEntry,
     resolveProcessScreen,
     resolveStageChecks,
+    type ProcessEntryOf,
 } from './manager.ts';
-export { PROCESS_IDS, isProcessId, type ProcessId } from './catalogue/process-resolver.ts';
+export {
+    PROCESS_IDS,
+    isProcessId,
+    processRegistration,
+    type ProcessId,
+    type ProcessScreenOf,
+    type ProcessStageOf,
+} from './catalogue/process-resolver.ts';
 export { mainBrand } from './catalogue/main-brand.ts';

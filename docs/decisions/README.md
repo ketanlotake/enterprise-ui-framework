@@ -61,6 +61,7 @@
 | [ADR-045 — Screen actions choose the next screen](ADR-045.md) | Implemented on task branch; partly supersedes ADR-011 and ADR-042 |
 | [ADR-046 — One request context and one rules load per request](ADR-046.md) | Implemented on task branch; refines ADR-015 and ADR-045 |
 | [ADR-047 — Business processes: generic runtime and one action vocabulary](ADR-047.md) | Implemented on task branch; renames journey to process; refines ADR-042, ADR-045, ADR-046 |
+| [ADR-048 — Process registration: a process-independent manager and business-specific controllers](ADR-048.md) | Implemented on task branch; refines ADR-047, ADR-042, ADR-045 |
 
 ADRs preserve the decision context at the time it was made. Current instructions are in [architecture](../03-system-design.md#architecture). Historical verification is not evidence of current CI. Use the [ADR template](template.md) for new material decisions.
 

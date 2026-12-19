@@ -1,9 +1,8 @@
 import { selectTransition } from '#framework/screen-engine/workflow-transition.ts';
 import type { ApplicationScreenId } from '#app/screens/catalogue/identities.ts';
+import { processScreen, processStage } from '#framework/configuration/index.ts';
 import {
     applicationProcess,
-    processScreen,
-    processStage,
     type ApplicationProcess,
 } from '#app/processes/application/definition/process.ts';
 /** Immutable, per-workflow transition model. No API calls or global mutable state. */

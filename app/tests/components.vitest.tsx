@@ -8,8 +8,8 @@ import { healthUi } from '#app/portal/src/composition/products/health.tsx';
 import { prepareSections } from '#app/templates/prepare-sections.ts';
 import { composeApplicationScreen } from '#app/processes/application/client/entries.server.tsx';
 import type { AppContext } from '#app/configuration/scope.ts';
-import type { ApplicationEntryConfiguration } from '#app/configuration/snapshot.ts';
-import type { WorkflowTransition } from '#app/data-access/index.ts';
+import type { ApplicationEntryConfiguration } from '#app/processes/application/model.tsx';
+import type { ApplicationTransition } from '#app/data-access/index.ts';
 import * as dataAccess from '#app/data-access/index.ts';
 import { TENANTS, PRODUCTS, resolveTenantPolicy } from '#app/configuration/index.ts';
 import { resolveApplicationEntry, resolveApplicationScreen } from '#app/tests/process-fixture.ts';
@@ -48,7 +48,7 @@ function composedProps(configuration: ApplicationEntryConfiguration) {
             submitLabel: configuration.policy.submitLabel,
         },
         initialView: composeApplicationScreen(configuration.screen),
-        transitionAction: async (_input: WorkflowTransition): Promise<unknown> => {
+        transitionAction: async (_input: ApplicationTransition): Promise<unknown> => {
             throw Error('Unexpected transition');
         },
     };
@@ -209,7 +209,7 @@ test(
         let savedModel: dataAccess.ApplicationInput | undefined;
         let submitted = false;
         const transitionAction = vi
-            .fn<(input: WorkflowTransition) => Promise<unknown>>()
+            .fn<(input: ApplicationTransition) => Promise<unknown>>()
             .mockResolvedValueOnce({ rejected: true })
             .mockRejectedValueOnce(Error('Persistence failed'))
             .mockImplementationOnce(async (request) => ({
@@ -388,7 +388,7 @@ test('resume committed registration model and confirmation independently without
     };
     const workflowId = '36a18302-2be2-4d3e-99d3-7a0b62f07c15';
     const Host = healthUi.ProductUiProvider;
-    const transitionAction = vi.fn().mockImplementation(async (request: WorkflowTransition) => ({
+    const transitionAction = vi.fn().mockImplementation(async (request: ApplicationTransition) => ({
         workflowId,
         version: request.version + 1,
         screenId: 'A101',

@@ -9,7 +9,7 @@ import {
 import { z } from 'zod';
 import { SCREEN_IDS, type ApplicationScreenId } from '#app/screens/catalogue/identities.ts';
 import type { AppContext } from '#app/configuration/scope.ts';
-import type { ApplicationEntryConfiguration } from '#app/configuration/snapshot.ts';
+import type { ProcessEntryConfiguration } from '#app/configuration/snapshot.ts';
 import {
     useFormContext,
     Controller,
@@ -29,6 +29,11 @@ import {
 } from '#app/templates/index.tsx';
 import { tenantPath } from '#app/configuration/scope.ts';
 import type { ApplicationProcess } from '#app/processes/application/definition/process.ts';
+/** What opening the application process resolves: the shared entry with its own types. */
+export type ApplicationEntryConfiguration = ProcessEntryConfiguration<
+    ApplicationProcess,
+    ApplicationScreenId
+>;
 import { applicationProgress } from './workflow';
 import {
     configuredDefaults,

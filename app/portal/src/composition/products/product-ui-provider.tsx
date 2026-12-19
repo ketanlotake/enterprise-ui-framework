@@ -11,14 +11,14 @@ import {
     type ProductValidation,
 } from '#app/processes/application/client/ApplicationWorkflow.tsx';
 import { EmploymentSection } from '#app/tenants/extensions/index.tsx';
-import type { WorkflowTransition, WorkflowViewCheckpoint } from '#app/data-access/index.ts';
+import type { ApplicationTransition, ApplicationViewCheckpoint } from '#app/data-access/index.ts';
 import type {
     ProductPresentation,
     PremiumCalculationService,
 } from '#app/processes/application/model.tsx';
 import type { ComponentConfiguration } from '#framework/configuration/index.ts';
 import type { ApplicationProcess } from '#app/processes/application/definition/process.ts';
-import type { ScreenNext } from '#app/processes/application/definition/rules.ts';
+import type { ScreenNext } from '#framework/configuration/index.ts';
 import { useCallback, type ReactNode } from 'react';
 import { scopeKey, type AppContext, type ProductId } from '#app/configuration/scope.ts';
 type ProductUiScope = Readonly<Pick<AppContext, 'tenantId' | 'productId'>>;
@@ -90,8 +90,8 @@ export function createProductUiProvider(definition: ProductUiDefinition) {
         ctx: AppContext;
         presentation: ProductPresentation;
         initialView: ReactNode;
-        initialCheckpoint?: WorkflowViewCheckpoint;
-        transitionAction: (input: WorkflowTransition) => Promise<unknown>;
+        initialCheckpoint?: ApplicationViewCheckpoint;
+        transitionAction: (input: ApplicationTransition) => Promise<unknown>;
         calculatePremium?: PremiumCalculationService;
         processDefinition?: ApplicationProcess;
         next: ScreenNext;

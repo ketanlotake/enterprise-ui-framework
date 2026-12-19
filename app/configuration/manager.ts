@@ -4,21 +4,21 @@ import { resolvePolicy, type EffectivePolicy } from './catalogue/policy.ts';
 import { resolveScreenChecks, resolveScreenConfiguration } from './catalogue/screen-resolver.ts';
 import {
     isProcessScreen,
+    processRegistration,
     resolveProcess,
     startScreen,
+    type ProcessDefinitionOf,
     type ProcessId,
+    type ProcessScreenOf,
+    type ProcessStageOf,
 } from './catalogue/process-resolver.ts';
-import {
-    processScreen,
-    type ApplicationStage,
-} from '#app/processes/application/definition/process.ts';
+import { processScreen } from '#framework/configuration/index.ts';
 import type { TemplateScreenId } from './catalogue/contracts.ts';
-import type { ApplicationScreenId } from '#app/screens/catalogue/identities.ts';
 import type {
-    ApplicationEntryConfiguration,
     ActiveScreenConfiguration,
     ConfigurationScope,
     PageConfiguration,
+    ProcessEntryConfiguration,
 } from './snapshot.ts';
 export type { EffectivePolicy };
 
@@ -35,29 +35,44 @@ export async function resolvePageConfiguration(
     const screen = await resolveScreenConfiguration(scope, screenId);
     return Object.freeze({ ...screen, scope: Object.freeze({ tenantId, productId }) });
 }
+/** What opening one process resolves (ADR-048). */
+export type ProcessEntryOf<P extends ProcessId> = ProcessEntryConfiguration<
+    ProcessDefinitionOf<P>,
+    ProcessScreenOf<P>
+>;
+
 /** One screen of a process, resolved for one scope. */
-export async function resolveProcessScreen<S extends ApplicationScreenId>(
+export async function resolveProcessScreen<P extends ProcessId, S extends ProcessScreenOf<P>>(
     scope: ConfigurationScope,
-    processId: ProcessId,
+    processId: P,
     screenId: S,
-): Promise<Extract<ActiveScreenConfiguration, { screenId: S }>> {
+): Promise<ActiveScreenConfiguration<S>>;
+export async function resolveProcessScreen<P extends ProcessId>(
+    scope: ConfigurationScope,
+    processId: P,
+    screenId: string,
+): Promise<ActiveScreenConfiguration<ProcessScreenOf<P>>>;
+export async function resolveProcessScreen<P extends ProcessId>(
+    scope: ConfigurationScope,
+    processId: P,
+    screenId: string,
+) {
     if (!isProcessScreen(processId, screenId)) throw Error('Unknown process screen');
-    return (await resolveScreenConfiguration(scope, screenId)) as Extract<
-        ActiveScreenConfiguration,
-        { screenId: S }
+    return (await resolveScreenConfiguration(scope, screenId)) as ActiveScreenConfiguration<
+        ProcessScreenOf<P>
     >;
 }
 
 /** Resolve shared context and exactly one active screen when a process is opened. */
-export async function resolveProcessEntry(
+export async function resolveProcessEntry<P extends ProcessId>(
     scope: ConfigurationScope,
-    processId: ProcessId,
-    screenId?: ApplicationScreenId,
-): Promise<ApplicationEntryConfiguration> {
+    processId: P,
+    screenId?: ProcessScreenOf<P>,
+): Promise<ProcessEntryOf<P>> {
     const { tenantId, productId } = scope;
     if (!supportsScope(tenantId, productId)) throw Error('Unknown configuration scope');
     const ancestry = tenantPath(tenantId);
-    const active = screenId ?? startScreen(processId);
+    const active: string = screenId ?? startScreen(processId);
     // Start active-screen rule loading before the independent synchronous policy work.
     const [screen, policy, processDefinition] = await Promise.all([
         resolveProcessScreen(scope, processId, active),
@@ -76,16 +91,17 @@ export async function resolveProcessEntry(
 }
 
 /**
- * One stage's field constraints and next-screen lists for one write, from one rules load. The
- * service validates the data first and only then picks the destination (ADR-045, ADR-046).
+ * The input stage's field constraints and next-screen lists for one write, from one rules load.
+ * The service validates the data first and only then picks the destination (ADR-045, ADR-046).
+ * The stage is the process's registered input stage unless a caller names another.
  */
-export async function resolveStageChecks(
+export async function resolveStageChecks<P extends ProcessId>(
     scope: ConfigurationScope,
-    processId: ProcessId,
-    stage: ApplicationStage,
+    processId: P,
+    stage: ProcessStageOf<P> = processRegistration(processId).inputStage,
 ) {
     const { tenantId, productId } = scope;
     if (!supportsScope(tenantId, productId)) throw Error('Unknown configuration scope');
     const processDefinition = await resolveProcess(scope, tenantPath(tenantId), processId);
-    return resolveScreenChecks(scope, processScreen(processDefinition, stage));
+    return resolveScreenChecks(scope, processScreen(processDefinition, stage) as TemplateScreenId);
 }

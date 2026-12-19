@@ -1,22 +1,23 @@
 import 'server-only';
+import { createApplicationServer, getCustomersServer } from '#app/data-access/server.ts';
+import type { ApplicationInput, Customer, ProcessTransition } from '#app/data-access/index.ts';
 import {
-    createApplicationServer,
-    getCustomersServer,
-    transitionApplicationServer,
-} from '#app/data-access/server.ts';
-import type { ApplicationInput, Customer, WorkflowTransition } from '#app/data-access/index.ts';
-import { resolveStageChecks, type AppContext, type ProcessId } from '#app/configuration/index.ts';
-import { chooseDestination } from '#app/processes/application/definition/rules.ts';
-import { configuredFieldIssues } from '#framework/configuration/index.ts';
+    processRegistration,
+    resolveStageChecks,
+    type AppContext,
+    type ProcessId,
+} from '#app/configuration/index.ts';
+import { chooseDestination, configuredFieldIssues } from '#framework/configuration/index.ts';
 import { RequestError } from '#framework/request-pipeline/index.ts';
 import type { RequestContext, Service } from '#framework/request-pipeline/index.ts';
-/** Validate input-stage data against its scoped constraints; one rules load per request. */
+import { processBinding, type ProcessCommitOf } from './process-bindings';
+/** Validate a process's input-stage data against its scoped constraints; one rules load. */
 async function checkInput(
     context: RequestContext<AppContext>,
     processId: ProcessId,
-    input: ApplicationInput,
+    input: Readonly<Record<string, unknown>>,
 ) {
-    const checks = await resolveStageChecks(context, processId, 'registration');
+    const checks = await resolveStageChecks(context, processId);
     if (configuredFieldIssues(input, checks.components, checks.screenId).length)
         throw new RequestError(400);
     return checks;
@@ -35,30 +36,31 @@ export const applicationService = Object.freeze<
     },
 });
 
-/** Each process's committed-step transport to its supporting service. */
-const processTransports = Object.freeze({
-    application: transitionApplicationServer,
-} satisfies Record<ProcessId, typeof transitionApplicationServer>);
-
-/** Validates a step, picks NEXT's destination on the server and commits it (ADR-046, ADR-047). */
+/**
+ * Validates a step, picks NEXT's destination on the server and commits it, for any registered
+ * process (ADR-046, ADR-047, ADR-048). It reads only the process's registration and binding.
+ */
 export const processService = Object.freeze({
-    async executionDomain(
+    async executionDomain<P extends ProcessId>(
         context: RequestContext<AppContext>,
-        { processId, transition: input }: { processId: ProcessId; transition: WorkflowTransition },
-    ) {
-        const commit = processTransports[processId];
-        if (!input.data) return commit(context, input);
+        { processId, transition: input }: { processId: P; transition: ProcessTransition },
+    ): Promise<ProcessCommitOf<P>> {
+        const { commit } = processBinding(processId);
+        // The binding returns its own process's checkpoint; the shared contract erases it.
+        const commitAs = (transition: ProcessTransition) =>
+            commit(context, transition) as Promise<ProcessCommitOf<P>>;
+        if (!input.data) return commitAs(input);
         const checks = await checkInput(context, processId, input.data);
-        if (input.action !== 'NEXT') return commit(context, input);
+        if (input.action !== 'NEXT') return commitAs(input);
         // NEXT carries the data its rules read, so the server picks the destination itself from
         // the same rules it validated with, and rejects a different browser proposal (ADR-045).
-        const expected = chooseDestination(checks.next.NEXT, {
-            tenantId: context.tenantId,
-            productId: context.productId,
-            model: input.data,
-        });
+        const expected = chooseDestination(
+            checks.next.NEXT,
+            { tenantId: context.tenantId, productId: context.productId, model: input.data },
+            processRegistration(processId).rules,
+        );
         if (input.requestedScreenId !== undefined && input.requestedScreenId !== expected)
             throw new RequestError(400);
-        return commit(context, { ...input, requestedScreenId: expected });
+        return commitAs({ ...input, requestedScreenId: expected });
     },
 });

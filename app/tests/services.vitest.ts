@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { beforeEach, expect, test, vi } from 'vitest';
-import type { WorkflowTransition } from '#app/data-access/index.ts';
+import type { ApplicationTransition } from '#app/data-access/index.ts';
 
 vi.mock('server-only', () => ({}));
 const mocks = vi.hoisted(() => ({ transition: vi.fn(), checks: vi.fn() }));
@@ -37,7 +37,7 @@ const data = {
     employer: 'Example Inc',
     payment: 'annual',
 } as const;
-const next = (extra: Partial<WorkflowTransition> = {}): WorkflowTransition => ({
+const next = (extra: Partial<ApplicationTransition> = {}): ApplicationTransition => ({
     workflowId: '36a18302-2be2-4d3e-99d3-7a0b62f07c15',
     version: 0,
     action: 'NEXT',
@@ -68,7 +68,7 @@ test('a different browser destination or invalid data is rejected before the wri
     ).rejects.toMatchObject({ status: 400 });
     // delta-12/life limits the contract currency to USD, AUD or JPY.
     const delta = createRequestContext({ ...context, tenantId: 'delta-12', productId: 'life' });
-    const invalid = { ...data, lifeDesign: { currency: 'EUR' } } as WorkflowTransition['data'];
+    const invalid = { ...data, lifeDesign: { currency: 'EUR' } } as ApplicationTransition['data'];
     await expect(
         processService.executionDomain(delta, {
             processId: 'application',

@@ -2170,8 +2170,10 @@ test('derived presentation includes chrome, shared, component button, summary an
 });
 
 test('the application process is data shared by the workflow, the entry and the backend export', async () => {
-    const { applicationProcess, applyProcessVariants, defineProcessVariant, processScreen } =
-        await import('#app/processes/application/definition/process.ts');
+    const { applicationProcess } = await import('#app/processes/application/definition/process.ts');
+    const { applyProcessVariants, defineProcessVariant, processScreen } =
+        await import('#framework/configuration/index.ts');
+    const screens = ['A101', 'A102', 'A103'];
     const { resolveProcess } = await import('#app/configuration/catalogue/process-resolver.ts');
     assert.deepEqual(
         applicationProcess.steps.map(({ stage, screen }) => [stage, screen]),
@@ -2181,7 +2183,7 @@ test('the application process is data shared by the workflow, the entry and the 
             ['completion', 'A103'],
         ],
     );
-    assert.equal(applyProcessVariants(applicationProcess, []), applicationProcess);
+    assert.equal(applyProcessVariants(applicationProcess, [], screens), applicationProcess);
     assert.equal(
         await resolveProcess(
             { tenantId: 'delta-12', productId: 'life' },
@@ -2192,9 +2194,11 @@ test('the application process is data shared by the workflow, the entry and the 
     );
     assert.throws(
         () =>
-            applyProcessVariants(applicationProcess, [
-                defineProcessVariant('application', [{ replace: 'A103', with: 'A102' }]),
-            ]),
+            applyProcessVariants(
+                applicationProcess,
+                [defineProcessVariant('application', [{ replace: 'A103', with: 'A102' }])],
+                screens,
+            ),
         /already uses/,
     );
     assert.throws(() => defineProcessVariant('application', []), /Empty/);
@@ -2227,13 +2231,12 @@ const commonFlow = {
     A103: { DETAILS: [{ to: 'A102' }] },
 };
 test('screen actions choose the next screen with ordered rules (ADR-045)', async () => {
-    const { chooseDestination, possibleDestinations } =
-        await import('#app/processes/application/definition/rules.ts');
-    const { resolveApplicationFlow } =
-        await import('#app/configuration/catalogue/flow-resolver.ts');
+    const { chooseDestination } = await import('#app/processes/application/definition/rules.ts');
+    const { possibleDestinations } = await import('#framework/configuration/index.ts');
+    const { resolveProcessFlow } = await import('#app/configuration/catalogue/flow-resolver.ts');
     const { applicationProcess } = await import('#app/processes/application/definition/process.ts');
     const scope = { tenantId: 'delta-12', productId: 'life' };
-    const flow = await resolveApplicationFlow(scope, ['delta', 'delta-12'], applicationProcess);
+    const flow = await resolveProcessFlow(scope, ['delta', 'delta-12'], applicationProcess);
     // No scope changes the flow today, so every scope gets the screens' own next-screen lists.
     assert.deepEqual(flow, commonFlow);
     const facts = { ...scope, model: { payment: 'monthly' } };
@@ -2282,4 +2285,63 @@ test('each resolved screen carries only its own next-screen lists (ADR-045)', as
         'A104',
     );
     assert.deepEqual(dashboard.next, {});
+});
+
+test('the shared process manager works for any registered process (ADR-048)', async () => {
+    const { defineProcess, chooseDestination, processScreen, processStage } =
+        await import('#framework/configuration/index.ts');
+    // A second, made-up process with its own stages, screens and rules needs no shared change.
+    const claim = defineProcess({
+        definition: {
+            id: 'claim',
+            steps: [
+                { stage: 'intake', screen: 'C201', label: 'Intake' },
+                { stage: 'assessment', screen: 'C202', label: 'Assessment' },
+            ],
+        },
+        screens: ['C201', 'C202'],
+        variants: {},
+        inputStage: 'intake',
+        permission: 'claim:create',
+        rules: { urgent: (facts) => facts.model?.urgent === true },
+        moves: { 'intake.NEXT': ['assessment'] },
+    });
+    assert.equal(processScreen(claim.definition, 'assessment'), 'C202');
+    assert.equal(processStage(claim.definition, 'C201'), 'intake');
+    const next = [{ when: 'urgent', to: 'C202' }, { to: 'C201' }];
+    const facts = { tenantId: 'alpha', productId: 'life', model: { urgent: true } };
+    assert.equal(chooseDestination(next, facts, claim.rules), 'C202');
+    assert.throws(
+        () => defineProcess({ ...claim, inputStage: 'unknown' as 'intake' }),
+        /Unknown input stage/,
+    );
+    assert.throws(
+        () => defineProcess({ ...claim, screens: ['C201'] }),
+        /Unregistered claim screen/,
+    );
+    assert.throws(
+        () => defineProcess({ ...claim, moves: { 'intake.NEXT': ['closed' as 'intake'] } }),
+        /Unknown stage/,
+    );
+    // The shared manager, contracts and service never name the application process's own types.
+    for (const file of [
+        'framework/configuration/process.ts',
+        'app/configuration/manager.ts',
+        'app/configuration/snapshot.ts',
+        'app/configuration/catalogue/flow-resolver.ts',
+        'app/data-access/contracts/process.ts',
+        'app/portal/src/composition/workflow-action.tsx',
+    ])
+        assert.doesNotMatch(
+            readFileSync(file, 'utf8'),
+            /Application(Stage|ScreenId|Process|Input|Transition|Checkpoint)\b|processes\/application/,
+            file,
+        );
+    const services = readFileSync('app/portal/src/api/services.ts', 'utf8');
+    assert.doesNotMatch(
+        services
+            .slice(services.indexOf('async function checkInput'))
+            .replace(/export const applicationService[\s\S]*?\n\}\);/, ''),
+        /Application|'application'|'registration'/,
+    );
 });

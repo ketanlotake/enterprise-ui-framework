@@ -1,3 +1,9 @@
+import {
+    chooseDestination as chooseSharedDestination,
+    type FlowDestination,
+    type FlowFacts,
+    type FlowRules,
+} from '#framework/configuration/index.ts';
 import type { ApplicationScreenId } from '#app/screens/catalogue/identities.ts';
 
 /**
@@ -5,55 +11,22 @@ import type { ApplicationScreenId } from '#app/screens/catalogue/identities.ts';
  * destinations in order (`next: [{ when: 'rule', to: 'A102' }, { to: 'A101' }]`) and the first
  * entry whose rule holds wins. Rules are small, pure TypeScript functions over the validated
  * business model and scope. They choose a UI destination only; the server still validates the
- * data and accepts only destinations on that action's allowed list.
+ * data and accepts only destinations on that action's allowed list. The process registers them,
+ * so the shared process service reads them without knowing this process (ADR-048).
  */
-export type FlowFacts = Readonly<{
-    tenantId: string;
-    productId: string;
-    /** The validated model the action carries (registration data or the frozen review snapshot). */
-    model?: Readonly<Record<string, unknown>>;
-    /** Set once the application has been submitted. */
-    receiptId?: string | null;
-}>;
-
-const flowRules = Object.freeze({
+export const applicationRules = Object.freeze({
     /** The application has a committed receipt. */
     submitted: (facts: FlowFacts) => Boolean(facts.receiptId),
     /** The applicant chose monthly payment. */
     monthlyPayment: (facts: FlowFacts) => facts.model?.payment === 'monthly',
     /** The applicant chose annual payment. */
     annualPayment: (facts: FlowFacts) => facts.model?.payment === 'annual',
-} satisfies Readonly<Record<string, (facts: FlowFacts) => boolean>>);
-export type FlowRuleId = keyof typeof flowRules;
+} satisfies FlowRules);
 
-export type FlowDestination = Readonly<{ when?: string; to: string }>;
-/** Resolved destinations for every process screen and action in one scope. */
-export type ApplicationFlow = Readonly<
-    Partial<Record<ApplicationScreenId, Readonly<Record<string, readonly FlowDestination[]>>>>
->;
-
-export function isFlowRule(id: string): id is FlowRuleId {
-    return Object.hasOwn(flowRules, id);
-}
-
-/** Pick the first destination whose rule holds. The list must end with an unconditional entry. */
+/** Pick the first application destination whose rule holds. */
 export function chooseDestination(
     destinations: readonly FlowDestination[] | undefined,
     facts: FlowFacts,
 ): ApplicationScreenId {
-    if (!destinations?.length) throw Error('Screen action has no next screen');
-    for (const { when, to } of destinations) {
-        if (when === undefined) return to as ApplicationScreenId;
-        if (!isFlowRule(when)) throw Error('Unknown next-screen rule: ' + when);
-        if (flowRules[when](facts)) return to as ApplicationScreenId;
-    }
-    throw Error('No next screen matched');
+    return chooseSharedDestination<ApplicationScreenId>(destinations, facts, applicationRules);
 }
-
-/** Every screen an action can reach, for the backend's allowed list and for checks. */
-export function possibleDestinations(destinations: readonly FlowDestination[] | undefined) {
-    return [...new Set((destinations ?? []).map(({ to }) => to))].sort();
-}
-
-/** Next-screen lists of one screen's actions, as the browser holds them for the current screen. */
-export type ScreenNext = Readonly<Record<string, readonly FlowDestination[]>>;

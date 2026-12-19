@@ -1,28 +1,16 @@
 'use server';
 import { headers } from 'next/headers';
-import { ApiError, workflowTransitionSchema } from '#app/data-access/index.ts';
+import { ApiError } from '#app/data-access/index.ts';
 import {
     can,
     isProcessId,
+    processRegistration,
     resolveProcessScreen,
-    type Permission,
-    type ProcessId,
 } from '#app/configuration/index.ts';
 import { createRequestContext, RequestError } from '#framework/request-pipeline/index.ts';
 import { resolveAuthorizedContext } from '../access/context';
 import { processService } from '../api/services';
-import { composeApplicationScreen } from '#app/processes/application/client/entries.server.tsx';
-
-/** What each process needs from the portal: its permission and its server view composer. */
-const processes = Object.freeze({
-    application: Object.freeze({
-        permission: 'application:create',
-        compose: composeApplicationScreen,
-    }),
-} satisfies Record<
-    ProcessId,
-    { permission: Permission; compose: typeof composeApplicationScreen }
->);
+import { processBinding } from '../api/process-bindings';
 
 /**
  * Single POST for one step of any process: authorization, durable transition, configuration and
@@ -35,11 +23,12 @@ export async function advanceProcess(
     input: unknown,
 ) {
     if (!isProcessId(processId)) throw Error('Unknown process');
-    const { permission, compose } = processes[processId];
+    const { transition, compose } = processBinding(processId);
+    const { permission } = processRegistration(processId);
     const requestHeaders = await headers();
     if (process.env.APP_ORIGIN && requestHeaders.get('origin') !== process.env.APP_ORIGIN)
         throw Error('Invalid request origin');
-    const parsed = workflowTransitionSchema.safeParse(input);
+    const parsed = transition.safeParse(input);
     if (!parsed.success) return { rejected: true } as const;
     const requestId = crypto.randomUUID();
     const authorized = await resolveAuthorizedContext(tenant, product, requestId).catch(
