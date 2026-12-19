@@ -117,7 +117,7 @@ Paths are relative to the repository root.
 
 | Stage / function | Source file |
 | --- | --- |
-| Page | `app/portal/app/[tenant]/[product]/application/page.tsx` |
+| Page | `app/portal/app/[tenant]/[product]/[[...screen]]/page.tsx` → `app/portal/src/screen-pages/application.tsx` |
 | requirePermission / resolveAuthorizedContext | `app/portal/src/access/context.ts` |
 | Portal configuration entry | `app/portal/src/composition/configuration.ts` |
 | resolveApplicationEntry / resolveApplicationScreen | `app/configuration/manager.ts` |
@@ -151,7 +151,7 @@ The current persisted destinations are fixed A101–A103; scoped branching and n
 
 | File / function | Input | Output |
 | --- | --- | --- |
-| portal app/[tenant]/[product]/application/page.tsx | URL params alpha/life | Calls requirePermission |
+| portal [[...screen]]/page.tsx → screen-pages/application.tsx | URL params alpha/life, path `application` | Finds A101 from its `navigation.path`; the renderer calls requirePermission |
 | portal src/access/context.ts — requirePermission / resolveAuthorizedContext | Scope, session | Authorized context; identity, permission and scope verified against existing service |
 | portal src/composition/configuration.ts — resolveApplicationEntry | Authorized scope | Timed call to catalogue |
 | catalogue/src/manager.ts — resolveApplicationEntry | Scope | Policy, ancestry and A101-only configuration |

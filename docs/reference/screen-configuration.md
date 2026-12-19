@@ -72,17 +72,20 @@ app/                          business application
   portal/                     Next.js routes, access, composition roots
   shell/                      header, footer, navigation
   configuration/              scope, policy and screen resolution (catalogue/ is server-only)
-  products/                   registry.ts, contract.ts, <product>/definition.ts
+  products/                   registry.ts (with productGroups), contract.ts, <product>/definition.ts
     life/                     metadata.ts (shared Life IDs) and client/ (shared Life helpers)
-  tenants/                    registry.ts, contract.ts, <tenant>/tenant.ts
+  tenants/                    registry.ts (with tenantGroups), contract.ts, <tenant>/tenant.ts
     delta/subtenants.ts       all Delta sub-tenants in one file
     extensions/               tenant React extensions
   templates/                  business screen templates and registry
+  sections/<section>/variants/<scope>.ts   a section difference shared by several screens
   journeys/application/       journey model, transitions and client runtime
+    definition/journey.ts     stages and the screen for each stage; variants/<scope>.ts
   screens/
     catalogue/                identities, contracts and explicit screen references
     shared/common/            data-only descriptors reused by several screens
-    application/A101… A103…   numbered screens grouped by business area
+    application/A101… A103…   numbered screens grouped by business area;
+                              each has overrides/<scope>.ts (file name = scope)
     home/A104-dashboard/
     customer/A105-customer-search/
   data-access/ contracts/     transport and OpenAPI contract
@@ -91,7 +94,13 @@ backend/                      Spring Boot service and generated policy propertie
 tools/                        compiler, verifiers and generators
 ```
 
-A new numbered screen goes in the business-area folder that owns it: `pnpm generate:screen A106 policy-details policy`. A product or tenant with no differences needs only its definition entry. The later steps of the restructure series (journeys as data, shared sections with variants, file-name scopes, menu from screen metadata and generators) are tracked in [ADR-040](../decisions/ADR-040.md#delivery-series).
+**File-name scopes ([ADR-041](../decisions/ADR-041.md)).** An override, section variant or journey variant is named after the scope it applies to: `life.ts` (every tenant with Life), `delta.ts` (Delta and its sub-tenants), `delta-12.ts` (Delta 12 only), `delta.life.ts`, `delta-12.life.ts`, or a group name from `productGroups` / `tenantGroups`. Files apply from least to most specific: common, product group, product, then for each tenant from the root down: tenant, tenant with product group, tenant with product. For one scope, section variants come before the screen's own override. `pnpm compile:config` writes the lazy loader indexes from the file names; `pnpm verify:config` fails if they are stale.
+
+**Journey ([ADR-042](../decisions/ADR-042.md)).** The application stages (registration, confirmation, completion) are fixed; the screen for each stage is data in `definition/journey.ts` and can be replaced per scope. The backend reads the same steps from the generated properties.
+
+**Menu and routes ([ADR-043](../decisions/ADR-043.md)).** A screen in the menu has `navigation: { path, label, permission?, order, layout? }` in its `identity.ts`. One page route, `app/portal/app/[tenant]/[product]/[[...screen]]/page.tsx`, maps the path to the screen's renderer in `app/portal/src/screen-pages/`, and each renderer performs its own access check.
+
+**Generators ([ADR-044](../decisions/ADR-044.md)).** `pnpm generate:screen A106 policy-details policy [--path policies] [--permission customer:read]`, `pnpm generate:product <id> "<Title>"` and `pnpm generate:tenant <id> "<Brand>" [--parent <tenant>]` create and register the files. `pnpm config:report <tenant> <product>` prints the policy, journey, menu and the files that apply to each screen.
 
 ---
 
@@ -224,10 +233,11 @@ Full CI, owner review and comparative production performance checks are required
 | `app/screens/<screen>/identity.ts` | Stable screen ID, key, name and folder |
 | `app/screens/<screen>/configuration.server.ts` | Common supported templates, local component IDs and required slots |
 | `app/screens/<screen>/components/common.ts`, `components/<product>.ts` | Complete common sections with children; product-only field trees and static render properties |
-| `app/screens/<screen>/rules/{products,tenants}/` | Explicit scoped rules, sparse component/template patches and conditional composition fragments |
+| `app/screens/<area>/<screen>/overrides/<scope>.ts` | Sparse component/template patches and conditional composition fragments for one scope; the file name is the scope |
+| `app/sections/<section>/variants/<scope>.ts` | Field label/presentation differences for a section shared by several screens |
 | `app/screens/<screen>/rules/presentation/<product>.ts`, `client/rules.ts` | Data-only selected presentation predicates or executable client-only rules |
 | `app/screens/<screen>/actions.ts`, `client/actions.ts` | Data-only action/event bindings; executable screen-owned handlers |
-| `app/screens/<screen>/rules.server.ts` | Registered lazy rule module loaders |
+| `app/screens/catalogue/overrides.generated.ts`, `app/sections/variants.generated.ts` | Lazy loader indexes generated from file names by `pnpm compile:config` |
 | `app/screens/catalogue/identities.ts`, `catalogue.server.ts` | Small explicit screen references |
 | `app/screens/catalogue/contracts.ts; screens/shared/common/application.ts; app/products/life/metadata.ts` | Shared data-only contracts and descriptors |
 | `app/products/life/client/model.ts` | Cross-screen product defaults, display formatting and validation |
@@ -252,12 +262,12 @@ flowchart LR
 | Source | Result |
 | --- | --- |
 | `scope.ts`, `manager.ts`, `configuration/policy.ts` | Eligible exact scope, ancestry, effective policy and pure policy resolution |
-| `app/screens/catalogue/contracts.ts` and `catalogue.server.ts` | Prepare immutable rule-module indexes once; select exact matching fragments in precedence order |
+| `configuration/scope-names.ts`, `configuration/catalogue/scope-rules.ts` | Parse file-name scopes, build the precedence chain, load only the matching override and section-variant files and prepare each once |
 | `configuration/screen-resolver.ts` | Stateless full-screen, component-only and template-only resolution; fresh effective snapshots |
 | `configuration/composition.ts` | A101/A102 ordered required section plans |
 | `manager.ts`, `snapshot.ts` | Immutable application or page snapshot |
 
-The manager calls the stateless `resolveScreenConfiguration(scope, screenId)`. Rule modules export `defineScreenRules(identity.id, [...])`; their immutable index is prepared once on module evaluation. Requests load only the matching modules, select already-prepared references and merge the required output. The validation path uses `resolvePresentation` without constructing templates, form trees or composition. The serialized snapshot shape is unchanged.
+The manager calls the stateless `resolveScreenConfiguration(scope, screenId)`. Override files export `defineScreenOverride(identity.id, {...})`; each is prepared once on module evaluation. Requests load only the matching modules, select already-prepared references and merge the required output. The validation path uses `resolvePresentation` without constructing templates, form trees or composition. The serialized snapshot shape is unchanged.
 
 Unless otherwise noted, files in the table are under `app/configuration`. After authorization, application entry receives scope, ancestry, policy and only A101's configuration; transitions resolve only the committed destination screen. Standalone routes receive just their own components and template. The client receives serializable metadata, not the full server catalogue or React functions. No additional configuration HTTP call. The selected host binds the actual React components and schema. See [A101 worked outputs](a101-execution-walkthrough.md#a101-execution-walkthrough).
 
@@ -265,7 +275,7 @@ Unless otherwise noted, files in the table are under `app/configuration`. After 
 
 ### 3. Explicit rule composition
 
-Common → product → matching tenant-group → matching tenant-group/product → exact tenant → exact tenant/product. Group membership is explicit; exact tenant rules do not inherit. Matched fragments retain deterministic scope precedence and protected business/visibility constraints. Policy and branding inheritance remain separate. Product eligibility is an exact optional allowlist; no child inheritance of eligibility. User authorization remains independent.
+Common → product group → product → then for each tenant from the root down: tenant (or tenant group) → tenant with product group → tenant with product. The scope is the file name ([ADR-041](../decisions/ADR-041.md)). A tenant that has sub-tenants covers itself and its sub-tenants; a leaf tenant is exact; group membership is explicit. Matched fragments retain deterministic scope precedence and protected business/visibility constraints. Policy and branding inheritance remain separate. Product eligibility is an exact optional allowlist; no child inheritance of eligibility. User authorization remains independent.
 
 Example Delta-12 Life: coverage narrowed to 20m by tenant policy; mandatory employer inherited from Delta Life; A101 tabbed layout and AUD currency default from screen metadata. No copied screen or tenant-wide presentation manifest.
 
@@ -288,13 +298,13 @@ The compiler validates all current eligible scopes (72 demo combinations, 360 sc
 | `app/configuration/scope-index.ts` | Minimal client-safe identities, ancestry and eligibility |
 | `backend/generated/configuration.properties` | Effective Java coverage/employer and applicable field restrictions |
 
-No generated global screen/component/template/workflow registry. Next imports authored TypeScript directly. Java loads immutable exported policy at startup and validates independently. The export is currently flat; a sparse backend export redesign is not part of the current implementation. Frontend and backend must deploy compatible configuration and contracts together.
+No generated global screen/component/template/workflow registry; the only generated TypeScript besides the scope index is the lazy loader indexes built from file names ([ADR-041](../decisions/ADR-041.md)). Next imports authored TypeScript directly. Java loads immutable exported policy at startup and validates independently. The export is currently flat; a sparse backend export redesign is not part of the current implementation. Frontend and backend must deploy compatible configuration and contracts together.
 
 <a name="typed-configuration--5-performance-and-lifetime"></a>
 
 ### 5. Performance and lifetime
 
-Literal lazy rule loaders remain registered at module initialization. Each selected module owns a finite, encapsulated index of deeply frozen authored rules; normalization and prefixing happen once on evaluation. A request selects references from these indexes, reuses immutable unmodified component values and product-only base composition, and creates a fresh effective snapshot. See [ADR-029](../decisions/ADR-029.md) for lifetimes, benchmarks and trade-offs. There is no LRU, cache key for resolved results, eviction or hit/miss metric. Product variants are created for the current journey; no cross-journey variant registry retains them. Existing stage timing and production browser/load tests remain applicable. Core tests verify deterministic values, independent result identity, indexed/unindexed parity and scope isolation. See [ADR-015](../decisions/ADR-015.md).
+Literal lazy loaders are listed in the generated indexes. Each selected override file is deeply frozen and prepared once; normalization and prefixing happen once on evaluation. A request selects references from these indexes, reuses immutable unmodified component values and product-only base composition, and creates a fresh effective snapshot. See [ADR-029](../decisions/ADR-029.md) for lifetimes, benchmarks and trade-offs. There is no LRU, cache key for resolved results, eviction or hit/miss metric. Product variants are created for the current journey; no cross-journey variant registry retains them. Existing stage timing and production browser/load tests remain applicable. Core tests verify deterministic values, independent result identity, indexed/unindexed parity and scope isolation. See [ADR-015](../decisions/ADR-015.md).
 
 <a name="typed-configuration--6-format-and-safety-boundaries"></a>
 
@@ -316,65 +326,35 @@ Optional screen-owned component event bindings use the same selected scope fragm
 
 ```text
 app/screens/
-  A101-information-registration/
-    identity.ts
-    configuration.server.ts
-    components/
-      common.ts
-      life.ts
-    actions.ts
-    rules/
-      presentation/life.ts
-      scope/products/
+  application/
+    A101-information-registration/
+      identity.ts
+      configuration.server.ts
+      components/
+        common.ts
         life.ts
-        health.ts
-      scope/tenants/
-        delta.ts
-    rules.server.ts
-    client/
-      products/
-        life.tsx
-        health.tsx
-      life-actions.ts
-      screen.tsx
-      composition.tsx
       actions.ts
-  A102-confirmation/
-    identity.ts
-    configuration.server.ts
-    components/
-      common.ts
-    rules/
-      scope/products/
-        life.ts
-      scope/tenants/
-        delta.ts
-    rules.server.ts
-    client/
-      products/
-        life.ts
-      screen.tsx
-      composition.tsx
-      actions.ts
-  A103–A105/ (same conventions, only files needed)
-  shared/
-    common/
-      application.ts
-    products/
-      life/
-        metadata.ts
-        client/
-          model.ts
-    tenants/
-      delta/
-        metadata.ts
+      rules/presentation/life.ts
+      overrides/
+        life.ts  delta.ts  delta.life.ts  delta-12.life.ts  delta-20.health.ts
+      client/
+        products/  life.tsx  health.tsx
+        life-actions.ts  screen.tsx  composition.tsx  actions.ts
+    A102-confirmation/
+      identity.ts  configuration.server.ts  components/common.ts
+      overrides/  life.ts  delta.ts  delta-12.life.ts
+      client/  products/life.ts  screen.tsx  composition.tsx  actions.ts
+    A103-completion/   (same conventions, only files needed)
+  home/A104-dashboard/
+  customer/A105-customer-search/
+  shared/common/application.ts
   catalogue/
-    catalogue.server.ts
-    identities.ts
-    contracts.ts
+    catalogue.server.ts  identities.ts  contracts.ts  overrides.generated.ts
+app/sections/agent/variants/delta.ts     Delta "Advisor code" label for A101 and A102
+app/products/life/  metadata.ts  client/model.ts
 ```
 
-The common screen descriptor contains no product/tenant rule imports. A101 and A102 group common sections with their children in components/common.ts; each metadata file derives its common composition from those complete descriptors. A101 static Life fields and render properties live in components/life.ts, presentation predicates in rules/presentation/life.ts, action and event bindings in actions.ts, and executable common action handlers in client/actions.ts and Life-specific handlers in client/life-actions.ts (lazy with Life). Product rule modules assemble these fragments with sparse scope selectors, rather than mixing field definitions, rules and implementations. Simple screens do not need empty component or action files. See [ADR-036](../decisions/ADR-036.md). Shared data-only descriptors remain in the screens foundation; shared executable helpers have a nested feature project. The catalogue holds only references and contracts. A small screen-local loader manifest registers only existing rule files using literal lazy imports. Product modules own all product-specific rules, including tenant-product conditions. Tenant modules own product-independent rules. No empty files are required. Data-only descriptors and manifests stay in the screen-metadata foundation project; executable screen code stays in nested feature projects. The catalogue assembles base descriptors and lazy loader references. Rule modules use `defineScreenRules(identity.id, [...])` to prepare their finite immutable indexes at module initialization; the helper takes ownership of the authored data-only graph. Screen-local descriptors such as registration actions and panel fields are referenced by the owning metadata and assembled by the resolver; they are not catalogue exports.
+The common screen descriptor contains no product/tenant rule imports. A101 and A102 group common sections with their children in components/common.ts; each metadata file derives its common composition from those complete descriptors. A101 static Life fields and render properties live in components/life.ts, presentation predicates in rules/presentation/life.ts, action and event bindings in actions.ts, and executable common action handlers in client/actions.ts and Life-specific handlers in client/life-actions.ts (lazy with Life). Override files assemble these fragments for their scope, rather than mixing field definitions, rules and implementations. Simple screens do not need empty component or action files. See [ADR-036](../decisions/ADR-036.md). Shared data-only descriptors remain in the screens foundation; shared executable helpers have a nested feature project. The catalogue holds only references and contracts. The generated loader index lists existing override files using literal lazy imports. No empty files are required. Data-only descriptors stay in the screen-metadata foundation project; executable screen code stays in nested feature projects. Override files use `defineScreenOverride(identity.id, {...})`, which prepares the authored data once at module initialization. Screen-local descriptors such as registration actions and panel fields are referenced by the owning metadata and assembled by the resolver; they are not catalogue exports.
 
 <a name="screen-owned-configuration--architecture-selection"></a>
 
@@ -387,44 +367,42 @@ Retain screen-first source ownership with tenant/product/screen-aware execution.
 ### Rule contract and precedence
 
 ```ts
-{
-    when: { productId: 'life', tenantId: 'delta-12' },
-    apply: {
-        template: { templateId: 'registration-tabbed', sidebarVisible: false },
-        components: {
-            'field.lifeDesign.currency': { defaultValue: 'AUD' }
-        }
-    }
-}
+// A101 overrides/delta-12.life.ts
+export default defineScreenOverride(identity.id, {
+    template: { templateId: 'registration-tabbed', sidebarVisible: false },
+    components: {
+        'field.lifeDesign.currency': { defaultValue: 'AUD' },
+    },
+});
 ```
 
-An exact tenant selector matches only that tenant. A tenantGroup selector explicitly opts into group membership, including the group itself. Product-only rules apply to all eligible tenants using that product. Matched fragments are composed using the existing deterministic precedence: common, product, group, group-product, exact tenant, exact tenant-product. Duplicate scope keys are rejected. Tenant hierarchy remains available for authorization and business policy; screen customization does not implicitly inherit exact tenant rules.
+The file name is the scope. A leaf tenant name matches only that tenant; a tenant with sub-tenants covers itself and its sub-tenants; a group name covers its listed members. Product-only files apply to all eligible tenants using that product. Matched fragments are composed in the deterministic precedence described in [folder structure](#folder-structure). Unknown scope names are rejected. Tenant hierarchy remains available for authorization and business policy.
 
 <a name="screen-owned-configuration--runtime"></a>
 
 ### Runtime
 
-The authorized request provides screen, product and tenant identity. The stateless resolver loads only the screen's product module and registered tenant-group/tenant modules, selects shared immutable rule references in scope order, and composes matching fragments with the common screen descriptor. Component-only validation avoids full-screen resolution. Dynamic imports use build-time-known paths; user input never constructs a filesystem path. Resolved snapshots remain request-local and serializable. Runtime form and API-response rules use the existing conditional presentation mechanism. A101 now transports common and dynamic section descriptors; RegistrationEntry assembles the React sections in the client. Common START, NEXT and CLEAR bindings select registered handlers.
+The authorized request provides screen, product and tenant identity. The stateless resolver loads only the override and section-variant files whose names are in the scope's precedence chain, selects shared immutable rule references in scope order, and composes matching fragments with the common screen descriptor. Component-only validation avoids full-screen resolution. Dynamic imports use build-time-known paths; user input never constructs a filesystem path. Resolved snapshots remain request-local and serializable. Runtime form and API-response rules use the existing conditional presentation mechanism. A101 now transports common and dynamic section descriptors; RegistrationEntry assembles the React sections in the client. Common START, NEXT and CLEAR bindings select registered handlers.
 
-The compiler deliberately loads all rule modules, validates ownership, scope, components, templates and composition and resolves all combinations with the same runtime loader. Backend artifacts, eligibility and policy contracts are unchanged.
+The compiler deliberately loads all override and variant files, validates ownership, scope, components, templates and composition and resolves all combinations with the same runtime loader. Backend artifacts, eligibility and policy contracts are unchanged.
 
 <a name="screen-owned-configuration--executable-product-ownership"></a>
 
 ### Executable product ownership
 
-Registration-specific Life bindings and Health coverage renderers live under A101 client/products. The Life component tree lives in A101/components/life.ts; the lazy A101/rules/scope/products/life.ts selects it together with the independent presentation and event fragments only for the resolved Life scope. The shared ConfiguredFormTree renderer recursively creates standard fields and groups. A102 owns the Life review summary. Shared Life field identities and option labels live in app/products/life/metadata.ts and are consumed directly by configuration and review. Shared executable defaults, coverage formatting and validation live under app/products/life/client/model.ts. Portal product providers wire them into the existing workflow. Catalogue product definitions still own eligibility and policy.
+Registration-specific Life bindings and Health coverage renderers live under A101 client/products. The Life component tree lives in A101/components/life.ts; the lazy A101/overrides/life.ts selects it together with the independent presentation and event fragments only for the resolved Life scope. The shared ConfiguredFormTree renderer recursively creates standard fields and groups. A102 owns the Life review summary. Shared Life field identities and option labels live in app/products/life/metadata.ts and are consumed directly by configuration and review. Shared executable defaults, coverage formatting and validation live under app/products/life/client/model.ts. Portal product providers wire them into the existing workflow. Catalogue product definitions still own eligibility and policy.
 
 <a name="screen-owned-configuration--developer-workflow"></a>
 
 ### Developer workflow
 
-Add only the rule files needed for a screen. Export rules with `defineScreenRules(identity.id, [...])` from the screen-local module, not a raw array. Do not mutate the data-only rules or shared descriptors after definition. Register a literal lazy import in its local rules.server.ts, and for a new screen register the manifest in the screen catalogue. Run verify:config, verify:config-boundary, verify:layout, typecheck, test:core, test and build. The architecture review also runs configuration and ownership gates. No separate configuration API or rule engine is introduced.
+Add only the override files needed for a screen, named after their scope, using `defineScreenOverride(identity.id, {...})`. Do not mutate the data-only overrides or shared descriptors after definition. Run `pnpm compile:config` to update the generated loader index; `pnpm generate:screen` registers a new screen in the catalogue. Run verify:config, verify:config-boundary, verify:layout, typecheck, test:core, test and build. The architecture review also runs configuration and ownership gates. No separate configuration API or rule engine is introduced.
 
 <a name="screen-owned-configuration--configured-output-summaries"></a>
 
 ### Configured output summaries
 
-A101 and A102 Life rules explicitly import the same policySummaryFields from app/products/life/metadata.ts: stable row IDs, source field names, labels and display formats. Both screens derive their allowed policy row IDs from it. No runtime amounts are authored in those descriptors. More-specific matching scopes may replace the summary layout or use existing row presentation overrides. The compiler checks every declared row ID. The generic ConfiguredSummary uses existing SummaryRows; neither screen imports the other's business component. A101 transports the summary layout within its dynamic coverage slot alongside the existing required coverage input. A102 consumes its resolved summary layout with the mounted workflow calculation result. The Delta advisor label is similarly shared by explicit imports, with local field/row IDs.
+A101 and A102 Life overrides explicitly import the same policySummaryFields from app/products/life/metadata.ts: stable row IDs, source field names, labels and display formats. Both screens derive their allowed policy row IDs from it. No runtime amounts are authored in those descriptors. More-specific matching scopes may replace the summary layout or use existing row presentation overrides. The compiler checks every declared row ID. The generic ConfiguredSummary uses existing SummaryRows; neither screen imports the other's business component. A101 transports the summary layout within its dynamic coverage slot alongside the existing required coverage input. A102 consumes its resolved summary layout with the mounted workflow calculation result. The Delta advisor label is one section variant, `app/sections/agent/variants/delta.ts`, applied to every screen that declares the agent section.
 
 <a name="screen-owned-configuration--configuration-performance"></a>
 

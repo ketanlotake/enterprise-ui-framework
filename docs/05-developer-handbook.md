@@ -32,7 +32,9 @@ Start with the [architecture](03-system-design.md#architecture) and [A101 execut
 | --- | --- |
 | A101 common sections and their children | `app/screens/application/A101-information-registration/components/common.ts` |
 | A101 allowed templates and stable IDs | `app/screens/application/A101-information-registration/configuration.server.ts` |
-| A101 scoped label, field default, options, layout or structure | `app/screens/application/A101-information-registration/rules/scope/products/` or `rules/scope/tenants/` |
+| A101 scoped label, field default, options, layout or structure | `app/screens/application/A101-information-registration/overrides/<scope>.ts`, where the file name is the scope (`life`, `delta`, `delta-12.life`) |
+| A section difference shared by several screens | `app/sections/<section>/variants/<scope>.ts` |
+| Menu entry, URL segment or menu permission | `navigation` in the screen's `identity.ts` |
 | A101 screen behavior or START | `app/screens/application/A101-information-registration/client/screen.tsx` |
 | A101 section hierarchy and renderer mapping | `app/configuration/catalogue/screen-resolver.ts` and `client/composition.tsx` |
 | A101 NEXT/CLEAR behavior | `app/screens/application/A101-information-registration/client/actions.ts` |
@@ -48,7 +50,8 @@ Start with the [architecture](03-system-design.md#architecture) and [A101 execut
 | Tenant policy or brand | `app/tenants/<tenant>/tenant.ts`; sub-tenants in `app/tenants/<parent>/subtenants.ts` |
 | Product capabilities or eligibility | `app/products/<product>/definition.ts` |
 | Product React bindings | `app/portal/src/composition/products/<product>.tsx` |
-| Journey destination | `app/journeys/application/workflow.ts` |
+| Which screen renders a journey stage | `app/journeys/application/definition/journey.ts`; scoped `definition/variants/<scope>.ts` |
+| Journey destination guards | `app/journeys/application/workflow.ts` |
 | Shared business layout | `app/templates` |
 | Generic runtime/control behavior | Owning framework module, platform review |
 
@@ -56,32 +59,31 @@ Start with the [architecture](03-system-design.md#architecture) and [A101 execut
 
 ### 2. Change only one tenant/product presentation
 
-Open [A101 Life rules](../app/screens/application/A101-information-registration/rules/scope/products/life.ts). Edit the matching rule (do not duplicate a scope). Example excerpt:
+Each difference is one file named after its scope. For Delta 12 with Life, open [A101 `overrides/delta-12.life.ts`](../app/screens/application/A101-information-registration/overrides/delta-12.life.ts), or create it if it does not exist. Example excerpt:
 
 ```ts
-{
-    when: { productId: 'life', tenantId: 'delta-12' },
-    apply: {
-        components: {
-            'field.lifeDesign.currency': {
-                label: 'Contract currency',
-                component: 'radio',
-                defaultValue: 'AUD',
-                options: ['USD', 'AUD', 'JPY']
-            }
+export default defineScreenOverride(identity.id, {
+    components: {
+        'field.lifeDesign.currency': {
+            label: 'Contract currency',
+            component: 'radio',
+            defaultValue: 'AUD',
+            options: ['USD', 'AUD', 'JPY'],
         },
-        template: { templateId: 'registration-tabbed', sidebarVisible: false }
-    }
-}
+    },
+    template: { templateId: 'registration-tabbed', sidebarVisible: false },
+});
 ```
 
-Retain existing unrelated properties. IDs are local in metadata and become A101-prefixed during resolution. Register a literal lazy import in the screen-local loader manifest only if adding a module. Do not copy a screen. See [metadata](reference/screen-configuration.md#screen-owned-configuration) and [component catalogue](reference/ui-catalogue.md#component-catalogue).
+`life.ts` applies to every tenant with Life; `delta.ts` applies to Delta and all its sub-tenants; `delta-12.ts` applies to Delta 12 only. More specific files win. When the same change belongs to a section used by several screens, put it in `app/sections/<section>/variants/<scope>.ts` instead. After adding or renaming a file run `pnpm compile:config`, which updates the generated loader index. `pnpm config:report delta-12 life` shows which files apply. See [ADR-041](decisions/ADR-041.md).
+
+Retain existing unrelated properties. IDs are local in metadata and become A101-prefixed during resolution. Do not copy a screen. See [metadata](reference/screen-configuration.md#screen-owned-configuration) and [component catalogue](reference/ui-catalogue.md#component-catalogue).
 
 <a name="developer-change-guide--3-add-a-field-or-product-specific-panel"></a>
 
 ### 3. Add a field or product-specific panel
 
-1. Decide whether the field is common, a product-only extension or a distinct design. Edit the complete section in components/common.ts or the product tree in components/<product>.ts. For an extra component present only under a scope, use the existing rule selector and sparse composition patch; for model/API conditions on optional fields, edit the presentation rule. Reuse common React fields first.
+1. Decide whether the field is common, a product-only extension or a distinct design. Edit the complete section in components/common.ts or the product tree in components/<product>.ts. For an extra component present only under a scope, add a sparse composition patch in that scope's override file; for model/API conditions on optional fields, edit the presentation rule. Reuse common React fields first.
 2. Establish the approved field contract and validation; update Zod, OpenAPI and Java mapping/checks if transported.
 3. Implement the input and corresponding review row. For a common-panel extension use paired `Fields` and `reviewRows`; for product design use paired input/review and `design:true` in product definition.
 4. Declare only actual configurable IDs in owning screen metadata (and review metadata if applicable).
@@ -93,10 +95,9 @@ Retain existing unrelated properties. IDs are local in metadata and become A101-
 
 Example Travel is illustrative, not currently registered.
 
-1. Add `app/products/travel/definition.ts` with business rules, optional design capability and exact optional `allowedTenants`.
-2. Register it once in `app/products/registry.ts`.
-3. Add `app/portal/src/composition/products/travel.tsx` using `createProductUiProvider`; register its typed lazy import in `composition/application-workflow-entry.tsx`.
-4. Reuse standard coverage and A101–A103. Define coverage options only in the product policy, provide a label function to the UI provider and register a custom Coverage only for genuine differences.
+1. Run `pnpm generate:product travel "Travel insurance"`. It creates `app/products/travel/definition.ts`, registers it in `app/products/registry.ts`, adds `app/portal/src/composition/products/travel.tsx` and its lazy import in `composition/application-workflow-entry.tsx`, and updates the scope index. See [ADR-044](decisions/ADR-044.md).
+2. Set business rules, optional design capability and exact optional `allowedTenants` in the definition.
+3. Reuse standard coverage and A101–A103. Define coverage options only in the product policy, provide a label function to the UI provider and register a custom Coverage only for genuine differences.
 5. Update explicit transport product enums/contracts, Java validation and fixtures as necessary; compile configuration and test eligible/ineligible scope behavior.
 
 See [composition recipe](reference/screen-configuration.md#screen-composition). Do not declare empty per-screen registries or copy the standard workflow.
@@ -105,16 +106,16 @@ See [composition recipe](reference/screen-configuration.md#screen-composition). 
 
 ### 5. Add a tenant or subtenant
 
-1. Create `app/tenants/<tenant>/tenant.ts` with brand and business policy patches. A sub-tenant is one entry with `parentId` in its parent's `app/tenants/<parent>/subtenants.ts`.
-2. Register a new top-level tenant once in `app/tenants/registry.ts`; sub-tenant entries are picked up from their parent's file.
-3. If a screen differs, edit that screen's matching rules; no presentation copies in tenant.ts.
+1. Run `pnpm generate:tenant epsilon "Epsilon Insurance"` for a tenant, or `pnpm generate:tenant delta-33 "Delta Branch 33" --parent delta` for a sub-tenant. A tenant gets `app/tenants/<tenant>/tenant.ts`; a sub-tenant is one entry in its parent's `subtenants.ts`. Both are registered in `app/tenants/registry.ts`.
+2. Add brand and business policy patches to that file.
+3. If a screen differs, add `overrides/<tenant>.ts` (or `<tenant>.<product>.ts`) in that screen; no presentation copies in tenant.ts.
 4. Generate scope identity/backend policy outputs and verify inheritance, eligibility and exact-scope authorization. Parent relationship is not user access.
 
 <a name="developer-change-guide--6-add-a-numbered-screen"></a>
 
 ### 6. Add a numbered screen
 
-Run `pnpm generate:screen A106 policy-details policy` using the next unused ID (A106 at this baseline) and the business area folder that owns the screen (`app/screens/policy/`). Inspect generated files: local identity, configuration.server.ts, client/screen.tsx and the client's Nx project.json. Finish the executable component and mandatory START. For an application workflow screen, register its typed entry in app/journeys/application/client/entries.server.tsx. Standalone routes mount their own ScreenRuntime inside ScreenRenderer. Reuse an existing template when the slot contract matches. See [ADR-038](decisions/ADR-038.md). Keep required business facts in the workflow checkpoint schema and structural constraints in the screen definition. The resolver supplies the shared ScreenConfiguration contract. Add composition/actions modules only when they clarify substantial screen logic. Register small identity/metadata references in the owning assembly and wire the route or workflow, permission and applicable templates. Generation alone does not grant access or complete registration. Add [screen specification](screens/template.md), update its catalogue and relevant tests. Do not introduce global generated registries.
+Run `pnpm generate:screen A106 policy-details policy --path policies --permission customer:read` using the next unused ID (A106 at this baseline) and the business area folder that owns the screen (`app/screens/policy/`). It creates the identity, configuration.server.ts, client/screen.tsx and the client's Nx project.json, and registers the identity and metadata. With `--path` it also adds the menu entry, the portal renderer in `app/portal/src/screen-pages/` and the shell label, so the screen opens at `/<tenant>/<product>/policies`. Leave out `--path` for a journey step. Finish the executable component and mandatory START. For an application workflow screen, register its typed entry in app/journeys/application/client/entries.server.tsx. Standalone routes mount their own ScreenRuntime inside ScreenRenderer. Reuse an existing template when the slot contract matches. See [ADR-038](decisions/ADR-038.md). Keep required business facts in the workflow checkpoint schema and structural constraints in the screen definition. The resolver supplies the shared ScreenConfiguration contract. Add composition/actions modules only when they clarify substantial screen logic. Check the generated permission, choose the templates, and for a journey step wire it in the journey definition. The menu only hides links; each renderer performs its own access check ([ADR-043](decisions/ADR-043.md)). Add [screen specification](screens/template.md), update its catalogue and relevant tests.
 
 <a name="developer-change-guide--7-add-initial-data-apis-or-navigation"></a>
 

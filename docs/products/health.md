@@ -26,7 +26,7 @@ Coverage renderer replacement belongs to A101 screen metadata; coverage options 
 - [Product policy](../../app/products/health/definition.ts): base options and compatible alternate renderer ID.
 - [Product UI](../../app/screens/application/A101-information-registration/client/products/health.tsx): coverage selection and label mapping.
 - [Lazy host](../../app/portal/src/composition/products/health.tsx): common coverage binding and Delta-20 extension.
-- [A101 Health rules](../../app/screens/application/A101-information-registration/rules/scope/products/health.ts): scoped structural replacement.
+- [A101 Delta-20 Health override](../../app/screens/application/A101-information-registration/overrides/delta-20.health.ts): scoped structural replacement.
 - [Delta-20 policy](../../app/tenants/delta/subtenants.ts): narrowed coverage and employer rule.
 
 ## 4. Acceptance and open decisions
