@@ -64,3 +64,5 @@ Core regressions cover standard-plan derivation from minimal metadata, required 
 
 
 Current server-composed journey (ADR-017): each A101–A103 screen owns its server/compose.tsx; the portal registry references composers. The browser receives prepared slots and required interactive props only. Whole-journey configuration and review materialization are no longer runtime APIs. See [persistence-gated workflow](persistence-gated-workflow.md).
+
+Paired panel extensions may be a static product definition or a pure selector receiving the active tenant/product identity. Both input and review use the same binding, while server policy/validation remains authoritative. Use existing scoped configuration before selecting executable variants; see [ADR-027](decisions/ADR-027.md).

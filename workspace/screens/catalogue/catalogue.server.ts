@@ -3,11 +3,11 @@ import confirmation from '../A102-confirmation/configuration.server.ts';
 import completion from '../A103-completion/configuration.server.ts';
 import dashboard from '../A104-dashboard/configuration.server.ts';
 import customers from '../A105-customer-search/configuration.server.ts';
-import registrationRules from '../A101-information-registration/configuration/rules.server.ts';
-import confirmationRules from '../A102-confirmation/configuration/rules.server.ts';
-import completionRules from '../A103-completion/configuration/rules.server.ts';
-import dashboardRules from '../A104-dashboard/configuration/rules.server.ts';
-import customerRules from '../A105-customer-search/configuration/rules.server.ts';
+import registrationRules from '../A101-information-registration/rules.server.ts';
+import confirmationRules from '../A102-confirmation/rules.server.ts';
+import completionRules from '../A103-completion/rules.server.ts';
+import dashboardRules from '../A104-dashboard/rules.server.ts';
+import customerRules from '../A105-customer-search/rules.server.ts';
 import type { ScreenRule, ScreenRuleLoaders } from './contracts.ts';
 /** Small explicit references, grouped by journey; no generated registries or executable UI. */
 export const applicationMetadata = Object.freeze({
@@ -66,7 +66,16 @@ export async function loadScreenRules(
     for (const tenant of ancestry)
         if (Object.hasOwn(loaders.tenants, tenant))
             tasks.push(readRules(loaders.tenants[tenant]!, tenant, 'tenants'));
-    return (await Promise.all(tasks)).flat();
+    // Product modules can also contain exact-tenant and group exceptions.
+    // Match them here so callers receive only applicable fragments.
+    return (await Promise.all(tasks))
+        .flat()
+        .filter(
+            ({ when }) =>
+                (!when.productId || when.productId === scope.productId) &&
+                (!when.tenantId || when.tenantId === scope.tenantId) &&
+                (!when.tenantGroup || ancestry.includes(when.tenantGroup)),
+        );
 }
 
 /** Verification only: visit every registered module, including ineligible scopes. */

@@ -33,7 +33,9 @@ export function LifeProductDesign({
 }) {
     const { control, setValue, getValues } = useFormContext<ApplicationInput>();
     const variant = useApplicationVariant();
-    const { calculatePremium, setPremiumCalculation } = useWorkflowSession(SCREEN_IDS.registration);
+    const { calculatePremium, premiumCalculation, setPremiumCalculation } = useWorkflowSession(
+        SCREEN_IDS.registration,
+    );
     const { configuration, screenId } = useScreenConfiguration();
     const [course, currency, premiumMethod, receiptCurrency] = useWatch({
         control,
@@ -107,7 +109,16 @@ export function LifeProductDesign({
         <ConditionalPresentation
             scope={workspace}
             ancestry={tenantPath(workspace.tenantId)}
-            facts={{ form: { currency, course, premiumMethod }, backend: {} }}
+            facts={{
+                form: { currency, course, premiumMethod },
+                backend: {
+                    calculationStatus:
+                        premiumCalculation?.inputKey &&
+                        premiumCalculation.inputKey === premiumCalculationKey(getValues())
+                            ? premiumCalculation.status
+                            : 'idle',
+                },
+            }}
             spec={presentation}
         >
             <Stack spacing={1.5}>

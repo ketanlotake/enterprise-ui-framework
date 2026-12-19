@@ -1,11 +1,11 @@
 import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync } from 'node:fs';
-import { SCREEN_IDS, screenIdentities } from '../workspace/screens/metadata/identities.ts';
+import { SCREEN_IDS, screenIdentities } from '../workspace/screens/catalogue/identities.ts';
 const fieldPrefix = SCREEN_IDS.registration + '.field.';
 import {
     screenMetadata,
     screenRuleLoaders,
     loadAllScreenRules,
-} from '../workspace/screens/metadata/catalogue.server.ts';
+} from '../workspace/screens/catalogue/catalogue.server.ts';
 // Discovery validates author-owned descriptors; it does not generate registries.
 const screenRoot = new URL('../workspace/screens/', import.meta.url);
 const folders = readdirSync(screenRoot, { withFileTypes: true })
@@ -81,7 +81,7 @@ for (const [id, descriptor] of Object.entries(screenMetadata)) {
     configurationForScreen(id, rules); // includes duplicate scope detection
     const folder = descriptor.identity.folder;
     for (const kind of ['products', 'tenants']) {
-        const directory = new URL(folder + '/configuration/' + kind + '/', screenRoot);
+        const directory = new URL(folder + '/' + kind + '/', screenRoot);
         const files = existsSync(directory)
             ? readdirSync(directory)
                   .filter((name) => name.endsWith('.ts'))

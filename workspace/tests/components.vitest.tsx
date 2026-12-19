@@ -7,6 +7,7 @@ import { AppButton } from '@company/design-system';
 import { lifeUi } from '../apps/portal/src/composition/products/life';
 import { healthUi } from '../apps/portal/src/composition/products/health';
 import { composeApplicationScreen } from '../apps/portal/src/composition/compose-application-screen';
+import type { AppContext } from '@workspace/scope';
 import type { ApplicationEntryConfiguration } from '@workspace/configuration-types';
 import type { WorkflowTransition } from '@company/data-access';
 import {
@@ -20,12 +21,13 @@ vi.mock('server-only', () => ({}));
 
 function bindTestVariant(
     provider: Pick<typeof lifeUi, 'bindVariant'>,
-    scope: { tenantId: string; productId: string },
+    scope: Pick<AppContext, 'tenantId' | 'productId'>,
     snapshot: Awaited<ReturnType<typeof resolveApplicationConfiguration>>,
 ) {
     expect(snapshot.scope).toEqual({ tenantId: scope.tenantId, productId: scope.productId });
     const screen = snapshot.composition.A101;
     return provider.bindVariant(
+        scope,
         snapshot.policy,
         Object.fromEntries(
             Object.entries(snapshot.components).filter(([id]) => id.startsWith('A101.')),
@@ -259,6 +261,7 @@ test(
             expect(within(initialPolicy).getAllByText('—')).toHaveLength(5);
             fireEvent.click(calculateButton);
             expect(await within(initialPolicy).findByText('¥15,000,000')).toBeVisible();
+            expect(screen.getByRole('button', { name: 'Recalculate premium' })).toBeEnabled();
             fireEvent.click(screen.getByRole('button', { name: /Next: Confirmation/ }));
             expect(
                 await screen.findByText('Could not complete the action. Please try again.'),
@@ -270,6 +273,7 @@ test(
                 target: { value: 'Corrected Customer A' },
             });
             await waitFor(() => expect(within(initialPolicy).getAllByText('—')).toHaveLength(5));
+            expect(screen.queryByRole('button', { name: 'Recalculate premium' })).toBeNull();
             fireEvent.click(screen.getByRole('button', { name: 'Calculate premium', exact: true }));
             expect(await within(initialPolicy).findByText('¥15,000,000')).toBeVisible();
             fireEvent.click(screen.getByRole('button', { name: /Next: Confirmation/ }));
@@ -444,12 +448,15 @@ test('a common panel can receive paired input and review extensions without repl
         title: 'Example',
         coverageTitle: 'Coverage',
         coverageLabel: (value) => value,
-        panelExtensions: {
-            contractor: {
-                Fields: () => <span>Additional contractor detail</span>,
-                reviewRows: (data) => [['Extra detail', data.name]],
-            },
-        },
+        panelExtensions: (scope) =>
+            scope.tenantId === 'alpha'
+                ? {
+                      contractor: {
+                          Fields: () => <span>Additional contractor detail</span>,
+                          reviewRows: (data) => [['Extra detail', data.name]],
+                      },
+                  }
+                : {},
     });
     const ctx = {
         tenantId: 'alpha',
@@ -460,6 +467,14 @@ test('a common panel can receive paired input and review extensions without repl
     } as const;
     const configuration = await resolveApplicationConfiguration(ctx);
     const variant = bindTestVariant(host, ctx, configuration);
+    const otherScope = { tenantId: 'beta', productId: 'health' } as const;
+    const otherVariant = bindTestVariant(
+        host,
+        otherScope,
+        await resolveApplicationConfiguration(otherScope),
+    );
+    expect(otherVariant.panelExtensions?.contractor).toBeUndefined();
+    expect(variant.panelExtensions?.contractor).toBeDefined();
     const Host = host.ProductUiProvider;
     const query = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const result = render(
@@ -534,13 +549,24 @@ test('customer START, refresh and retry drive scoped UI without stale dynamic pa
                 />
             </QueryClientProvider>,
         );
-        const filter = await screen.findByLabelText('Search policyholders');
-        expect(filter).toBeDisabled();
+        const initialFilter = await screen.findByLabelText('Search policyholders');
+        expect(initialFilter).toBeDisabled();
+        expect(initialFilter.closest('[data-screen-template]')).toHaveAttribute(
+            'data-screen-template',
+            'search-stacked',
+        );
+        expect(screen.queryByRole('table', { name: 'Customers' })).toBeNull();
+        expect(screen.getByText('No customers found.')).toBeVisible();
         expect(
             screen.getByText('No policyholders are currently available. Refresh to check again.'),
         ).toBeVisible();
         fireEvent.click(screen.getByRole('button', { name: 'Refresh customers' }));
         expect(await screen.findByText('Refreshed customer')).toBeVisible();
+        const filter = screen.getByLabelText('Search policyholders');
+        expect(filter.closest('[data-screen-template]')).toHaveAttribute(
+            'data-screen-template',
+            'search-side-filter',
+        );
         const table = screen.getByRole('table', { name: 'Customers' });
         expect(within(table).getByRole('columnheader', { name: 'Name' })).toBeVisible();
         expect(within(table).getByRole('columnheader', { name: 'Email' })).toBeVisible();

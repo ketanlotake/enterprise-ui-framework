@@ -8,11 +8,11 @@
 | `workspace/tenants/catalogue/src/configuration/products/<product>/definition.ts` | Coverage, design capability, optional eligible tenants and alternate coverage variants |
 | `workspace/screens/<screen>/identity.ts` | Stable screen ID, key, name and folder |
 | `workspace/screens/<screen>/configuration.server.ts` | Common supported templates, local component IDs and required slots |
-| `workspace/screens/<screen>/configuration/{products,tenants}/` | Explicit scoped rules and composition fragments |
-| `workspace/screens/<screen>/configuration/rules.server.ts` | Registered lazy rule module loaders |
-| `workspace/screens/metadata/identities.ts`, `catalogue.server.ts` | Small explicit screen references |
-| `workspace/screens/metadata/{contracts,application-common,life-metadata}.ts` | Shared data-only contracts and descriptors |
-| `workspace/screens/shared/products/life.ts` | Cross-screen product defaults, display formatting and validation |
+| `workspace/screens/<screen>/{products,tenants}/` | Explicit scoped rules and composition fragments |
+| `workspace/screens/<screen>/rules.server.ts` | Registered lazy rule module loaders |
+| `workspace/screens/catalogue/identities.ts`, `catalogue.server.ts` | Small explicit screen references |
+| `workspace/screens/catalogue/contracts.ts; screens/shared/common/application.ts; screens/shared/products/life/metadata.ts` | Shared data-only contracts and descriptors |
+| `workspace/screens/shared/products/life/client/model.ts` | Cross-screen product defaults, display formatting and validation |
 
 The source of truth is modular TypeScript, not application JSON. Tenant/product definitions must not duplicate screen-specific settings. Generic contracts and resolver logic live in framework; workspace supplies actual business IDs and values. See [screen metadata](screen-owned-configuration.md) for authoring examples.
 

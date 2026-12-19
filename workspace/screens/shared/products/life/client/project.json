@@ -1,13 +1,13 @@
 {
   "name": "screen-shared",
-  "sourceRoot": "workspace/screens/shared",
+  "sourceRoot": "workspace/screens/shared/products/life/client",
   "projectType": "library",
   "tags": ["scope:domain", "type:feature", "owner:development"],
   "targets": {
     "lint": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "eslint workspace/screens/shared"
+        "command": "eslint workspace/screens/shared/products/life/client"
       }
     }
   }

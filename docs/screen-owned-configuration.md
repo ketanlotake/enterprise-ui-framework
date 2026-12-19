@@ -7,13 +7,14 @@ workspace/screens/
   A101-information-registration/
     identity.ts
     configuration.server.ts
-    configuration/
-      rules.server.ts
-      products/
-        life.ts
-        health.ts
-      tenants/
-        delta.ts
+    common/
+      configuration.ts
+    products/
+      life.ts
+      health.ts
+    tenants/
+      delta.ts
+    rules.server.ts
     client/
       products/
         life.tsx
@@ -25,26 +26,36 @@ workspace/screens/
       compose.tsx
   A102-confirmation/
     configuration.server.ts
-    configuration/
+    products/
+      life.ts
+    tenants/
+      delta.ts
+    rules.server.ts
     client/
       products/
         life.ts
   shared/
+    common/
+      application.ts
     products/
-      life.ts
-  metadata/
+      life/
+        metadata.ts
+        client/
+          model.ts
+    tenants/
+      delta/
+        metadata.ts
+  catalogue/
     catalogue.server.ts
     identities.ts
     contracts.ts
-    application-common.ts
-    life-metadata.ts
 ```
 
-The common screen descriptor contains no product/tenant rule imports. A small screen-local loader manifest registers only existing rule files using literal lazy imports. Product modules own all product-specific rules, including tenant-product conditions. Tenant modules own product-independent rules. No empty files are required. Data-only descriptors and manifests stay in the screen-metadata foundation project; executable screen code stays in nested feature projects. The catalogue assembles base descriptors and lazy loader references only. Screen-local descriptors such as registration actions and panel fields are consumed directly from their owner by the screen composer; they are not catalogue exports.
+The common screen descriptor contains no product/tenant rule imports. A101 common field and action definitions live in its own common/configuration.ts. Shared data-only descriptors remain in the screens foundation; shared executable helpers have a nested feature project. The catalogue holds only references and contracts. A small screen-local loader manifest registers only existing rule files using literal lazy imports. Product modules own all product-specific rules, including tenant-product conditions. Tenant modules own product-independent rules. No empty files are required. Data-only descriptors and manifests stay in the screen-metadata foundation project; executable screen code stays in nested feature projects. The catalogue assembles base descriptors and lazy loader references only. Screen-local descriptors such as registration actions and panel fields are consumed directly from their owner by the screen composer; they are not catalogue exports.
 
 ## Architecture selection
 
-Retain screen-first source ownership with tenant/product/screen-aware execution. For the planned 50 screens, 10 products and 4 root tenants, a full tenant-first matrix would have up to 2,000 combinations before subtenants; this is a planning maximum, not an implemented file count. Sparse local rules avoid duplicate product/screen definitions. See [ADR-026](decisions/ADR-026.md) for the comparative decision.
+Retain screen-first source ownership with tenant/product/screen-aware execution. For the planned 50 screens, 10 products and 4 root tenants, a full tenant-first matrix would have up to 2,000 combinations before subtenants; this is a planning maximum, not an implemented file count. Sparse local rules avoid duplicate product/screen definitions. See [ADR-026](decisions/ADR-026.md) for the comparative decision and [ADR-027](decisions/ADR-027.md) for the refined folder layout and scenario matrix.
 
 ## Rule contract and precedence
 
@@ -70,7 +81,7 @@ The compiler deliberately loads all rule modules, validates ownership, scope, co
 
 ## Executable product ownership
 
-Registration-specific Life bindings and Health coverage renderers live under A101 client/products. The Life component tree and serializable rules live in A101/configuration/products/life.ts and are included only for the resolved Life scope. The shared ConfiguredFormTree renderer recursively creates standard fields and groups. A102 owns the Life review summary. Shared Life field identities and option labels live in metadata/life-metadata.ts and are consumed directly by configuration and review. Shared executable defaults, coverage formatting and validation live under screens/shared/products/life.ts. Portal product providers wire them into the existing workflow. Catalogue product definitions still own eligibility and policy.
+Registration-specific Life bindings and Health coverage renderers live under A101 client/products. The Life component tree and serializable rules live in A101/products/life.ts and are included only for the resolved Life scope. The shared ConfiguredFormTree renderer recursively creates standard fields and groups. A102 owns the Life review summary. Shared Life field identities and option labels live in shared/products/life/metadata.ts and are consumed directly by configuration and review. Shared executable defaults, coverage formatting and validation live under screens/shared/products/life/client/model.ts. Portal product providers wire them into the existing workflow. Catalogue product definitions still own eligibility and policy.
 
 ## Developer workflow
 
@@ -78,7 +89,7 @@ Add only the rule files needed for a screen. Register a literal lazy import in i
 
 ## Configured output summaries
 
-A101 and A102 Life rules separately declare summaryFields: stable row IDs, source field names, labels and display formats. No runtime amounts are authored in those descriptors. More-specific matching scopes may replace the summary layout or use existing row presentation overrides. The compiler checks every declared row ID. The generic ConfiguredSummary uses existing SummaryRows; neither screen imports the other's business component. A101 transports the summary layout within its dynamic coverage slot alongside the existing required coverage input. A102 consumes its own summary layout with the mounted workflow calculation result.
+A101 and A102 Life rules explicitly import the same policySummaryFields from shared/products/life/metadata.ts: stable row IDs, source field names, labels and display formats. Both screens derive their allowed policy row IDs from it. No runtime amounts are authored in those descriptors. More-specific matching scopes may replace the summary layout or use existing row presentation overrides. The compiler checks every declared row ID. The generic ConfiguredSummary uses existing SummaryRows; neither screen imports the other's business component. A101 transports the summary layout within its dynamic coverage slot alongside the existing required coverage input. A102 consumes its resolved summary layout with the mounted workflow calculation result. The Delta advisor label is similarly shared by explicit imports, with local field/row IDs.
 
 ## Configuration performance
 
