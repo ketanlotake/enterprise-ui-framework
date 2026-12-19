@@ -10,7 +10,7 @@ import {
     premiumCalculationKey,
     premiumCalculationSchema,
     type PremiumCalculationState,
-} from '#app/journeys/application/model.tsx';
+} from '#app/processes/application/model.tsx';
 import { SCREEN_IDS } from '#app/screens/catalogue/identities.ts';
 import { useScreenConfiguration } from '#framework/design-system/index.tsx';
 import { configuredDefaults } from '#framework/configuration/index.ts';

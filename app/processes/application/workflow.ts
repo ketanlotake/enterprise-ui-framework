@@ -1,11 +1,11 @@
 import { selectTransition } from '#framework/screen-engine/workflow-transition.ts';
 import type { ApplicationScreenId } from '#app/screens/catalogue/identities.ts';
 import {
-    applicationJourney,
-    journeyScreen,
-    journeyStage,
-    type ApplicationJourney,
-} from '#app/journeys/application/definition/journey.ts';
+    applicationProcess,
+    processScreen,
+    processStage,
+    type ApplicationProcess,
+} from '#app/processes/application/definition/process.ts';
 /** Immutable, per-workflow transition model. No API calls or global mutable state. */
 export type ReviewState<T> =
     | { readonly step: 'registration' }
@@ -35,13 +35,13 @@ export function canSubmit<T>(
     return state.step === 'confirmation' && confirmed && !pending;
 }
 
-/** Milestones come from the journey steps. A receipt-detail view remains at completion. */
+/** Milestones come from the process steps. A receipt-detail view remains at completion. */
 export function applicationProgress<T>(
     navigation: ApplicationNavigation<T>,
-    journey: ApplicationJourney = applicationJourney,
+    processDefinition: ApplicationProcess = applicationProcess,
 ) {
-    const active = journey.steps.findIndex(({ stage }) => stage === navigation.review.step);
-    return journey.steps.map(({ stage: id, label }, index) => ({
+    const active = processDefinition.steps.findIndex(({ stage }) => stage === navigation.review.step);
+    return processDefinition.steps.map(({ stage: id, label }, index) => ({
         id,
         label,
         status: (index < active ? 'completed' : index === active ? 'current' : 'pending') as
@@ -91,10 +91,10 @@ export function restoreApplication<T extends object>(
         model: T;
         receiptId?: string | null;
     },
-    journey: ApplicationJourney = applicationJourney,
+    processDefinition: ApplicationProcess = applicationProcess,
 ): ApplicationNavigation<T> {
     const { screenId, model, receiptId } = checkpoint;
-    const stage = journeyStage(journey, screenId);
+    const stage = processStage(processDefinition, screenId);
     if (stage === 'registration') {
         if (receiptId != null) throw Error('Registration cannot have a committed receipt');
         return startApplication<T>();
@@ -154,13 +154,13 @@ export function applyCommittedApplicationTransition<T extends object>(
     current: ApplicationNavigation<T>,
     event: ApplicationEvent<T>,
     screenId: ApplicationScreenId,
-    journey: ApplicationJourney = applicationJourney,
+    processDefinition: ApplicationProcess = applicationProcess,
 ): ApplicationNavigation<T> {
     const next = applicationTransition(current, event);
     if (next === current || next.submissionUnconfirmed)
         throw Error('Ineligible workflow transition');
-    const eligibleScreen = journeyScreen(
-        journey,
+    const eligibleScreen = processScreen(
+        processDefinition,
         next.review.step === 'completion' && next.showReceiptDetails
             ? 'confirmation'
             : next.review.step,

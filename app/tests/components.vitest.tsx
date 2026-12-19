@@ -6,8 +6,8 @@ import { AppButton } from '#framework/design-system/index.tsx';
 import { lifeUi } from '#app/portal/src/composition/products/life.tsx';
 import { healthUi } from '#app/portal/src/composition/products/health.tsx';
 import { prepareSections } from '#app/templates/prepare-sections.ts';
-import { composeApplicationScreen } from '#app/journeys/application/client/entries.server.tsx';
-import { screenNext } from '#app/journeys/application/definition/rules.ts';
+import { composeApplicationScreen } from '#app/processes/application/client/entries.server.tsx';
+import { screenNext } from '#app/processes/application/definition/rules.ts';
 import type { AppContext } from '#app/configuration/scope.ts';
 import type { ApplicationEntryConfiguration } from '#app/configuration/snapshot.ts';
 import type { WorkflowTransition } from '#app/data-access/index.ts';
@@ -612,7 +612,7 @@ import {
     ReviewPanel,
     ReviewSectionProvider,
 } from '#app/screens/application/A102-confirmation/client/composition.tsx';
-import { defaults } from '#app/journeys/application/model.tsx';
+import { defaults } from '#app/processes/application/model.tsx';
 test('a common panel can receive paired input and review extensions without replacing its fields', async () => {
     const host = createProductUiProvider({
         id: 'health',

@@ -32,8 +32,8 @@ import {
     type ApplicationEvent,
     type NavigationEvent,
     type ApplicationNavigation,
-} from '#app/journeys/application/workflow.ts';
-import type { Panel } from '#app/journeys/application/sections.ts';
+} from '#app/processes/application/workflow.ts';
+import type { Panel } from '#app/processes/application/sections.ts';
 import {
     WorkflowSessionProvider,
     useWorkflowSession,
@@ -41,13 +41,13 @@ import {
     type ApplicationVariant,
     type PremiumCalculationService,
     type PremiumCalculationState,
-} from '#app/journeys/application/model.tsx';
+} from '#app/processes/application/model.tsx';
 import {
-    applicationJourney,
-    journeyScreen,
-    type ApplicationJourney,
-} from '#app/journeys/application/definition/journey.ts';
-import { chooseDestination, type ScreenNext } from '#app/journeys/application/definition/rules.ts';
+    applicationProcess,
+    processScreen,
+    type ApplicationProcess,
+} from '#app/processes/application/definition/process.ts';
+import { chooseDestination, type ScreenNext } from '#app/processes/application/definition/rules.ts';
 import { Alert, Box, Button } from '@mui/material';
 import { LoadingState } from '#framework/layout-primitives/index.tsx';
 export {
@@ -59,7 +59,7 @@ export {
     type PanelExtensions,
     type PanelExtension,
     type ProductValidation,
-} from '#app/journeys/application/model.tsx';
+} from '#app/processes/application/model.tsx';
 
 type ResolveBindings = (
     configuration: ComponentConfiguration,
@@ -68,7 +68,7 @@ type ResolveBindings = (
 const ProductBindings = createContext<ResolveBindings | null>(null);
 export const ProductBindingProvider = ProductBindings.Provider;
 
-type Journey = {
+type Process = {
     navigation: ApplicationNavigation<ApplicationInput>;
     screenId: ApplicationScreenId;
     /** The current screen's next-screen lists only (ADR-045). */
@@ -78,7 +78,7 @@ type Journey = {
     initialSection?: string;
 };
 
-/** Native history updates retain the mounted RSC journey; only the opaque ID is in the URL. */
+/** Native history updates retain the mounted RSC process; only the opaque ID is in the URL. */
 function setWorkflowUrl(workflowId?: string) {
     const url = new URL(window.location.href);
     if (!url.pathname.endsWith('/application')) return;
@@ -109,7 +109,7 @@ export function ApplicationWorkflow({
     initialCheckpoint,
     transitionAction,
     calculatePremium,
-    journey: steps = applicationJourney,
+    processDefinition: steps = applicationProcess,
     next: initialNext,
 }: {
     workspace: AppContext;
@@ -117,24 +117,24 @@ export function ApplicationWorkflow({
     initialCheckpoint?: WorkflowViewCheckpoint;
     transitionAction: (input: WorkflowTransition) => Promise<unknown>;
     calculatePremium?: PremiumCalculationService;
-    /** The scope's resolved journey; the base journey when no variant applies. */
-    journey?: ApplicationJourney;
+    /** The scope's resolved process; the base process when no variant applies. */
+    processDefinition?: ApplicationProcess;
     /** Next-screen lists of the initial screen's actions; each step brings the next one's. */
     next: ScreenNext;
 }) {
-    const [journey, setJourney] = useState<Journey>(() => ({
+    const [processDefinition, setProcess] = useState<Process>(() => ({
         navigation: initialCheckpoint
             ? restoreApplication(initialCheckpoint, steps)
             : startApplication<ApplicationInput>(),
-        screenId: initialCheckpoint?.screenId ?? journeyScreen(steps, 'registration'),
+        screenId: initialCheckpoint?.screenId ?? processScreen(steps, 'registration'),
         next: initialNext,
         view: initialView,
         draft:
-            initialCheckpoint?.screenId === journeyScreen(steps, 'registration')
+            initialCheckpoint?.screenId === processScreen(steps, 'registration')
                 ? initialCheckpoint.model
                 : undefined,
     }));
-    const { navigation, screenId, next, view, draft, initialSection } = journey;
+    const { navigation, screenId, next, view, draft, initialSection } = processDefinition;
     const state = navigation.review;
     const [registrationPanels, rememberPanels] = useState<Record<Panel, boolean>>();
     const [premiumCalculation, setPremiumCalculation] = useState<PremiumCalculationState>();
@@ -296,7 +296,7 @@ export function ApplicationWorkflow({
                 receiptId: result.receiptId,
                 navigation: committedNavigation,
                 draft:
-                    result.screenId === journeyScreen(steps, 'registration')
+                    result.screenId === processScreen(steps, 'registration')
                         ? result.model
                         : undefined,
             };
@@ -313,7 +313,7 @@ export function ApplicationWorkflow({
         if (!pending.current) retryOperation.current = () => submit(screenId);
         const result = await persist({ type: 'SUBMIT', snapshot: state.snapshot, screenId });
         if (!result.receiptId) throw Error('Committed receipt required');
-        setJourney({
+        setProcess({
             screenId: result.screenId,
             next: result.next,
             view: result.view,
@@ -325,7 +325,7 @@ export function ApplicationWorkflow({
     async function dispatch(event: ApplicationEvent<ApplicationInput>) {
         if (event.type === 'SUBMISSION_RESULT') {
             if (event.result.status === 'unconfirmed')
-                setJourney((current) => ({
+                setProcess((current) => ({
                     ...current,
                     navigation: applicationTransition(current.navigation, event),
                 }));
@@ -338,7 +338,7 @@ export function ApplicationWorkflow({
         const destination = await persist(event);
         const returning =
             destination.navigation.review.step === 'registration' && state.step === 'confirmation';
-        setJourney({
+        setProcess({
             screenId: destination.screenId,
             next: destination.next,
             view: destination.view,
@@ -349,7 +349,7 @@ export function ApplicationWorkflow({
     }
 
     // Screens get stable dispatch/submit handles that always call this render's logic, so the
-    // session value changes only when journey facts change, not on retry or warning state.
+    // session value changes only when process facts change, not on retry or warning state.
     const handlers = useRef({ dispatch, submit });
     useLayoutEffect(() => {
         handlers.current = { dispatch, submit };
@@ -365,7 +365,7 @@ export function ApplicationWorkflow({
     const session = useMemo(
         () => ({
             workspace,
-            journey: steps,
+            processDefinition: steps,
             navigation,
             screenId,
             draft,

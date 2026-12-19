@@ -2,8 +2,8 @@ import { tenantPath, supportsScope, type TenantId, type ProductId } from './scop
 import { tenantCatalogue } from './catalogue/index.ts';
 import { resolvePolicy, type EffectivePolicy } from './catalogue/policy.ts';
 import { resolveScreenChecks, resolveScreenConfiguration } from './catalogue/screen-resolver.ts';
-import { resolveApplicationJourney } from './catalogue/journey-resolver.ts';
-import { journeyScreen } from '#app/journeys/application/definition/journey.ts';
+import { resolveApplicationProcess } from './catalogue/process-resolver.ts';
+import { processScreen } from '#app/processes/application/definition/process.ts';
 import type { TemplateScreenId } from './catalogue/contracts.ts';
 import {
     APPLICATION_SCREEN_IDS,
@@ -50,18 +50,18 @@ export async function resolveApplicationEntry(
     if (!supportsScope(tenantId, productId)) throw Error('Unknown configuration scope');
     const ancestry = tenantPath(tenantId);
     // Start active-screen rule loading before the independent synchronous policy work.
-    const [screen, policy, journey] = await Promise.all([
+    const [screen, policy, processDefinition] = await Promise.all([
         resolveApplicationScreen(scope, screenId),
         Promise.resolve().then(() => resolvePolicy(tenantCatalogue, tenantId, productId, ancestry)),
-        resolveApplicationJourney(scope, ancestry),
+        resolveApplicationProcess(scope, ancestry),
     ]);
-    if (!journey.steps.some((step) => step.screen === screenId))
-        throw Error('Screen is not part of this journey');
+    if (!processDefinition.steps.some((step) => step.screen === screenId))
+        throw Error('Screen is not part of this process');
     return Object.freeze({
         scope: Object.freeze({ tenantId, productId }),
         ancestry,
         policy,
-        journey,
+        processDefinition,
         screen,
     });
 }
@@ -73,6 +73,6 @@ export async function resolveApplicationEntry(
 export async function resolveRegistrationChecks(scope: ConfigurationScope) {
     const { tenantId, productId } = scope;
     if (!supportsScope(tenantId, productId)) throw Error('Unknown configuration scope');
-    const journey = await resolveApplicationJourney(scope, tenantPath(tenantId));
-    return resolveScreenChecks(scope, journeyScreen(journey, 'registration'));
+    const processDefinition = await resolveApplicationProcess(scope, tenantPath(tenantId));
+    return resolveScreenChecks(scope, processScreen(processDefinition, 'registration'));
 }

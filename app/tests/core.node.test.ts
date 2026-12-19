@@ -247,7 +247,7 @@ import {
     canSubmit,
     finishReview,
     type ReviewState,
-} from '#app/journeys/application/workflow.ts';
+} from '#app/processes/application/workflow.ts';
 test('review snapshots are independent and only confirmed non-pending drafts can submit', () => {
     const source = { name: 'First', coverage: '20m' };
     const first = beginReview(source);
@@ -867,7 +867,7 @@ import {
     applyCommittedApplicationTransition,
     restoreApplication,
     applicationProgress,
-} from '#app/journeys/application/workflow.ts';
+} from '#app/processes/application/workflow.ts';
 test('workflow owns typed navigation, ignores stale receipt and protects completed review', () => {
     const initial = startApplication<{ name: string }>();
     assert.equal(applicationTransition(initial, { type: 'VIEW_RECEIPT_DETAILS' }), initial);
@@ -1262,14 +1262,14 @@ test('concurrent application entry preserves policy, screen, and scope isolation
     assert.notEqual(entries[0]!.screen, entries[3]!.screen);
 });
 
-test('journey entry and transitions resolve only one screen and preserve scoped parity', async () => {
+test('process entry and transitions resolve only one screen and preserve scoped parity', async () => {
     const scope = { tenantId: 'delta-12', productId: 'life' } as const;
     const entry = await resolveApplicationEntry(scope);
     const full = await resolveApplicationConfiguration(scope);
     assert.deepEqual(Object.keys(entry).sort(), [
         'ancestry',
-        'journey',
         'policy',
+        'processDefinition',
         'scope',
         'screen',
     ]);
@@ -2176,40 +2176,40 @@ test('derived presentation includes chrome, shared, component button, summary an
     });
 });
 
-test('the application journey is data shared by the workflow, the entry and the backend export', async () => {
-    const { applicationJourney, applyJourneyVariants, defineJourneyVariant, journeyScreen } =
-        await import('#app/journeys/application/definition/journey.ts');
-    const { resolveApplicationJourney } =
-        await import('#app/configuration/catalogue/journey-resolver.ts');
+test('the application process is data shared by the workflow, the entry and the backend export', async () => {
+    const { applicationProcess, applyProcessVariants, defineProcessVariant, processScreen } =
+        await import('#app/processes/application/definition/process.ts');
+    const { resolveApplicationProcess } =
+        await import('#app/configuration/catalogue/process-resolver.ts');
     assert.deepEqual(
-        applicationJourney.steps.map(({ stage, screen }) => [stage, screen]),
+        applicationProcess.steps.map(({ stage, screen }) => [stage, screen]),
         [
             ['registration', 'A101'],
             ['confirmation', 'A102'],
             ['completion', 'A103'],
         ],
     );
-    assert.equal(applyJourneyVariants(applicationJourney, []), applicationJourney);
+    assert.equal(applyProcessVariants(applicationProcess, []), applicationProcess);
     assert.equal(
-        await resolveApplicationJourney({ tenantId: 'delta-12', productId: 'life' }, [
+        await resolveApplicationProcess({ tenantId: 'delta-12', productId: 'life' }, [
             'delta',
             'delta-12',
         ]),
-        applicationJourney,
+        applicationProcess,
     );
     assert.throws(
         () =>
-            applyJourneyVariants(applicationJourney, [
-                defineJourneyVariant('application', [{ replace: 'A103', with: 'A102' }]),
+            applyProcessVariants(applicationProcess, [
+                defineProcessVariant('application', [{ replace: 'A103', with: 'A102' }]),
             ]),
         /already uses/,
     );
-    assert.throws(() => defineJourneyVariant('application', []), /Empty/);
-    assert.equal(journeyScreen(applicationJourney, 'completion'), 'A103');
+    assert.throws(() => defineProcessVariant('application', []), /Empty/);
+    assert.equal(processScreen(applicationProcess, 'completion'), 'A103');
     const entry = await resolveApplicationEntry({ tenantId: 'alpha', productId: 'life' });
-    assert.equal(entry.journey, applicationJourney);
+    assert.equal(entry.processDefinition, applicationProcess);
     const properties = readFileSync('backend/generated/configuration.properties', 'utf8');
-    assert.match(properties, /^scope\.0\.journey\.completion=A103$/m);
+    assert.match(properties, /^scope\.0\.process\.completion=A103$/m);
 });
 test('menu and URL segments come from screen metadata', async () => {
     const { screenNavigation, screenForPath } =
@@ -2235,12 +2235,12 @@ const commonFlow = {
 };
 test('screen actions choose the next screen with ordered rules (ADR-045)', async () => {
     const { chooseDestination, possibleDestinations } =
-        await import('#app/journeys/application/definition/rules.ts');
+        await import('#app/processes/application/definition/rules.ts');
     const { resolveApplicationFlow } =
         await import('#app/configuration/catalogue/flow-resolver.ts');
-    const { applicationJourney } = await import('#app/journeys/application/definition/journey.ts');
+    const { applicationProcess } = await import('#app/processes/application/definition/process.ts');
     const scope = { tenantId: 'delta-12', productId: 'life' };
-    const flow = await resolveApplicationFlow(scope, ['delta', 'delta-12'], applicationJourney);
+    const flow = await resolveApplicationFlow(scope, ['delta', 'delta-12'], applicationProcess);
     // No scope changes the flow today, so every scope gets the screens' own next-screen lists.
     assert.deepEqual(flow, commonFlow);
     const facts = { ...scope, model: { payment: 'monthly' } };
@@ -2277,7 +2277,7 @@ test('a scope override replaces one action next-screen list, most specific last'
 test('each resolved screen carries only its own next-screen lists (ADR-045)', async () => {
     const { resolveScreenConfiguration } =
         await import('#app/configuration/catalogue/screen-resolver.ts');
-    const { screenNext } = await import('#app/journeys/application/definition/rules.ts');
+    const { screenNext } = await import('#app/processes/application/definition/rules.ts');
     for (const screenId of ['A101', 'A102', 'A103'] as const) {
         const screen = await resolveScreenConfiguration(
             { tenantId: 'delta-12', productId: 'life' },

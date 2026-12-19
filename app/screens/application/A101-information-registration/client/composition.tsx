@@ -25,9 +25,9 @@ import {
     useWorkflowSession,
     type RegistrationInput,
     type ApplicationVariant,
-} from '#app/journeys/application/model.tsx';
+} from '#app/processes/application/model.tsx';
 import { SCREEN_IDS } from '#app/screens/catalogue/identities.ts';
-import { panelTitles, type Panel } from '#app/journeys/application/sections.ts';
+import { panelTitles, type Panel } from '#app/processes/application/sections.ts';
 import type { ApplicationInput } from '#app/data-access/index.ts';
 
 const RegistrationContext = createContext<{

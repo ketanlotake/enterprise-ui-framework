@@ -17,7 +17,7 @@ import {
     useApplicationVariant,
     type ConfirmationInput,
     type RenderedSections,
-} from '#app/journeys/application/model.tsx';
+} from '#app/processes/application/model.tsx';
 import { SCREEN_IDS } from '#app/screens/catalogue/identities.ts';
 import { WorkflowFrame, WorkflowColumns, WorkflowActions } from '#app/templates/index.tsx';
 import { AppButton, useComponentPresentation } from '#framework/design-system/index.tsx';
@@ -215,7 +215,7 @@ export function ConfirmationEntry({
                 state,
                 dispatch: session.dispatch,
                 submit: session.submit,
-                journey: session.journey,
+                processDefinition: session.processDefinition,
                 submissionUnconfirmed: session.navigation.submissionUnconfirmed,
                 sections,
                 screenActions: configuration.screenActions,

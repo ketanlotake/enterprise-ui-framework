@@ -15,13 +15,13 @@ import {
     type RegistrationInput,
     type ApplicationVariant,
     type RenderedSections,
-} from '#app/journeys/application/model.tsx';
+} from '#app/processes/application/model.tsx';
 import { SCREEN_IDS } from '#app/screens/catalogue/identities.ts';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { ApplicationInput } from '#app/data-access/index.ts';
-import { initialPanels, type Panel } from '#app/journeys/application/sections.ts';
+import { initialPanels, type Panel } from '#app/processes/application/sections.ts';
 import { WorkflowFrame, WorkflowColumns, WorkflowActions } from '#app/templates/index.tsx';
 import { AppButton, useUnsavedChangesWarning } from '#framework/design-system/index.tsx';
 import { Alert, Box } from '@mui/material';

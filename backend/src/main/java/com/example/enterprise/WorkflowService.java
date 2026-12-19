@@ -90,10 +90,10 @@ public class WorkflowService {
         return new ResponseStatusException(HttpStatus.CONFLICT, "Workflow state conflict");
     }
 
-    /** The scope's journey (generated from TypeScript) names the screen for each stage. */
+    /** The scope's process (generated from TypeScript) names the screen for each stage. */
     private String screen(Context ctx, String step) {
         String stage = step.equals("details") ? "confirmation" : step;
-        String screen = metadata.policy(ctx.tenantId(), ctx.productId()).journey().get(stage);
+        String screen = metadata.policy(ctx.tenantId(), ctx.productId()).processDefinition().get(stage);
         if (screen == null) throw new IllegalStateException("Unknown workflow step");
         return screen;
     }

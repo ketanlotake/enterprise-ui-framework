@@ -38,7 +38,7 @@ class PortalTest {
         org.junit.jupiter.api.Assertions.assertFalse(metadata.supports("delta-33", "life"));
         org.junit.jupiter.api.Assertions.assertEquals(
                 java.util.List.of("A101", "A102", "A103"),
-                java.util.List.copyOf(life.journey().values()));
+                java.util.List.copyOf(life.processDefinition().values()));
         // Next-screen lists exported from the screen actions (ADR-045).
         org.junit.jupiter.api.Assertions.assertEquals(
                 java.util.Set.of("A102"), life.allowedNext("A101", "NEXT"));

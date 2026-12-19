@@ -2,8 +2,8 @@
 import { useRef } from 'react';
 import type { ScreenConfiguration } from '#app/configuration/snapshot.ts';
 import { useScreenActions } from '#framework/screen-engine/index.ts';
-import { canSubmit } from '#app/journeys/application/workflow.ts';
-import type { ConfirmationInput } from '#app/journeys/application/model.tsx';
+import { canSubmit } from '#app/processes/application/workflow.ts';
+import type { ConfirmationInput } from '#app/processes/application/model.tsx';
 
 /** Own submission, guarded review edits and mutation status for A102. */
 export function useConfirmationActions(

@@ -48,7 +48,7 @@ export const receiptOptions = [
 ] as const;
 export type Choice = readonly (readonly [string, string])[];
 
-/** The shared policy summary shape; calculated values are always supplied by the mounted journey. */
+/** The shared policy summary shape; calculated values are always supplied by the mounted process. */
 export const policySummaryFields = [
     {
         id: 'row.policy.insuredAmount',

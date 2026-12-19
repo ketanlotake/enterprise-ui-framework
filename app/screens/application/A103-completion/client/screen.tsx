@@ -12,7 +12,7 @@ import {
     ApplicationSharedRegion,
     useApplicationVariant,
     type CompletionInput,
-} from '#app/journeys/application/model.tsx';
+} from '#app/processes/application/model.tsx';
 import { SCREEN_IDS } from '#app/screens/catalogue/identities.ts';
 import { WorkflowFrame, PolicyCard, CompletionBody } from '#app/templates/index.tsx';
 import { AppButton, useComponentPresentation } from '#framework/design-system/index.tsx';

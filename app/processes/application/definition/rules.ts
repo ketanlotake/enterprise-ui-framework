@@ -1,7 +1,7 @@
 import type { ApplicationScreenId } from '#app/screens/catalogue/identities.ts';
 
 /**
- * Next-screen rules for the application journey (ADR-045). A screen action lists its possible
+ * Next-screen rules for the application process (ADR-045). A screen action lists its possible
  * destinations in order (`next: [{ when: 'rule', to: 'A102' }, { to: 'A101' }]`) and the first
  * entry whose rule holds wins. Rules are small, pure TypeScript functions over the validated
  * business model and scope. They choose a UI destination only; the server still validates the
@@ -27,7 +27,7 @@ const flowRules = Object.freeze({
 export type FlowRuleId = keyof typeof flowRules;
 
 export type FlowDestination = Readonly<{ when?: string; to: string }>;
-/** Resolved destinations for every journey screen and action in one scope. */
+/** Resolved destinations for every process screen and action in one scope. */
 export type ApplicationFlow = Readonly<
     Partial<Record<ApplicationScreenId, Readonly<Record<string, readonly FlowDestination[]>>>>
 >;

@@ -6,7 +6,7 @@ import {
 } from '#app/data-access/server.ts';
 import type { ApplicationInput, Customer, WorkflowTransition } from '#app/data-access/index.ts';
 import { resolveRegistrationChecks, type AppContext } from '#app/configuration/index.ts';
-import { chooseDestination } from '#app/journeys/application/definition/rules.ts';
+import { chooseDestination } from '#app/processes/application/definition/rules.ts';
 import { configuredFieldIssues } from '#framework/configuration/index.ts';
 import { RequestError } from '#framework/request-pipeline/index.ts';
 import type { RequestContext, Service } from '#framework/request-pipeline/index.ts';

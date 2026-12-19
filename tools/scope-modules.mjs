@@ -53,12 +53,12 @@ const sections = subdirectories(join(root, 'app/sections'))
         scopes: scopeFiles(join(root, 'app/sections', section, 'variants')),
     }))
     .filter(({ scopes }) => scopes.length);
-const journeys = subdirectories(join(root, 'app/journeys'))
-    .filter((journey) => existsSync(join(root, 'app/journeys', journey, 'definition')))
-    .map((journey) => ({
-        key: journey,
-        base: 'app/journeys/' + journey + '/definition/variants/',
-        scopes: scopeFiles(join(root, 'app/journeys', journey, 'definition/variants')),
+const processes = subdirectories(join(root, 'app/processes'))
+    .filter((processDefinition) => existsSync(join(root, 'app/processes', processDefinition, 'definition')))
+    .map((processDefinition) => ({
+        key: processDefinition,
+        base: 'app/processes/' + processDefinition + '/definition/variants/',
+        scopes: scopeFiles(join(root, 'app/processes', processDefinition, 'definition/variants')),
     }));
 
 function relativeTo(from, path) {
@@ -97,15 +97,15 @@ const outputs = {
         "import type { SectionVariant } from './contract.ts';\n" +
         loaders +
         block('sectionVariantLoaders', 'SectionVariant', sections, 'app/sections'),
-    'app/journeys/application/definition/variants.generated.ts':
+    'app/processes/application/definition/variants.generated.ts':
         header +
-        "import type { JourneyVariant } from './journey.ts';\n" +
+        "import type { ProcessVariant } from './process.ts';\n" +
         loaders +
         block(
-            'journeyVariantLoaders',
-            'JourneyVariant',
-            journeys,
-            'app/journeys/application/definition',
+            'processVariantLoaders',
+            'ProcessVariant',
+            processes,
+            'app/processes/application/definition',
         ),
 };
 for (const [name, source] of Object.entries(outputs)) {
@@ -123,6 +123,6 @@ console.log(
         ' screen overrides, ' +
         sections.reduce((n, s) => n + s.scopes.length, 0) +
         ' section variants, ' +
-        journeys.reduce((n, s) => n + s.scopes.length, 0) +
-        ' journey variants.',
+        processes.reduce((n, s) => n + s.scopes.length, 0) +
+        ' process variants.',
 );

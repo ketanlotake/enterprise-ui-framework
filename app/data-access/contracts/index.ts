@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { isTenant, PRODUCTS } from '#app/configuration/scope.ts';
 import { APPLICATION_SCREEN_IDS } from '#app/screens/catalogue/identities.ts';
-import { applicationJourney, journeyScreen } from '#app/journeys/application/definition/journey.ts';
+import { applicationProcess, processScreen } from '#app/processes/application/definition/process.ts';
 // Runtime validation complements generated OpenAPI compile-time types.
 export const contextSchema = z.object({
     tenantId: z.string().refine(isTenant, 'Unknown tenant'),
@@ -48,9 +48,9 @@ export const workflowCheckpointSchema = workflowAcknowledgementSchema
         ({ payment, model, screenId, receiptId }) =>
             payment === model.payment &&
             (receiptId == null || Boolean(receiptId.trim())) &&
-            // Base journey check; scope journeys are re-checked when the workflow restores.
-            (screenId !== journeyScreen(applicationJourney, 'completion') || Boolean(receiptId)) &&
-            (screenId !== journeyScreen(applicationJourney, 'registration') || !receiptId),
+            // Base process check; scope processes are re-checked when the workflow restores.
+            (screenId !== processScreen(applicationProcess, 'completion') || Boolean(receiptId)) &&
+            (screenId !== processScreen(applicationProcess, 'registration') || !receiptId),
         'Invalid persisted workflow state',
     );
 export type WorkflowCheckpoint = z.infer<typeof workflowCheckpointSchema>;

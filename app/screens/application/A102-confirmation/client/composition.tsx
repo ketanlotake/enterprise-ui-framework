@@ -15,9 +15,9 @@ import {
     premiumCalculationKey,
     useWorkflowSession,
     type ApplicationVariant,
-} from '#app/journeys/application/model.tsx';
+} from '#app/processes/application/model.tsx';
 import { SCREEN_IDS } from '#app/screens/catalogue/identities.ts';
-import { panelTitles, type Panel } from '#app/journeys/application/sections.ts';
+import { panelTitles, type Panel } from '#app/processes/application/sections.ts';
 import { createContext, useContext } from 'react';
 import { confirmationCommonComponents } from '#app/screens/application/A102-confirmation/components/common.ts';
 

@@ -1,5 +1,5 @@
 'use client';
-import { StandardCoverage } from '#app/journeys/application/model.tsx';
+import { StandardCoverage } from '#app/processes/application/model.tsx';
 const labels: Readonly<Record<string, string>> = Object.freeze({
     standard: 'Standard',
     premium: 'Premium',

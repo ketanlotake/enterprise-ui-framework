@@ -5,8 +5,8 @@ import { can, resolveApplicationScreen } from '#app/configuration/index.ts';
 import { createRequestContext, RequestError } from '#framework/request-pipeline/index.ts';
 import { resolveAuthorizedContext } from '../access/context';
 import { workflowService } from '../api/services';
-import { composeApplicationScreen } from '#app/journeys/application/client/entries.server.tsx';
-import { screenNext } from '#app/journeys/application/definition/rules.ts';
+import { composeApplicationScreen } from '#app/processes/application/client/entries.server.tsx';
+import { screenNext } from '#app/processes/application/definition/rules.ts';
 
 /** Single POST: authorization, durable transition, configuration, and RSC view. */
 export async function advanceApplication(tenant: string, product: string, input: unknown) {
