@@ -41,9 +41,23 @@ export function applyFieldDefault<T extends FieldValues, Name extends FieldPath<
     name: Name,
     value: FieldPathValue<T, Name>,
     eligible: (current: FieldPathValue<T, Name>) => boolean,
+    registered: boolean,
 ): boolean {
+    if (!registered) return false;
     const state = form.getFieldState(name);
     if (state.isDirty || state.isTouched || !eligible(form.getValues(name))) return false;
     form.resetField(name, { defaultValue: value });
     return true;
+}
+
+/** The screen owns applicability and explicitly chooses whether to retain or replace a value. */
+export function applyFieldLifecycle<T extends FieldValues, Name extends FieldPath<T>>(
+    form: Pick<UseFormReturn<T>, 'setValue' | 'clearErrors'>,
+    name: Name,
+    policy: ({ kind: 'retain' } | { kind: 'clear'; value: FieldPathValue<T, Name> }) & {
+        clearError?: boolean;
+    },
+) {
+    if (policy.kind === 'clear') form.setValue(name, policy.value, { shouldDirty: true });
+    if (policy.clearError) form.clearErrors(name);
 }
