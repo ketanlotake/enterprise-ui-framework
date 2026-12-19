@@ -15,7 +15,7 @@ workspace/screens/                workspace/screens/
   metadata/catalogue.server.ts          composition.tsx
   application-workflow/src/             actions.ts
     index.tsx                           project.json
-    model.tsx                         registry/
+    model.tsx                         metadata/
     sections.tsx                        identities.ts
     workflow.ts                         catalogue.server.ts
                                         contracts.ts
@@ -27,7 +27,7 @@ workspace/screens/                workspace/screens/
                                       ApplicationWorkflow.tsx
 ```
 
-A102 has the same substantial composition/action split. A103–A105 need only screen.tsx in client, plus their local configuration, identity and project file. The project files express Nx boundaries, not new runtime calls. The registry is a small explicit descriptor assembly, not a generated full matrix. Shared metadata descriptors (application-common.ts) stay in the foundation registry.
+A102 has the same substantial composition/action split. A103–A105 need only screen.tsx in client, plus their local configuration, identity and project file. The project files express Nx boundaries, not new runtime calls. The catalogue is a small explicit descriptor assembly, not a generated full matrix. Shared data-only descriptors (application-common.ts and life-metadata.ts) stay in the screen-metadata foundation; executable shared product helpers stay in screens/shared.
 
 ```text
 workspace/apps/portal/src/          workspace/apps/portal/src/

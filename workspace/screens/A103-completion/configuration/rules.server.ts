@@ -1,4 +1,4 @@
-import type { ScreenRuleLoaders } from '../../registry/contracts.ts';
+import type { ScreenRuleLoaders } from '../../metadata/contracts.ts';
 
 export default {
     products: {},

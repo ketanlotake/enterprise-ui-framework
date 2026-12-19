@@ -56,7 +56,7 @@ Application submissions require insuredPersonName and agentCode in addition to t
 - `workspace/apps/portal/app/[tenant]/[product]`: routes, layouts, permission checks, server dashboard.
 - `workspace/apps/portal/src/composition/application-workflow-entry.tsx`: application composition root, lazy product hosts and coverage renderer registrations.
 - `framework/configuration/src/composition.ts`: generic immutable structural resolver and renderer materialization; `framework/client/screen-engine/src/ScreenRuntime.tsx`: scoped execution.
-- `workspace/tenants/catalogue/src/configuration/composition.ts`: derives plans from screen-owned metadata and product capabilities. See the numbered `workspace/screens/<screen>/configuration.server.ts` files for actual local IDs and sparse overrides; `screens/registry` only assembles descriptors.
+- `workspace/tenants/catalogue/src/configuration/composition.ts`: derives plans from screen-owned metadata and product capabilities. See the numbered `workspace/screens/<screen>/configuration.server.ts` files for actual local IDs and sparse overrides; `screens/metadata/catalogue.server.ts` assembles small descriptor and loader references.
 - `workspace/shell`: theme, navigation, tenant context, per-scope TanStack Query provider and local React navigation state, next-intl menu translations.
 - `framework/design-system`: MUI wrapper components and theme tokens.
 - `framework/screen-templates`: generic form section, loading and error primitives.

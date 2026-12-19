@@ -7,7 +7,7 @@ import {
     methodOptions,
     receiptOptions,
     type Choice,
-} from '@workspace/shared-life';
+} from '#workspace/life-metadata';
 export function lifeDesignSummary(
     data: Readonly<ApplicationInput>,
 ): readonly (readonly [string, string, string?])[] {

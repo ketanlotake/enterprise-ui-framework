@@ -1,12 +1,11 @@
 import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync } from 'node:fs';
-import { SCREEN_IDS } from '../workspace/screens/registry/identities.ts';
+import { SCREEN_IDS, screenIdentities } from '../workspace/screens/metadata/identities.ts';
 const fieldPrefix = SCREEN_IDS.registration + '.field.';
 import {
     screenMetadata,
-    screenIdentities,
     screenRuleLoaders,
     loadAllScreenRules,
-} from '../workspace/screens/registry/catalogue.server.ts';
+} from '../workspace/screens/metadata/catalogue.server.ts';
 // Discovery validates author-owned descriptors; it does not generate registries.
 const screenRoot = new URL('../workspace/screens/', import.meta.url);
 const folders = readdirSync(screenRoot, { withFileTypes: true })

@@ -2,7 +2,10 @@ import 'server-only';
 import type { ActiveScreenConfiguration } from '@workspace/configuration-types';
 import { panelTitles } from '@workspace/application-sections';
 import { RegistrationEntry, type RegistrationConfiguration } from '@workspace/screen-registration';
-import { registrationActions, registrationPanelFields } from '#workspace/screen-metadata';
+import {
+    registrationActions,
+    registrationPanelFields,
+} from '#workspace/registration-configuration';
 import { componentTreeIds } from '@framework/configuration';
 
 /** Transport only validated section descriptors; React composition belongs to the client. */
