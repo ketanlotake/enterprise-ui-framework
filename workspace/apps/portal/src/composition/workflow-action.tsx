@@ -5,7 +5,7 @@ import { can, resolveApplicationScreen } from '@company/platform-context';
 import { RequestError } from '@framework/request-pipeline';
 import { resolveAuthorizedContext } from '../access/context';
 import { workflowService } from '../api/services';
-import { composeApplicationScreen } from './compose-application-screen';
+import { composeApplicationScreen } from '@workspace/application-entries';
 
 /** Single POST: authorization, durable transition, configuration, and RSC view. */
 export async function advanceApplication(tenant: string, product: string, input: unknown) {

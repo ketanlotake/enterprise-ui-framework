@@ -1,8 +1,7 @@
 'use client';
 import { defineScreen, ScreenRuntime, type ScreenProps } from '@company/screen-engine';
-import { ScreenTemplateProvider } from '@workspace/screen-templates';
+import { ScreenRenderer } from '@workspace/screen-templates';
 import { SCREEN_IDS } from '#workspace/screen-identities';
-import { ComponentConfigurationProvider } from '@framework/design-system';
 import type { AppContext } from '@workspace/scope';
 import type { PageConfiguration, ScreenConfiguration } from '@workspace/configuration-types';
 import { getCustomers, type Customer } from '@company/data-access';
@@ -41,21 +40,18 @@ export function CustomerSearchScreen({
     if (!('REFRESH' in configuration.screenActions))
         throw Error('Customer search actions required');
     return (
-        <ComponentConfigurationProvider
+        <ScreenRenderer
             screenId={SCREEN_IDS.customers}
-            configuration={configuration.components}
+            components={configuration.components}
+            template={configuration.template}
+            sharedComponents={configuration.sharedComponents}
+            sharedPresentation={configuration.rules.sharedPresentation}
         >
-            <ScreenTemplateProvider
-                configuration={configuration.template}
-                sharedComponents={configuration.sharedComponents}
-                sharedPresentation={configuration.rules.sharedPresentation}
-            >
-                <ScreenRuntime
-                    definition={customerSearchDefinition}
-                    workspace={ctx}
-                    input={configuration.screenActions}
-                />
-            </ScreenTemplateProvider>
-        </ComponentConfigurationProvider>
+            <ScreenRuntime
+                definition={customerSearchDefinition}
+                workspace={ctx}
+                input={configuration.screenActions}
+            />
+        </ScreenRenderer>
     );
 }

@@ -5,7 +5,8 @@ import { render, screen, within, fireEvent, waitFor } from '@testing-library/rea
 import { AppButton } from '@company/design-system';
 import { lifeUi } from '../apps/portal/src/composition/products/life';
 import { healthUi } from '../apps/portal/src/composition/products/health';
-import { composeApplicationScreen } from '../apps/portal/src/composition/compose-application-screen';
+import { prepareSections } from '@workspace/prepare-sections';
+import { composeApplicationScreen } from '@workspace/application-entries';
 import type { AppContext } from '@workspace/scope';
 import type { ApplicationEntryConfiguration } from '@workspace/configuration-types';
 import type { WorkflowTransition } from '@company/data-access';
@@ -531,6 +532,20 @@ import { basicTemplateIds, registeredTemplateIds } from '@workspace/screen-templ
 import { templateDefinitions } from '@company/platform-context';
 test('every scoped template has a workspace renderer and only intentionally reusable patterns may be unbound', () => {
     const declared = new Set<string>(Object.values(templateDefinitions).flatMap((x) => [...x.ids]));
+    expect([...declared].sort()).toEqual([
+        'completion-centered',
+        'completion-wide',
+        'confirmation-single-column',
+        'confirmation-tabbed',
+        'confirmation-two-column',
+        'dashboard-compact',
+        'dashboard-standard',
+        'registration-single-column',
+        'registration-tabbed',
+        'registration-two-column',
+        'search-side-filter',
+        'search-stacked',
+    ]);
     const reusable = new Set<string>(Object.values(basicTemplateIds));
     expect([...registeredTemplateIds].sort()).toEqual(
         [...new Set([...declared, ...reusable])].sort(),
@@ -836,4 +851,40 @@ test('shared progress rules resolve from live registration model and workflow fa
     expect(screen.getByRole('heading', { name: 'Information Registration' })).toBeVisible();
     fireEvent.change(screen.getByLabelText(/Email/), { target: { value: '' } });
     expect(await screen.findByRole('list', { name: 'Application progress' })).toBeVisible();
+});
+
+test('section preparation preserves source arrays and renders a dedicated slot separately', async () => {
+    const { screen } = await resolveApplicationEntry({ tenantId: 'alpha', productId: 'life' });
+    const commonComponents = Object.freeze([
+        { id: 'last', position: 4 },
+        { id: 'first', position: 1 },
+    ]);
+    const dynamicComponents = Object.freeze([
+        { id: 'middle', position: 2 },
+        { id: 'aside', position: 3 },
+    ]);
+    const renderSection = vi.fn(({ id }: { id: string }) => ({ id, label: id, node: null }));
+    const sections = prepareSections(
+        {
+            screenId: 'A101',
+            commonComponents,
+            dynamicComponents,
+            template: { ...screen.template, sectionOrder: ['last'] },
+            components: { 'A101.middle': { label: 'Custom title' } },
+        },
+        'aside',
+        renderSection,
+    );
+    expect(renderSection.mock.calls.map(([slot]) => slot.id)).toEqual(['first', 'middle', 'last']);
+    expect(sections.map((section) => section.label)).toEqual(['last', 'first', 'Custom title']);
+});
+
+test('an inherited key cannot select a workflow entry', async () => {
+    const { screen } = await resolveApplicationEntry({ tenantId: 'alpha', productId: 'life' });
+    expect(() =>
+        composeApplicationScreen({
+            ...screen,
+            screenId: 'constructor',
+        } as unknown as typeof screen),
+    ).toThrow('Unknown application screen');
 });
