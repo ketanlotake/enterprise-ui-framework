@@ -77,6 +77,8 @@
   },
   "imports": {
     "#framework/configuration": "./framework/configuration/src/index.ts",
-    "#workspace/screen-ids": "./workspace/tenants/catalogue/src/screen-ids.ts"
+    "#workspace/screen-ids": "./workspace/tenants/catalogue/src/screen-ids.ts",
+    "#workspace/screen-identities": "./workspace/screens/metadata/identities.ts",
+    "#workspace/screen-metadata": "./workspace/screens/metadata/catalogue.server.ts"
   }
 }

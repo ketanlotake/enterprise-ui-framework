@@ -62,3 +62,7 @@ For backend-only builds, checked-in generated properties permit Maven without No
 ## Format boundary
 
 No JSON files are authored or generated for application configuration (tenant, product, templates, components, or backend validation). Standard npm/Nx/TypeScript tooling manifests and existing HTTP JSON request/response formats are deliberately unchanged. RSC serialization and diagnostic size calculation are not configuration storage. Generated properties contain only effective business rules per tenant/product, not presentation settings. Backend startup storage scales with valid tenant/product combinations; benchmark before substantially expanding the catalogue.
+
+## Current ownership: screen-local descriptors
+
+The [screen-owned configuration guide](screen-owned-configuration.md) supersedes the earlier tenant-owned presentation source layout described above. Local screen descriptors hold template choices, stable configurable component IDs, composition slots and sparse scoped presentation patches. Existing hierarchy precedence, indexed resolution, build validation and generated backend properties are retained. The full compatibility view is derived in memory for compiler/diagnostics, not authored or emitted as a giant registry. Page snapshots resolve only the requested screen; workflow snapshots resolve only the relevant workflow screens.

@@ -77,3 +77,7 @@ Tests: core resolution across 36 tenants × 2 products × 5 screens (360 combina
 Configuration source of truth is now modular TypeScript, with direct in-memory indexes. See [typed configuration and design flow](typed-configuration.md). Template resolution occurs on the server and route-specific snapshots are passed into client screens.
 
 Template layouts consume explicit aside section metadata and a registered deferral capability. Tabbed rendering supplies section expansion context rather than comparing a template ID in each section. The workflow supplies progress labels and steps; section aliases are supplied by the renderer registration, not special-cased by the template.
+
+## Current template metadata ownership
+
+Default template and supported alternatives are declared in each screen's local descriptor. The first compatible template is the default; the shared renderer registry remains the reusable executable implementation. See [screen-owned configuration](screen-owned-configuration.md) for local overrides and validation.

@@ -1,14 +1,13 @@
 import { resolveComposition, selectScopedLayers, type CompositionOperation } from '#framework/configuration';
 import { compositionDefinitions, standardProductComposition, type ApplicationComposition, type CompositionScreenId } from './composition-contracts.ts';
 import { getProductDefinition } from './product-registry.ts';
-import { compositionIndex } from './layers.ts';
+import { configurationForScreen } from './layers.ts';
 /** Standard workflow plus explicit exceptional scope overrides. */
 export function resolveApplicationComposition(scope:{tenantId:string;productId:string},ancestry:readonly string[]):ApplicationComposition{
     const product=getProductDefinition(scope.productId);
-    const layers=selectScopedLayers(compositionIndex,scope,ancestry);
     function resolve(screen:CompositionScreenId){
         const def=standardProductComposition(scope.productId,product,screen);
-        const overrides=layers.flatMap<CompositionOperation>(layer=>layer.composition[screen]??[]);
+        const overrides=selectScopedLayers(configurationForScreen(screen).composition,scope,ancestry).flatMap<CompositionOperation>(layer=>layer.operations);
         return resolveComposition(def.registry,def.base,overrides,def.requiredSections);
     }
     const result={} as Record<CompositionScreenId,ReturnType<typeof resolve>>;

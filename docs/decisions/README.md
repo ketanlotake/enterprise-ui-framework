@@ -21,3 +21,5 @@
 | [ADR-011 — Mandatory screen START and workflow-owned navigation](ADR-011.md) | Implemented in feature branch; CI and owner review pending |
 
 These records capture implemented decisions and explicitly marked proposals, not final production approval. Use the [ADR template](template.md) for material new decisions.
+
+| [ADR-012 — Screen-owned metadata and sparse overrides](ADR-012.md) | Implemented on feature branch; CI and review required |

@@ -44,3 +44,7 @@ See [architecture charter](architecture-charter.md) for the proposed five-year g
 See [verification evidence](../VERIFICATION.md), [development workflow](development-workflow.md) and [decisions](decisions/README.md). Update this list as facts change.
 
 First-render work: production-mode browser benchmark, timing, idle screen preloads, streaming dashboard count and deferred registration tabs; evidence in feature PR CI. See [first-render performance](first-render-performance.md).
+
+## Screen-owned configuration increment
+
+The feature branch localizes the five screen metadata descriptors and their sparse tenant/product presentation overrides; page configuration resolves only the requested screen, with existing workflow and backend policy semantics. Existing generated scope and Java configuration outputs are retained; no generated screen or component registry is introduced. See [screen-owned configuration](screen-owned-configuration.md). Full CI and owner review remain required before merge.
