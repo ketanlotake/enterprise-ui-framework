@@ -10,6 +10,9 @@ import {
 } from '@workspace/screen-registration';
 import { ConfirmationEntry, ReviewPanel, ReviewDesign } from '@workspace/screen-confirmation';
 import { CompletionEntry } from '@workspace/screen-completion';
+import { ApplicationScreenView } from '@company/application';
+import { orderTemplateSections } from '@framework/configuration';
+import type { ReactNode } from 'react';
 import { SCREEN_IDS } from '#workspace/screen-identities';
 
 /** Server-selected and ordered React slots. Interactive islands receive only serializable props. */
@@ -18,9 +21,19 @@ export function composeApplicationScreen(
     payment?: ApplicationInput['payment'],
     receiptId?: string | null,
 ) {
+    const wrap = (children: ReactNode, coverageRenderer?: string) => (
+        <ApplicationScreenView
+            screenId={screen.screenId}
+            template={{ ...screen.template, sectionOrder: [] }}
+            components={screen.components}
+            coverageRenderer={coverageRenderer}
+        >
+            {children}
+        </ApplicationScreenView>
+    );
     if (screen.screenId === SCREEN_IDS.completion) {
         if (!receiptId) throw Error('Committed receipt required');
-        return <CompletionEntry />;
+        return wrap(<CompletionEntry />);
     }
     const registration = screen.screenId === SCREEN_IDS.registration;
     const sections: TemplateSection[] = screen.composition
@@ -51,7 +64,24 @@ export function composeApplicationScreen(
             }
             throw Error('Unregistered screen renderer: ' + renderer);
         });
-    if (registration) return <RegistrationEntry sections={sections} />;
+    const ordered = orderTemplateSections(
+        sections,
+        screen.template.sectionOrder,
+        (id) => screen.components[screen.screenId + '.' + id]?.order,
+    ).map((section) => ({
+        ...section,
+        label:
+            screen.components[screen.screenId + '.' + section.id]?.label ??
+            (section.labelConfigId
+                ? screen.components[screen.screenId + '.' + section.labelConfigId]?.label
+                : undefined) ??
+            section.label,
+    }));
+    if (registration) {
+        const renderer = screen.composition.find(({ id }) => id === 'coverage')?.renderer;
+        if (!renderer) throw Error('Registration coverage required');
+        return wrap(<RegistrationEntry sections={ordered} />, renderer);
+    }
     if (!payment) throw Error('Committed payment frequency required');
-    return <ConfirmationEntry sections={sections} payment={payment} />;
+    return wrap(<ConfirmationEntry sections={ordered} payment={payment} />);
 }

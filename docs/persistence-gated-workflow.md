@@ -15,8 +15,8 @@ No business-screen transition inside A101–A103 is applied in the client until 
 | BFF | composition/workflow-action.tsx | Next Server Action, same-origin, scope authorization and schema validation |
 | Adapter | services/data-access/src/server.ts | Authenticated upstream request |
 | Backend | WorkflowController.java, WorkflowService.java | Independently authorize, validate data and allowed transition, lock checkpoint and commit |
-| Response | compose-application-screen.tsx | Acknowledgement, destination configuration and server-selected React screen and section slots |
-| Client | ApplicationWorkflow.tsx | Validate acknowledgement, install active view/configuration together, supply interactive state and execute START |
+| Response | compose-application-screen.tsx | Acknowledgement and server-selected React screen and section slots |
+| Client | ApplicationWorkflow.tsx | Validate acknowledgement, install active view, supply interactive state and execute START |
 
 A101 NEXT stores the full validated draft and confirmation position together. A102 BACK/EDIT stores the return position before restoring the draft. SUBMIT finalizes the stored draft, not client-supplied replacement data. Completion and read-only details transitions persist their position. Failed responses leave the screen mounted. A replay of the immediately previous operation with the same version/action (and same NEXT data) returns the existing acknowledgement; stale or invalid transitions return 409. The database is scoped to tenant, product, user and workflow ID.
 
@@ -28,9 +28,11 @@ Default: `jdbc:h2:file:./workspace-workflows`, relative to backend process worki
 
 ## Active-screen resolution
 
-Initial page calls resolveApplicationEntry(scope), which returns shared policy, ancestry, scope and A101 only. After a committed backend transition, the existing BFF workflow service calls resolveApplicationScreen(context, acknowledgement.screenId) locally and attaches the result as screen. Components, template and ordered composition belong only to that destination; A103 has an empty composition. No extra browser or upstream configuration HTTP request is introduced. The client validates the serialized configuration and matching screen ID. A failed configuration response leaves the previous screen visible; the same operation may be replayed with the same version and data to recover the committed transition. Refresh recovery is separately tracked as OPS-09.
+Initial page calls resolveApplicationEntry(scope), which returns shared policy, ancestry, scope and A101 internally. Only the product presentation values and composed view cross the RSC boundary. After a committed backend transition, the Server Action calls resolveApplicationScreen(context, acknowledgement.screenId) locally. The server consumes the resolved composition, section ordering and section labels and selects the destination React slots. No standalone screen, composition plan or configuration snapshot is returned to the browser. The active view carries component and template properties needed by its interactive islands, not the configuration catalogue.
 
-Whole-journey resolution remains a verification helper for parity tests, not the runtime page or transition path. The Spring Boot response is still an acknowledgement (including committed payment frequency for START); the BFF enriches it before returning to the browser.
+The client strictly validates acknowledgement metadata (workflowId, version, screenId, receiptId). START facts, such as committed payment frequency, are passed inside the view. The separate JSON transition API returns the backend acknowledgement only; it does not resolve a screen. No extra browser or upstream configuration request is introduced. A failed server composition leaves the previous screen visible; matching committed operations can be replayed. Browser refresh recovery remains OPS-09.
+
+Whole-journey resolution remains a verification helper for parity tests, not the runtime page or transition path.
 
 ## Remaining work
 
@@ -40,6 +42,6 @@ Whole-journey resolution remains a verification helper for parity tests, not the
 
 ## Server composition boundary
 
-Initial page selects the product host and creates the registration React tree on the Next server. The browser does not map a section plan to screen components. The screen action uses a single Server Action POST; it reauthorizes independently, invokes the same workflow service, then composes only the acknowledged destination. The returned React Server Component payload contains the selected screen entry and ordered section islands, plus the validated configuration and checkpoint. Client workflow retains mounted form state and product-specific interactive bindings; screen islands obtain that state through the client provider. Template layout, tabs, actions and field interactivity remain client-side. A102 START consumes the backend's committed payment fact; A103 requires the committed receipt. The legacy JSON transition endpoint remains available for API consumers; it is not used by the browser journey.
+Initial page selects the product host and creates the registration React tree on the Next server. The browser does not map a section plan to screen components. The screen action uses a single Server Action POST; it reauthorizes independently, invokes the same workflow service, then composes only the acknowledged destination. The returned React Server Component payload contains the selected screen entry and ordered section islands with their required provider props, plus the checkpoint. The client workflow owns navigation and the committed review snapshot; A101 owns its form while mounted and restores the draft and panel state after a successful BACK/EDIT. Product-specific interactive bindings use the selected coverage renderer token and presentation props rather than the composition plan. Template layout, tabs, actions and field interactivity remain client-side. A102 START consumes the backend's committed payment fact; A103 requires the committed receipt. The JSON transition endpoint returns an acknowledgement only; it is not used by the browser journey.
 
 The Server Action is not a second navigation request and does not return JSX through JSON. No browser persistence is introduced. Recovery on refresh remains OPS-09. The RSC transport and latency require actual production build and browser CI evidence.

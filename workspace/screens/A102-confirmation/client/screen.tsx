@@ -61,6 +61,7 @@ export function ConfirmationScreen({
                     }}
                 >
                     <WorkflowColumns
+                        prepared
                         sections={input.sections}
                         aside={{
                             id: 'coverage',

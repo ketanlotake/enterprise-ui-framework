@@ -44,6 +44,7 @@ export function RegistrationScreen({
                     }}
                 >
                     <WorkflowColumns
+                        prepared
                         revealAll={invalid}
                         initialSection={initialSection}
                         sections={sections}
