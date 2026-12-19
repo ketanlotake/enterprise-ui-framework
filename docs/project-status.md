@@ -40,3 +40,5 @@ Implementation does not imply business approval. Historical test evidence: [veri
 Historical changes: [cleanup audit](cleanup-audit.md), [change journal](change-journal.md), [ADRs](decisions/README.md). Keep this page factual; do not append feature-branch progress notes after a change merges.
 
 Hybrid consolidation: [ADR-017](decisions/ADR-017.md); CI status in its implementation PR. No comparative performance claim.
+
+PR #29 is scoped to mounted UI retry, product-owned conditional presentation and transition performance regression tests (ADR-019). Backend implementation and refresh recovery remain unchanged and deferred; revised CI pending.

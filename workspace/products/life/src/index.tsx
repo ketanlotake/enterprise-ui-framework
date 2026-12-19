@@ -9,9 +9,12 @@ import {
     useComponentPresentation,
     ConfiguredOrder,
     ConditionalComponent,
+    ConditionalPresentation,
 } from '@company/design-system';
 import { WorkflowSection } from '@company/screen-templates';
 import { configuredDefaults, type FieldIssue } from '@framework/configuration';
+import { tenantPath, type AppContext } from '@workspace/scope';
+import { lifeDesignPresentation } from './presentation';
 import type { ApplicationInput, LifeDesign } from '@company/data-access';
 export const lifeCoverageOptions = ['10m', '20m'] as const;
 const labels: Readonly<Record<string, string>> = Object.freeze({
@@ -213,7 +216,7 @@ function FieldAction({ children, action }: { children: ReactNode; action: ReactN
         </Box>
     );
 }
-export function LifeProductDesign() {
+export function LifeProductDesign({ workspace }: { workspace: AppContext }) {
     const { control, setValue } = useFormContext<ApplicationInput>();
     const { configuration, screenId } = useScreenConfiguration();
     const [course, currency, premiumMethod, receiptCurrency] = useWatch({
@@ -237,236 +240,247 @@ export function LifeProductDesign() {
             : value !== 'AUD' || currency === 'AUD',
     );
     return (
-        <Stack spacing={1.5}>
-            <ConfiguredOrder
-                items={[
-                    {
-                        id: 'section.productDesign',
-                        node: (
-                            <Group configId="section.productDesign" title="Product Design">
-                                <Row wide>
-                                    <DesignField
-                                        name="referenceDate"
-                                        label="Premium effective date"
-                                        type="date"
-                                        required
-                                    />
-                                </Row>
-                                <Row wide>
-                                    <DesignField
-                                        name="course"
-                                        label="Course"
-                                        options={courseOptions}
-                                        required
-                                    />
-                                </Row>
-                                <Row wide>
-                                    <DesignField
-                                        name="currency"
-                                        label="Policy currency"
-                                        options={currencyChoices}
-                                        required
-                                    />
-                                </Row>
-                                <Row wide>
-                                    <DesignField
-                                        name="guaranteePeriod"
-                                        label="Interest rate guarantee period"
-                                        options={guaranteeOptions}
-                                        required
-                                    />
-                                </Row>
-                                <Row wide>
-                                    <Stack spacing={1.25} alignItems="flex-start">
+        <ConditionalPresentation
+            scope={workspace}
+            ancestry={tenantPath(workspace.tenantId)}
+            facts={{ form: { currency }, backend: {} }}
+            spec={lifeDesignPresentation}
+        >
+            <Stack spacing={1.5}>
+                <ConfiguredOrder
+                    items={[
+                        {
+                            id: 'section.productDesign',
+                            node: (
+                                <Group configId="section.productDesign" title="Product Design">
+                                    <Row wide>
                                         <DesignField
-                                            name="rider"
-                                            label="Premium payment rider"
-                                            options={riderOptions}
+                                            name="referenceDate"
+                                            label="Premium effective date"
+                                            type="date"
                                             required
                                         />
-                                        <AppButton
-                                            configId="action.resetDesign"
-                                            configurableVisibility
-                                            type="button"
-                                            variant="outlined"
-                                            onClick={() =>
-                                                setValue(
-                                                    'lifeDesign',
-                                                    configuredDefaults(
-                                                        { lifeDesign: { ...lifeDesignDefaults } },
-                                                        configuration,
-                                                        screenId,
-                                                    ).lifeDesign,
-                                                    { shouldDirty: true, shouldValidate: true },
-                                                )
-                                            }
-                                        >
-                                            Reset product design
-                                        </AppButton>
-                                    </Stack>
-                                </Row>
-                            </Group>
-                        ),
-                    },
-                    {
-                        id: 'section.premium',
-                        node: (
-                            <Group configId="section.premium" title="Premium Settings">
-                                <Row wide>
-                                    <DesignField
-                                        name="premiumMethod"
-                                        label="Premium input method"
-                                        options={methodOptions}
-                                        required
-                                    />
-                                </Row>
-                                <ConditionalComponent configId="field.lifeDesign.accumulationRate">
-                                    <Row>
+                                    </Row>
+                                    <Row wide>
                                         <DesignField
-                                            name="accumulationRate"
-                                            label="Accumulation interest rate"
-                                            unit="%"
-                                            disabled
+                                            name="course"
+                                            label="Course"
+                                            options={courseOptions}
+                                            required
                                         />
                                     </Row>
-                                </ConditionalComponent>
-                                <Row>
-                                    <DesignField
-                                        name="singlePremium"
-                                        label="Single-payment premium"
-                                        unit={currency || undefined}
-                                        inputMode="decimal"
-                                        required={direct}
-                                        disabled={!direct}
-                                        hint={
-                                            currency === 'USD'
-                                                ? 'The reference indicates an increased accumulation rate for basic coverage of USD 400,000 or more.'
-                                                : undefined
-                                        }
-                                    />
-                                </Row>
-                                <Row wide>
-                                    <FieldAction
-                                        action={
+                                    <Row wide>
+                                        <DesignField
+                                            name="currency"
+                                            label="Policy currency"
+                                            options={currencyChoices}
+                                            required
+                                        />
+                                    </Row>
+                                    <Row wide>
+                                        <DesignField
+                                            name="guaranteePeriod"
+                                            label="Interest rate guarantee period"
+                                            options={guaranteeOptions}
+                                            required
+                                        />
+                                    </Row>
+                                    <Row wide>
+                                        <Stack spacing={1.25} alignItems="flex-start">
+                                            <DesignField
+                                                name="rider"
+                                                label="Premium payment rider"
+                                                options={riderOptions}
+                                                required
+                                            />
                                             <AppButton
-                                                configId="action.ttm"
+                                                configId="action.resetDesign"
                                                 configurableVisibility
                                                 type="button"
                                                 variant="outlined"
-                                                disabled
+                                                onClick={() =>
+                                                    setValue(
+                                                        'lifeDesign',
+                                                        configuredDefaults(
+                                                            {
+                                                                lifeDesign: {
+                                                                    ...lifeDesignDefaults,
+                                                                },
+                                                            },
+                                                            configuration,
+                                                            screenId,
+                                                        ).lifeDesign,
+                                                        { shouldDirty: true, shouldValidate: true },
+                                                    )
+                                                }
                                             >
-                                                Get insurer TTM rate
+                                                Reset product design
                                             </AppButton>
-                                        }
-                                    >
+                                        </Stack>
+                                    </Row>
+                                </Group>
+                            ),
+                        },
+                        {
+                            id: 'section.premium',
+                            node: (
+                                <Group configId="section.premium" title="Premium Settings">
+                                    <Row wide>
                                         <DesignField
-                                            name="exchangeRate"
-                                            label="Foreign exchange rate"
-                                            unit={foreign ? `JPY / ${currency}` : undefined}
+                                            name="premiumMethod"
+                                            label="Premium input method"
+                                            options={methodOptions}
+                                            required
+                                        />
+                                    </Row>
+                                    <ConditionalComponent configId="field.lifeDesign.accumulationRate">
+                                        <Row>
+                                            <DesignField
+                                                name="accumulationRate"
+                                                label="Accumulation interest rate"
+                                                unit="%"
+                                                disabled
+                                            />
+                                        </Row>
+                                    </ConditionalComponent>
+                                    <Row>
+                                        <DesignField
+                                            name="singlePremium"
+                                            label="Single-payment premium"
+                                            unit={currency || undefined}
                                             inputMode="decimal"
-                                            required={foreign}
-                                            disabled={!foreign}
+                                            required={direct}
+                                            disabled={!direct}
                                             hint={
-                                                foreign
-                                                    ? 'Reference uses this rate for JPY conversion simulations.'
+                                                currency === 'USD'
+                                                    ? 'The reference indicates an increased accumulation rate for basic coverage of USD 400,000 or more.'
                                                     : undefined
                                             }
                                         />
-                                    </FieldAction>
-                                </Row>
-                                <ConditionalComponent configId="field.lifeDesign.crossRate">
+                                    </Row>
                                     <Row wide>
                                         <FieldAction
                                             action={
                                                 <AppButton
-                                                    configId="action.crossRate"
+                                                    configId="action.ttm"
                                                     configurableVisibility
                                                     type="button"
                                                     variant="outlined"
                                                     disabled
                                                 >
-                                                    Get cross rate
+                                                    Get insurer TTM rate
                                                 </AppButton>
                                             }
                                         >
                                             <DesignField
-                                                name="crossRate"
-                                                label="Cross rate (1 AUD = USD)"
-                                                unit="USD"
+                                                name="exchangeRate"
+                                                label="Foreign exchange rate"
+                                                unit={foreign ? `JPY / ${currency}` : undefined}
                                                 inputMode="decimal"
-                                                disabled={currency !== 'AUD'}
+                                                required={foreign}
+                                                disabled={!foreign}
+                                                hint={
+                                                    foreign
+                                                        ? 'Reference uses this rate for JPY conversion simulations.'
+                                                        : undefined
+                                                }
                                             />
                                         </FieldAction>
                                     </Row>
-                                </ConditionalComponent>
-                            </Group>
-                        ),
-                    },
-                    {
-                        id: 'section.payout',
-                        node: (
-                            <Group configId="section.payout" title="Payout Settings">
-                                <Row wide>
-                                    <DesignField
-                                        name="receiptCurrency"
-                                        label="Periodic payment receipt currency"
-                                        options={receiptOptions}
-                                        required={regular}
-                                        disabled={!regular}
-                                    />
-                                </Row>
-                                <Row wide>
-                                    <DesignField
-                                        name="installments"
-                                        label="Number of receipt installments"
-                                        inputMode="numeric"
-                                        unit="payments"
-                                        required={regular}
-                                        disabled={!regular}
-                                    />
-                                </Row>
-                                <Row wide>
-                                    <FieldAction
-                                        action={
-                                            <AppButton
-                                                configId="action.calculatePremium"
-                                                configurableVisibility
-                                                type="button"
-                                                variant="outlined"
-                                                disabled
+                                    <ConditionalComponent configId="field.lifeDesign.crossRate">
+                                        <Row wide>
+                                            <FieldAction
+                                                action={
+                                                    <AppButton
+                                                        configId="action.crossRate"
+                                                        configurableVisibility
+                                                        type="button"
+                                                        variant="outlined"
+                                                        disabled
+                                                    >
+                                                        Get cross rate
+                                                    </AppButton>
+                                                }
                                             >
-                                                Calculate premium
-                                            </AppButton>
-                                        }
-                                    >
+                                                <DesignField
+                                                    name="crossRate"
+                                                    label="Cross rate (1 AUD = USD)"
+                                                    unit="USD"
+                                                    inputMode="decimal"
+                                                    disabled={currency !== 'AUD'}
+                                                />
+                                            </FieldAction>
+                                        </Row>
+                                    </ConditionalComponent>
+                                </Group>
+                            ),
+                        },
+                        {
+                            id: 'section.payout',
+                            node: (
+                                <Group configId="section.payout" title="Payout Settings">
+                                    <Row wide>
                                         <DesignField
-                                            name="desiredPayment"
-                                            label="Desired amount per payment"
-                                            unit={
-                                                receiptCurrency === 'JPY'
-                                                    ? 'JPY'
-                                                    : receiptCurrency === 'foreign'
-                                                      ? currency || undefined
-                                                      : undefined
-                                            }
-                                            inputMode="decimal"
-                                            required={desired}
-                                            disabled={!desired}
+                                            name="receiptCurrency"
+                                            label="Periodic payment receipt currency"
+                                            options={receiptOptions}
+                                            required={regular}
+                                            disabled={!regular}
                                         />
-                                    </FieldAction>
-                                </Row>
-                                <Row wide>
-                                    <Typography variant="caption" color="text.secondary">
-                                        Complete all required fields before calculating. Insurer
-                                        rates and premium calculation are not connected.
-                                    </Typography>
-                                </Row>
-                            </Group>
-                        ),
-                    },
-                ]}
-            />
-        </Stack>
+                                    </Row>
+                                    <Row wide>
+                                        <DesignField
+                                            name="installments"
+                                            label="Number of receipt installments"
+                                            inputMode="numeric"
+                                            unit="payments"
+                                            required={regular}
+                                            disabled={!regular}
+                                        />
+                                    </Row>
+                                    <Row wide>
+                                        <FieldAction
+                                            action={
+                                                <AppButton
+                                                    configId="action.calculatePremium"
+                                                    configurableVisibility
+                                                    type="button"
+                                                    variant="outlined"
+                                                    disabled
+                                                >
+                                                    Calculate premium
+                                                </AppButton>
+                                            }
+                                        >
+                                            <DesignField
+                                                name="desiredPayment"
+                                                label="Desired amount per payment"
+                                                unit={
+                                                    receiptCurrency === 'JPY'
+                                                        ? 'JPY'
+                                                        : receiptCurrency === 'foreign'
+                                                          ? currency || undefined
+                                                          : undefined
+                                                }
+                                                inputMode="decimal"
+                                                required={desired}
+                                                disabled={!desired}
+                                            />
+                                        </FieldAction>
+                                    </Row>
+                                    <Row wide>
+                                        <Typography variant="caption" color="text.secondary">
+                                            Complete all required fields before calculating. Insurer
+                                            rates and premium calculation are not connected.
+                                        </Typography>
+                                    </Row>
+                                </Group>
+                            ),
+                        },
+                    ]}
+                />
+            </Stack>
+        </ConditionalPresentation>
     );
 }
 export function lifeDesignSummary(

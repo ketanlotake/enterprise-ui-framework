@@ -18,7 +18,7 @@ Owner direction (2026-12-14 JST): prioritize frontend architecture, UI behavior,
 
 | ID | Task | Priority | Suggested owner | Acceptance criteria |
 | --- | --- | --- | --- | --- |
-| [ ] ARCH-01 | Finalize PR #23 | P0 | Platform / workspace | Latest revision passes every required check; review trade-offs, squash merge after approval and record merged commit. |
+| [x] ARCH-01 | Integrate hybrid architecture and governance | P0 | Platform / workspace | PR #27, #28 and #33 merged; comparative UI performance remains open. |
 | [ ] ARCH-02 | Verify page-owned provider UX | P0 | Workspace / QA | Dashboard, Customers and Application navigation tested; menu reset, tenant branding, loading/error behavior, keyboard focus and A101–A103 draft retention accepted. Depends on ARCH-01. |
 | [ ] ARCH-03 | Baseline execution and authorization performance | P1 | Platform | Compare PR #22 and PR #23 on equivalent environments: access-call counts, stage timings, browser readiness, TTFB, p95/p99, CPU and memory. No latency claims without measurements. |
 | [ ] ARCH-04 | Profile configuration and static index initialization | P1 | Platform | Measure module cold start, applicable-layer merging, allocations and scale with representative screen/product counts; optimize only demonstrated bottlenecks. |
@@ -102,3 +102,8 @@ The earlier cleanup roadmap's Phase 2 referred to engineering standards, not the
 - [ ] ARCH-17A: Inventory external consumers and obtain explicit approval before retiring the legacy JSON write routes and in-memory direct submission; update OpenAPI and backend tests together.
 - [ ] ARCH-17B: Compare like-for-like production-build measurements against the pre-consolidation baseline; evaluate further layout/provider projection and server START placement only with evidence.
 - Refresh recovery remains OPS-09; dynamic backend branching remains a separate business workflow requirement.
+
+### PR #29 UI-only audit remediation
+
+- Retain GOV-02 mounted exact-operation retry through the existing API, GOV-07 Life-owned presentation, and GOV-11 transition benchmark. Verification pending on the revised PR #29.
+- Backend validation, persisted refresh recovery (OPS-09), backend API retirement, and backend branching remain deferred per UI-first owner direction. No backend or OpenAPI change in PR #29. Localization remains deferred; PR #31 server-side customer search was reverted in PR #35.

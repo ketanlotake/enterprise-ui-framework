@@ -105,3 +105,7 @@ Retain the governance agent and all non-localization changes. Focus the 16 revie
 ### Revert bounded customer search (PR #31)
 
 Owner requested reverting PR #31 while retaining its merged PR status and history. Restored the pre-PR #31 A105 client filtering, customer API, backend support, configuration, tests and active documentation. ADR-020 is withdrawn from the active decision register; the original decision remains available in PR #31 history. Bounded server-side search is deferred. The subsequent UI-first governance update (PR #33) and all unrelated work remain intact. Revert CI pending.
+
+### UI-only governance remediation — ADR-019
+
+Owner narrowed PR #29 to frontend and Next BFF work. Removed all proposed Java/backend tests and API contract modifications, including the new persisted checkpoint read and its dependent UI refresh recovery. Preserve mounted exact-operation retry, definite-rejection correction, Life-owned presentation and transition performance checks. Existing backend replay/validation behavior remains unchanged. Full CI pending on the revised PR.
