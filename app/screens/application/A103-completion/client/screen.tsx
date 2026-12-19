@@ -12,13 +12,13 @@ import {
     ApplicationSharedRegion,
     useApplicationVariant,
     type CompletionInput,
-} from '#app/journeys/application/model.tsx';
+} from '#app/processes/application/model.tsx';
 import { SCREEN_IDS } from '#app/screens/catalogue/identities.ts';
 import { WorkflowFrame, PolicyCard, CompletionBody } from '#app/templates/index.tsx';
 import { AppButton, useComponentPresentation } from '#framework/design-system/index.tsx';
 import { Alert, Box, Typography, alpha } from '@mui/material';
-import type { ScreenConfiguration } from '#app/configuration/snapshot.ts';
-type CompletionActions = ScreenConfiguration<'A103'>['screenActions'];
+import type { BrowserScreenConfiguration } from '#app/configuration/snapshot.ts';
+type CompletionActions = BrowserScreenConfiguration<'A103'>['screenActions'];
 function CompletionScreen({
     input,
 }: ScreenProps<CompletionInput & { screenActions: CompletionActions }, AppContext>) {
@@ -28,7 +28,7 @@ function CompletionScreen({
             { DETAILS: input.screenActions.DETAILS },
             {
                 viewDetails: {
-                    execute: () => dispatch({ type: 'VIEW_RECEIPT_DETAILS' }),
+                    execute: () => dispatch({ type: 'DETAILS' }),
                 },
             },
         ),

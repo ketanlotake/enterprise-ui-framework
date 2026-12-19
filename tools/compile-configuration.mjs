@@ -77,14 +77,15 @@ import {
 import { templateDefinitions } from '../app/configuration/catalogue/contracts.ts';
 import { resolvePolicy } from '../app/configuration/catalogue/policy.ts';
 import { resolveScreenConfiguration } from '../app/configuration/catalogue/screen-resolver.ts';
-import { resolveApplicationJourney } from '../app/configuration/catalogue/journey-resolver.ts';
 import {
-    APPLICATION_STAGES,
-    journeyStage,
-} from '../app/journeys/application/definition/journey.ts';
-import { resolveApplicationFlow } from '../app/configuration/catalogue/flow-resolver.ts';
-import { isFlowRule, possibleDestinations } from '../app/journeys/application/definition/rules.ts';
+    PROCESS_IDS,
+    processRegistration,
+    resolveProcess,
+} from '../app/configuration/catalogue/process-resolver.ts';
+import { resolveProcessFlow } from '../app/configuration/catalogue/flow-resolver.ts';
 import {
+    possibleDestinations,
+    processStage,
     createHierarchy,
     mergeComponentConfiguration,
     mergeTemplateConfiguration,
@@ -169,19 +170,12 @@ for (const [id, descriptor] of Object.entries(screenMetadata)) {
             throw Error('Unknown composition screen ' + id);
     }
 }
-// Which stage an action may lead to from which stage; the workflow state machine enforces the same.
-const flowStages = {
-    'registration.NEXT': ['confirmation'],
-    'confirmation.BACK': ['registration', 'completion'],
-    'confirmation.SUBMIT': ['completion'],
-    'completion.DETAILS': ['confirmation'],
-};
-function validateFlow(flow, journey, where) {
-    for (const { screen, stage } of journey.steps)
+// Each process registers which stage an action may lead to; its state machine enforces the same.
+function validateFlow(flow, processDefinition, { moves, rules }, where) {
+    for (const { screen, stage } of processDefinition.steps)
         for (const [action, next] of Object.entries(flow[screen] ?? {})) {
             const key = stage + '.' + action;
-            if (!flowStages[key])
-                throw Error('Unexpected next-screen action ' + screen + '.' + action);
+            if (!moves[key]) throw Error('Unexpected next-screen action ' + screen + '.' + action);
             if (!next.length || next.at(-1).when !== undefined)
                 throw Error(
                     'Next-screen list must end with a default: ' +
@@ -192,10 +186,10 @@ function validateFlow(flow, journey, where) {
                         action,
                 );
             for (const { when, to } of next) {
-                if (when !== undefined && !isFlowRule(when))
+                if (when !== undefined && !Object.hasOwn(rules, when))
                     throw Error('Unknown next-screen rule ' + when + ' in ' + where);
-                const target = journey.steps.find((step) => step.screen === to);
-                if (!target || !flowStages[key].includes(journeyStage(journey, to)))
+                const target = processDefinition.steps.find((step) => step.screen === to);
+                if (!target || !moves[key].includes(processStage(processDefinition, to)))
                     throw Error(
                         'Ineligible next screen ' +
                             screen +
@@ -281,19 +275,34 @@ for (const tenantId of hierarchy.ids)
                 count++;
             }
         }
-        const journey = await resolveApplicationJourney(scope, ancestry);
-        if (
-            journey.steps.length !== APPLICATION_STAGES.length ||
-            APPLICATION_STAGES.some((stage, i) => journey.steps[i]?.stage !== stage)
-        )
-            throw Error('Journey stages must stay in order: ' + tenantId + '/' + productId);
-        const flow = await resolveApplicationFlow(scope, ancestry, journey);
-        validateFlow(flow, journey, tenantId + '/' + productId);
+        // Every registered process is checked for every scope; the mock backend serves one.
+        const processes = {};
+        for (const processId of PROCESS_IDS) {
+            const registration = processRegistration(processId);
+            const base = registration.definition.steps;
+            const processDefinition = await resolveProcess(scope, ancestry, processId);
+            if (
+                processDefinition.steps.length !== base.length ||
+                base.some(({ stage }, i) => processDefinition.steps[i]?.stage !== stage)
+            )
+                throw Error(
+                    'Process stages must stay in order: ' +
+                        processId +
+                        ' ' +
+                        tenantId +
+                        '/' +
+                        productId,
+                );
+            const flow = await resolveProcessFlow(scope, ancestry, processDefinition);
+            validateFlow(flow, processDefinition, registration, tenantId + '/' + productId);
+            processes[processId] = { processDefinition, flow };
+        }
+        const { processDefinition, flow } = processes.application;
         if (eligible)
             scopes.push({
                 ...scope,
                 policy,
-                journey,
+                processDefinition,
                 flow,
                 components: registrationComponents ?? {},
             });
@@ -325,14 +334,15 @@ function backendProperties(scopes) {
     ];
     const put = (key, value) => lines.push(key + '=' + escapeProperty(value));
     put('scope.count', scopes.length);
-    scopes.forEach(({ tenantId, productId, policy, journey, flow, components }, i) => {
+    scopes.forEach(({ tenantId, productId, policy, processDefinition, flow, components }, i) => {
         const p = 'scope.' + i + '.';
         put(p + 'tenant', tenantId);
         put(p + 'product', productId);
         put(p + 'employerRequired', policy.employerRequired);
-        // The backend maps each persisted stage to the screen the scope's journey uses.
-        for (const { stage, screen } of journey.steps) put(p + 'journey.' + stage, screen);
-        // Allowed destinations of each journey screen action (ADR-045).
+        // The backend maps each persisted stage to the screen the scope's process uses.
+        for (const { stage, screen } of processDefinition.steps)
+            put(p + 'process.' + stage, screen);
+        // Allowed destinations of each process screen action (ADR-045).
         for (const [screen, actions] of Object.entries(flow))
             for (const [action, next] of Object.entries(actions))
                 put(p + 'flow.' + screen + '.' + action, possibleDestinations(next).join(','));

@@ -9,7 +9,7 @@ import {
 import { z } from 'zod';
 import { SCREEN_IDS, type ApplicationScreenId } from '#app/screens/catalogue/identities.ts';
 import type { AppContext } from '#app/configuration/scope.ts';
-import type { ApplicationEntryConfiguration } from '#app/configuration/snapshot.ts';
+import type { ProcessEntryConfiguration } from '#app/configuration/snapshot.ts';
 import {
     useFormContext,
     Controller,
@@ -28,7 +28,12 @@ import {
     type SharedComponentRenderer,
 } from '#app/templates/index.tsx';
 import { tenantPath } from '#app/configuration/scope.ts';
-import type { ApplicationJourney } from '#app/journeys/application/definition/journey.ts';
+import type { ApplicationProcess } from '#app/processes/application/definition/process.ts';
+/** What opening the application process resolves: the shared entry with its own types. */
+export type ApplicationEntryConfiguration = ProcessEntryConfiguration<
+    ApplicationProcess,
+    ApplicationScreenId
+>;
 import { applicationProgress } from './workflow';
 import {
     configuredDefaults,
@@ -60,7 +65,7 @@ export type ConfirmationInput = {
     submissionUnconfirmed?: boolean;
     dispatch: (event: ApplicationEvent<ApplicationInput>) => Promise<void>;
     submit: (screenId?: ApplicationScreenId) => Promise<{ id: string }>;
-    journey: ApplicationJourney;
+    processDefinition: ApplicationProcess;
 };
 export type CompletionInput = {
     variant: ApplicationVariant;
@@ -210,11 +215,11 @@ export function premiumCalculationKey(input: unknown): string | undefined {
     return parsed.success ? JSON.stringify(parsed.data) : undefined;
 }
 
-/** Mounted journey state shared with the active screen, not server configuration. */
+/** Mounted process state shared with the active screen, not server configuration. */
 export type ApplicationSession = {
     workspace: AppContext;
-    /** The scope's resolved journey steps. */
-    journey: ApplicationJourney;
+    /** The scope's resolved process steps. */
+    processDefinition: ApplicationProcess;
     navigation: ApplicationNavigation<ApplicationInput>;
     screenId: ApplicationScreenId;
     draft?: Readonly<ApplicationInput>;
@@ -315,7 +320,7 @@ export function ApplicationSharedRegion({
         workflow: {
             step: session.navigation.review.step,
             screenId,
-            stages: applicationProgress(session.navigation, session.journey),
+            stages: applicationProgress(session.navigation, session.processDefinition),
             showReceiptDetails: session.navigation.showReceiptDetails,
         },
     };

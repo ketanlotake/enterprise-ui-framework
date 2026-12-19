@@ -8,12 +8,12 @@ import type {
     ConfiguredComponent,
     ComponentEventBinding,
     ConfiguredSummaryField,
+    ProcessDefinition,
+    ScreenNext,
 } from '#framework/configuration/index.ts';
 import type { ProductId, TenantId } from './scope.ts';
 import type { EffectivePolicy } from './catalogue/policy.ts';
 import type { TemplateScreenId } from './catalogue/contracts.ts';
-import type { ApplicationScreenId } from '#app/screens/catalogue/identities.ts';
-import type { ApplicationJourney } from '#app/journeys/application/definition/journey.ts';
 export type ConfigurationScope = Readonly<{ tenantId: TenantId; productId: ProductId }>;
 import type { screenMetadata } from '#app/screens/catalogue/catalogue.server.ts';
 export type PresentationElement = Readonly<{ id: string; presentation: ComponentPresentation }>;
@@ -30,7 +30,8 @@ export type ScreenSection = ComposedSection &
         elements?: readonly PresentationElement[];
     }>;
 
-type ResolvedActions<A> = { readonly [K in keyof A]: A[K] & ResolvedScreenAction };
+/** Resolved actions carry presentation; their next-screen lists move to `next` (ADR-047). */
+type ResolvedActions<A> = { readonly [K in keyof A]: Omit<A[K], 'next'> & ResolvedScreenAction };
 
 export type ScreenConfiguration<S extends TemplateScreenId = TemplateScreenId> = Readonly<{
     screenId: S;
@@ -44,23 +45,41 @@ export type ScreenConfiguration<S extends TemplateScreenId = TemplateScreenId> =
         events: readonly ComponentEventBinding[];
     }>;
     screenActions: ResolvedActions<(typeof screenMetadata)[S]['screenActions']>;
+    /** Scope-merged next-screen lists of this screen's actions (ADR-045); server side only. */
+    next: ScreenNext;
 }>;
 export type PageConfiguration = ScreenConfiguration & { readonly scope: ConfigurationScope };
-export type ActiveScreenConfiguration = {
-    [S in ApplicationScreenId]: ScreenConfiguration<S>;
-}[ApplicationScreenId];
-export type ApplicationEntryConfiguration = Readonly<{
+/** One of a process's screens, resolved; a union over the screens it may render. */
+export type ActiveScreenConfiguration<S extends TemplateScreenId = TemplateScreenId> = {
+    [K in S]: ScreenConfiguration<K>;
+}[S];
+/**
+ * What a screen view receives in the browser: the resolved screen without its next-screen lists,
+ * which reach the browser once, as the process runtime's `next` (ADR-045, ADR-047).
+ */
+export type BrowserScreenConfiguration<S extends TemplateScreenId = TemplateScreenId> = Omit<
+    ScreenConfiguration<S>,
+    'next'
+>;
+export type ActiveBrowserScreenConfiguration<S extends TemplateScreenId = TemplateScreenId> = {
+    [K in S]: BrowserScreenConfiguration<K>;
+}[S];
+/** What opening any process resolves: shared context plus exactly one active screen (ADR-048). */
+export type ProcessEntryConfiguration<
+    D extends ProcessDefinition = ProcessDefinition,
+    S extends TemplateScreenId = TemplateScreenId,
+> = Readonly<{
     scope: ConfigurationScope;
     ancestry: readonly string[];
     policy: EffectivePolicy;
-    /** The scope's resolved journey steps; serializable and small. */
-    journey: ApplicationJourney;
-    screen: ActiveScreenConfiguration;
+    /** The scope's resolved process steps; serializable and small. */
+    processDefinition: D;
+    screen: ActiveScreenConfiguration<S>;
 }>;
 
 /** One derived, screen-local lookup for existing UI controls and validation consumers.
  * The transport contains only the owning descriptors, never this index. */
-export function screenPresentation(screen: ScreenConfiguration): ComponentConfiguration {
+export function screenPresentation(screen: BrowserScreenConfiguration): ComponentConfiguration {
     const result: Record<string, ComponentPresentation> = {};
     function visit(node: Readonly<{ id: string }> & ResolvedPresentation) {
         if (!node.presentation) return;

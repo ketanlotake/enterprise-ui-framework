@@ -9,9 +9,9 @@ import {
     applicationDefaults,
     useWorkflowSession,
     type RegistrationInput,
-} from '#app/journeys/application/model.tsx';
+} from '#app/processes/application/model.tsx';
 import { SCREEN_IDS } from '#app/screens/catalogue/identities.ts';
-import { initialPanels } from '#app/journeys/application/sections.ts';
+import { initialPanels } from '#app/processes/application/sections.ts';
 
 /** Register local actions; NEXT emits a validated outcome, not a destination screen. */
 export function useRegistrationActions({
@@ -31,7 +31,7 @@ export function useRegistrationActions({
     const validateAndContinue = methods.handleSubmit(
         async (data) => {
             setShowValidationErrors(false);
-            await dispatch({ type: 'REGISTRATION_COMPLETED', data });
+            await dispatch({ type: 'NEXT', data });
         },
         () => {
             setPanels({ contractor: true, insured: true, agent: true, payment: true });

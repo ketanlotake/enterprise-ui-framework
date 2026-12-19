@@ -4,18 +4,18 @@ import { screenFolders } from './screen-folders.mjs';
 import { isProduct, isTenant, supportsScope, tenantPath } from '../app/configuration/scope.ts';
 import { resolveTenantPolicy } from '../app/configuration/manager.ts';
 import { resolveScreenConfiguration } from '../app/configuration/catalogue/screen-resolver.ts';
-import { resolveApplicationJourney } from '../app/configuration/catalogue/journey-resolver.ts';
-import { resolveApplicationFlow } from '../app/configuration/catalogue/flow-resolver.ts';
+import { resolveProcess } from '../app/configuration/catalogue/process-resolver.ts';
+import { resolveProcessFlow } from '../app/configuration/catalogue/flow-resolver.ts';
 import { scopeVocabulary } from '../app/configuration/catalogue/scope-rules.ts';
 import { scopeNameChain } from '../app/configuration/scope-names.ts';
 import { screenMetadata } from '../app/screens/catalogue/catalogue.server.ts';
 import { screenNavigation } from '../app/screens/catalogue/identities.ts';
 import { screenOverrideLoaders } from '../app/screens/catalogue/overrides.generated.ts';
 import { sectionVariantLoaders } from '../app/sections/variants.generated.ts';
-import { journeyVariantLoaders } from '../app/journeys/application/definition/variants.generated.ts';
+import { processVariantLoaders } from '../app/processes/application/definition/variants.generated.ts';
 
 // Usage: pnpm config:report delta-12 life
-// Prints what one tenant and product actually get: inheritance chain, policy, journey, menu, and
+// Prints what one tenant and product actually get: inheritance chain, policy, process, menu, and
 // per screen the template and the override and section-variant files that apply (ADR-044).
 // Read-only; it resolves through the same code the portal uses.
 const repoRoot = fileURLToPath(new URL('../', import.meta.url));
@@ -37,7 +37,7 @@ const scope = { tenantId, productId };
 const ancestry = tenantPath(tenantId);
 const chain = scopeNameChain(scope, ancestry, scopeVocabulary);
 const policy = resolveTenantPolicy(tenantId, productId);
-const journey = await resolveApplicationJourney(scope, ancestry);
+const processDefinition = await resolveProcess(scope, ancestry, 'application');
 const lines = [];
 const out = (text = '') => lines.push(text);
 
@@ -53,15 +53,15 @@ out(`- Coverage options: ${policy.coverageOptions.join(', ')}`);
 out(`- Employer required: ${policy.employerRequired ? 'yes' : 'no'}`);
 out(`- Submit label: ${policy.submitLabel}`);
 out();
-out('## Application journey');
-const journeyFiles = chain.filter((name) => Object.hasOwn(journeyVariantLoaders.application, name));
-for (const step of journey.steps) out(`- ${step.stage}: ${step.screen} (${step.label})`);
+out('## Application process');
+const processFiles = chain.filter((name) => Object.hasOwn(processVariantLoaders.application, name));
+for (const step of processDefinition.steps) out(`- ${step.stage}: ${step.screen} (${step.label})`);
 out(
-    `- Variant files: ${journeyFiles.length ? journeyFiles.map((n) => n + '.ts').join(', ') : 'none (standard journey)'}`,
+    `- Variant files: ${processFiles.length ? processFiles.map((n) => n + '.ts').join(', ') : 'none (standard process)'}`,
 );
 out();
 out('## Next-screen rules');
-const flow = await resolveApplicationFlow(scope, ancestry, journey);
+const flow = await resolveProcessFlow(scope, ancestry, processDefinition);
 for (const [screen, actions] of Object.entries(flow))
     for (const [action, next] of Object.entries(actions))
         out(

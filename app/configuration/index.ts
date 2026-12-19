@@ -10,8 +10,17 @@ export {
     resolveTenantPolicy,
     type EffectivePolicy,
     resolvePageConfiguration,
-    resolveApplicationEntry,
-    resolveApplicationScreen,
-    resolveRegistrationChecks,
+    resolveProcessEntry,
+    resolveProcessScreen,
+    resolveStageChecks,
+    type ProcessEntryOf,
 } from './manager.ts';
+export {
+    PROCESS_IDS,
+    isProcessId,
+    processRegistration,
+    type ProcessId,
+    type ProcessScreenOf,
+    type ProcessStageOf,
+} from './catalogue/process-resolver.ts';
 export { mainBrand } from './catalogue/main-brand.ts';

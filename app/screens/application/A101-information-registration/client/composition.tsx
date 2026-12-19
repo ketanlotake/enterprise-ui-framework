@@ -7,7 +7,7 @@ import {
     type ComponentEventBinding,
     type ConfiguredComponent,
 } from '#framework/configuration/index.ts';
-import type { ActiveScreenConfiguration } from '#app/configuration/snapshot.ts';
+import type { ActiveBrowserScreenConfiguration } from '#app/configuration/snapshot.ts';
 import { prepareSections } from '#app/templates/prepare-sections.ts';
 
 import { useRegistrationComponentActions } from './actions';
@@ -25,9 +25,9 @@ import {
     useWorkflowSession,
     type RegistrationInput,
     type ApplicationVariant,
-} from '#app/journeys/application/model.tsx';
+} from '#app/processes/application/model.tsx';
 import { SCREEN_IDS } from '#app/screens/catalogue/identities.ts';
-import { panelTitles, type Panel } from '#app/journeys/application/sections.ts';
+import { panelTitles, type Panel } from '#app/processes/application/sections.ts';
 import type { ApplicationInput } from '#app/data-access/index.ts';
 
 const RegistrationContext = createContext<{
@@ -146,7 +146,7 @@ function RegistrationDesign({
     presentation,
     nodes,
     events,
-}: Pick<ActiveScreenConfiguration['rules'], 'presentation'> & {
+}: Pick<ActiveBrowserScreenConfiguration['rules'], 'presentation'> & {
     nodes: readonly ConfiguredComponent[];
     events?: readonly ComponentEventBinding[];
 }) {
@@ -163,7 +163,10 @@ function RegistrationDesign({
     );
 }
 
-export type RegistrationConfiguration = Extract<ActiveScreenConfiguration, { screenId: 'A101' }>;
+export type RegistrationConfiguration = Extract<
+    ActiveBrowserScreenConfiguration,
+    { screenId: 'A101' }
+>;
 
 /** Assemble the active screen using registered components and stable slot IDs. */
 export function renderRegistrationSections(configuration: RegistrationConfiguration) {

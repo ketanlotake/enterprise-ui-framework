@@ -1,5 +1,5 @@
 import { requirePermission } from '../access/context';
-import { resolveApplicationEntry } from '../composition/configuration';
+import { resolveProcessEntry } from '../composition/configuration';
 import {
     ApplicationWorkflowEntry,
     loadProductUiProvider,
@@ -36,7 +36,7 @@ export default async function InsuranceApplicationPage({
     if (checkpoint && checkpoint.workflowId !== parsed.data) notFound();
     // Resolve only the acknowledged screen, not registration plus the destination.
     const [configuration, ProductUiProvider] = await Promise.all([
-        resolveApplicationEntry(authorizedContext, checkpoint?.screenId),
+        resolveProcessEntry(authorizedContext, 'application', checkpoint?.screenId),
         loadProductUiProvider(authorizedContext.productId),
     ]);
     return (

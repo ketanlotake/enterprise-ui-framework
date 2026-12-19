@@ -1,7 +1,7 @@
 # A___ — Screen name
 
 **Status:** proposed / implemented / verified / approved (record evidence separately). **Owner:** team.  
-**Route/state:** URL or journey state; permission.
+**Route/state:** URL or process state; permission.
 
 ## 1. Purpose and design
 

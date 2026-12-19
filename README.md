@@ -8,7 +8,7 @@ The application and framework are being built from scratch as **V1**. This is an
 
 ## Documentation
 
-Start with the [audience-based documentation hub](docs/README.md). Leadership: [executive proposal](docs/01-executive-proposal.md) and [roadmap](docs/07-roadmap.md). Technical leads: [capabilities](docs/02-framework-capabilities.md), [end-to-end design](docs/03-system-design.md) and [architecture decision journey](docs/04-architecture-decisions.md). Developers: [handbook](docs/05-developer-handbook.md) and [engineering governance](docs/06-engineering-governance.md). The [existing decision register](docs/decisions/README.md) and [master TODO list](docs/future-scope.md) remain authoritative.
+Start with the [audience-based documentation hub](docs/README.md). Leadership: [executive proposal](docs/01-executive-proposal.md) and [roadmap](docs/07-roadmap.md). Technical leads: [capabilities](docs/02-framework-capabilities.md), [end-to-end design](docs/03-system-design.md) and [architecture decision process](docs/04-architecture-decisions.md). Developers: [handbook](docs/05-developer-handbook.md) and [engineering governance](docs/06-engineering-governance.md). The [existing decision register](docs/decisions/README.md) and [master TODO list](docs/future-scope.md) remain authoritative.
 
 Start architecture work with the [Phase 0 system design methodology](docs/reference/design-foundations.md#system-design-methodology). Read the [five-year architecture charter](docs/reference/design-foundations.md#architecture-charter) for engineering goals and proposed acceptance targets before designing features. Start with the [V1 documentation hub](docs/README.md) for current architecture, screen specifications, field/component catalogues, decisions, known gaps, development and release workflow. Documentation changes accompany implementation changes; see [maintenance policy](docs/06-engineering-governance.md#documentation-policy).
 
@@ -64,7 +64,7 @@ Application submissions require insuredPersonName and agentCode in addition to t
 - `framework/layout-primitives`: generic form section, loading and error primitives.
 - `app/templates`: development-owned registration, confirmation, completion, dashboard and search templates; scoped renderer registry. See [template contract](docs/reference/ui-catalogue.md#screen-templates).
 - `app/screens/customer/A105-customer-search/client`: customer search, filtering, refresh and scoped presentation.
-- `app/journeys/application`: form orchestration, shared payment, validation and navigation; A102 owns submission.
+- `app/processes/application`: form orchestration, shared payment, validation and navigation; A102 owns submission.
 - `app/products/<product>`: one folder per product (definition, shared metadata and helpers); `app/products/registry.ts` lists them.
 - `app/tenants/<tenant>`: one folder per tenant (brand and business policy); sub-tenants are entries in `subtenants.ts`; `app/tenants/extensions` holds the tenant extension component.
 - `app/configuration`: scope, eligibility, policy and screen configuration resolution.

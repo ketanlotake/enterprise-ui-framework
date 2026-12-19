@@ -1,5 +1,5 @@
 'use client';
-import type { ScreenConfiguration } from '#app/configuration/snapshot.ts';
+import type { BrowserScreenConfiguration } from '#app/configuration/snapshot.ts';
 import { prepareSections } from '#app/templates/prepare-sections.ts';
 import { AppButton } from '#framework/design-system/index.tsx';
 import {
@@ -15,9 +15,9 @@ import {
     premiumCalculationKey,
     useWorkflowSession,
     type ApplicationVariant,
-} from '#app/journeys/application/model.tsx';
+} from '#app/processes/application/model.tsx';
 import { SCREEN_IDS } from '#app/screens/catalogue/identities.ts';
-import { panelTitles, type Panel } from '#app/journeys/application/sections.ts';
+import { panelTitles, type Panel } from '#app/processes/application/sections.ts';
 import { createContext, useContext } from 'react';
 import { confirmationCommonComponents } from '#app/screens/application/A102-confirmation/components/common.ts';
 
@@ -136,7 +136,7 @@ function ReviewDesign() {
     );
 }
 
-export function renderConfirmationSections(screen: ScreenConfiguration<'A102'>) {
+export function renderConfirmationSections(screen: BrowserScreenConfiguration<'A102'>) {
     return prepareSections(screen, 'coverage', ({ id, renderer }) => {
         if (Object.hasOwn(panelTitles, renderer)) {
             const panel = renderer as Panel;

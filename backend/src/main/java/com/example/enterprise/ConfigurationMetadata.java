@@ -29,7 +29,7 @@ public final class ConfigurationMetadata {
             Set<String> coverageOptions,
             boolean employerRequired,
             List<Field> fields,
-            Map<String, String> journey,
+            Map<String, String> processDefinition,
             Map<String, Set<String>> flow) {
         /** Screens that a screen action may lead to, from the generated next-screen lists. */
         public Set<String> allowedNext(String screen, String action) {
@@ -37,7 +37,7 @@ public final class ConfigurationMetadata {
         }
     }
 
-    /** Persisted workflow stages, in order; the screen for each comes from the journey. */
+    /** Persisted workflow stages, in order; the screen for each comes from the process. */
     public static final List<String> STAGES = List.of("registration", "confirmation", "completion");
 
     private final Map<Key, Policy> policies;
@@ -82,12 +82,12 @@ public final class ConfigurationMetadata {
                                 decimal(p, q + "max"),
                                 integer(p, q + "precision")));
             }
-            var journey = new LinkedHashMap<String, String>();
+            var processDefinition = new LinkedHashMap<String, String>();
             for (String stage : STAGES)
-                journey.put(stage, required(p, prefix + "journey." + stage));
-            if (new HashSet<>(journey.values()).size() != STAGES.size())
-                throw new IllegalArgumentException("Duplicate journey screen: " + key);
-            // flow.<screen>.<ACTION>=A,B — allowed destinations of each journey screen action.
+                processDefinition.put(stage, required(p, prefix + "process." + stage));
+            if (new HashSet<>(processDefinition.values()).size() != STAGES.size())
+                throw new IllegalArgumentException("Duplicate process screen: " + key);
+            // flow.<screen>.<ACTION>=A,B — allowed destinations of each process screen action.
             var flow = new LinkedHashMap<String, Set<String>>();
             String flowPrefix = prefix + "flow.";
             for (String name : p.stringPropertyNames())
@@ -101,7 +101,7 @@ public final class ConfigurationMetadata {
                                     coverage,
                                     flag(p, prefix + "employerRequired"),
                                     List.copyOf(fields),
-                                    Collections.unmodifiableMap(journey),
+                                    Collections.unmodifiableMap(processDefinition),
                                     Map.copyOf(flow)))
                     != null) throw new IllegalArgumentException("Duplicate policy scope: " + key);
         }

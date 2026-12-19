@@ -6,19 +6,13 @@ import { AppButton } from '#framework/design-system/index.tsx';
 import { lifeUi } from '#app/portal/src/composition/products/life.tsx';
 import { healthUi } from '#app/portal/src/composition/products/health.tsx';
 import { prepareSections } from '#app/templates/prepare-sections.ts';
-import { composeApplicationScreen } from '#app/journeys/application/client/entries.server.tsx';
-import { screenNext } from '#app/journeys/application/definition/rules.ts';
+import { composeApplicationScreen } from '#app/processes/application/client/entries.server.tsx';
 import type { AppContext } from '#app/configuration/scope.ts';
-import type { ApplicationEntryConfiguration } from '#app/configuration/snapshot.ts';
-import type { WorkflowTransition } from '#app/data-access/index.ts';
+import type { ApplicationEntryConfiguration } from '#app/processes/application/model.tsx';
+import type { ApplicationTransition } from '#app/data-access/index.ts';
 import * as dataAccess from '#app/data-access/index.ts';
-import {
-    TENANTS,
-    PRODUCTS,
-    resolveTenantPolicy,
-    resolveApplicationEntry,
-    resolveApplicationScreen,
-} from '#app/configuration/index.ts';
+import { TENANTS, PRODUCTS, resolveTenantPolicy } from '#app/configuration/index.ts';
+import { resolveApplicationEntry, resolveApplicationScreen } from '#app/tests/process-fixture.ts';
 vi.mock('server-only', () => ({}));
 
 function bindTestVariant(
@@ -41,12 +35,12 @@ function bindTestVariant(
 function screenResult(destination: Parameters<typeof composeApplicationScreen>[0]) {
     return {
         view: composeApplicationScreen(destination),
-        next: screenNext(destination.screenActions),
+        next: destination.next,
     };
 }
 function composedProps(configuration: ApplicationEntryConfiguration) {
     return {
-        next: screenNext(configuration.screen.screenActions),
+        next: configuration.screen.next,
         presentation: {
             title: configuration.policy.title,
             coverageOptions: configuration.policy.coverageOptions,
@@ -54,7 +48,7 @@ function composedProps(configuration: ApplicationEntryConfiguration) {
             submitLabel: configuration.policy.submitLabel,
         },
         initialView: composeApplicationScreen(configuration.screen),
-        transitionAction: async (_input: WorkflowTransition): Promise<unknown> => {
+        transitionAction: async (_input: ApplicationTransition): Promise<unknown> => {
             throw Error('Unexpected transition');
         },
     };
@@ -213,8 +207,9 @@ test(
             accumulationRate: 3.5,
         });
         let savedModel: dataAccess.ApplicationInput | undefined;
+        let submitted = false;
         const transitionAction = vi
-            .fn<(input: WorkflowTransition) => Promise<unknown>>()
+            .fn<(input: ApplicationTransition) => Promise<unknown>>()
             .mockResolvedValueOnce({ rejected: true })
             .mockRejectedValueOnce(Error('Persistence failed'))
             .mockImplementationOnce(async (request) => ({
@@ -227,17 +222,17 @@ test(
             }))
             .mockImplementation(async (request) => {
                 if (request.data) savedModel = request.data;
+                if (request.action === 'SUBMIT') submitted = true;
+                // BACK returns to registration before submission and to the receipt after it.
                 const screenId =
                     request.action === 'BACK'
-                        ? 'A101'
-                        : request.action === 'SUBMIT' || request.action === 'BACK_TO_COMPLETION'
+                        ? submitted
+                            ? 'A103'
+                            : 'A101'
+                        : request.action === 'SUBMIT'
                           ? 'A103'
                           : 'A102';
-                const receiptId = ['SUBMIT', 'VIEW_DETAILS', 'BACK_TO_COMPLETION'].includes(
-                    request.action,
-                )
-                    ? 'receipt-1'
-                    : undefined;
+                const receiptId = submitted ? 'receipt-1' : undefined;
                 const destination = await resolveApplicationScreen(ctx, screenId);
                 return {
                     workflowId: request.workflowId,
@@ -367,7 +362,7 @@ test(
         fireEvent.click(screen.getByRole('button', { name: 'Back to completion' }));
         await screen.findByRole('heading', { name: 'Application confirmed.' });
         expect(transitionAction.mock.calls[8][0]).toMatchObject({
-            action: 'BACK_TO_COMPLETION',
+            action: 'BACK',
             requestedScreenId: 'A103',
         });
     },
@@ -393,7 +388,7 @@ test('resume committed registration model and confirmation independently without
     };
     const workflowId = '36a18302-2be2-4d3e-99d3-7a0b62f07c15';
     const Host = healthUi.ProductUiProvider;
-    const transitionAction = vi.fn().mockImplementation(async (request: WorkflowTransition) => ({
+    const transitionAction = vi.fn().mockImplementation(async (request: ApplicationTransition) => ({
         workflowId,
         version: request.version + 1,
         screenId: 'A101',
@@ -419,7 +414,7 @@ test('resume committed registration model and confirmation independently without
             ctx={workspace}
             {...composedProps(entry)}
             initialCheckpoint={{ workflowId, version: 3, screenId: 'A102', model }}
-            next={screenNext(confirmation.screenActions)}
+            next={confirmation.next}
             initialView={composeApplicationScreen({
                 ...confirmation,
                 rules: {
@@ -612,7 +607,7 @@ import {
     ReviewPanel,
     ReviewSectionProvider,
 } from '#app/screens/application/A102-confirmation/client/composition.tsx';
-import { defaults } from '#app/journeys/application/model.tsx';
+import { defaults } from '#app/processes/application/model.tsx';
 test('a common panel can receive paired input and review extensions without replacing its fields', async () => {
     const host = createProductUiProvider({
         id: 'health',
@@ -908,5 +903,5 @@ test('the composed view leaves out next-screen lists; the workflow receives them
     }>;
     for (const action of Object.values(view.props.configuration.screenActions))
         expect(action).not.toHaveProperty('next');
-    expect(screenNext(screen.screenActions)).toHaveProperty('BACK');
+    expect(screen.next).toHaveProperty('BACK');
 });

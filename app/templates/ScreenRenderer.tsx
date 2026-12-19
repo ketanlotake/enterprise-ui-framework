@@ -1,11 +1,14 @@
 'use client';
 import { useMemo, type ReactNode } from 'react';
 import { ComponentConfigurationProvider } from '#framework/design-system/index.tsx';
-import { screenPresentation, type ScreenConfiguration } from '#app/configuration/snapshot.ts';
+import {
+    screenPresentation,
+    type BrowserScreenConfiguration,
+} from '#app/configuration/snapshot.ts';
 import { ScreenTemplateProvider } from './context';
 
 export type ScreenRendererProps = {
-    configuration: ScreenConfiguration;
+    configuration: BrowserScreenConfiguration;
     /** Workflow sections have already been ordered by their owning composition. */
     orderedSections?: boolean;
     children: ReactNode;

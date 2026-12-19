@@ -4,9 +4,9 @@ import {
     contextSchema,
     customersSchema,
     receiptSchema,
-    workflowCheckpointSchema,
+    applicationCheckpointSchema,
     type ApplicationInput,
-    type WorkflowTransition,
+    type ApplicationTransition,
 } from './contracts';
 import { rootTenant, type TenantId, type ProductId } from '#app/configuration/index.ts';
 import { createUpstreamClient } from '#framework/http-client/server.ts';
@@ -66,8 +66,8 @@ export const getCustomerCountServer = (scope: Scope) => call(scope, 'customer-co
 export const createApplicationServer = (scope: Scope, body: ApplicationInput) =>
     call(scope, 'applications', receiptSchema, { method: 'POST', data: body });
 
-export const transitionApplicationServer = (scope: Scope, body: WorkflowTransition) =>
-    call(scope, 'workflow-transitions', workflowCheckpointSchema, {
+export const transitionApplicationServer = (scope: Scope, body: ApplicationTransition) =>
+    call(scope, 'workflow-transitions', applicationCheckpointSchema, {
         method: 'POST',
         data: body,
     });
@@ -76,5 +76,5 @@ export const resumeApplicationServer = (scope: Scope, workflowId: string) =>
     call(
         scope,
         `workflow-transitions/${encodeURIComponent(z.uuid().parse(workflowId))}`,
-        workflowCheckpointSchema,
+        applicationCheckpointSchema,
     );

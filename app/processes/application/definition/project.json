@@ -1,13 +1,13 @@
 {
-  "name": "application-journey",
-  "sourceRoot": "app/journeys/application/definition",
+  "name": "application-process",
+  "sourceRoot": "app/processes/application/definition",
   "projectType": "library",
   "tags": ["scope:shared", "type:foundation", "owner:development"],
   "targets": {
     "lint": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "eslint \"app/journeys/application/definition/**/*.ts\""
+        "command": "eslint \"app/processes/application/definition/**/*.ts\""
       }
     }
   }

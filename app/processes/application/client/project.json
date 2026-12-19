@@ -1,13 +1,13 @@
 {
-  "name": "application-model",
-  "sourceRoot": "app/journeys/application",
+  "name": "application",
+  "sourceRoot": "app/processes/application/client",
   "projectType": "library",
   "tags": ["scope:domain", "type:feature", "owner:development"],
   "targets": {
     "lint": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "eslint app/journeys/application/*.ts app/journeys/application/*.tsx"
+        "command": "eslint app/processes/application/client"
       }
     }
   }

@@ -1,10 +1,9 @@
 import 'server-only';
 import type { AppContext, ProductId } from '#app/configuration/scope.ts';
-import type { WorkflowCheckpoint } from '#app/data-access/index.ts';
-import type { ApplicationEntryConfiguration } from '#app/configuration/snapshot.ts';
-import { composeApplicationScreen } from '#app/journeys/application/client/entries.server.tsx';
-import { advanceApplication } from './workflow-action';
-import { screenNext } from '#app/journeys/application/definition/rules.ts';
+import type { ApplicationCheckpoint } from '#app/data-access/index.ts';
+import type { ApplicationEntryConfiguration } from '#app/processes/application/model.tsx';
+import { composeApplicationScreen } from '#app/processes/application/client/entries.server.tsx';
+import { advanceProcess } from './workflow-action';
 
 const productProviders = {
     life: () => import('./products/life'),
@@ -25,7 +24,7 @@ export function ApplicationWorkflowEntry({
 }: {
     context: AppContext;
     configuration: ApplicationEntryConfiguration;
-    checkpoint?: WorkflowCheckpoint;
+    checkpoint?: ApplicationCheckpoint;
     ProductUiProvider: Awaited<ReturnType<typeof loadProductUiProvider>>;
 }) {
     const { title, coverageOptions, employerRequired, submitLabel } = configuration.policy;
@@ -42,10 +41,15 @@ export function ApplicationWorkflowEntry({
                     model: checkpoint.model,
                 }
             }
-            journey={configuration.journey}
-            next={screenNext(configuration.screen.screenActions)}
+            processDefinition={configuration.processDefinition}
+            next={configuration.screen.next}
             initialView={composeApplicationScreen(configuration.screen)}
-            transitionAction={advanceApplication.bind(null, context.tenantId, context.productId)}
+            transitionAction={advanceProcess.bind(
+                null,
+                'application',
+                context.tenantId,
+                context.productId,
+            )}
         />
     );
 }

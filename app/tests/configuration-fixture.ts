@@ -3,11 +3,8 @@ import type {
     ResolvedTemplate,
     ComposedSection,
 } from '#framework/configuration/index.ts';
-import {
-    resolveTenantPolicy,
-    resolveApplicationScreen,
-    tenantPath,
-} from '#app/configuration/index.ts';
+import { resolveTenantPolicy, tenantPath } from '#app/configuration/index.ts';
+import { resolveApplicationScreen } from './process-fixture.ts';
 import { screenPresentation, type ConfigurationScope } from '#app/configuration/snapshot.ts';
 import {
     compositionDefinitions,

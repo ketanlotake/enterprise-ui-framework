@@ -9,16 +9,16 @@ import {
     type ProductDesign,
     type PanelExtensions,
     type ProductValidation,
-} from '#app/journeys/application/client/ApplicationWorkflow.tsx';
+} from '#app/processes/application/client/ApplicationWorkflow.tsx';
 import { EmploymentSection } from '#app/tenants/extensions/index.tsx';
-import type { WorkflowTransition, WorkflowViewCheckpoint } from '#app/data-access/index.ts';
+import type { ApplicationTransition, ApplicationViewCheckpoint } from '#app/data-access/index.ts';
 import type {
     ProductPresentation,
     PremiumCalculationService,
-} from '#app/journeys/application/model.tsx';
+} from '#app/processes/application/model.tsx';
 import type { ComponentConfiguration } from '#framework/configuration/index.ts';
-import type { ApplicationJourney } from '#app/journeys/application/definition/journey.ts';
-import type { ScreenNext } from '#app/journeys/application/definition/rules.ts';
+import type { ApplicationProcess } from '#app/processes/application/definition/process.ts';
+import type { ScreenNext } from '#framework/configuration/index.ts';
 import { useCallback, type ReactNode } from 'react';
 import { scopeKey, type AppContext, type ProductId } from '#app/configuration/scope.ts';
 type ProductUiScope = Readonly<Pick<AppContext, 'tenantId' | 'productId'>>;
@@ -84,16 +84,16 @@ export function createProductUiProvider(definition: ProductUiDefinition) {
         initialCheckpoint,
         transitionAction,
         calculatePremium,
-        journey,
+        processDefinition,
         next,
     }: {
         ctx: AppContext;
         presentation: ProductPresentation;
         initialView: ReactNode;
-        initialCheckpoint?: WorkflowViewCheckpoint;
-        transitionAction: (input: WorkflowTransition) => Promise<unknown>;
+        initialCheckpoint?: ApplicationViewCheckpoint;
+        transitionAction: (input: ApplicationTransition) => Promise<unknown>;
         calculatePremium?: PremiumCalculationService;
-        journey?: ApplicationJourney;
+        processDefinition?: ApplicationProcess;
         next: ScreenNext;
     }) {
         const { tenantId, productId } = ctx;
@@ -112,7 +112,7 @@ export function createProductUiProvider(definition: ProductUiDefinition) {
                     initialCheckpoint={initialCheckpoint}
                     transitionAction={transitionAction}
                     calculatePremium={calculatePremium}
-                    journey={journey}
+                    processDefinition={processDefinition}
                     next={next}
                 />
             </ProductBindingProvider>

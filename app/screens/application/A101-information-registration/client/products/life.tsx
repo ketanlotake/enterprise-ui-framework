@@ -10,7 +10,7 @@ import {
 } from '#framework/configuration/index.ts';
 import { tenantPath, type AppContext } from '#app/configuration/scope.ts';
 import type { ApplicationInput } from '#app/data-access/index.ts';
-import { premiumCalculationKey } from '#app/journeys/application/model.tsx';
+import { premiumCalculationKey } from '#app/processes/application/model.tsx';
 import { useLifeDesignActions } from '../life-actions';
 
 /** Product-specific display units and presentation; screen actions are separately owned. */

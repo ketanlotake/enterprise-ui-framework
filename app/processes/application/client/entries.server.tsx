@@ -8,36 +8,25 @@ import { SCREEN_IDS, type ApplicationScreenId } from '#app/screens/catalogue/ide
 
 // Keep the ID and its action contract paired. Only the chosen entry crosses the server boundary.
 type WorkflowScreens = { [S in ApplicationScreenId]: ScreenConfiguration<S> };
+type BrowserScreens = { [S in ApplicationScreenId]: Omit<WorkflowScreens[S], 'next'> };
 const entries: {
-    readonly [S in ApplicationScreenId]: (screen: WorkflowScreens[S]) => React.ReactElement;
+    readonly [S in ApplicationScreenId]: (screen: BrowserScreens[S]) => React.ReactElement;
 } = {
     [SCREEN_IDS.registration]: (screen) => <RegistrationEntry configuration={screen} />,
     [SCREEN_IDS.confirmation]: (screen) => <ConfirmationEntry configuration={screen} />,
     [SCREEN_IDS.completion]: (screen) => <CompletionEntry screenActions={screen.screenActions} />,
 };
 
-/**
- * The next-screen lists reach the browser once, as the workflow's `next` (ADR-045); the screen's
- * own components never read them, so they are left out of the view's props.
- */
-function withoutNext<S extends ApplicationScreenId>(
-    screen: WorkflowScreens[S],
-): WorkflowScreens[S] {
-    const screenActions = Object.fromEntries(
-        Object.entries(screen.screenActions).map(([name, action]) => {
-            const { next, ...rest } = action as { next?: unknown };
-            return [name, next === undefined ? action : Object.freeze(rest)];
-        }),
-    );
-    return Object.freeze({ ...screen, screenActions }) as WorkflowScreens[S];
-}
-
 export function composeApplicationScreen<S extends ApplicationScreenId>(
     resolved: WorkflowScreens[S],
 ) {
     if (!Object.hasOwn(entries, resolved.screenId)) throw Error('Unknown application screen');
-    const screen = withoutNext(resolved);
-    const entry = entries[screen.screenId](screen);
+    // The next-screen lists reach the browser once, as the runtime's `next`; the view omits them.
+    const { next, ...rest } = resolved;
+    void next;
+    // TypeScript cannot relate Omit<…> of a generic indexed type to the mapped type; same shape.
+    const screen = rest as BrowserScreens[S];
+    const entry = entries[resolved.screenId as S](screen);
     const coverageRenderer =
         screen.screenId === SCREEN_IDS.registration
             ? screen.dynamicComponents.find((slot) => slot.id === 'coverage')?.renderer

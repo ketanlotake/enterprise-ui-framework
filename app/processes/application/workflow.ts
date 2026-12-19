@@ -1,11 +1,10 @@
 import { selectTransition } from '#framework/screen-engine/workflow-transition.ts';
 import type { ApplicationScreenId } from '#app/screens/catalogue/identities.ts';
+import { processScreen, processStage } from '#framework/configuration/index.ts';
 import {
-    applicationJourney,
-    journeyScreen,
-    journeyStage,
-    type ApplicationJourney,
-} from '#app/journeys/application/definition/journey.ts';
+    applicationProcess,
+    type ApplicationProcess,
+} from '#app/processes/application/definition/process.ts';
 /** Immutable, per-workflow transition model. No API calls or global mutable state. */
 export type ReviewState<T> =
     | { readonly step: 'registration' }
@@ -35,13 +34,15 @@ export function canSubmit<T>(
     return state.step === 'confirmation' && confirmed && !pending;
 }
 
-/** Milestones come from the journey steps. A receipt-detail view remains at completion. */
+/** Milestones come from the process steps. A receipt-detail view remains at completion. */
 export function applicationProgress<T>(
     navigation: ApplicationNavigation<T>,
-    journey: ApplicationJourney = applicationJourney,
+    processDefinition: ApplicationProcess = applicationProcess,
 ) {
-    const active = journey.steps.findIndex(({ stage }) => stage === navigation.review.step);
-    return journey.steps.map(({ stage: id, label }, index) => ({
+    const active = processDefinition.steps.findIndex(
+        ({ stage }) => stage === navigation.review.step,
+    );
+    return processDefinition.steps.map(({ stage: id, label }, index) => ({
         id,
         label,
         status: (index < active ? 'completed' : index === active ? 'current' : 'pending') as
@@ -49,13 +50,14 @@ export function applicationProgress<T>(
     }));
 }
 
-/** A screen event can propose a conditional destination; persistence must authorize it. */
+/**
+ * A screen event is named after the screen action that raised it (NEXT, BACK, DETAILS; SUBMIT is
+ * the submit flow), the same name the next-screen lists and the transport use (ADR-047). BACK
+ * means "go back from here": from review it returns to input (optionally to one section), from
+ * receipt details it returns to the result.
+ */
 export type NavigationEvent<T> = (
-    | { type: 'REGISTRATION_COMPLETED'; data: T }
-    | { type: 'EDIT'; sectionId?: string }
-    | { type: 'BACK' }
-    | { type: 'VIEW_RECEIPT_DETAILS' }
-    | { type: 'BACK_TO_COMPLETION' }
+    { type: 'NEXT'; data: T } | { type: 'BACK'; sectionId?: string } | { type: 'DETAILS' }
 ) & { readonly screenId?: ApplicationScreenId };
 export type ApplicationEvent<T> =
     | NavigationEvent<T>
@@ -91,10 +93,10 @@ export function restoreApplication<T extends object>(
         model: T;
         receiptId?: string | null;
     },
-    journey: ApplicationJourney = applicationJourney,
+    processDefinition: ApplicationProcess = applicationProcess,
 ): ApplicationNavigation<T> {
     const { screenId, model, receiptId } = checkpoint;
-    const stage = journeyStage(journey, screenId);
+    const stage = processStage(processDefinition, screenId);
     if (stage === 'registration') {
         if (receiptId != null) throw Error('Registration cannot have a committed receipt');
         return startApplication<T>();
@@ -115,14 +117,15 @@ export function applicationTransition<T extends object>(
 ): ApplicationNavigation<T> {
     const state = current.review;
     switch (event.type) {
-        case 'REGISTRATION_COMPLETED':
+        case 'NEXT':
             return state.step === 'registration'
                 ? { review: beginReview(event.data), showReceiptDetails: false }
                 : current;
-        case 'EDIT':
         case 'BACK':
-            return state.step === 'confirmation'
-                ? { review: { step: 'registration' }, showReceiptDetails: false }
+            if (state.step === 'confirmation')
+                return { review: { step: 'registration' }, showReceiptDetails: false };
+            return state.step === 'completion' && current.showReceiptDetails
+                ? { ...current, showReceiptDetails: false }
                 : current;
         case 'SUBMISSION_RESULT': {
             // Ignore results from a different or obsolete review instance.
@@ -138,13 +141,9 @@ export function applicationTransition<T extends object>(
                 };
             return { ...current, submissionUnconfirmed: true };
         }
-        case 'VIEW_RECEIPT_DETAILS':
+        case 'DETAILS':
             return state.step === 'completion' && !current.showReceiptDetails
                 ? { ...current, showReceiptDetails: true }
-                : current;
-        case 'BACK_TO_COMPLETION':
-            return state.step === 'completion' && current.showReceiptDetails
-                ? { ...current, showReceiptDetails: false }
                 : current;
     }
 }
@@ -154,13 +153,13 @@ export function applyCommittedApplicationTransition<T extends object>(
     current: ApplicationNavigation<T>,
     event: ApplicationEvent<T>,
     screenId: ApplicationScreenId,
-    journey: ApplicationJourney = applicationJourney,
+    processDefinition: ApplicationProcess = applicationProcess,
 ): ApplicationNavigation<T> {
     const next = applicationTransition(current, event);
     if (next === current || next.submissionUnconfirmed)
         throw Error('Ineligible workflow transition');
-    const eligibleScreen = journeyScreen(
-        journey,
+    const eligibleScreen = processScreen(
+        processDefinition,
         next.review.step === 'completion' && next.showReceiptDetails
             ? 'confirmation'
             : next.review.step,

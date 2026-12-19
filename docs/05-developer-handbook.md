@@ -38,7 +38,7 @@ Start with the [architecture](03-system-design.md#architecture) and [A101 execut
 | A101 screen behavior or START | `app/screens/application/A101-information-registration/client/screen.tsx` |
 | A101 section hierarchy and renderer mapping | `app/configuration/catalogue/screen-resolver.ts` and `client/composition.tsx` |
 | A101 NEXT/CLEAR behavior | `app/screens/application/A101-information-registration/client/actions.ts` |
-| Cross-screen edit restoration | `app/journeys/application/client/ApplicationWorkflow.tsx` (committed draft) and A101 `client/screen.tsx` (restoration) |
+| Cross-screen edit restoration | `app/processes/application/client/ApplicationWorkflow.tsx` (committed draft) and A101 `client/screen.tsx` (restoration) |
 | A101 screen actions and event bindings | `app/screens/application/A101-information-registration/actions.ts` |
 | A101 live Life visibility/required/disabled rules | `app/screens/application/A101-information-registration/rules/presentation/life.ts` |
 | A102 common review sections and rows | `app/screens/application/A102-confirmation/components/common.ts` |
@@ -50,9 +50,9 @@ Start with the [architecture](03-system-design.md#architecture) and [A101 execut
 | Tenant policy or brand | `app/tenants/<tenant>/tenant.ts`; sub-tenants in `app/tenants/<parent>/subtenants.ts` |
 | Product capabilities or eligibility | `app/products/<product>/definition.ts` |
 | Product React bindings | `app/portal/src/composition/products/<product>.tsx` |
-| Which screen renders a journey stage | `app/journeys/application/definition/journey.ts`; scoped `definition/variants/<scope>.ts` |
-| Where a screen action goes next | `next` on the action in the screen's `actions.ts` or `configuration.server.ts`; per scope in `overrides/<scope>.ts`; rules in `app/journeys/application/definition/rules.ts` ([ADR-045](decisions/ADR-045.md)) |
-| Journey stage guards | `app/journeys/application/workflow.ts` |
+| Which screen renders a process stage | `app/processes/application/definition/process.ts`; scoped `definition/variants/<scope>.ts` |
+| Where a screen action goes next | `next` on the action in the screen's `actions.ts` or `configuration.server.ts`; per scope in `overrides/<scope>.ts`; rules in `app/processes/application/definition/rules.ts` ([ADR-045](decisions/ADR-045.md)) |
+| Process stage guards | `app/processes/application/workflow.ts` |
 | Shared business layout | `app/templates` |
 | Generic runtime/control behavior | Owning framework module, platform review |
 
@@ -116,7 +116,7 @@ See [composition recipe](reference/screen-configuration.md#screen-composition). 
 
 ### 6. Add a numbered screen
 
-Run `pnpm generate:screen A106 policy-details policy --path policies --permission customer:read` using the next unused ID (A106 at this baseline) and the business area folder that owns the screen (`app/screens/policy/`). It creates the identity, configuration.server.ts, client/screen.tsx and the client's Nx project.json, and registers the identity and metadata. With `--path` it also adds the menu entry, the portal renderer in `app/portal/src/screen-pages/` and the shell label, so the screen opens at `/<tenant>/<product>/policies`. Leave out `--path` for a journey step. Finish the executable component and mandatory START. For an application workflow screen, register its typed entry in app/journeys/application/client/entries.server.tsx. Standalone routes mount their own ScreenRuntime inside ScreenRenderer. Reuse an existing template when the slot contract matches. See [ADR-038](decisions/ADR-038.md). Keep required business facts in the workflow checkpoint schema and structural constraints in the screen definition. The resolver supplies the shared ScreenConfiguration contract. Add composition/actions modules only when they clarify substantial screen logic. Check the generated permission, choose the templates, and for a journey step wire it in the journey definition. The menu only hides links; each renderer performs its own access check ([ADR-043](decisions/ADR-043.md)). Add [screen specification](screens/template.md), update its catalogue and relevant tests.
+Run `pnpm generate:screen A106 policy-details policy --path policies --permission customer:read` using the next unused ID (A106 at this baseline) and the business area folder that owns the screen (`app/screens/policy/`). It creates the identity, configuration.server.ts, client/screen.tsx and the client's Nx project.json, and registers the identity and metadata. With `--path` it also adds the menu entry, the portal renderer in `app/portal/src/screen-pages/` and the shell label, so the screen opens at `/<tenant>/<product>/policies`. Leave out `--path` for a process step. Finish the executable component and mandatory START. For an application workflow screen, register its typed entry in app/processes/application/client/entries.server.tsx. Standalone routes mount their own ScreenRuntime inside ScreenRenderer. Reuse an existing template when the slot contract matches. See [ADR-038](decisions/ADR-038.md). Keep required business facts in the workflow checkpoint schema and structural constraints in the screen definition. The resolver supplies the shared ScreenConfiguration contract. Add composition/actions modules only when they clarify substantial screen logic. Check the generated permission, choose the templates, and for a process step wire it in the process definition. The menu only hides links; each renderer performs its own access check ([ADR-043](decisions/ADR-043.md)). Add [screen specification](screens/template.md), update its catalogue and relevant tests.
 
 <a name="developer-change-guide--7-add-initial-data-apis-or-navigation"></a>
 

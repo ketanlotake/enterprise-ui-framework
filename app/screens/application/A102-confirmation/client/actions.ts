@@ -1,15 +1,15 @@
 'use client';
 import { useRef } from 'react';
-import type { ScreenConfiguration } from '#app/configuration/snapshot.ts';
+import type { BrowserScreenConfiguration } from '#app/configuration/snapshot.ts';
 import { useScreenActions } from '#framework/screen-engine/index.ts';
-import { canSubmit } from '#app/journeys/application/workflow.ts';
-import type { ConfirmationInput } from '#app/journeys/application/model.tsx';
+import { canSubmit } from '#app/processes/application/workflow.ts';
+import type { ConfirmationInput } from '#app/processes/application/model.tsx';
 
 /** Own submission, guarded review edits and mutation status for A102. */
 export function useConfirmationActions(
     { state, dispatch, submit }: Pick<ConfirmationInput, 'state' | 'dispatch' | 'submit'>,
     confirmed: boolean,
-    bindings: ScreenConfiguration<'A102'>['screenActions'],
+    bindings: BrowserScreenConfiguration<'A102'>['screenActions'],
 ) {
     const editSectionId = useRef<string | undefined>(undefined);
     if (bindings.BACK.handler !== 'back' || bindings.SUBMIT.handler !== 'submit')
@@ -22,11 +22,9 @@ export function useConfirmationActions(
                 // BACK's next-screen rules choose the destination (ADR-045): the receipt after
                 // submission, otherwise registration.
                 await dispatch(
-                    state.step === 'completion'
-                        ? { type: 'BACK_TO_COMPLETION' }
-                        : sectionId
-                          ? { type: 'EDIT', sectionId }
-                          : { type: 'BACK' },
+                    state.step !== 'completion' && sectionId
+                        ? { type: 'BACK', sectionId }
+                        : { type: 'BACK' },
                 );
             },
         },

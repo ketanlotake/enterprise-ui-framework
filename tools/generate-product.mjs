@@ -5,7 +5,7 @@ import { addImport, editSource, insertBefore, writeFormatted } from './registry-
 
 // Usage: pnpm generate:product travel "Travel insurance"
 // Creates app/products/<id>/definition.ts, registers it, and adds its lazy UI provider (ADR-044).
-// The product then inherits the standard A101-A103 journey; add overrides/<id>.ts files only for
+// The product then inherits the standard A101-A103 process; add overrides/<id>.ts files only for
 // what differs.
 const repoRoot = fileURLToPath(new URL('../', import.meta.url));
 const [id, title] = process.argv.slice(2);
@@ -61,7 +61,7 @@ mkdirSync(dir);
 await writeFormatted(
     join(dir, 'definition.ts'),
     `import type { ProductDefinition } from '../contract.ts';
-/** Data-only product metadata. Standard A101–A103 journey is inherited. */
+/** Data-only product metadata. Standard A101–A103 process is inherited. */
 export default {
     businessRules: { coverageOptions: ['standard'] },
 } as const satisfies ProductDefinition;
