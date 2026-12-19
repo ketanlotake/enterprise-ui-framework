@@ -9,7 +9,6 @@ import {
     requiredSections,
     sectionIds,
     lifeDesignFields,
-    lifePolicyNames,
 } from '../registry/application-common.ts';
 /** Common screen actions are data; the UI resolves their registered implementations. */
 export const registrationActions = {
@@ -59,7 +58,11 @@ const productComponents = {
         'action.crossRate',
         'action.calculatePremium',
         'note.lifeDesign',
-        ...prefixedIds('row.policy', lifePolicyNames),
+        'row.policy.insuredAmount',
+        'row.policy.premiumAmount',
+        'row.policy.exchangeRate',
+        'row.policy.crossRate',
+        'row.policy.accumulationRate',
         ...prefixedIds('field.lifeDesign', lifeDesignFields),
     ] as const,
 };
@@ -79,22 +82,5 @@ export default defineScreenMetadata({
         requiredSections,
         designSlot: { id: 'section.productFields', rendererSuffix: '.productFields' },
         coverage: { kind: 'product' },
-    },
-    ruleLoaders: {
-        products: {
-            life: () => import('./configuration/products/life.ts'),
-        },
-        tenants: {
-            delta: () => import('./configuration/tenants/delta.ts'),
-        },
-        overrides: {
-            health: {
-                'delta-20': () => import('./configuration/overrides/health.delta-20.ts'),
-            },
-            life: {
-                'delta-12': () => import('./configuration/overrides/life.delta-12.ts'),
-                delta: () => import('./configuration/overrides/life.delta.ts'),
-            },
-        },
     },
 });

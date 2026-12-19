@@ -7,10 +7,9 @@
 | `workspace/tenants/catalogue/src/configuration/tenants/**/tenant.ts` | Identity/parent, branding, business policy and tenant-product policy |
 | `workspace/tenants/catalogue/src/configuration/products/<product>/definition.ts` | Coverage, design capability, optional eligible tenants and alternate coverage variants |
 | `workspace/screens/<screen>/identity.ts` | Stable screen ID, key, name and folder |
-| `workspace/screens/<screen>/configuration.server.ts` | Common supported templates, local component IDs, required slots and optional literal rule loaders |
-| `workspace/screens/<screen>/configuration/{products,tenants,overrides}/` | One screen-local product, tenant/group or combination recipe per actual difference |
-| `workspace/screens/registry/life-model.ts` | Shared Life input and calculated output descriptors |
-| `workspace/screens/registry/catalogue.server.ts` | Screen lookup, indexed local lazy rule loading |
+| `workspace/screens/<screen>/configuration.server.ts` | Common supported templates, local component IDs and required slots |
+| `workspace/screens/<screen>/configuration/{products,tenants}/` | Explicit scoped rules and composition fragments |
+| `workspace/screens/<screen>/configuration/rules.server.ts` | Registered lazy rule module loaders |
 | `workspace/screens/registry/identities.ts`, `catalogue.server.ts` | Small explicit screen references |
 
 The source of truth is modular TypeScript, not application JSON. Tenant/product definitions must not duplicate screen-specific settings. Generic contracts and resolver logic live in framework; workspace supplies actual business IDs and values. See [screen metadata](screen-owned-configuration.md) for authoring examples.
@@ -36,7 +35,7 @@ flowchart LR
 | `configuration/composition.ts` | A101/A102 ordered required section plans |
 | `manager.ts`, `snapshot.ts` | Immutable application or page snapshot |
 
-For each snapshot, manager creates a validated screen resolver, selects the requested screen, loads its scoped rule candidates, evaluates selectors, then resolves components, template and composition together. The asynchronous resolver preserves the serialized snapshot shape.
+For each snapshot, manager creates a validated screen resolver, loads only the requested screen's selected rule modules, evaluates selectors, then resolves components, template and composition together. The asynchronous resolver preserves the serialized snapshot shape.
 
 All files in the table are under `workspace/tenants/catalogue/src`. After authorization, application entry receives scope, ancestry, policy and only A101's configuration; transitions resolve only the committed destination screen. Standalone routes receive just their own components and template. The client receives serializable metadata, not the full server catalogue or React functions. No additional configuration HTTP call. The selected host binds the actual React components and schema. See [A101 worked outputs](a101-execution-walkthrough.md).
 
@@ -67,7 +66,7 @@ No generated global screen/component/template/workflow registry. Next imports au
 
 ## 5. Performance and lifetime
 
-Only literal lazy loader references are registered at module initialization. Each request selects one screen and loads its product, tenant and combination rule candidates, composes matching fragments and returns a fresh immutable snapshot. There is no LRU, cache key for resolved results, eviction or hit/miss metric. Product variants are created for the current journey; no cross-journey variant registry retains them. Existing stage timing and production browser/load tests remain applicable. Core tests verify deterministic values, independent result identity, indexed/unindexed parity and scope isolation. See [ADR-015](decisions/ADR-015.md).
+Only literal lazy loader references are registered at module initialization. Each request loads the selected product and tenant rule modules for one screen, composes matching fragments and returns a fresh immutable snapshot. There is no LRU, cache key for resolved results, eviction or hit/miss metric. Product variants are created for the current journey; no cross-journey variant registry retains them. Existing stage timing and production browser/load tests remain applicable. Core tests verify deterministic values, independent result identity, indexed/unindexed parity and scope isolation. See [ADR-015](decisions/ADR-015.md).
 
 ## 6. Format and safety boundaries
 

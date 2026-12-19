@@ -65,7 +65,6 @@
       ],
       "#workspace/screen-identities": ["workspace/screens/registry/identities.ts"],
       "#workspace/life-options": ["workspace/screens/registry/life-options.ts"],
-      "#workspace/life-model": ["workspace/screens/registry/life-model.ts"],
       "#workspace/screen-metadata": ["workspace/screens/registry/catalogue.server.ts"],
       "@workspace/main-brand": ["workspace/tenants/catalogue/src/configuration/main-brand.ts"]
     }
