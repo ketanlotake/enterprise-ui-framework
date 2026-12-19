@@ -91,7 +91,7 @@ Loading -> ready/error. On error the generic runtime renders a safe message and 
 
 ### Navigation belongs to workflow
 
-The application uses existing workflow.ts as a small typed transition function, not a new framework engine. startApplication initializes the journey; ApplicationWorkflow supplies shared form state and installs the backend-acknowledged screen. Screens dispatch outcomes, optionally including a condition-selected destination.
+The application uses existing workflow.ts as a small typed transition function, not a new framework engine. startApplication initializes the journey; ApplicationWorkflow supplies shared form state and installs the backend-acknowledged screen. Screens dispatch outcomes; the current screen action's `next` list selects the destination.
 
 ```ts
 dispatch({type:'REGISTRATION_COMPLETED', data});
@@ -103,23 +103,26 @@ A101 validates locally before emitting its event. The workflow freezes the snaps
 
 <a name="screen-actions--persisted-navigation-is-dynamic-by-convention"></a>
 
-#### Persisted navigation is dynamic by convention
+#### Screen actions choose the next screen
 
-A screen action declares execution (and optional loading), not a navigation mode or mandatory destination. It may select a destination in its executable handler using validated form values, query results, prior-screen facts or scope. For example, the existing A101 NEXT handler binds `execute` to `validateAndContinue`, which emits `REGISTRATION_COMPLETED` with validated data. No `navigation.type`, `nextScreenId` configuration, or static action-to-screen mapping is required.
-
-The actual A102 BACK handler now has two conditional destinations: A101 for editable review and A103 for read-only completed receipt detail. It emits an existing operation with the optional `screenId` selected in the handler:
+[ADR-045](../decisions/ADR-045.md). A journey screen action lists where it can go, in order. The first entry whose rule holds wins; the last entry has no rule and is the default.
 
 ```ts
-await dispatch(
-    state.step === 'completion'
-        ? { type: 'BACK_TO_COMPLETION', screenId: SCREEN_IDS.completion }
-        : { type: 'BACK', screenId: SCREEN_IDS.registration },
-);
+// A102 configuration.server.ts
+BACK: { handler: 'back', next: [{ when: 'submitted', to: 'A103' }, { to: 'A101' }] },
+SUBMIT: { handler: 'submit', loading: 'screen', next: [{ to: 'A103' }] },
 ```
 
-The workflow sends `{ workflowId, version, action, data, requestedScreenId? }`. If a screen action omits `screenId`, no target is added and the existing backend-selected route is used. If the action selects a destination, the backend independently checks its eligibility against the current state before committing; a different or ineligible destination is rejected. It responds with the existing `screenId`, version, optional receipt and server-composed view. `ApplicationWorkflow.persist(event)` checks the exact acknowledgement, the optional selected screen and semantic state eligibility before accepting the checkpoint. It installs the returned view and navigation state together. No browser-controlled authorization, new mode or extra request. See [ADR-030](../decisions/ADR-030.md).
+| Screen | Action | Next screen |
+| --- | --- | --- |
+| A101 | NEXT | A102 |
+| A102 | BACK | A103 if submitted, otherwise A101 |
+| A102 | SUBMIT | A103 |
+| A103 | DETAILS | A102 (receipt details) |
 
-The demo still supports A101–A103; the actual conditional BACK action reuses these existing permitted transitions. Additional branches require a registered destination with compatible entry state and authoritative service permission, not another framework configuration category. Direct entry/resume is separately authorized: an opaque workflow ID resolves only the committed current screen and model. See [ADR-031](../decisions/ADR-031.md).
+Rules are named pure functions in [`rules.ts`](../../app/journeys/application/definition/rules.ts) (`submitted`, `monthlyPayment`, `annualPayment`) over the validated model, tenant, product and receipt. To change a destination for one tenant or product, set `next` in that screen's `overrides/<scope>.ts`; the most specific scope replaces the action's whole list. `pnpm config:report <tenant> <product>` prints the effective lists.
+
+Screens only dispatch outcomes (`{ type: 'BACK' }`); `ApplicationWorkflow.persist(event)` takes the current screen's action list, picks the destination and sends `{ workflowId, version, action, data, requestedScreenId }`. For NEXT the portal server re-evaluates the rule with the submitted data and rejects a different proposal. The backend accepts a move only if the destination is on that screen action's exported list (`scope.N.flow.<screen>.<ACTION>`) and is the screen of the resulting workflow stage, then responds with the committed `screenId`, version, optional receipt and server-composed view. The workflow checks the acknowledgement and stage eligibility before installing it. Destinations stay within the input → review → result stages; adding or skipping a step is STRUCT-10. Direct entry and resume are separately authorized; see [ADR-031](../decisions/ADR-031.md).
 
 <a name="screen-actions--ordinary-component-api-calls"></a>
 

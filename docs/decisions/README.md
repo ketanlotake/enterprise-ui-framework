@@ -58,6 +58,7 @@
 | [ADR-042 — Application journey as data](ADR-042.md) | Implemented on task branch (replace only) |
 | [ADR-043 — Menu from screen metadata and one page route](ADR-043.md) | Implemented on task branch; partly supersedes ADR-016 |
 | [ADR-044 — Generators and configuration report](ADR-044.md) | Implemented on task branch |
+| [ADR-045 — Screen actions choose the next screen](ADR-045.md) | Implemented on task branch; partly supersedes ADR-011 and ADR-042 |
 
 ADRs preserve the decision context at the time it was made. Current instructions are in [architecture](../03-system-design.md#architecture). Historical verification is not evidence of current CI. Use the [ADR template](template.md) for new material decisions.
 

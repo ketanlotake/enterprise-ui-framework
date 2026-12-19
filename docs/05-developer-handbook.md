@@ -51,7 +51,8 @@ Start with the [architecture](03-system-design.md#architecture) and [A101 execut
 | Product capabilities or eligibility | `app/products/<product>/definition.ts` |
 | Product React bindings | `app/portal/src/composition/products/<product>.tsx` |
 | Which screen renders a journey stage | `app/journeys/application/definition/journey.ts`; scoped `definition/variants/<scope>.ts` |
-| Journey destination guards | `app/journeys/application/workflow.ts` |
+| Where a screen action goes next | `next` on the action in the screen's `actions.ts` or `configuration.server.ts`; per scope in `overrides/<scope>.ts`; rules in `app/journeys/application/definition/rules.ts` ([ADR-045](decisions/ADR-045.md)) |
+| Journey stage guards | `app/journeys/application/workflow.ts` |
 | Shared business layout | `app/templates` |
 | Generic runtime/control behavior | Owning framework module, platform review |
 
@@ -127,7 +128,7 @@ Run `pnpm generate:screen A106 policy-details policy --path policies --permissio
 | Already prepared input | Explicit noInitialization |
 | Independent component operation | Local React hook and typed service (or existing action controller) |
 | Coordinated screen action | Optional useScreenActions and appropriate loading region |
-| Change destination based on result | Typed outcome and guard in owning workflow |
+| Change destination based on data or scope | `next: [{ when: rule, to }, …]` on the screen action; add a named rule in `definition/rules.ts` if needed |
 | Change UI after START or current query | Local ConditionalPresentation or ordinary React |
 
 See [screen actions](reference/workflow-and-interactions.md#screen-actions) and [conditional flow](reference/workflow-and-interactions.md#conditional-screen-flow). Do not perform irreversible writes in START; do not let dynamic UI bypass validation or authorization.
