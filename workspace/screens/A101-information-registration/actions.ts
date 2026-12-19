@@ -1,5 +1,4 @@
 import {
-    configuredField,
     freezeDefinition,
     componentTreeIds,
     mergeComponentEvents,
@@ -23,34 +22,16 @@ const registrationComponentEvents = freezeDefinition([
     (typeof registrationComponentActionIds)[number]
 >[]);
 
-export const registrationPanelFields = {
-    contractor: [
-        configuredField('name', { label: 'Full name', required: true, wide: true }),
-        configuredField('email', { label: 'Email', required: true, input: 'email' }),
-        configuredField('address', { label: 'Address', required: true }),
-    ],
-    insured: [
-        configuredField('insuredPersonName', {
-            label: 'Insured person name',
-            required: true,
-            button: {
-                id: 'action.useContractorName',
-                label: 'Use contractor name',
-                placement: 'below',
-            },
-        }),
-    ],
-    agent: [configuredField('agentCode', { label: 'Agent code', required: true })],
-    payment: [
-        configuredField('payment', {
-            label: 'Payment frequency',
-            options: [
-                ['monthly', 'Monthly'],
-                ['annual', 'Annual'],
-            ],
-        }),
-    ],
-} as const;
+/** Product-design actions are bound only when their component tree is selected. */
+const lifeComponentActionIds = ['RESET_DESIGN', 'CALCULATE_PREMIUM'] as const;
+export const lifeComponentEvents = freezeDefinition([
+    { componentId: 'action.resetDesign', event: 'onClick', action: 'RESET_DESIGN' },
+    {
+        componentId: 'action.calculatePremium',
+        event: 'onClick',
+        action: 'CALCULATE_PREMIUM',
+    },
+] as const satisfies readonly ComponentEventBinding<(typeof lifeComponentActionIds)[number]>[]);
 
 /** Validate the exact active screen with the same allowlists in compiler and server composition. */
 export function resolveRegistrationEvents(
@@ -65,6 +46,6 @@ export function resolveRegistrationEvents(
     const commonEvents = events.filter(({ componentId }) => commonIds.includes(componentId));
     const designEvents = events.filter(({ componentId }) => !commonIds.includes(componentId));
     validateComponentEvents(commonNodes, commonEvents, registrationComponentActionIds, sectionIds);
-    validateComponentEvents(designNodes, designEvents, ['RESET_DESIGN', 'CALCULATE_PREMIUM']);
+    validateComponentEvents(designNodes, designEvents, lifeComponentActionIds);
     return events;
 }

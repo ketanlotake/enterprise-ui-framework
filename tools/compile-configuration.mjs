@@ -1,8 +1,6 @@
 import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync } from 'node:fs';
-import {
-    registrationPanelFields,
-    resolveRegistrationEvents,
-} from '../workspace/screens/A101-information-registration/common/configuration.ts';
+import { registrationCommonComponents } from '../workspace/screens/A101-information-registration/components/common.ts';
+import { resolveRegistrationEvents } from '../workspace/screens/A101-information-registration/actions.ts';
 import { SCREEN_IDS, screenIdentities } from '../workspace/screens/catalogue/identities.ts';
 const fieldPrefix = SCREEN_IDS.registration + '.field.';
 import {
@@ -86,7 +84,7 @@ for (const [id, descriptor] of Object.entries(screenMetadata)) {
     }
     const folder = descriptor.identity.folder;
     for (const kind of ['products', 'tenants']) {
-        const directory = new URL(folder + '/' + kind + '/', screenRoot);
+        const directory = new URL(folder + '/rules/' + kind + '/', screenRoot);
         const files = existsSync(directory)
             ? readdirSync(directory)
                   .filter((name) => name.endsWith('.ts'))
@@ -166,10 +164,12 @@ for (const tenantId of hierarchy.ids)
                 );
                 if (id === SCREEN_IDS.registration) {
                     const commonSections = composition
-                        .filter(({ renderer }) => Object.hasOwn(registrationPanelFields, renderer))
+                        .filter(({ renderer }) =>
+                            Object.hasOwn(registrationCommonComponents, renderer),
+                        )
                         .map(({ id, renderer }) => ({
                             id,
-                            children: registrationPanelFields[renderer],
+                            children: registrationCommonComponents[renderer].children,
                         }));
                     resolveRegistrationEvents(
                         commonSections,

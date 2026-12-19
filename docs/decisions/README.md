@@ -47,6 +47,8 @@
 
 | [ADR-035 — Remove unused query provider and consolidate component events](ADR-035.md) | Implemented on cleanup task branch; exact-revision CI and independent owner review required |
 
+| [ADR-036 — Consistent screen component, rule and action ownership](ADR-036.md) | Implemented on task branch; exact-revision CI and owner review required |
+
 ADRs preserve the decision context at the time it was made. Current instructions are in [architecture](../03-system-design.md#architecture). Historical verification is not evidence of current CI. Use the [ADR template](template.md) for new material decisions.
 
 | [ADR-018 — Screen-owned rules and product UI](ADR-018.md) | Proposed in PR #44; CI required |

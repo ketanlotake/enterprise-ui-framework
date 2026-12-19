@@ -2,11 +2,8 @@ import 'server-only';
 import type { ActiveScreenConfiguration } from '@workspace/configuration-types';
 import { panelTitles } from '@workspace/application-sections';
 import { RegistrationEntry, type RegistrationConfiguration } from '@workspace/screen-registration';
-import {
-    registrationActions,
-    resolveRegistrationEvents,
-    registrationPanelFields,
-} from '#workspace/registration-configuration';
+import { registrationActions, resolveRegistrationEvents } from '#workspace/registration-actions';
+import { registrationCommonComponents } from '#workspace/registration-components';
 import { selectDeclarativePresentation } from '@framework/configuration';
 
 /** Transport only validated section descriptors; React composition belongs to the client. */
@@ -15,8 +12,8 @@ export function composeRegistration(screen: ActiveScreenConfiguration) {
     const dynamicComponents: RegistrationConfiguration['dynamicComponents'][number][] = [];
     for (const [position, section] of screen.composition.entries()) {
         if (Object.hasOwn(panelTitles, section.renderer)) {
-            const panel = section.renderer as keyof typeof registrationPanelFields;
-            const children = registrationPanelFields[panel];
+            const panel = section.renderer as keyof typeof registrationCommonComponents;
+            const { children } = registrationCommonComponents[panel];
             commonComponents.push({ ...section, position, children });
         } else if (section.id === 'section.productFields') {
             dynamicComponents.push({ ...section, position, children: screen.formComponents ?? [] });

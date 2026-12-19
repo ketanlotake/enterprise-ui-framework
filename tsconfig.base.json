@@ -64,8 +64,14 @@
       "#workspace/screen-identities": ["workspace/screens/catalogue/identities.ts"],
       "#workspace/life-metadata": ["workspace/screens/shared/products/life/metadata.ts"],
       "#workspace/screen-metadata": ["workspace/screens/catalogue/catalogue.server.ts"],
-      "#workspace/registration-configuration": [
-        "workspace/screens/A101-information-registration/common/configuration.ts"
+      "#workspace/registration-components": [
+        "workspace/screens/A101-information-registration/components/common.ts"
+      ],
+      "#workspace/registration-actions": [
+        "workspace/screens/A101-information-registration/actions.ts"
+      ],
+      "#workspace/confirmation-components": [
+        "workspace/screens/A102-confirmation/components/common.ts"
       ],
       "@workspace/main-brand": ["workspace/tenants/catalogue/src/configuration/main-brand.ts"]
     }
