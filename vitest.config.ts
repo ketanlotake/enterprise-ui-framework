@@ -5,21 +5,21 @@ import tsconfig from './tsconfig.base.json';
 export default defineConfig({
     plugins: [react()],
     resolve: {
-        alias: Object.entries(tsconfig.compilerOptions.paths)
-            .sort(([a], [b]) => b.length - a.length)
-            .map(([find, [replacement]]) => ({
-                find,
-                replacement: fileURLToPath(new URL(replacement!, import.meta.url)),
-            })),
+        // Two wildcard aliases (#framework/*, #app/*) map the specifier path onto the folder.
+        alias: Object.entries(tsconfig.compilerOptions.paths).map(([find, [replacement]]) => ({
+            find: new RegExp('^' + find.replace('/*', '/(.*)') + '$'),
+            replacement:
+                fileURLToPath(new URL(replacement!.replace('/*', '/'), import.meta.url)) + '$1',
+        })),
     },
     test: {
         environment: 'jsdom',
         include: [
-            'workspace/tests/**/*.vitest.ts',
-            'workspace/tests/**/*.vitest.tsx',
+            'app/tests/**/*.vitest.ts',
+            'app/tests/**/*.vitest.tsx',
             'workspace/**/*.test.tsx',
             'framework/**/*.test.tsx',
         ],
-        setupFiles: ['./workspace/tests/setup.ts'],
+        setupFiles: ['./app/tests/setup.ts'],
     },
 });

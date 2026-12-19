@@ -1,0 +1,14 @@
+{
+  "name": "framework-contracts",
+  "projectType": "library",
+  "sourceRoot": "framework/contracts",
+  "tags": ["scope:platform", "type:foundation", "owner:platform"],
+  "targets": {
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "eslint framework/contracts"
+      }
+    }
+  }
+}

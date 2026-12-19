@@ -17,7 +17,7 @@ jobs:
         with: { distribution: temurin, java-version: '21', cache: maven }
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
-      - run: cp workspace/apps/portal/.env.example workspace/apps/portal/.env.local
+      - run: cp app/portal/.env.example app/portal/.env.local
       - run: node --test tools/verify-pr-policy.test.mjs
       - run: pnpm verify:config
       - run: pnpm verify:config-boundary
@@ -31,8 +31,8 @@ jobs:
       - run: pnpm build
       - run: pnpm analyze:bundle
       - run: pnpm storybook:build
-      - run: mvn -f workspace/backend/pom.xml test
-      - run: mvn -f workspace/backend/pom.xml spring-boot:run > /tmp/backend.log 2>&1 &
+      - run: mvn -f backend/pom.xml test
+      - run: mvn -f backend/pom.xml spring-boot:run > /tmp/backend.log 2>&1 &
       - run: |
           for i in $(seq 1 90); do
             if curl -fsS -H "X-Demo-Secret: $BACKEND_DEMO_SECRET" -H "X-Demo-User: alice" http://localhost:8080/api/v1/alpha/life/context; then exit 0; fi

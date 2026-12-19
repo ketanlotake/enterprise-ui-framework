@@ -117,29 +117,29 @@ Paths are relative to the repository root.
 
 | Stage / function | Source file |
 | --- | --- |
-| Page | `workspace/apps/portal/app/[tenant]/[product]/application/page.tsx` |
-| requirePermission / resolveAuthorizedContext | `workspace/apps/portal/src/access/context.ts` |
-| Portal configuration entry | `workspace/apps/portal/src/composition/configuration.ts` |
-| resolveApplicationEntry / resolveApplicationScreen | `workspace/tenants/catalogue/src/manager.ts` |
-| resolveScreenConfiguration / resolvePresentation | `workspace/tenants/catalogue/src/configuration/screen-resolver.ts` |
-| resolvePolicy / resolveScreenComposition | `workspace/tenants/catalogue/src/configuration/policy.ts`, `workspace/tenants/catalogue/src/configuration/composition.ts` |
-| TenantProductLayout / ApplicationWorkflowEntry / composeApplicationScreen | `workspace/apps/portal/src/composition/tenant-product-layout.tsx`, `workspace/apps/portal/src/composition/application-workflow-entry.tsx`, `workspace/workflows/application/client/entries.server.tsx` |
-| resolveScreenConfiguration / renderRegistrationSections / prepareSections | `workspace/tenants/catalogue/src/configuration/screen-resolver.ts`, `workspace/screens/A101-information-registration/client/composition.tsx`, `workspace/screen-templates/src/prepare-sections.ts` |
-| ConfiguredFormTree | `workspace/screen-templates/src/ConfiguredFormTree.tsx` |
-| ProductUiProvider / bindVariant | `workspace/apps/portal/src/composition/products/product-ui-provider.tsx` |
-| ScreenRenderer | `workspace/screen-templates/src/ScreenRenderer.tsx` |
-| ApplicationWorkflow / ApplicationScreenView / dispatch / persist | `workspace/workflows/application/client/ApplicationWorkflow.tsx` |
-| startApplication / applicationTransition / beginReview | `workspace/workflows/application/workflow.ts` |
-| RegistrationEntry / RegistrationScreen | `workspace/screens/A101-information-registration/client/screen.tsx` |
-| useRegistrationActions | `workspace/screens/A101-information-registration/client/actions.ts` |
-| ScreenRuntime / START | `framework/client/screen-engine/src/ScreenRuntime.tsx` |
-| useScreenActions / run / runResult | `framework/client/screen-engine/src/screen-actions.tsx` |
-| advanceApplication | `workspace/apps/portal/src/composition/workflow-action.tsx` |
-| workflowService / validateRegistration | `workspace/apps/portal/src/api/services.ts` |
-| transitionApplicationServer | `workspace/services/data-access/src/server.ts` |
-| validateCommittedDestination | `framework/client/screen-engine/src/workflow-transition.ts` |
-| renderConfirmationSections | `workspace/screens/A102-confirmation/client/composition.tsx` |
-| ConfirmationEntry / confirmationDefinition.START | `workspace/screens/A102-confirmation/client/screen.tsx` |
+| Page | `app/portal/app/[tenant]/[product]/application/page.tsx` |
+| requirePermission / resolveAuthorizedContext | `app/portal/src/access/context.ts` |
+| Portal configuration entry | `app/portal/src/composition/configuration.ts` |
+| resolveApplicationEntry / resolveApplicationScreen | `app/configuration/manager.ts` |
+| resolveScreenConfiguration / resolvePresentation | `app/configuration/catalogue/screen-resolver.ts` |
+| resolvePolicy / resolveScreenComposition | `app/configuration/catalogue/policy.ts`, `app/configuration/catalogue/composition.ts` |
+| TenantProductLayout / ApplicationWorkflowEntry / composeApplicationScreen | `app/portal/src/composition/tenant-product-layout.tsx`, `app/portal/src/composition/application-workflow-entry.tsx`, `app/journeys/application/client/entries.server.tsx` |
+| resolveScreenConfiguration / renderRegistrationSections / prepareSections | `app/configuration/catalogue/screen-resolver.ts`, `app/screens/application/A101-information-registration/client/composition.tsx`, `app/templates/prepare-sections.ts` |
+| ConfiguredFormTree | `app/templates/ConfiguredFormTree.tsx` |
+| ProductUiProvider / bindVariant | `app/portal/src/composition/products/product-ui-provider.tsx` |
+| ScreenRenderer | `app/templates/ScreenRenderer.tsx` |
+| ApplicationWorkflow / ApplicationScreenView / dispatch / persist | `app/journeys/application/client/ApplicationWorkflow.tsx` |
+| startApplication / applicationTransition / beginReview | `app/journeys/application/workflow.ts` |
+| RegistrationEntry / RegistrationScreen | `app/screens/application/A101-information-registration/client/screen.tsx` |
+| useRegistrationActions | `app/screens/application/A101-information-registration/client/actions.ts` |
+| ScreenRuntime / START | `framework/screen-engine/ScreenRuntime.tsx` |
+| useScreenActions / run / runResult | `framework/screen-engine/screen-actions.tsx` |
+| advanceApplication | `app/portal/src/composition/workflow-action.tsx` |
+| workflowService / validateRegistration | `app/portal/src/api/services.ts` |
+| transitionApplicationServer | `app/data-access/server.ts` |
+| validateCommittedDestination | `framework/screen-engine/workflow-transition.ts` |
+| renderConfirmationSections | `app/screens/application/A102-confirmation/client/composition.tsx` |
+| ConfirmationEntry / confirmationDefinition.START | `app/screens/application/A102-confirmation/client/screen.tsx` |
 
 The current persisted destinations are fixed A101–A103; scoped branching and nested workflow helpers do not change this execution path. See [dynamic UI interactions](workflow-and-interactions.md#dynamic-ui-interactions) for the distinction between integrated behavior and reusable capabilities.
 
@@ -193,7 +193,7 @@ Files: portal/src/composition/application-workflow-entry.tsx, workflows/applicat
 | ApplicationScreenView | Active components and coverage binding | Product variant provider around the selected entry |
 | ScreenRenderer | Active descriptor with owned presentation properties | One derived presentation lookup and template providers |
 | A101/client/screen.tsx — RegistrationEntry | Serializable section configuration, variant and optional restored draft | React Hook Form methods, panel state, RegistrationInput |
-| framework/client/screen-engine/src/ScreenRuntime.tsx | Definition, workspace, input | START executes once per mounted entry; A101 START selects a prepared saved model or scoped defaults before form mounting |
+| framework/screen-engine/ScreenRuntime.tsx | Definition, workspace, input | START executes once per mounted entry; A101 START selects a prepared saved model or scoped defaults before form mounting |
 | A101/client/composition.tsx | Component descriptors and registered coverage/design bindings | Ordered common and dynamic sections |
 | ConfiguredFormTree | Nested field/group/note descriptors, form and component presentation | React Hook Form fields using existing AppField and AppButton |
 

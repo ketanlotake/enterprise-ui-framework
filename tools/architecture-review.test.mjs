@@ -4,19 +4,19 @@ import { classifyPath, parseChanges, screenProblems } from './architecture-revie
 
 test('change inventory separates production owners, tests and documentation', () => {
     assert.equal(classifyPath('framework/x.ts'), 'platform');
-    assert.equal(classifyPath('workspace/backend/src/Main.java'), 'backend');
-    assert.equal(classifyPath('workspace/tests/sample.vitest.tsx'), 'test / preview');
+    assert.equal(classifyPath('backend/src/Main.java'), 'backend');
+    assert.equal(classifyPath('app/tests/sample.vitest.tsx'), 'test / preview');
     assert.equal(
-        classifyPath('workspace/screens/A101/client/sample.stories.tsx'),
+        classifyPath('app/screens/application/A101/client/sample.stories.tsx'),
         'test / preview',
     );
-    assert.equal(classifyPath('workspace/screens/A101/client/screen.tsx'), 'workspace');
-    assert.equal(classifyPath('workspace/generated/x.ts'), 'generated');
+    assert.equal(classifyPath('app/screens/application/A101/client/screen.tsx'), 'app');
+    assert.equal(classifyPath('app/generated/x.ts'), 'generated');
     assert.equal(classifyPath('docs/03-system-design.md'), 'documentation');
-    assert.equal(classifyPath('workspace/tenants/catalogue/src/scope-index.ts'), 'generated');
-    assert.deepEqual(parseChanges('A\0framework/new.ts\0M\0workspace/x.ts\0D\0docs/old.md\0'), {
+    assert.equal(classifyPath('app/configuration/scope-index.ts'), 'generated');
+    assert.deepEqual(parseChanges('A\0framework/new.ts\0M\0app/x.ts\0D\0docs/old.md\0'), {
         platform: { added: 1, modified: 0, deleted: 0 },
-        workspace: { added: 0, modified: 1, deleted: 0 },
+        app: { added: 0, modified: 1, deleted: 0 },
         documentation: { added: 0, modified: 0, deleted: 1 },
     });
     assert.throws(() => parseChanges('A\0'), /Unexpected/);

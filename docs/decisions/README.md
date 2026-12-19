@@ -53,6 +53,7 @@
 | [ADR-038 — Shared screen renderer and workflow entries](ADR-038.md) | Implemented on branch, pending review |
 
 | [ADR-039 — Component-owned resolved presentation](ADR-039.md) | Implemented on task branch; exact-revision CI and owner review required |
+| [ADR-040 — Folder structure for multi-tenant scale](ADR-040.md) | STRUCT-01 implemented on task branch; exact-revision CI and owner review required |
 
 ADRs preserve the decision context at the time it was made. Current instructions are in [architecture](../03-system-design.md#architecture). Historical verification is not evidence of current CI. Use the [ADR template](template.md) for new material decisions.
 

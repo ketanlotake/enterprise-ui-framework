@@ -11,6 +11,8 @@
 
 ## V1 change journal
 
+- [ADR-040](../decisions/ADR-040.md) (STRUCT-01) reorganises the source tree for about 50 screens, 4 tenants, 20 sub-tenants and 10 products: `workspace/` becomes `app/`, the backend moves to `backend/`, framework libraries are flat with unique names, each product and tenant has one folder, the 32 Delta sub-tenant folders become one `subtenants.ts`, screens are grouped by business area, and 43 aliases become `#framework/*` and `#app/*`. Behaviour and generated artifacts are unchanged. Local checks: 360 screen scopes/72 backend policy scopes with unchanged generated files, 76 client modules in the boundary check, lint (0 errors, same 36 warnings), typecheck, 69 core tests, 178 component/runtime tests, Next build, Storybook build, backend Maven tests, end-to-end (5) and first-render performance (2) suites passed locally. Exact PR CI and owner review remain necessary. STRUCT-02 to STRUCT-09 are tracked in the [master backlog](../future-scope.md#g-multi-tenant-scale-restructure-adr-040).
+
 - [ADR-039](../decisions/ADR-039.md) removes the resolved top-level components map for A101–A105; static presentation travels with its owner. Existing sparse scope rules, dynamic conditions and backend constraints are retained. Local checks: 69 core tests, 178 component/runtime tests, 360 screen scopes/72 backend policy scopes, frontend and configuration type checks and client boundary checks passed. Exact PR CI and owner review remain necessary.
 
 - [ADR-038](../decisions/ADR-038.md) moves application entry selection into the workflow and shares ScreenRenderer across A101–A105. Registration and confirmation share section preparation. All twelve scoped layout IDs remain available.

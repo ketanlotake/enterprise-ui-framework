@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 export default defineConfig({
-    testDir: './workspace/tests/performance',
+    testDir: './app/tests/performance',
     testMatch: 'first-render.spec.ts',
     fullyParallel: false,
     workers: 1,

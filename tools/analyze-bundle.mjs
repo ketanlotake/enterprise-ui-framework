@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { gzipSync } from 'node:zlib';
-const root = 'workspace/apps/portal/.next/static/chunks';
+const root = 'app/portal/.next/static/chunks';
 if (!existsSync(root)) throw Error('Run pnpm build first');
 const walk = (dir) =>
     readdirSync(dir, { withFileTypes: true }).flatMap((e) =>

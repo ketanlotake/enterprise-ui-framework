@@ -1,0 +1,14 @@
+{
+  "name": "application-model",
+  "sourceRoot": "app/journeys/application",
+  "projectType": "library",
+  "tags": ["scope:domain", "type:feature", "owner:development"],
+  "targets": {
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "eslint app/journeys/application/*.ts app/journeys/application/*.tsx"
+      }
+    }
+  }
+}

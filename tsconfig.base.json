@@ -15,63 +15,8 @@
     "allowImportingTsExtensions": true,
     "baseUrl": ".",
     "paths": {
-      "@company/platform-context": ["workspace/tenants/catalogue/src/index.ts"],
-      "@company/screen-engine": ["framework/client/screen-engine/src/index.ts"],
-      "@company/platform-shell": ["workspace/shell/src/index.tsx"],
-      "@company/design-system": ["framework/design-system/src/index.tsx"],
-      "@company/screen-templates": ["workspace/screen-templates/src/index.tsx"],
-      "@company/data-access": ["workspace/services/data-access/src/index.ts"],
-      "@company/application": ["workspace/workflows/application/client/ApplicationWorkflow.tsx"],
-      "@workspace/application-model": ["workspace/workflows/application/model.tsx"],
-      "@workspace/application-sections": ["workspace/workflows/application/sections.ts"],
-      "@workspace/application-entries": [
-        "workspace/workflows/application/client/entries.server.tsx"
-      ],
-      "@workspace/application-workflow": ["workspace/workflows/application/workflow.ts"],
-      "@workspace/screen-registration": [
-        "workspace/screens/A101-information-registration/client/screen.tsx"
-      ],
-      "@workspace/screen-confirmation": ["workspace/screens/A102-confirmation/client/screen.tsx"],
-      "@workspace/screen-completion": ["workspace/screens/A103-completion/client/screen.tsx"],
-      "@company/life": ["workspace/screens/A101-information-registration/client/products/life.tsx"],
-      "@workspace/shared-life": ["workspace/screens/shared/products/life/client/model.ts"],
-      "@workspace/life-review": ["workspace/screens/A102-confirmation/client/products/life.ts"],
-      "@company/health": [
-        "workspace/screens/A101-information-registration/client/products/health.tsx"
-      ],
-      "@company/tenants": ["workspace/tenants/extensions/src/index.tsx"],
-      "@company/data-access/server": ["workspace/services/data-access/src/server.ts"],
-      "@framework/contracts": ["framework/core/contracts/src/index.ts"],
-      "@framework/configuration": ["framework/configuration/src/index.ts"],
-      "@framework/request-pipeline": ["framework/server/request-pipeline/src/index.ts"],
-      "@framework/http-response": ["framework/http-client/src/response.ts"],
-      "@framework/browser-http": ["framework/http-client/src/browser.ts"],
-      "@framework/server-http": ["framework/http-client/src/server.ts"],
-      "@workspace/prepare-sections": ["workspace/screen-templates/src/prepare-sections.ts"],
-      "@workspace/dashboard": ["workspace/screens/A104-dashboard/client/screen.tsx"],
-      "@workspace/customer-search": ["workspace/screens/A105-customer-search/client/screen.tsx"],
-      "#framework/configuration": ["framework/configuration/src/index.ts"],
-      "@framework/design-system": ["framework/design-system/src/index.tsx"],
-      "@framework/screen-templates": ["framework/screen-templates/src/index.tsx"],
-      "@workspace/screen-templates": ["workspace/screen-templates/src/index.tsx"],
-      "@workspace/scope": ["workspace/tenants/catalogue/src/scope.ts"],
-      "@workspace/configuration-types": ["workspace/tenants/catalogue/src/snapshot.ts"],
-      "#framework/workflow-transition": [
-        "framework/client/screen-engine/src/workflow-transition.ts"
-      ],
-      "#workspace/screen-identities": ["workspace/screens/catalogue/identities.ts"],
-      "#workspace/life-metadata": ["workspace/screens/shared/products/life/metadata.ts"],
-      "#workspace/screen-metadata": ["workspace/screens/catalogue/catalogue.server.ts"],
-      "#workspace/registration-components": [
-        "workspace/screens/A101-information-registration/components/common.ts"
-      ],
-      "#workspace/registration-actions": [
-        "workspace/screens/A101-information-registration/actions.ts"
-      ],
-      "#workspace/confirmation-components": [
-        "workspace/screens/A102-confirmation/components/common.ts"
-      ],
-      "@workspace/main-brand": ["workspace/tenants/catalogue/src/configuration/main-brand.ts"]
+      "#framework/*": ["framework/*"],
+      "#app/*": ["app/*"]
     }
   }
 }

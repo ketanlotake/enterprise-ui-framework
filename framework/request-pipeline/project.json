@@ -1,0 +1,14 @@
+{
+  "name": "framework-request-pipeline",
+  "projectType": "library",
+  "sourceRoot": "framework/request-pipeline",
+  "tags": ["scope:platform", "type:foundation", "owner:platform"],
+  "targets": {
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "eslint framework/request-pipeline"
+      }
+    }
+  }
+}

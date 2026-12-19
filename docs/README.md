@@ -19,7 +19,7 @@
 - [Current decision register — all ADRs](decisions/README.md): preserve adopted, rejected and superseded decisions, technology comparisons, rationale and original status. [ADR template](decisions/template.md).
 - [Master TODO list](future-scope.md): the complete existing backlog with priorities, acceptance criteria and task history. The roadmap is a reading guide, not a second backlog.
 - [Screen specifications](screens/README.md): A101–A105 and [specification template](screens/template.md). [Life](products/life.md) and [Health](products/health.md).
-- [API contract](../workspace/contracts/openapi.yaml): transport schema, not an approved insurer domain model.
+- [API contract](../app/contracts/openapi.yaml): transport schema, not an approved insurer domain model.
 - [Local setup and commands](../README.md), [repository development rules](../AGENTS.md).
 
 ## Detailed design references

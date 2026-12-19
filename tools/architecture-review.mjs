@@ -1,20 +1,21 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import ts from 'typescript';
+import { screenFolders } from './screen-folders.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 
 export function classifyPath(path) {
-    if (path.includes('/generated/') || path === 'workspace/tenants/catalogue/src/scope-index.ts')
+    if (path.includes('/generated/') || path === 'app/configuration/scope-index.ts')
         return 'generated';
     if (/(^|\/)(tests?|__tests__)\/|\.(?:test|spec|vitest|stories)\.[^.]+$/.test(path))
         return 'test / preview';
     if (path.endsWith('.md') || path.startsWith('docs/')) return 'documentation';
     if (path.startsWith('framework/')) return 'platform';
-    if (path.startsWith('workspace/backend/')) return 'backend';
-    if (path.startsWith('workspace/')) return 'workspace';
+    if (path.startsWith('backend/')) return 'backend';
+    if (path.startsWith('app/')) return 'app';
     return 'governance / tooling';
 }
 
@@ -86,11 +87,8 @@ export function screenProblems(sourceText, fileName = 'screen.tsx') {
 
 function screenOwnership() {
     const problems = [];
-    const folder = join(root, 'workspace/screens');
-    for (const entry of readdirSync(folder, { withFileTypes: true })) {
-        if (!entry.isDirectory() || !/^A\d+-/.test(entry.name)) continue;
-        const id = entry.name.split('-')[0];
-        const path = join(folder, entry.name);
+    for (const { name, path } of screenFolders(root)) {
+        const id = name.split('-')[0];
         for (const required of [
             'identity.ts',
             'configuration.server.ts',

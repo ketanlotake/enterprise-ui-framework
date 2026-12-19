@@ -1,20 +1,21 @@
 import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync } from 'node:fs';
-import { registrationCommonComponents } from '../workspace/screens/A101-information-registration/components/common.ts';
-import { resolveRegistrationEvents } from '../workspace/screens/A101-information-registration/actions.ts';
-import { SCREEN_IDS, screenIdentities } from '../workspace/screens/catalogue/identities.ts';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { screenFolders } from './screen-folders.mjs';
+import { registrationCommonComponents } from '../app/screens/application/A101-information-registration/components/common.ts';
+import { resolveRegistrationEvents } from '../app/screens/application/A101-information-registration/actions.ts';
+import { SCREEN_IDS, screenIdentities } from '../app/screens/catalogue/identities.ts';
 const fieldPrefix = SCREEN_IDS.registration + '.field.';
 import {
     screenMetadata,
     screenRuleLoaders,
     loadAllScreenRules,
     loadScreenRules,
-} from '../workspace/screens/catalogue/catalogue.server.ts';
+} from '../app/screens/catalogue/catalogue.server.ts';
 // Discovery validates author-owned descriptors; it does not generate registries.
-const screenRoot = new URL('../workspace/screens/', import.meta.url);
-const folders = readdirSync(screenRoot, { withFileTypes: true })
-    .filter((e) => e.isDirectory() && /^A\d+-/.test(e.name))
-    .map((e) => e.name)
-    .sort();
+const repoRoot = fileURLToPath(new URL('../', import.meta.url));
+const screenPaths = new Map(screenFolders(repoRoot).map(({ name, path }) => [name, path]));
+const folders = [...screenPaths.keys()].sort();
 const identities = screenIdentities.map((x) => x.folder).sort();
 if (JSON.stringify(folders) !== JSON.stringify(identities))
     throw Error('Screen folders, identities and metadata must match');
@@ -25,7 +26,7 @@ for (const folder of folders) {
         'client/screen.tsx',
         'client/project.json',
     ])
-        if (!existsSync(new URL(folder + '/' + file, screenRoot)))
+        if (!existsSync(join(screenPaths.get(folder), file)))
             throw Error('Missing screen-owned file: ' + folder + '/' + file);
 }
 if (
@@ -48,21 +49,21 @@ for (const identity of screenIdentities) {
     )
         throw Error('Invalid screen descriptor: ' + identity.id);
 }
-import { productRegistrations } from '../workspace/tenants/catalogue/src/configuration/product-registry.ts';
+import { productRegistrations } from '../app/products/registry.ts';
 import {
     buildProductTenantRestrictions,
     productAllowsTenant,
-} from '../workspace/tenants/catalogue/src/eligibility.ts';
-import { tenantCatalogue } from '../workspace/tenants/catalogue/src/configuration/index.ts';
-import { assertComponentId } from '../workspace/tenants/catalogue/src/configuration/component-ids.ts';
+} from '../app/configuration/eligibility.ts';
+import { tenantCatalogue } from '../app/configuration/catalogue/index.ts';
+import { assertComponentId } from '../app/configuration/catalogue/component-ids.ts';
 import {
     compositionDefinitions,
     resolveScreenComposition,
     resolveSharedComponents,
-} from '../workspace/tenants/catalogue/src/configuration/composition.ts';
-import { templateDefinitions } from '../workspace/tenants/catalogue/src/configuration/contracts.ts';
-import { resolvePolicy } from '../workspace/tenants/catalogue/src/configuration/policy.ts';
-import { resolveScreenConfiguration } from '../workspace/tenants/catalogue/src/configuration/screen-resolver.ts';
+} from '../app/configuration/catalogue/composition.ts';
+import { templateDefinitions } from '../app/configuration/catalogue/contracts.ts';
+import { resolvePolicy } from '../app/configuration/catalogue/policy.ts';
+import { resolveScreenConfiguration } from '../app/configuration/catalogue/screen-resolver.ts';
 import {
     createHierarchy,
     mergeComponentConfiguration,
@@ -70,7 +71,7 @@ import {
     componentTreeIds,
     mergeComponentEvents,
     summaryFieldIds,
-} from '../framework/configuration/src/index.ts';
+} from '../framework/configuration/index.ts';
 const catalogue = tenantCatalogue,
     hierarchy = createHierarchy(catalogue.tenants),
     products = Object.keys(catalogue.products);
@@ -85,7 +86,7 @@ for (const [id, descriptor] of Object.entries(screenMetadata)) {
     }
     const folder = descriptor.identity.folder;
     for (const kind of ['products', 'tenants']) {
-        const directory = new URL(folder + '/rules/scope/' + kind + '/', screenRoot);
+        const directory = join(screenPaths.get(folder), 'rules/scope', kind);
         const files = existsSync(directory)
             ? readdirSync(directory)
                   .filter((name) => name.endsWith('.ts'))
@@ -271,22 +272,23 @@ const identity = {
     ),
 };
 const outputs = {
-    'workspace/tenants/catalogue/src/scope-index.ts':
+    'app/configuration/scope-index.ts':
         '/** Generated minimal identity metadata. Do not edit. Run pnpm compile:config. */\nexport default ' +
         JSON.stringify(identity, null, 2) +
         ' as const;\n',
-    'workspace/backend/generated/configuration.properties': backendProperties(scopes),
+    'backend/generated/configuration.properties': backendProperties(scopes),
 };
-const configRoot = new URL('../workspace/tenants/catalogue/src/', import.meta.url);
+// Nx project.json files are build metadata, not application configuration.
 function rejectJson(dir) {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
         const url = new URL(entry.name + (entry.isDirectory() ? '/' : ''), dir);
         if (entry.isDirectory()) rejectJson(url);
-        else if (entry.name.endsWith('.json'))
+        else if (entry.name.endsWith('.json') && entry.name !== 'project.json')
             throw Error('Application configuration JSON is forbidden: ' + url.pathname);
     }
 }
-rejectJson(configRoot);
+for (const owner of ['configuration', 'products', 'tenants'])
+    rejectJson(new URL('../app/' + owner + '/', import.meta.url));
 for (const [name, content] of Object.entries(outputs)) {
     const target = new URL('../' + name, import.meta.url);
     if (process.argv.includes('--check')) {

@@ -1,13 +1,13 @@
 {
   "name": "framework-configuration",
   "projectType": "library",
-  "sourceRoot": "framework/configuration/src",
+  "sourceRoot": "framework/configuration",
   "tags": ["scope:platform", "type:foundation", "owner:platform"],
   "targets": {
     "lint": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "eslint framework/configuration/src"
+        "command": "eslint framework/configuration"
       }
     }
   }

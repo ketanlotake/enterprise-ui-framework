@@ -185,7 +185,7 @@ Before requesting merge, inspect the architecture governance audit and request i
 <a name="development-workflow--ownership"></a>
 
 ### Ownership
-Platform: framework/**. Application development: workspace/screens, workspace/products, workspace/shell, workspace/tenants and portal. Backend: workspace/backend. API contracts: workspace/contracts and workspace/services/data-access require both sides. Release engineering: .github/workflows and tools. QA owns acceptance coverage with feature teams. Actual team handles are not supplied; CODEOWNERS uses the repository owner as a temporary fallback. Replace it with verified accounts/teams and configure required reviews before enforcing team-specific signoff. A CODEOWNERS line with two owners means either can satisfy GitHub's code-owner review, not both; enforce cross-team approval separately where required.
+Platform: framework/**. Application development: app/screens, app/journeys, app/templates, app/configuration, app/products, app/shell, app/tenants and app/portal. Backend: backend. API contracts: app/contracts and app/data-access require both sides. Release engineering: .github/workflows and tools. QA owns acceptance coverage with feature teams. Actual team handles are not supplied; CODEOWNERS uses the repository owner as a temporary fallback. Replace it with verified accounts/teams and configure required reviews before enforcing team-specific signoff. A CODEOWNERS line with two owners means either can satisfy GitHub's code-owner review, not both; enforce cross-team approval separately where required.
 
 <a name="development-workflow--commit-conventions"></a>
 

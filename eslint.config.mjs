@@ -79,7 +79,7 @@ export default [
         },
     },
     {
-        files: ['framework/**/*.{ts,tsx}', 'workspace/**/*.{ts,tsx}'],
+        files: ['framework/**/*.{ts,tsx}', 'app/**/*.{ts,tsx}'],
         ignores: ['**/*.test.ts', '**/*.test.tsx', '**/tests/**'],
         rules: {
             'no-restricted-globals': [
@@ -95,7 +95,7 @@ export default [
         },
     },
     {
-        files: ['workspace/apps/portal/**/*.{ts,tsx}'],
-        settings: { next: { rootDir: 'workspace/apps/portal' } },
+        files: ['app/portal/**/*.{ts,tsx}'],
+        settings: { next: { rootDir: 'app/portal' } },
     },
 ];

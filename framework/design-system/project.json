@@ -1,13 +1,13 @@
 {
   "name": "design-system",
-  "sourceRoot": "framework/design-system/src",
+  "sourceRoot": "framework/design-system",
   "projectType": "library",
   "tags": ["scope:shared", "type:foundation", "owner:platform"],
   "targets": {
     "lint": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "eslint framework/design-system/src"
+        "command": "eslint framework/design-system"
       }
     }
   }

@@ -18,11 +18,11 @@ Platform and application development have different responsibilities. See [archi
 
 | Owner | Source | Responsibility |
 | --- | --- | --- |
-| Platform | framework/core, configuration, client, server, design-system, screen-templates | Generic contracts, scope/cache/merge, START/actions, query runtime, request execution, HTTP transport, UI controls and generic layouts/frames/display primitives |
-| Development | workspace/apps/portal, shell, screens, workflows, screen-templates, products, tenants | Business routes, session/access integration, screen metadata, workflow, components, business template compositions, policy and product extensions |
-| Shared frontend/backend | workspace/services/data-access, workspace/contracts | Transport, schema and API contract |
-| Backend | workspace/backend | Java service and independent authorization, validation and persistence semantics |
-| Release/QA | tools, workspace/tests, CI | Verification and delivery; feature owners maintain tests |
+| Platform | framework/contracts, configuration, screen-engine, request-pipeline, http-client, design-system, layout-primitives | Generic contracts, scope/cache/merge, START/actions, query runtime, request execution, HTTP transport, UI controls and generic layouts/frames/display primitives |
+| Development | app/portal, shell, screens, journeys, templates, products, tenants, configuration | Business routes, session/access integration, screen metadata, workflow, components, business template compositions, policy and product extensions |
+| Shared frontend/backend | app/data-access, app/contracts | Transport, schema and API contract |
+| Backend | backend | Java service and independent authorization, validation and persistence semantics |
+| Release/QA | tools, app/tests, CI | Verification and delivery; feature owners maintain tests |
 
 <a name="workspace-framework--allowed-direction"></a>
 
@@ -42,7 +42,7 @@ Framework never imports workspace business IDs or components. The runtime-neutra
 
 ### Screen ownership
 
-A101–A103 have separate definitions and one mounted application workflow. A104 and A105 are standalone route views. IDs are globally stable across tenants/products; see [catalogue](../screens/README.md). The `screens` root is a foundation Nx project for data-only identity/configuration and the registry. Each numbered screen has a nested `client` feature project. Journey model and pure transitions live under `workflows/application`, with a separate `client` feature project that imports screen views. Screen client projects import only the shared model, not the mounted workflow client. This keeps the Nx graph acyclic without duplicating UI or weakening dependency rules. See [responsibility hierarchy](#responsibility-hierarchy). All 22 business template IDs, their registry and scoped adapters live in workspace. Platform supplies application-independent layouts, frames, action bars and comparison/timeline display primitives through @framework/screen-templates; callers supply content, labels and presentation values. See [template ownership](ui-catalogue.md#screen-templates--ownership). Use `#workspace/screen-identities` for stable IDs. Existing @company aliases remain compatible; consult tsconfig.base.json for actual mappings.
+A101–A103 have separate definitions and one mounted application workflow. A104 and A105 are standalone route views. IDs are globally stable across tenants/products; see [catalogue](../screens/README.md). The `screens` root is a foundation Nx project for data-only identity/configuration and the registry. Each numbered screen has a nested `client` feature project. Journey model and pure transitions live under `app/journeys/application`, with a separate `client` feature project that imports screen views. Screen client projects import only the shared model, not the mounted workflow client. This keeps the Nx graph acyclic without duplicating UI or weakening dependency rules. See [responsibility hierarchy](#responsibility-hierarchy). All 22 business template IDs, their registry and scoped adapters live in workspace. Platform supplies application-independent layouts, frames, action bars and comparison/timeline display primitives through `#framework/layout-primitives/index.tsx`; callers supply content, labels and presentation values. See [template ownership](ui-catalogue.md#screen-templates--ownership). Use `#app/screens/catalogue/identities.ts` for stable IDs. Imports use only two aliases, `#framework/*` and `#app/*`, followed by the file path (see [ADR-040](../decisions/ADR-040.md)).
 
 <a name="workspace-framework--when-adding-functionality"></a>
 
@@ -58,6 +58,43 @@ See [setup](../../README.md), [template contract](ui-catalogue.md#screen-templat
 
 ---
 
+<a name="folder-structure"></a>
+
+## Folder structure
+
+[ADR-040](../decisions/ADR-040.md) sets this layout. Every product, tenant and screen has one folder, and imports use only two aliases: `#framework/<path>` and `#app/<path>`, where the path is the file path under that folder.
+
+```text
+framework/                    platform only; no product, tenant or screen IDs
+  contracts/ configuration/ screen-engine/ request-pipeline/ http-client/
+  design-system/ layout-primitives/
+app/                          business application
+  portal/                     Next.js routes, access, composition roots
+  shell/                      header, footer, navigation
+  configuration/              scope, policy and screen resolution (catalogue/ is server-only)
+  products/                   registry.ts, contract.ts, <product>/definition.ts
+    life/                     metadata.ts (shared Life IDs) and client/ (shared Life helpers)
+  tenants/                    registry.ts, contract.ts, <tenant>/tenant.ts
+    delta/subtenants.ts       all Delta sub-tenants in one file
+    extensions/               tenant React extensions
+  templates/                  business screen templates and registry
+  journeys/application/       journey model, transitions and client runtime
+  screens/
+    catalogue/                identities, contracts and explicit screen references
+    shared/common/            data-only descriptors reused by several screens
+    application/A101… A103…   numbered screens grouped by business area
+    home/A104-dashboard/
+    customer/A105-customer-search/
+  data-access/ contracts/     transport and OpenAPI contract
+  tests/                      unit, integration, e2e and performance tests
+backend/                      Spring Boot service and generated policy properties
+tools/                        compiler, verifiers and generators
+```
+
+A new numbered screen goes in the business-area folder that owns it: `pnpm generate:screen A106 policy-details policy`. A product or tenant with no differences needs only its definition entry. The later steps of the restructure series (journeys as data, shared sections with variants, file-name scopes, menu from screen metadata and generators) are tracked in [ADR-040](../decisions/ADR-040.md#delivery-series).
+
+---
+
 <a name="responsibility-hierarchy"></a>
 
 ## Responsibility-based workspace hierarchy
@@ -67,6 +104,8 @@ Read [ADR-014](../decisions/ADR-014.md) for the decision and [A101 trace](a101-e
 <a name="responsibility-hierarchy--as-is--to-be"></a>
 
 ### AS-IS → TO-BE
+
+Historical record of the ADR-014 consolidation; paths are the pre-[ADR-040](../decisions/ADR-040.md) names. See [folder structure](#folder-structure) for the current layout.
 
 ```text
 AS-IS                             TO-BE
@@ -127,8 +166,8 @@ Eight resolution files became five in the historical consolidation; ADR-029 subs
 | Responsibility | Owner | Input → output |
 | --- | --- | --- |
 | Configuration | local configuration.server.ts, catalogue | Scope and descriptors → effective policy, component props, composition plan and template |
-| Workflow | workflows/application/workflow.ts | Current state and event → next state |
-| Workflow model | workflows/application/model.tsx | Product variant → validation and default data |
+| Workflow | app/journeys/application/workflow.ts | Current state and event → next state |
+| Workflow model | app/journeys/application/model.tsx | Product variant → validation and default data |
 | Workflow runtime | client/ApplicationWorkflow.tsx | Committed acknowledgement and prepared view → active view and journey state |
 | Draft restoration | ApplicationWorkflow.tsx and A101 client/screen.tsx | Committed BACK → retained snapshot and restored form/panel state |
 | Lifecycle | framework screen engine, local screen definition | Screen input + START → ready data or safe failure |
@@ -180,18 +219,18 @@ Full CI, owner review and comparative production performance checks are required
 
 | Source | Owns |
 | --- | --- |
-| `workspace/tenants/catalogue/src/configuration/tenants/**/tenant.ts` | Identity/parent, branding, business policy and tenant-product policy |
-| `workspace/tenants/catalogue/src/configuration/products/<product>/definition.ts` | Coverage, design capability, optional eligible tenants and alternate coverage variants |
-| `workspace/screens/<screen>/identity.ts` | Stable screen ID, key, name and folder |
-| `workspace/screens/<screen>/configuration.server.ts` | Common supported templates, local component IDs and required slots |
-| `workspace/screens/<screen>/components/common.ts`, `components/<product>.ts` | Complete common sections with children; product-only field trees and static render properties |
-| `workspace/screens/<screen>/rules/{products,tenants}/` | Explicit scoped rules, sparse component/template patches and conditional composition fragments |
-| `workspace/screens/<screen>/rules/presentation/<product>.ts`, `client/rules.ts` | Data-only selected presentation predicates or executable client-only rules |
-| `workspace/screens/<screen>/actions.ts`, `client/actions.ts` | Data-only action/event bindings; executable screen-owned handlers |
-| `workspace/screens/<screen>/rules.server.ts` | Registered lazy rule module loaders |
-| `workspace/screens/catalogue/identities.ts`, `catalogue.server.ts` | Small explicit screen references |
-| `workspace/screens/catalogue/contracts.ts; screens/shared/common/application.ts; screens/shared/products/life/metadata.ts` | Shared data-only contracts and descriptors |
-| `workspace/screens/shared/products/life/client/model.ts` | Cross-screen product defaults, display formatting and validation |
+| `app/tenants/**/tenant.ts` | Identity/parent, branding, business policy and tenant-product policy |
+| `app/products/<product>/definition.ts` | Coverage, design capability, optional eligible tenants and alternate coverage variants |
+| `app/screens/<screen>/identity.ts` | Stable screen ID, key, name and folder |
+| `app/screens/<screen>/configuration.server.ts` | Common supported templates, local component IDs and required slots |
+| `app/screens/<screen>/components/common.ts`, `components/<product>.ts` | Complete common sections with children; product-only field trees and static render properties |
+| `app/screens/<screen>/rules/{products,tenants}/` | Explicit scoped rules, sparse component/template patches and conditional composition fragments |
+| `app/screens/<screen>/rules/presentation/<product>.ts`, `client/rules.ts` | Data-only selected presentation predicates or executable client-only rules |
+| `app/screens/<screen>/actions.ts`, `client/actions.ts` | Data-only action/event bindings; executable screen-owned handlers |
+| `app/screens/<screen>/rules.server.ts` | Registered lazy rule module loaders |
+| `app/screens/catalogue/identities.ts`, `catalogue.server.ts` | Small explicit screen references |
+| `app/screens/catalogue/contracts.ts; screens/shared/common/application.ts; app/products/life/metadata.ts` | Shared data-only contracts and descriptors |
+| `app/products/life/client/model.ts` | Cross-screen product defaults, display formatting and validation |
 
 The source of truth is modular TypeScript, not application JSON. Tenant/product definitions must not duplicate screen-specific settings. Generic contracts and resolver logic live in framework; workspace supplies actual business IDs and values. See [screen metadata](#screen-owned-configuration) for authoring examples.
 
@@ -213,14 +252,14 @@ flowchart LR
 | Source | Result |
 | --- | --- |
 | `scope.ts`, `manager.ts`, `configuration/policy.ts` | Eligible exact scope, ancestry, effective policy and pure policy resolution |
-| `workspace/screens/catalogue/contracts.ts` and `catalogue.server.ts` | Prepare immutable rule-module indexes once; select exact matching fragments in precedence order |
+| `app/screens/catalogue/contracts.ts` and `catalogue.server.ts` | Prepare immutable rule-module indexes once; select exact matching fragments in precedence order |
 | `configuration/screen-resolver.ts` | Stateless full-screen, component-only and template-only resolution; fresh effective snapshots |
 | `configuration/composition.ts` | A101/A102 ordered required section plans |
 | `manager.ts`, `snapshot.ts` | Immutable application or page snapshot |
 
 The manager calls the stateless `resolveScreenConfiguration(scope, screenId)`. Rule modules export `defineScreenRules(identity.id, [...])`; their immutable index is prepared once on module evaluation. Requests load only the matching modules, select already-prepared references and merge the required output. The validation path uses `resolvePresentation` without constructing templates, form trees or composition. The serialized snapshot shape is unchanged.
 
-Unless otherwise noted, files in the table are under `workspace/tenants/catalogue/src`. After authorization, application entry receives scope, ancestry, policy and only A101's configuration; transitions resolve only the committed destination screen. Standalone routes receive just their own components and template. The client receives serializable metadata, not the full server catalogue or React functions. No additional configuration HTTP call. The selected host binds the actual React components and schema. See [A101 worked outputs](a101-execution-walkthrough.md#a101-execution-walkthrough).
+Unless otherwise noted, files in the table are under `app/configuration`. After authorization, application entry receives scope, ancestry, policy and only A101's configuration; transitions resolve only the committed destination screen. Standalone routes receive just their own components and template. The client receives serializable metadata, not the full server catalogue or React functions. No additional configuration HTTP call. The selected host binds the actual React components and schema. See [A101 worked outputs](a101-execution-walkthrough.md#a101-execution-walkthrough).
 
 <a name="typed-configuration--3-explicit-rule-composition"></a>
 
@@ -246,8 +285,8 @@ The compiler validates all current eligible scopes (72 demo combinations, 360 sc
 
 | Generated output | Purpose |
 | --- | --- |
-| `workspace/tenants/catalogue/src/scope-index.ts` | Minimal client-safe identities, ancestry and eligibility |
-| `workspace/backend/generated/configuration.properties` | Effective Java coverage/employer and applicable field restrictions |
+| `app/configuration/scope-index.ts` | Minimal client-safe identities, ancestry and eligibility |
+| `backend/generated/configuration.properties` | Effective Java coverage/employer and applicable field restrictions |
 
 No generated global screen/component/template/workflow registry. Next imports authored TypeScript directly. Java loads immutable exported policy at startup and validates independently. The export is currently flat; a sparse backend export redesign is not part of the current implementation. Frontend and backend must deploy compatible configuration and contracts together.
 
@@ -276,7 +315,7 @@ Optional screen-owned component event bindings use the same selected scope fragm
 ### Source ownership
 
 ```text
-workspace/screens/
+app/screens/
   A101-information-registration/
     identity.ts
     configuration.server.ts
@@ -373,7 +412,7 @@ The compiler deliberately loads all rule modules, validates ownership, scope, co
 
 ### Executable product ownership
 
-Registration-specific Life bindings and Health coverage renderers live under A101 client/products. The Life component tree lives in A101/components/life.ts; the lazy A101/rules/scope/products/life.ts selects it together with the independent presentation and event fragments only for the resolved Life scope. The shared ConfiguredFormTree renderer recursively creates standard fields and groups. A102 owns the Life review summary. Shared Life field identities and option labels live in shared/products/life/metadata.ts and are consumed directly by configuration and review. Shared executable defaults, coverage formatting and validation live under screens/shared/products/life/client/model.ts. Portal product providers wire them into the existing workflow. Catalogue product definitions still own eligibility and policy.
+Registration-specific Life bindings and Health coverage renderers live under A101 client/products. The Life component tree lives in A101/components/life.ts; the lazy A101/rules/scope/products/life.ts selects it together with the independent presentation and event fragments only for the resolved Life scope. The shared ConfiguredFormTree renderer recursively creates standard fields and groups. A102 owns the Life review summary. Shared Life field identities and option labels live in app/products/life/metadata.ts and are consumed directly by configuration and review. Shared executable defaults, coverage formatting and validation live under app/products/life/client/model.ts. Portal product providers wire them into the existing workflow. Catalogue product definitions still own eligibility and policy.
 
 <a name="screen-owned-configuration--developer-workflow"></a>
 
@@ -385,7 +424,7 @@ Add only the rule files needed for a screen. Export rules with `defineScreenRule
 
 ### Configured output summaries
 
-A101 and A102 Life rules explicitly import the same policySummaryFields from shared/products/life/metadata.ts: stable row IDs, source field names, labels and display formats. Both screens derive their allowed policy row IDs from it. No runtime amounts are authored in those descriptors. More-specific matching scopes may replace the summary layout or use existing row presentation overrides. The compiler checks every declared row ID. The generic ConfiguredSummary uses existing SummaryRows; neither screen imports the other's business component. A101 transports the summary layout within its dynamic coverage slot alongside the existing required coverage input. A102 consumes its resolved summary layout with the mounted workflow calculation result. The Delta advisor label is similarly shared by explicit imports, with local field/row IDs.
+A101 and A102 Life rules explicitly import the same policySummaryFields from app/products/life/metadata.ts: stable row IDs, source field names, labels and display formats. Both screens derive their allowed policy row IDs from it. No runtime amounts are authored in those descriptors. More-specific matching scopes may replace the summary layout or use existing row presentation overrides. The compiler checks every declared row ID. The generic ConfiguredSummary uses existing SummaryRows; neither screen imports the other's business component. A101 transports the summary layout within its dynamic coverage slot alongside the existing required coverage input. A102 consumes its resolved summary layout with the mounted workflow calculation result. The Delta advisor label is similarly shared by explicit imports, with local field/row IDs.
 
 <a name="screen-owned-configuration--configuration-performance"></a>
 
@@ -484,4 +523,4 @@ Paired panel extensions may be a static product definition or a pure selector re
 
 ### Shared top-region components
 
-The active screen separately resolves `sharedComponents` (stable `shared.*` identifiers and renderer IDs). These are reusable across screens/workflows, unlike common numbered-screen sections and product/tenant-specific dynamic content. A101–A103 explicitly import the same [shared descriptors](../../workspace/screens/shared/common/application.ts). Scoped rules may use the same structural operations in `apply.sharedComponents`; the configuration compiler validates compatible renderers for each scope. A104/A105 currently have none. The [top-region renderer](../../workspace/screen-templates/src/SharedComponents.tsx) reuses configured order, conditional presentation and ordinary typed React/action hooks; workflow-specific data is projected by [the application model](../../workspace/workflows/application/model.tsx). Shared components consume current/committed model and explicit authorized results, not other components' private state or a global store. See [ADR-032](../decisions/ADR-032.md) for data contracts, conditions, examples and limitations.
+The active screen separately resolves `sharedComponents` (stable `shared.*` identifiers and renderer IDs). These are reusable across screens/workflows, unlike common numbered-screen sections and product/tenant-specific dynamic content. A101–A103 explicitly import the same [shared descriptors](../../app/screens/shared/common/application.ts). Scoped rules may use the same structural operations in `apply.sharedComponents`; the configuration compiler validates compatible renderers for each scope. A104/A105 currently have none. The [top-region renderer](../../app/templates/SharedComponents.tsx) reuses configured order, conditional presentation and ordinary typed React/action hooks; workflow-specific data is projected by [the application model](../../app/journeys/application/model.tsx). Shared components consume current/committed model and explicit authorized results, not other components' private state or a global store. See [ADR-032](../decisions/ADR-032.md) for data contracts, conditions, examples and limitations.

@@ -30,33 +30,33 @@ Start with the [architecture](03-system-design.md#architecture) and [A101 execut
 
 | Change | Edit |
 | --- | --- |
-| A101 common sections and their children | `workspace/screens/A101-information-registration/components/common.ts` |
-| A101 allowed templates and stable IDs | `workspace/screens/A101-information-registration/configuration.server.ts` |
-| A101 scoped label, field default, options, layout or structure | `workspace/screens/A101-information-registration/rules/scope/products/` or `rules/scope/tenants/` |
-| A101 screen behavior or START | `workspace/screens/A101-information-registration/client/screen.tsx` |
-| A101 section hierarchy and renderer mapping | `workspace/tenants/catalogue/src/configuration/screen-resolver.ts` and `client/composition.tsx` |
-| A101 NEXT/CLEAR behavior | `workspace/screens/A101-information-registration/client/actions.ts` |
-| Cross-screen edit restoration | `workspace/workflows/application/client/ApplicationWorkflow.tsx` (committed draft) and A101 `client/screen.tsx` (restoration) |
-| A101 screen actions and event bindings | `workspace/screens/A101-information-registration/actions.ts` |
-| A101 live Life visibility/required/disabled rules | `workspace/screens/A101-information-registration/rules/presentation/life.ts` |
-| A102 common review sections and rows | `workspace/screens/A102-confirmation/components/common.ts` |
-| A105 customer search, results and refresh | `workspace/screens/A105-customer-search/client/composition.tsx` |
-| A105 response-driven UI rules | `workspace/screens/A105-customer-search/client/rules.ts` |
-| Life product design fields/layout properties (all tenants) | `workspace/screens/A101-information-registration/components/life.ts` |
-| Life product React renderer | `workspace/screens/A101-information-registration/client/products/life.tsx` |
-| Life premium calculation and reset handlers | `workspace/screens/A101-information-registration/client/life-actions.ts` |
-| Tenant policy or brand | `workspace/tenants/catalogue/src/configuration/tenants/.../tenant.ts` |
-| Product capabilities or eligibility | `workspace/tenants/catalogue/src/configuration/products/<product>/definition.ts` |
-| Product React bindings | `workspace/apps/portal/src/composition/products/<product>.tsx` |
-| Journey destination | `workspace/workflows/application/workflow.ts` |
-| Shared business layout | `workspace/screen-templates/src` |
+| A101 common sections and their children | `app/screens/application/A101-information-registration/components/common.ts` |
+| A101 allowed templates and stable IDs | `app/screens/application/A101-information-registration/configuration.server.ts` |
+| A101 scoped label, field default, options, layout or structure | `app/screens/application/A101-information-registration/rules/scope/products/` or `rules/scope/tenants/` |
+| A101 screen behavior or START | `app/screens/application/A101-information-registration/client/screen.tsx` |
+| A101 section hierarchy and renderer mapping | `app/configuration/catalogue/screen-resolver.ts` and `client/composition.tsx` |
+| A101 NEXT/CLEAR behavior | `app/screens/application/A101-information-registration/client/actions.ts` |
+| Cross-screen edit restoration | `app/journeys/application/client/ApplicationWorkflow.tsx` (committed draft) and A101 `client/screen.tsx` (restoration) |
+| A101 screen actions and event bindings | `app/screens/application/A101-information-registration/actions.ts` |
+| A101 live Life visibility/required/disabled rules | `app/screens/application/A101-information-registration/rules/presentation/life.ts` |
+| A102 common review sections and rows | `app/screens/application/A102-confirmation/components/common.ts` |
+| A105 customer search, results and refresh | `app/screens/customer/A105-customer-search/client/composition.tsx` |
+| A105 response-driven UI rules | `app/screens/customer/A105-customer-search/client/rules.ts` |
+| Life product design fields/layout properties (all tenants) | `app/screens/application/A101-information-registration/components/life.ts` |
+| Life product React renderer | `app/screens/application/A101-information-registration/client/products/life.tsx` |
+| Life premium calculation and reset handlers | `app/screens/application/A101-information-registration/client/life-actions.ts` |
+| Tenant policy or brand | `app/tenants/<tenant>/tenant.ts`; sub-tenants in `app/tenants/<parent>/subtenants.ts` |
+| Product capabilities or eligibility | `app/products/<product>/definition.ts` |
+| Product React bindings | `app/portal/src/composition/products/<product>.tsx` |
+| Journey destination | `app/journeys/application/workflow.ts` |
+| Shared business layout | `app/templates` |
 | Generic runtime/control behavior | Owning framework module, platform review |
 
 <a name="developer-change-guide--2-change-only-one-tenantproduct-presentation"></a>
 
 ### 2. Change only one tenant/product presentation
 
-Open [A101 Life rules](../workspace/screens/A101-information-registration/rules/scope/products/life.ts). Edit the matching rule (do not duplicate a scope). Example excerpt:
+Open [A101 Life rules](../app/screens/application/A101-information-registration/rules/scope/products/life.ts). Edit the matching rule (do not duplicate a scope). Example excerpt:
 
 ```ts
 {
@@ -93,9 +93,9 @@ Retain existing unrelated properties. IDs are local in metadata and become A101-
 
 Example Travel is illustrative, not currently registered.
 
-1. Add `configuration/products/travel/definition.ts` with business rules, optional design capability and exact optional `allowedTenants`.
-2. Register it once in `configuration/product-registry.ts`.
-3. Add `workspace/apps/portal/src/composition/products/travel.tsx` using `createProductUiProvider`; register its typed lazy import in `composition/application-workflow-entry.tsx`.
+1. Add `app/products/travel/definition.ts` with business rules, optional design capability and exact optional `allowedTenants`.
+2. Register it once in `app/products/registry.ts`.
+3. Add `app/portal/src/composition/products/travel.tsx` using `createProductUiProvider`; register its typed lazy import in `composition/application-workflow-entry.tsx`.
 4. Reuse standard coverage and A101–A103. Define coverage options only in the product policy, provide a label function to the UI provider and register a custom Coverage only for genuine differences.
 5. Update explicit transport product enums/contracts, Java validation and fixtures as necessary; compile configuration and test eligible/ineligible scope behavior.
 
@@ -105,8 +105,8 @@ See [composition recipe](reference/screen-configuration.md#screen-composition). 
 
 ### 5. Add a tenant or subtenant
 
-1. Create the tenant definition with brand, optional parentId and business policy patches.
-2. Register the identity once in the existing catalogue manifest.
+1. Create `app/tenants/<tenant>/tenant.ts` with brand and business policy patches. A sub-tenant is one entry with `parentId` in its parent's `app/tenants/<parent>/subtenants.ts`.
+2. Register a new top-level tenant once in `app/tenants/registry.ts`; sub-tenant entries are picked up from their parent's file.
 3. If a screen differs, edit that screen's matching rules; no presentation copies in tenant.ts.
 4. Generate scope identity/backend policy outputs and verify inheritance, eligibility and exact-scope authorization. Parent relationship is not user access.
 
@@ -114,7 +114,7 @@ See [composition recipe](reference/screen-configuration.md#screen-composition). 
 
 ### 6. Add a numbered screen
 
-Run `pnpm generate:screen A106 policy-details` using the next unused ID (A106 at this baseline). Inspect generated files: local identity, configuration.server.ts, client/screen.tsx and the client's Nx project.json. Finish the executable component and mandatory START. For an application workflow screen, register its typed entry in workspace/workflows/application/client/entries.server.tsx. Standalone routes mount their own ScreenRuntime inside ScreenRenderer. Reuse an existing template when the slot contract matches. See [ADR-038](decisions/ADR-038.md). Keep required business facts in the workflow checkpoint schema and structural constraints in the screen definition. The resolver supplies the shared ScreenConfiguration contract. Add composition/actions modules only when they clarify substantial screen logic. Register small identity/metadata references in the owning assembly and wire the route or workflow, permission and applicable templates. Generation alone does not grant access or complete registration. Add [screen specification](screens/template.md), update its catalogue and relevant tests. Do not introduce global generated registries.
+Run `pnpm generate:screen A106 policy-details policy` using the next unused ID (A106 at this baseline) and the business area folder that owns the screen (`app/screens/policy/`). Inspect generated files: local identity, configuration.server.ts, client/screen.tsx and the client's Nx project.json. Finish the executable component and mandatory START. For an application workflow screen, register its typed entry in app/journeys/application/client/entries.server.tsx. Standalone routes mount their own ScreenRuntime inside ScreenRenderer. Reuse an existing template when the slot contract matches. See [ADR-038](decisions/ADR-038.md). Keep required business facts in the workflow checkpoint schema and structural constraints in the screen definition. The resolver supplies the shared ScreenConfiguration contract. Add composition/actions modules only when they clarify substantial screen logic. Register small identity/metadata references in the owning assembly and wire the route or workflow, permission and applicable templates. Generation alone does not grant access or complete registration. Add [screen specification](screens/template.md), update its catalogue and relevant tests. Do not introduce global generated registries.
 
 <a name="developer-change-guide--7-add-initial-data-apis-or-navigation"></a>
 

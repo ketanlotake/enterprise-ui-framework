@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, resolve, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { screenFolders } from './screen-folders.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const aliases = JSON.parse(readFileSync(join(root, 'tsconfig.base.json'), 'utf8')).compilerOptions
     .paths;
@@ -8,16 +9,28 @@ const walk = (dir) =>
     readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
         e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)],
     );
-for (const [alias, targets] of Object.entries(aliases))
-    for (const target of targets)
-        if (!existsSync(join(root, target))) throw Error('Missing alias ' + alias);
-const productRoot = join(root, 'workspace/tenants/catalogue/src/configuration/products');
+// Exactly two wildcard aliases: #framework/* and #app/*; the specifier names the file path.
+const expectedAliases = { '#framework/*': ['framework/*'], '#app/*': ['app/*'] };
+if (JSON.stringify(aliases) !== JSON.stringify(expectedAliases))
+    throw Error('Only the #framework/* and #app/* path aliases are allowed');
+const resolveAlias = (spec) => {
+    for (const [alias, [target]] of Object.entries(aliases)) {
+        const prefix = alias.slice(0, -1);
+        if (spec.startsWith(prefix))
+            return join(root, target.slice(0, -1) + spec.slice(prefix.length));
+    }
+};
+const productRoot = join(root, 'app/products');
 const productNames = readdirSync(productRoot, { withFileTypes: true })
-    .filter((e) => e.isDirectory())
+    .filter((e) => e.isDirectory() && existsSync(join(productRoot, e.name, 'definition.ts')))
     .map((e) => e.name);
-const tenantNames = walk(join(root, 'workspace/tenants/catalogue/src/configuration/tenants'))
+const tenantNames = walk(join(root, 'app/tenants'))
     .filter((p) => p.endsWith('/tenant.ts'))
     .map((p) => dirname(p).split('/').at(-1));
+// Sub-tenants are entries of one subtenants.ts file per parent tenant.
+for (const path of walk(join(root, 'app/tenants')).filter((p) => p.endsWith('/subtenants.ts')))
+    for (const match of readFileSync(path, 'utf8').matchAll(/^\s+'([a-z0-9-]+)':/gm))
+        tenantNames.push(match[1]);
 const scopeNames = new Set([...productNames, ...tenantNames]);
 const forbidden = new Set([
     ...scopeNames,
@@ -41,35 +54,33 @@ for (const path of walk(join(root, 'framework')).filter((p) => /\.[cm]?tsx?$/.te
     }
     for (const match of source.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)['"]([^'"]+)['"]/g)) {
         const spec = match[1];
-        const target = aliases[spec]?.[0]
-            ? resolve(root, aliases[spec][0])
+        const target = resolveAlias(spec)
+            ? resolveAlias(spec)
             : spec.startsWith('.')
               ? resolve(dirname(path), spec)
               : undefined;
         if (target && relative(join(root, 'framework'), target).startsWith('..'))
-            throw Error(
-                'Framework must not import workspace: ' + relative(root, path) + ' -> ' + spec,
-            );
+            throw Error('Framework must not import app: ' + relative(root, path) + ' -> ' + spec);
     }
 }
 // Runtime shared modules must not select behavior using registered product/tenant literals.
 const sharedPaths = [
-    'workspace/tenants/catalogue/src/configuration/composition.ts',
-    'workspace/tenants/catalogue/src/configuration/policy.ts',
-    'workspace/tenants/catalogue/src/configuration/screen-resolver.ts',
-    'workspace/tenants/catalogue/src/manager.ts',
-    'workspace/apps/portal/src/composition/products/product-ui-provider.tsx',
-    'workspace/workflows/application/model.tsx',
-    'workspace/workflows/application/sections.ts',
-    'workspace/workflows/application/client/ApplicationWorkflow.tsx',
-    'workspace/screen-templates/src/registry.tsx',
-    'workspace/screen-templates/src/layouts.tsx',
-    'workspace/screen-templates/src/WorkflowLayout.tsx',
-    'workspace/services/data-access/src/index.ts',
-    'workspace/services/data-access/src/server.ts',
-    'workspace/backend/src/main/java/com/example/enterprise/ApplicationService.java',
-    'workspace/backend/src/main/java/com/example/enterprise/AccessService.java',
-    'workspace/backend/src/main/java/com/example/enterprise/CustomerRepository.java',
+    'app/configuration/catalogue/composition.ts',
+    'app/configuration/catalogue/policy.ts',
+    'app/configuration/catalogue/screen-resolver.ts',
+    'app/configuration/manager.ts',
+    'app/portal/src/composition/products/product-ui-provider.tsx',
+    'app/journeys/application/model.tsx',
+    'app/journeys/application/sections.ts',
+    'app/journeys/application/client/ApplicationWorkflow.tsx',
+    'app/templates/registry.tsx',
+    'app/templates/layouts.tsx',
+    'app/templates/WorkflowLayout.tsx',
+    'app/data-access/index.ts',
+    'app/data-access/server.ts',
+    'backend/src/main/java/com/example/enterprise/ApplicationService.java',
+    'backend/src/main/java/com/example/enterprise/AccessService.java',
+    'backend/src/main/java/com/example/enterprise/CustomerRepository.java',
 ];
 for (const path of sharedPaths) {
     const source = readFileSync(join(root, path), 'utf8');
@@ -79,15 +90,10 @@ for (const path of sharedPaths) {
             throw Error('Product/tenant identifier in shared runtime: ' + path + ' -> ' + literal);
     }
 }
-if (
-    !aliases['@company/screen-templates']?.[0]?.startsWith('workspace/screen-templates/') ||
-    !aliases['@workspace/screen-templates']?.[0]?.startsWith('workspace/screen-templates/')
-)
-    throw Error('Business template aliases must resolve to workspace');
-if (existsSync(join(root, 'framework/screen-templates/src/WorkflowLayout.tsx')))
-    throw Error('Insurance workflow template must belong to workspace');
-const ids = readdirSync(join(root, 'workspace/screens'))
-    .filter((n) => /^A\d+-/.test(n))
-    .map((n) => n.split('-')[0]);
+if (!existsSync(join(root, 'app/templates/registry.tsx')))
+    throw Error('Business screen templates must belong to app/templates');
+if (existsSync(join(root, 'framework/layout-primitives/WorkflowLayout.tsx')))
+    throw Error('Insurance workflow template must belong to app');
+const ids = screenFolders(root).map(({ name }) => name.split('-')[0]);
 if (ids.length !== new Set(ids).size) throw Error('Duplicate screen folder ID');
 console.log('Verified framework import direction, alias targets and unique screen folder IDs.');
