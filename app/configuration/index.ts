@@ -12,6 +12,6 @@ export {
     resolvePageConfiguration,
     resolveApplicationEntry,
     resolveApplicationScreen,
-    expectedRegistrationNext,
+    resolveRegistrationChecks,
 } from './manager.ts';
 export { mainBrand } from './catalogue/main-brand.ts';

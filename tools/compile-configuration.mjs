@@ -83,11 +83,7 @@ import {
     journeyStage,
 } from '../app/journeys/application/definition/journey.ts';
 import { resolveApplicationFlow } from '../app/configuration/catalogue/flow-resolver.ts';
-import {
-    defaultApplicationFlow,
-    isFlowRule,
-    possibleDestinations,
-} from '../app/journeys/application/definition/rules.ts';
+import { isFlowRule, possibleDestinations } from '../app/journeys/application/definition/rules.ts';
 import {
     createHierarchy,
     mergeComponentConfiguration,
@@ -212,22 +208,6 @@ function validateFlow(flow, journey, where) {
                     );
             }
         }
-}
-{
-    const base = Object.fromEntries(
-        Object.entries(screenMetadata)
-            .map(([id, m]) => [
-                id,
-                Object.fromEntries(
-                    Object.entries(m.screenActions)
-                        .filter(([, a]) => a.next)
-                        .map(([name, a]) => [name, a.next]),
-                ),
-            ])
-            .filter(([, actions]) => Object.keys(actions).length),
-    );
-    if (JSON.stringify(base) !== JSON.stringify(defaultApplicationFlow))
-        throw Error('defaultApplicationFlow must equal the next lists in screen metadata');
 }
 
 let count = 0;

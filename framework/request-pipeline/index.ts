@@ -9,6 +9,21 @@ export type RequestContext<C extends WorkspaceContext = WorkspaceContext> = Read
     readonly permissions: readonly C['permissions'][number][];
     readonly requestId: string;
 };
+/**
+ * The one per-request object: a frozen copy of the verified context plus its request id. Services
+ * and resolvers are created once at module load; only this object is created per request and it
+ * is passed explicitly through every layer, never stored.
+ */
+export function createRequestContext<C extends WorkspaceContext>(
+    resolved: C,
+    requestId: string = randomUUID(),
+): RequestContext<C> {
+    return Object.freeze({
+        ...resolved,
+        permissions: Object.freeze([...resolved.permissions]),
+        requestId,
+    }) as RequestContext<C>;
+}
 export type RouteParams = { tenant: string; product: string };
 export class RequestError extends Error {
     readonly status: number;
@@ -58,11 +73,7 @@ export function createApiExecutor<C extends WorkspaceContext>(
                         throw new RequestError(403);
                     if (!resolved.permissions.includes(endpoint.permission))
                         throw new RequestError(403);
-                    const context = Object.freeze({
-                        ...resolved,
-                        permissions: Object.freeze([...resolved.permissions]),
-                        requestId,
-                    }) as RequestContext<C>;
+                    const context = createRequestContext(resolved, requestId);
                     const input = await timings.measure('parse', () => endpoint.parse(request));
                     const result = await timings.measure('service', () =>
                         endpoint.execute(context, input),

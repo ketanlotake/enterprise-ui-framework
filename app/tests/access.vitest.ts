@@ -41,7 +41,16 @@ beforeEach(() => {
 });
 
 test('page and API independently resolve access through the same verified contract', async () => {
-    await expect(requirePermission('alpha', 'life', 'customer:read')).resolves.toEqual(context);
+    // A page gets the same single frozen request context an API route gets, with its request id.
+    const page = await requirePermission('alpha', 'life', 'customer:read');
+    expect(page).toEqual({ ...context, requestId: expect.any(String) });
+    expect(Object.isFrozen(page)).toBe(true);
+    expect(mocks.getContext).toHaveBeenNthCalledWith(1, {
+        tenantId: 'alpha',
+        productId: 'life',
+        userId: 'alice',
+        requestId: page.requestId,
+    });
     const api = defineApi({
         permission: 'customer:read',
         parse: async () => undefined,
@@ -63,12 +72,12 @@ test('page and API independently resolve access through the same verified contra
 });
 
 test('scope and identity mismatches fail before protected work', async () => {
-    await expect(resolveAuthorizedContext('unknown', 'life')).rejects.toMatchObject({
+    await expect(resolveAuthorizedContext('unknown', 'life', 'r-1')).rejects.toMatchObject({
         status: 404,
     });
     expect(mocks.getUser).not.toHaveBeenCalled();
     mocks.getContext.mockResolvedValue({ ...context, userId: 'bob' });
-    await expect(resolveAuthorizedContext('alpha', 'life')).rejects.toMatchObject({
+    await expect(resolveAuthorizedContext('alpha', 'life', 'r-1')).rejects.toMatchObject({
         status: 403,
     });
     mocks.getContext.mockResolvedValue(context);
@@ -76,7 +85,7 @@ test('scope and identity mismatches fail before protected work', async () => {
         'notFound',
     );
     mocks.getUser.mockResolvedValue(null);
-    await expect(resolveAuthorizedContext('alpha', 'life')).rejects.toMatchObject({
+    await expect(resolveAuthorizedContext('alpha', 'life', 'r-1')).rejects.toMatchObject({
         status: 401,
     });
 });

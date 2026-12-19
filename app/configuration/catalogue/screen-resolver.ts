@@ -182,6 +182,19 @@ export async function resolveScreenConfiguration<S extends TemplateScreenId>(
     });
 }
 
+/**
+ * One rules load for a write: the field constraints used for validation and the screen's
+ * next-screen lists (ADR-045). Never load the same screen's rules twice in one request.
+ */
+export async function resolveScreenChecks(scope: Scope, screenId: TemplateScreenId) {
+    const rules = await selectedRules(scope, screenId);
+    return Object.freeze({
+        screenId,
+        components: componentsFor(rules),
+        next: mergeScreenFlow(screenId, screenMetadata[screenId].screenActions, rules),
+    });
+}
+
 /** Validation needs component constraints, not template, form tree or composition. */
 export async function resolvePresentation(
     tenantId: TenantId,

@@ -2,7 +2,9 @@
 import {
     createContext,
     Suspense,
+    useCallback,
     useContext,
+    useLayoutEffect,
     useMemo,
     useRef,
     useState,
@@ -45,11 +47,7 @@ import {
     journeyScreen,
     type ApplicationJourney,
 } from '#app/journeys/application/definition/journey.ts';
-import {
-    chooseDestination,
-    defaultApplicationFlow,
-    type ScreenNext,
-} from '#app/journeys/application/definition/rules.ts';
+import { chooseDestination, type ScreenNext } from '#app/journeys/application/definition/rules.ts';
 import { Alert, Box, Button } from '@mui/material';
 import { LoadingState } from '#framework/layout-primitives/index.tsx';
 export {
@@ -122,19 +120,14 @@ export function ApplicationWorkflow({
     /** The scope's resolved journey; the base journey when no variant applies. */
     journey?: ApplicationJourney;
     /** Next-screen lists of the initial screen's actions; each step brings the next one's. */
-    next?: ScreenNext;
+    next: ScreenNext;
 }) {
     const [journey, setJourney] = useState<Journey>(() => ({
         navigation: initialCheckpoint
             ? restoreApplication(initialCheckpoint, steps)
             : startApplication<ApplicationInput>(),
         screenId: initialCheckpoint?.screenId ?? journeyScreen(steps, 'registration'),
-        next:
-            initialNext ??
-            defaultApplicationFlow[
-                initialCheckpoint?.screenId ?? journeyScreen(steps, 'registration')
-            ] ??
-            {},
+        next: initialNext,
         view: initialView,
         draft:
             initialCheckpoint?.screenId === journeyScreen(steps, 'registration')
@@ -249,14 +242,16 @@ export function ApplicationWorkflow({
                 !response ||
                 typeof response !== 'object' ||
                 !('view' in response) ||
-                !response.view
+                !response.view ||
+                !('next' in response) ||
+                !response.next
             )
-                throw Error('Missing server-composed view');
+                throw Error('Missing server-composed view or next-screen lists');
             const {
                 view: destination,
                 next: destinationNext,
                 ...acknowledgement
-            } = response as { view: unknown; next?: ScreenNext };
+            } = response as { view: unknown; next: ScreenNext };
             const result = workflowViewCheckpointSchema.parse(acknowledgement);
             validateCommittedDestination(result, {
                 workflowId: current.id,
@@ -296,7 +291,7 @@ export function ApplicationWorkflow({
             setUncertain(false);
             return {
                 screenId: result.screenId,
-                next: destinationNext ?? defaultApplicationFlow[result.screenId] ?? {},
+                next: destinationNext,
                 view: destination as ReactNode,
                 receiptId: result.receiptId,
                 navigation: committedNavigation,
@@ -353,24 +348,53 @@ export function ApplicationWorkflow({
         });
     }
 
+    // Screens get stable dispatch/submit handles that always call this render's logic, so the
+    // session value changes only when journey facts change, not on retry or warning state.
+    const handlers = useRef({ dispatch, submit });
+    useLayoutEffect(() => {
+        handlers.current = { dispatch, submit };
+    });
+    const stableDispatch = useCallback(
+        (event: ApplicationEvent<ApplicationInput>) => handlers.current.dispatch(event),
+        [],
+    );
+    const stableSubmit = useCallback(
+        (screenId?: ApplicationScreenId) => handlers.current.submit(screenId),
+        [],
+    );
+    const session = useMemo(
+        () => ({
+            workspace,
+            journey: steps,
+            navigation,
+            screenId,
+            draft,
+            initialSection,
+            dispatch: stableDispatch,
+            submit: stableSubmit,
+            registrationPanels,
+            rememberPanels,
+            calculatePremium,
+            premiumCalculation,
+            setPremiumCalculation,
+        }),
+        [
+            workspace,
+            steps,
+            navigation,
+            screenId,
+            draft,
+            initialSection,
+            stableDispatch,
+            stableSubmit,
+            registrationPanels,
+            calculatePremium,
+            premiumCalculation,
+        ],
+    );
+
     return (
-        <WorkflowSessionProvider
-            value={{
-                workspace,
-                journey: steps,
-                navigation,
-                screenId,
-                draft,
-                initialSection,
-                dispatch,
-                submit,
-                registrationPanels,
-                rememberPanels,
-                calculatePremium,
-                premiumCalculation,
-                setPremiumCalculation,
-            }}
-        >
+        <WorkflowSessionProvider value={session}>
             {uncertain && (
                 <Alert
                     severity="warning"

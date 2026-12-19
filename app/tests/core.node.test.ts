@@ -2227,16 +2227,22 @@ test('menu and URL segments come from screen metadata', async () => {
     assert.equal(screenForPath(['confirmation']), undefined);
     assert.equal(screenForPath(['customers', 'x']), undefined);
 });
+/** The flow authored in A101-A103 metadata; the only source of the next-screen lists. */
+const commonFlow = {
+    A101: { NEXT: [{ to: 'A102' }] },
+    A102: { BACK: [{ when: 'submitted', to: 'A103' }, { to: 'A101' }], SUBMIT: [{ to: 'A103' }] },
+    A103: { DETAILS: [{ to: 'A102' }] },
+};
 test('screen actions choose the next screen with ordered rules (ADR-045)', async () => {
-    const { chooseDestination, defaultApplicationFlow, possibleDestinations } =
+    const { chooseDestination, possibleDestinations } =
         await import('#app/journeys/application/definition/rules.ts');
     const { resolveApplicationFlow } =
         await import('#app/configuration/catalogue/flow-resolver.ts');
     const { applicationJourney } = await import('#app/journeys/application/definition/journey.ts');
     const scope = { tenantId: 'delta-12', productId: 'life' };
     const flow = await resolveApplicationFlow(scope, ['delta', 'delta-12'], applicationJourney);
-    // No scope changes the flow today, so every scope gets the common next-screen lists.
-    assert.deepEqual(flow, defaultApplicationFlow);
+    // No scope changes the flow today, so every scope gets the screens' own next-screen lists.
+    assert.deepEqual(flow, commonFlow);
     const facts = { ...scope, model: { payment: 'monthly' } };
     assert.equal(chooseDestination(flow.A101?.NEXT, facts), 'A102');
     assert.equal(chooseDestination(flow.A102?.BACK, { ...facts, receiptId: null }), 'A101');
@@ -2271,14 +2277,13 @@ test('a scope override replaces one action next-screen list, most specific last'
 test('each resolved screen carries only its own next-screen lists (ADR-045)', async () => {
     const { resolveScreenConfiguration } =
         await import('#app/configuration/catalogue/screen-resolver.ts');
-    const { screenNext, defaultApplicationFlow } =
-        await import('#app/journeys/application/definition/rules.ts');
+    const { screenNext } = await import('#app/journeys/application/definition/rules.ts');
     for (const screenId of ['A101', 'A102', 'A103'] as const) {
         const screen = await resolveScreenConfiguration(
             { tenantId: 'delta-12', productId: 'life' },
             screenId,
         );
-        assert.deepEqual(screenNext(screen.screenActions), defaultApplicationFlow[screenId]);
+        assert.deepEqual(screenNext(screen.screenActions), commonFlow[screenId]);
     }
     const dashboard = await resolveScreenConfiguration(
         { tenantId: 'alpha', productId: 'life' },

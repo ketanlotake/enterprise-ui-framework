@@ -1,5 +1,5 @@
 'use client';
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import {
     templateDefaults,
     type ResolvedTemplate,
@@ -24,13 +24,13 @@ export function ScreenTemplateProvider({
     sharedPresentation?: DeclarativePresentationSpec;
     children: ReactNode;
 }) {
+    const shared = useMemo(
+        () => ({ components: sharedComponents, presentation: sharedPresentation }),
+        [sharedComponents, sharedPresentation],
+    );
     return (
         <TemplateContext.Provider value={configuration}>
-            <SharedContext.Provider
-                value={{ components: sharedComponents, presentation: sharedPresentation }}
-            >
-                {children}
-            </SharedContext.Provider>
+            <SharedContext.Provider value={shared}>{children}</SharedContext.Provider>
         </TemplateContext.Provider>
     );
 }

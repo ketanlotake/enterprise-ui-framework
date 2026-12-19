@@ -16,10 +16,27 @@ const entries: {
     [SCREEN_IDS.completion]: (screen) => <CompletionEntry screenActions={screen.screenActions} />,
 };
 
-export function composeApplicationScreen<S extends ApplicationScreenId>(
+/**
+ * The next-screen lists reach the browser once, as the workflow's `next` (ADR-045); the screen's
+ * own components never read them, so they are left out of the view's props.
+ */
+function withoutNext<S extends ApplicationScreenId>(
     screen: WorkflowScreens[S],
+): WorkflowScreens[S] {
+    const screenActions = Object.fromEntries(
+        Object.entries(screen.screenActions).map(([name, action]) => {
+            const { next, ...rest } = action as { next?: unknown };
+            return [name, next === undefined ? action : Object.freeze(rest)];
+        }),
+    );
+    return Object.freeze({ ...screen, screenActions }) as WorkflowScreens[S];
+}
+
+export function composeApplicationScreen<S extends ApplicationScreenId>(
+    resolved: WorkflowScreens[S],
 ) {
-    if (!Object.hasOwn(entries, screen.screenId)) throw Error('Unknown application screen');
+    if (!Object.hasOwn(entries, resolved.screenId)) throw Error('Unknown application screen');
+    const screen = withoutNext(resolved);
     const entry = entries[screen.screenId](screen);
     const coverageRenderer =
         screen.screenId === SCREEN_IDS.registration

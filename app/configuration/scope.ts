@@ -32,11 +32,11 @@ export const PERMISSIONS = Object.freeze(['customer:read', 'application:create']
 export type Permission = (typeof PERMISSIONS)[number];
 /** Browser-visible workspace identity and UI capabilities; never proof of authorization. */
 export interface AppContext extends WorkspaceContext {
-    tenantId: TenantId;
-    productId: ProductId;
-    userId: string;
-    permissions: Permission[];
-    locale: 'en' | 'ja';
+    readonly tenantId: TenantId;
+    readonly productId: ProductId;
+    readonly userId: string;
+    readonly permissions: readonly Permission[];
+    readonly locale: 'en' | 'ja';
 }
 /** Explicit allowlist at the server-to-browser boundary; never spread a server context. */
 export function toBrowserContext(ctx: AppContext): AppContext {

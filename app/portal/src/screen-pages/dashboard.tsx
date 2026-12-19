@@ -1,13 +1,13 @@
 import { SCREEN_IDS } from '#app/screens/catalogue/identities.ts';
 import { Suspense } from 'react';
 import { resolvePageConfiguration } from '../composition/configuration';
-import { requireContext, type AuthorizedContext } from '../access/context';
+import { requireContext, type PageContext } from '../access/context';
 import { TenantProductLayout } from '../composition/tenant-product-layout';
 import { getCustomerCountServer } from '#app/data-access/server.ts';
 import { DashboardScreen } from '#app/screens/home/A104-dashboard/client/screen.tsx';
 import { can, toBrowserContext } from '#app/configuration/scope.ts';
 import { measureServerStage } from '#framework/request-pipeline/index.ts';
-async function CustomerCount({ context }: { context: AuthorizedContext }) {
+async function CustomerCount({ context }: { context: PageContext }) {
     const count = await measureServerStage('backend-customer-count', () =>
         getCustomerCountServer(context),
     ).catch(() => undefined);

@@ -94,7 +94,7 @@ export function createProductUiProvider(definition: ProductUiDefinition) {
         transitionAction: (input: WorkflowTransition) => Promise<unknown>;
         calculatePremium?: PremiumCalculationService;
         journey?: ApplicationJourney;
-        next?: ScreenNext;
+        next: ScreenNext;
     }) {
         const { tenantId, productId } = ctx;
         const bind = useCallback(

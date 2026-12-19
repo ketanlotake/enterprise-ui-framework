@@ -83,8 +83,10 @@ RegistrationScreen (form submit)
                         │       ├── Validate origin and input schema
                         │       ├── resolveAuthorizedContext()
                         │       ├── Check application:create
+                        │       ├── createRequestContext() [one per request]
                         │       ├── workflowService.executionDomain()
-                        │       │   ├── validateRegistration()
+                        │       │   ├── checkRegistration() [one rules load]
+                        │       │   ├── chooseDestination(NEXT) [after validation]
                         │       │   └── transitionApplicationServer()
                         │       │       └── Existing supporting API
                         │       ├── Receive committed acknowledgement
@@ -135,7 +137,7 @@ Paths are relative to the repository root.
 | ScreenRuntime / START | `framework/screen-engine/ScreenRuntime.tsx` |
 | useScreenActions / run / runResult | `framework/screen-engine/screen-actions.tsx` |
 | advanceApplication | `app/portal/src/composition/workflow-action.tsx` |
-| workflowService / validateRegistration | `app/portal/src/api/services.ts` |
+| workflowService / checkRegistration | `app/portal/src/api/services.ts` |
 | transitionApplicationServer | `app/data-access/server.ts` |
 | validateCommittedDestination | `framework/screen-engine/workflow-transition.ts` |
 | renderConfirmationSections | `app/screens/application/A102-confirmation/client/composition.tsx` |

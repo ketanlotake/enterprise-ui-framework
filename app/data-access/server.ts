@@ -10,7 +10,7 @@ import {
 } from './contracts';
 import { rootTenant, type TenantId, type ProductId } from '#app/configuration/index.ts';
 import { createUpstreamClient } from '#framework/http-client/server.ts';
-type Scope = { tenantId: TenantId; productId: ProductId; userId: string; requestId?: string };
+type Scope = { tenantId: TenantId; productId: ProductId; userId: string; requestId: string };
 function positiveInt(name: string, fallback: number) {
     const value = Number(process.env[name] ?? fallback);
     if (!Number.isSafeInteger(value) || value <= 0) throw new Error(`Invalid ${name}`);
@@ -54,7 +54,7 @@ async function call<T>(
                 'Content-Type': 'application/json',
                 'X-Demo-Secret': secret,
                 'X-Demo-User': scope.userId,
-                ...(scope.requestId ? { 'X-Request-ID': scope.requestId } : {}),
+                'X-Request-ID': scope.requestId,
             },
         },
     );

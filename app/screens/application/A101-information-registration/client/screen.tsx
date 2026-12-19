@@ -18,7 +18,7 @@ import {
 } from '#app/journeys/application/model.tsx';
 import { SCREEN_IDS } from '#app/screens/catalogue/identities.ts';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { ApplicationInput } from '#app/data-access/index.ts';
 import { initialPanels, type Panel } from '#app/journeys/application/sections.ts';
@@ -184,36 +184,50 @@ function InitializedRegistrationScreen({
     });
     const [showValidationErrors, setShowValidationErrors] = useState(false);
     const coverageSection = configuration.dynamicComponents.find(({ id }) => id === 'coverage');
+    const { rememberPanels, dispatch: dispatchSession, initialSection, workspace } = session;
+    const dispatch = useCallback<RegistrationInput['dispatch']>(
+        async (event) => {
+            if (event.type === 'REGISTRATION_COMPLETED') rememberPanels(panels);
+            await dispatchSession(event);
+        },
+        [rememberPanels, dispatchSession, panels],
+    );
+    const togglePanel = useCallback<RegistrationInput['togglePanel']>(
+        (panel) => setPanels((previous) => ({ ...previous, [panel]: !previous[panel] })),
+        [],
+    );
+    // Stable input and provider value: sections re-render on their own state, not on every
+    // parent render (fewer re-renders of every registration control).
+    const input = useMemo<RegistrationInput>(
+        () => ({
+            methods,
+            variant,
+            panels,
+            showValidationErrors,
+            initialSection,
+            dispatch,
+            togglePanel,
+            setShowValidationErrors,
+            setPanels,
+        }),
+        [methods, variant, panels, showValidationErrors, initialSection, dispatch, togglePanel],
+    );
+    const registration = useMemo(() => ({ workspace, input }), [workspace, input]);
+    const screenInput = useMemo(
+        () => ({
+            ...input,
+            sections,
+            screenActions: configuration.screenActions,
+            summaryFields: coverageSection?.summaryFields,
+        }),
+        [input, sections, configuration.screenActions, coverageSection?.summaryFields],
+    );
     if (session.navigation.review.step !== 'registration')
         throw Error('Registration state mismatch');
-    const input: RegistrationInput = {
-        methods,
-        variant,
-        panels,
-        showValidationErrors,
-        initialSection: session.initialSection,
-        dispatch: async (event) => {
-            if (event.type === 'REGISTRATION_COMPLETED') session.rememberPanels(panels);
-            await session.dispatch(event);
-        },
-        togglePanel: (panel) =>
-            setPanels((previous) => ({ ...previous, [panel]: !previous[panel] })),
-        setShowValidationErrors,
-        setPanels,
-    };
     return (
-        <RegistrationProvider value={{ workspace: session.workspace, input }}>
+        <RegistrationProvider value={registration}>
             {session.premiumCalculation?.inputKey && <InvalidateCalculation methods={methods} />}
-            <RegistrationScreen
-                context={context}
-                startData={undefined}
-                input={{
-                    ...input,
-                    sections,
-                    screenActions: configuration.screenActions,
-                    summaryFields: coverageSection?.summaryFields,
-                }}
-            />
+            <RegistrationScreen context={context} startData={undefined} input={screenInput} />
         </RegistrationProvider>
     );
 }
