@@ -1,6 +1,5 @@
 'use client';
 import {
-    LifeCoverage,
     lifeCoverageLabel,
     lifeDesignSummary,
     lifeDesignDefaults,
@@ -13,11 +12,8 @@ export const lifeUi = createProductUiProvider({
     title: 'Life insurance application',
     coverageTitle: 'Life insurance coverage',
     coverageLabel: lifeCoverageLabel,
-    Coverage: LifeCoverage,
     design: {
         input: {
-            label: 'Product Design',
-            labelConfigId: 'section.productDesign',
             Component: LifeProductDesign,
         },
         review: { label: 'Product Design Details', rows: lifeDesignSummary },

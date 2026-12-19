@@ -7,7 +7,6 @@ import {
     AppButton,
     useScreenConfiguration,
     ConditionalPresentation,
-    ConditionalComponent,
 } from '@company/design-system';
 import { ErrorState, SearchListTemplate } from '@company/screen-templates';
 import { ActionRegion } from '@company/screen-engine';
@@ -166,16 +165,14 @@ function CustomerResults({
                         value={filter}
                         onChange={(e) => setFilter(e.target.value)}
                     />
-                    <ConditionalComponent configId="action.clearFilter">
-                        <AppButton
-                            configId="action.clearFilter"
-                            configurableVisibility
-                            variant="outlined"
-                            onClick={() => setFilter('')}
-                        >
-                            Clear search
-                        </AppButton>
-                    </ConditionalComponent>
+                    <AppButton
+                        configId="action.clearFilter"
+                        configurableVisibility
+                        variant="outlined"
+                        onClick={() => setFilter('')}
+                    >
+                        Clear search
+                    </AppButton>
                     <AppButton
                         variant="outlined"
                         disabled={isFetching}

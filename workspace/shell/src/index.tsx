@@ -1,13 +1,12 @@
 'use client';
 import { useState, useEffect, type ReactNode } from 'react';
-import { QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider, useTranslations } from 'next-intl';
 import { Box, Button, Container, Stack, Toolbar, Typography } from '@mui/material';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { DesignProvider, type Brand } from '@company/design-system';
 import { can, type AppContext } from '@workspace/scope';
-import { createWorkspaceQueryClient } from '@framework/runtime';
 const workspaceSurface = {
     flex: 1,
     bgcolor: 'background.default',
@@ -170,7 +169,15 @@ export function PlatformProviders({
     brand: Brand;
     children: ReactNode;
 }) {
-    const [query] = useState(createWorkspaceQueryClient);
+    const [query] = useState(
+        () =>
+            new QueryClient({
+                defaultOptions: {
+                    queries: { staleTime: 0, gcTime: 0, retry: false },
+                    mutations: { retry: false, gcTime: 0 },
+                },
+            }),
+    );
     useEffect(
         () => () => {
             void query.cancelQueries();

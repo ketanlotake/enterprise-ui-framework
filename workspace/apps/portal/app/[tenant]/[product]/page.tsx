@@ -10,7 +10,8 @@ import { measureServerStage } from '@framework/request-pipeline';
 async function CustomerCount({ ctx }: { ctx: AuthorizedContext }) {
     const count = await measureServerStage('backend-customer-count', () =>
         getCustomerCountServer(ctx),
-    );
+    ).catch(() => undefined);
+    if (!count) return <span role="status">Unavailable — reload to retry.</span>;
     return <>{count.count}</>;
 }
 export default async function Dashboard({
@@ -26,7 +27,7 @@ export default async function Dashboard({
             <CustomerCount ctx={authorized} />
         </Suspense>
     ) : (
-        0
+        <span>Not available</span>
     );
     return (
         <WorkspacePage ctx={ctx}>
