@@ -1,5 +1,11 @@
 import { selectTransition } from '#framework/screen-engine/workflow-transition.ts';
-import { SCREEN_IDS, type ApplicationScreenId } from '#app/screens/catalogue/identities.ts';
+import type { ApplicationScreenId } from '#app/screens/catalogue/identities.ts';
+import {
+    applicationJourney,
+    journeyScreen,
+    journeyStage,
+    type ApplicationJourney,
+} from '#app/journeys/application/definition/journey.ts';
 /** Immutable, per-workflow transition model. No API calls or global mutable state. */
 export type ReviewState<T> =
     | { readonly step: 'registration' }
@@ -29,16 +35,15 @@ export function canSubmit<T>(
     return state.step === 'confirmation' && confirmed && !pending;
 }
 
-/** Milestones are independent of screen IDs. A receipt-detail view remains at completion. */
-const applicationStages = [
-    { id: 'registration', label: 'Information Registration' },
-    { id: 'confirmation', label: 'Confirmation' },
-    { id: 'completion', label: 'Completion' },
-] as const;
-export function applicationProgress<T>(navigation: ApplicationNavigation<T>) {
-    const active = applicationStages.findIndex(({ id }) => id === navigation.review.step);
-    return applicationStages.map((stage, index) => ({
-        ...stage,
+/** Milestones come from the journey steps. A receipt-detail view remains at completion. */
+export function applicationProgress<T>(
+    navigation: ApplicationNavigation<T>,
+    journey: ApplicationJourney = applicationJourney,
+) {
+    const active = journey.steps.findIndex(({ stage }) => stage === navigation.review.step);
+    return journey.steps.map(({ stage: id, label }, index) => ({
+        id,
+        label,
         status: (index < active ? 'completed' : index === active ? 'current' : 'pending') as
             'completed' | 'current' | 'pending',
     }));
@@ -80,13 +85,17 @@ export function startApplication<T>(): ApplicationNavigation<T> {
     return { review: { step: 'registration' }, showReceiptDetails: false };
 }
 /** Restore workflow state only from the validated, committed business model. */
-export function restoreApplication<T extends object>(checkpoint: {
-    screenId: ApplicationScreenId;
-    model: T;
-    receiptId?: string | null;
-}): ApplicationNavigation<T> {
+export function restoreApplication<T extends object>(
+    checkpoint: {
+        screenId: ApplicationScreenId;
+        model: T;
+        receiptId?: string | null;
+    },
+    journey: ApplicationJourney = applicationJourney,
+): ApplicationNavigation<T> {
     const { screenId, model, receiptId } = checkpoint;
-    if (screenId === SCREEN_IDS.registration) {
+    const stage = journeyStage(journey, screenId);
+    if (stage === 'registration') {
         if (receiptId != null) throw Error('Registration cannot have a committed receipt');
         return startApplication<T>();
     }
@@ -94,9 +103,9 @@ export function restoreApplication<T extends object>(checkpoint: {
     if (receiptId != null)
         return {
             review: finishReview(confirmation, receiptId),
-            showReceiptDetails: screenId === SCREEN_IDS.confirmation,
+            showReceiptDetails: stage === 'confirmation',
         };
-    if (screenId !== SCREEN_IDS.confirmation) throw Error('Committed receipt required');
+    if (stage !== 'confirmation') throw Error('Committed receipt required');
     return { review: confirmation, showReceiptDetails: false };
 }
 
@@ -145,16 +154,17 @@ export function applyCommittedApplicationTransition<T extends object>(
     current: ApplicationNavigation<T>,
     event: ApplicationEvent<T>,
     screenId: ApplicationScreenId,
+    journey: ApplicationJourney = applicationJourney,
 ): ApplicationNavigation<T> {
     const next = applicationTransition(current, event);
     if (next === current || next.submissionUnconfirmed)
         throw Error('Ineligible workflow transition');
-    const eligibleScreen =
-        next.review.step === 'registration'
-            ? SCREEN_IDS.registration
-            : next.review.step === 'completion' && !next.showReceiptDetails
-              ? SCREEN_IDS.completion
-              : SCREEN_IDS.confirmation;
+    const eligibleScreen = journeyScreen(
+        journey,
+        next.review.step === 'completion' && next.showReceiptDetails
+            ? 'confirmation'
+            : next.review.step,
+    );
     if (
         screenId !== eligibleScreen ||
         ('screenId' in event && event.screenId !== undefined && event.screenId !== screenId)

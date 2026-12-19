@@ -6,12 +6,8 @@ import { registrationCommonComponents } from '../app/screens/application/A101-in
 import { resolveRegistrationEvents } from '../app/screens/application/A101-information-registration/actions.ts';
 import { SCREEN_IDS, screenIdentities } from '../app/screens/catalogue/identities.ts';
 const fieldPrefix = SCREEN_IDS.registration + '.field.';
-import {
-    screenMetadata,
-    screenRuleLoaders,
-    loadAllScreenRules,
-    loadScreenRules,
-} from '../app/screens/catalogue/catalogue.server.ts';
+import { screenMetadata } from '../app/screens/catalogue/catalogue.server.ts';
+import { loadAllScreenRules, loadScreenRules } from '../app/configuration/catalogue/scope-rules.ts';
 // Discovery validates author-owned descriptors; it does not generate registries.
 const repoRoot = fileURLToPath(new URL('../', import.meta.url));
 const screenPaths = new Map(screenFolders(repoRoot).map(({ name, path }) => [name, path]));
@@ -64,6 +60,8 @@ import {
 import { templateDefinitions } from '../app/configuration/catalogue/contracts.ts';
 import { resolvePolicy } from '../app/configuration/catalogue/policy.ts';
 import { resolveScreenConfiguration } from '../app/configuration/catalogue/screen-resolver.ts';
+import { resolveApplicationJourney } from '../app/configuration/catalogue/journey-resolver.ts';
+import { APPLICATION_STAGES } from '../app/journeys/application/definition/journey.ts';
 import {
     createHierarchy,
     mergeComponentConfiguration,
@@ -84,20 +82,9 @@ for (const [id, descriptor] of Object.entries(screenMetadata)) {
             throw Error('Shared component ID must use shared. prefix: ' + local);
         assertComponentId(id + '.' + local);
     }
-    const folder = descriptor.identity.folder;
-    for (const kind of ['products', 'tenants']) {
-        const directory = join(screenPaths.get(folder), 'rules/scope', kind);
-        const files = existsSync(directory)
-            ? readdirSync(directory)
-                  .filter((name) => name.endsWith('.ts'))
-                  .sort()
-            : [];
-        const owners = Object.keys(screenRuleLoaders[id]?.[kind] ?? {});
-        const registered = owners.map((name) => name + '.ts').sort();
-        if (JSON.stringify(files) !== JSON.stringify(registered)) {
-            throw Error('Unregistered screen rule module: ' + id + '/' + kind);
-        }
-    }
+    for (const legacy of ['rules/scope', 'rules.server.ts'])
+        if (existsSync(join(screenPaths.get(descriptor.identity.folder), legacy)))
+            throw Error('Use overrides/<scope>.ts instead of ' + legacy + ': ' + id);
     for (const product of Object.keys(descriptor.productComponents))
         if (!products.includes(product))
             throw Error('Unknown component product: ' + id + '/' + product);
@@ -204,7 +191,14 @@ for (const tenantId of hierarchy.ids)
                 count++;
             }
         }
-        if (eligible) scopes.push({ ...scope, policy, components: registrationComponents ?? {} });
+        const journey = await resolveApplicationJourney(scope, ancestry);
+        if (
+            journey.steps.length !== APPLICATION_STAGES.length ||
+            APPLICATION_STAGES.some((stage, i) => journey.steps[i]?.stage !== stage)
+        )
+            throw Error('Journey stages must stay in order: ' + tenantId + '/' + productId);
+        if (eligible)
+            scopes.push({ ...scope, policy, journey, components: registrationComponents ?? {} });
     }
 const constraintKeys = [
     'required',
@@ -233,11 +227,13 @@ function backendProperties(scopes) {
     ];
     const put = (key, value) => lines.push(key + '=' + escapeProperty(value));
     put('scope.count', scopes.length);
-    scopes.forEach(({ tenantId, productId, policy, components }, i) => {
+    scopes.forEach(({ tenantId, productId, policy, journey, components }, i) => {
         const p = 'scope.' + i + '.';
         put(p + 'tenant', tenantId);
         put(p + 'product', productId);
         put(p + 'employerRequired', policy.employerRequired);
+        // The backend maps each persisted stage to the screen the scope's journey uses.
+        for (const { stage, screen } of journey.steps) put(p + 'journey.' + stage, screen);
         put(p + 'coverage.count', policy.coverageOptions.length);
         policy.coverageOptions.forEach((value, j) => put(p + 'coverage.' + j, value));
         const fields = Object.entries(components).filter(

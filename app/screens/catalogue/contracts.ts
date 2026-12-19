@@ -1,5 +1,4 @@
 import {
-    configurationKey,
     freezeDefinition,
     componentTreeIds,
     summaryFieldIds,
@@ -33,9 +32,14 @@ export type ScreenOverride<
     events?: readonly ComponentEventBinding[];
     summaryFields?: readonly ConfiguredSummaryField[];
 }>;
-/** Declarative selectors select fragments explicitly, rather than inheriting UI patches. */
+/** A scope selector derived from the override file name (ADR-041); never authored by hand. */
 export type ScreenRule = Readonly<{
-    when: Readonly<{ productId?: string; tenantId?: string; tenantGroup?: string }>;
+    when: Readonly<{
+        productId?: string;
+        productGroup?: string;
+        tenantId?: string;
+        tenantGroup?: string;
+    }>;
     apply: Omit<ScreenOverride, 'tenantId' | 'productId'>;
 }>;
 export type PreparedScreenRule = ScreenRule &
@@ -44,60 +48,37 @@ export type PreparedScreenRule = ScreenRule &
         productId?: string;
         components?: ComponentConfiguration;
     }>;
-type RuleOwner = 'products' | 'tenants';
-export type ScreenRuleModule = Readonly<{
+/** One override file: `overrides/<scope>.ts`. The file name is the scope. */
+export type ScreenOverrideModule = Readonly<{
     screenId: string;
-    kind: RuleOwner;
-    owner: string;
-    rules: readonly PreparedScreenRule[];
-    get: (key: string) => PreparedScreenRule | undefined;
-}>;
-export type ScreenRuleLoaders = Readonly<{
-    products: Readonly<Record<string, () => Promise<{ default: ScreenRuleModule }>>>;
-    tenants: Readonly<Record<string, () => Promise<{ default: ScreenRuleModule }>>>;
+    apply: ScreenRule['apply'];
+    components?: ComponentConfiguration;
 }>;
 
-/** Prepare only authored rules, once when their lazy module is evaluated. */
-export function defineScreenRules(
+/** Prefix screen-local component IDs once, when the lazy override module is evaluated. */
+export function prefixComponents(
     screenId: string,
-    rules: readonly ScreenRule[],
-): ScreenRuleModule {
-    const first = rules[0]?.when;
-    const kind = first?.productId ? 'products' : 'tenants';
-    const owner = first?.productId ?? first?.tenantId ?? first?.tenantGroup;
-    if (!owner) throw Error('Empty or unscoped screen rule module: ' + screenId);
-    const index = new Map<string, PreparedScreenRule>();
-    for (const rule of rules) {
-        const { when, apply } = rule;
-        const tenantId = when.tenantId ?? when.tenantGroup;
-        const productId = when.productId;
-        if (
-            (when.tenantId && when.tenantGroup) ||
-            (kind === 'products' && productId !== owner) ||
-            (kind === 'tenants' && (productId !== undefined || tenantId !== owner))
-        )
-            throw Error('Invalid screen rule ownership: ' + owner);
-        const key = configurationKey(tenantId, productId);
-        if (index.has(key)) throw Error('Duplicate screen override: ' + screenId + '/' + key);
-        if (apply.formComponents) componentTreeIds(apply.formComponents, apply.events);
-        if (apply.summaryFields) summaryFieldIds(apply.summaryFields);
-        const components = apply.components
-            ? Object.fromEntries(
-                  Object.entries(apply.components)
-                      .filter(([, value]) => value !== undefined)
-                      .map(([id, value]) => [screenId + '.' + id, value!]),
-              )
-            : undefined;
-        // The authored graph is module-owned, data-only and shared by reference.
-        index.set(key, freezeDefinition({ ...rule, tenantId, productId, components }));
-    }
-    return Object.freeze({
-        screenId,
-        kind,
-        owner,
-        rules: Object.freeze([...index.values()]),
-        get: (key: string) => index.get(key),
-    });
+    components: ScreenOverride['components'],
+): ComponentConfiguration | undefined {
+    return components
+        ? Object.fromEntries(
+              Object.entries(components)
+                  .filter(([, value]) => value !== undefined)
+                  .map(([id, value]) => [screenId + '.' + id, value!]),
+          )
+        : undefined;
+}
+
+/** Prepare one authored override; the generated index supplies its scope from the file name. */
+export function defineScreenOverride(
+    screenId: string,
+    apply: ScreenRule['apply'],
+): ScreenOverrideModule {
+    if (apply.formComponents) componentTreeIds(apply.formComponents, apply.events);
+    if (apply.summaryFields) summaryFieldIds(apply.summaryFields);
+    const components = prefixComponents(screenId, apply.components);
+    // The authored graph is module-owned, data-only and shared by reference.
+    return freezeDefinition({ screenId, apply, ...(components ? { components } : {}) });
 }
 
 export type ProductSlot = Readonly<{ id: string; rendererSuffix: string }>;
@@ -137,6 +118,8 @@ export function defineScreenMetadata<
     fields?: Readonly<Record<string, { children: readonly ConfiguredComponent[] }>>;
     /** JSX-owned presentation targets that belong to a composed section or screen action. */
     presentationOwners?: Readonly<Record<string, readonly string[]>>;
+    /** Component ID prefix that shared section variants use for this screen's fields. */
+    sectionFields?: 'field' | 'row';
     /** Fixed common elements of standalone or completion screens. */
     fixedComponents?: readonly ComposedSection[];
     resolveEvents?: (

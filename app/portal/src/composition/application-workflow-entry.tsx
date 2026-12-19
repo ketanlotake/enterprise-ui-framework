@@ -41,6 +41,7 @@ export function ApplicationWorkflowEntry({
                     model: checkpoint.model,
                 }
             }
+            journey={configuration.journey}
             initialView={composeApplicationScreen(configuration.screen)}
             transitionAction={advanceApplication.bind(null, context.tenantId, context.productId)}
         />

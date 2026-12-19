@@ -18,6 +18,7 @@ export default defineScreenMetadata({
         SUBMIT: { handler: 'submit', loading: 'screen' },
     } as const,
     sharedComponents: applicationSharedComponents,
+    sectionFields: 'row',
     presentationOwners: {
         ...Object.fromEntries(
             Object.values(confirmationCommonComponents).map(({ id, children }) => [

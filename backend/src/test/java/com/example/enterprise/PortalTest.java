@@ -36,6 +36,9 @@ class PortalTest {
         org.junit.jupiter.api.Assertions.assertTrue(
                 metadata.policy("delta-12", "health").fields().isEmpty());
         org.junit.jupiter.api.Assertions.assertFalse(metadata.supports("delta-33", "life"));
+        org.junit.jupiter.api.Assertions.assertEquals(
+                java.util.List.of("A101", "A102", "A103"),
+                java.util.List.copyOf(life.journey().values()));
     }
 
     static final String SECRET = "local-backend-secret-change-before-use";

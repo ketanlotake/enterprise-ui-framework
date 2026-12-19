@@ -1,0 +1,14 @@
+{
+  "name": "sections",
+  "sourceRoot": "app/sections",
+  "projectType": "library",
+  "tags": ["scope:shared", "type:foundation", "owner:development"],
+  "targets": {
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "eslint \"app/sections/**/*.ts\""
+      }
+    }
+  }
+}

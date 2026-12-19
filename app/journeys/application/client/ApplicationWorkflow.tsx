@@ -40,7 +40,11 @@ import {
     type PremiumCalculationService,
     type PremiumCalculationState,
 } from '#app/journeys/application/model.tsx';
-import { APPLICATION_SCREEN_IDS, SCREEN_IDS } from '#app/screens/catalogue/identities.ts';
+import {
+    applicationJourney,
+    journeyScreen,
+    type ApplicationJourney,
+} from '#app/journeys/application/definition/journey.ts';
 import { Alert, Box, Button } from '@mui/material';
 import { LoadingState } from '#framework/layout-primitives/index.tsx';
 export {
@@ -84,21 +88,24 @@ export function ApplicationWorkflow({
     initialCheckpoint,
     transitionAction,
     calculatePremium,
+    journey: steps = applicationJourney,
 }: {
     workspace: AppContext;
     initialView: ReactNode;
     initialCheckpoint?: WorkflowViewCheckpoint;
     transitionAction: (input: WorkflowTransition) => Promise<unknown>;
     calculatePremium?: PremiumCalculationService;
+    /** The scope's resolved journey; the base journey when no variant applies. */
+    journey?: ApplicationJourney;
 }) {
     const [journey, setJourney] = useState<Journey>(() => ({
         navigation: initialCheckpoint
-            ? restoreApplication(initialCheckpoint)
+            ? restoreApplication(initialCheckpoint, steps)
             : startApplication<ApplicationInput>(),
-        screenId: initialCheckpoint?.screenId ?? SCREEN_IDS.registration,
+        screenId: initialCheckpoint?.screenId ?? journeyScreen(steps, 'registration'),
         view: initialView,
         draft:
-            initialCheckpoint?.screenId === SCREEN_IDS.registration
+            initialCheckpoint?.screenId === journeyScreen(steps, 'registration')
                 ? initialCheckpoint.model
                 : undefined,
     }));
@@ -203,7 +210,10 @@ export function ApplicationWorkflow({
             validateCommittedDestination(result, {
                 workflowId: current.id,
                 version: current.version,
-                targets: event.screenId === undefined ? APPLICATION_SCREEN_IDS : [event.screenId],
+                targets:
+                    event.screenId === undefined
+                        ? steps.steps.map((step) => step.screen)
+                        : [event.screenId],
                 requireReceipt: action === 'SUBMIT',
             });
             // Check the acknowledged destination's business-state prerequisites before
@@ -220,8 +230,9 @@ export function ApplicationWorkflow({
                 navigation,
                 committedEvent,
                 result.screenId,
+                steps,
             );
-            const committedNavigation = restoreApplication(result);
+            const committedNavigation = restoreApplication(result, steps);
             if (
                 expectedNavigation.review.step !== committedNavigation.review.step ||
                 expectedNavigation.showReceiptDetails !== committedNavigation.showReceiptDetails ||
@@ -240,7 +251,10 @@ export function ApplicationWorkflow({
                 view: destination as ReactNode,
                 receiptId: result.receiptId,
                 navigation: committedNavigation,
-                draft: result.screenId === SCREEN_IDS.registration ? result.model : undefined,
+                draft:
+                    result.screenId === journeyScreen(steps, 'registration')
+                        ? result.model
+                        : undefined,
             };
         } catch (error) {
             setUncertain(Boolean(pending.current));
@@ -288,6 +302,7 @@ export function ApplicationWorkflow({
         <WorkflowSessionProvider
             value={{
                 workspace,
+                journey: steps,
                 navigation,
                 screenId,
                 draft,

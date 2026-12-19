@@ -12,3 +12,5 @@ export const tenantDefinitions = Object.freeze({
     delta,
     ...deltaSubtenants,
 } as const satisfies Readonly<Record<string, TenantDefinition>>);
+/** Named tenant groups with explicit members; a group name can be used as a file scope. */
+export const tenantGroups: Readonly<Record<string, readonly string[]>> = Object.freeze({});

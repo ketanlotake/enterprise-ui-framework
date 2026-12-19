@@ -7,6 +7,8 @@ export const productRegistrations = Object.freeze({ life, health } as const sati
     ProductDefinition
 >);
 export type ProductId = keyof typeof productRegistrations;
+/** Named product groups; a group name can be used as an override or variant file scope. */
+export const productGroups: Readonly<Record<string, readonly ProductId[]>> = Object.freeze({});
 // Enumerating every registered key establishes a complete policy record without a narrowing cast from fromEntries.
 const policies = {} as Record<ProductId, ProductDefinition['businessRules']>;
 for (const id of Object.keys(productRegistrations) as ProductId[])

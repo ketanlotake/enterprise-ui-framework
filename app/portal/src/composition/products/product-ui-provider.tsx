@@ -17,6 +17,7 @@ import type {
     PremiumCalculationService,
 } from '#app/journeys/application/model.tsx';
 import type { ComponentConfiguration } from '#framework/configuration/index.ts';
+import type { ApplicationJourney } from '#app/journeys/application/definition/journey.ts';
 import { useCallback, type ReactNode } from 'react';
 import { scopeKey, type AppContext, type ProductId } from '#app/configuration/scope.ts';
 type ProductUiScope = Readonly<Pick<AppContext, 'tenantId' | 'productId'>>;
@@ -82,6 +83,7 @@ export function createProductUiProvider(definition: ProductUiDefinition) {
         initialCheckpoint,
         transitionAction,
         calculatePremium,
+        journey,
     }: {
         ctx: AppContext;
         presentation: ProductPresentation;
@@ -89,6 +91,7 @@ export function createProductUiProvider(definition: ProductUiDefinition) {
         initialCheckpoint?: WorkflowViewCheckpoint;
         transitionAction: (input: WorkflowTransition) => Promise<unknown>;
         calculatePremium?: PremiumCalculationService;
+        journey?: ApplicationJourney;
     }) {
         const { tenantId, productId } = ctx;
         const bind = useCallback(
@@ -106,6 +109,7 @@ export function createProductUiProvider(definition: ProductUiDefinition) {
                     initialCheckpoint={initialCheckpoint}
                     transitionAction={transitionAction}
                     calculatePremium={calculatePremium}
+                    journey={journey}
                 />
             </ProductBindingProvider>
         );

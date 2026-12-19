@@ -26,7 +26,13 @@ public final class ConfigurationMetadata {
             Integer precision) {}
 
     public record Policy(
-            Set<String> coverageOptions, boolean employerRequired, List<Field> fields) {}
+            Set<String> coverageOptions,
+            boolean employerRequired,
+            List<Field> fields,
+            Map<String, String> journey) {}
+
+    /** Persisted workflow stages, in order; the screen for each comes from the journey. */
+    public static final List<String> STAGES = List.of("registration", "confirmation", "completion");
 
     private final Map<Key, Policy> policies;
 
@@ -70,12 +76,18 @@ public final class ConfigurationMetadata {
                                 decimal(p, q + "max"),
                                 integer(p, q + "precision")));
             }
+            var journey = new LinkedHashMap<String, String>();
+            for (String stage : STAGES)
+                journey.put(stage, required(p, prefix + "journey." + stage));
+            if (new HashSet<>(journey.values()).size() != STAGES.size())
+                throw new IllegalArgumentException("Duplicate journey screen: " + key);
             if (entries.putIfAbsent(
                             key,
                             new Policy(
                                     coverage,
                                     flag(p, prefix + "employerRequired"),
-                                    List.copyOf(fields)))
+                                    List.copyOf(fields),
+                                    Collections.unmodifiableMap(journey)))
                     != null) throw new IllegalArgumentException("Duplicate policy scope: " + key);
         }
         policies = Map.copyOf(entries);

@@ -2,6 +2,7 @@ import { tenantPath, supportsScope, type TenantId, type ProductId } from './scop
 import { tenantCatalogue } from './catalogue/index.ts';
 import { resolvePolicy, type EffectivePolicy } from './catalogue/policy.ts';
 import { resolveScreenConfiguration } from './catalogue/screen-resolver.ts';
+import { resolveApplicationJourney } from './catalogue/journey-resolver.ts';
 import type { TemplateScreenId } from './catalogue/contracts.ts';
 import {
     APPLICATION_SCREEN_IDS,
@@ -48,14 +49,18 @@ export async function resolveApplicationEntry(
     if (!supportsScope(tenantId, productId)) throw Error('Unknown configuration scope');
     const ancestry = tenantPath(tenantId);
     // Start active-screen rule loading before the independent synchronous policy work.
-    const [screen, policy] = await Promise.all([
+    const [screen, policy, journey] = await Promise.all([
         resolveApplicationScreen(scope, screenId),
         Promise.resolve().then(() => resolvePolicy(tenantCatalogue, tenantId, productId, ancestry)),
+        resolveApplicationJourney(scope, ancestry),
     ]);
+    if (!journey.steps.some((step) => step.screen === screenId))
+        throw Error('Screen is not part of this journey');
     return Object.freeze({
         scope: Object.freeze({ tenantId, productId }),
         ancestry,
         policy,
+        journey,
         screen,
     });
 }

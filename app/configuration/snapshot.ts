@@ -13,6 +13,7 @@ import type { ProductId, TenantId } from './scope.ts';
 import type { EffectivePolicy } from './catalogue/policy.ts';
 import type { TemplateScreenId } from './catalogue/contracts.ts';
 import type { ApplicationScreenId } from '#app/screens/catalogue/identities.ts';
+import type { ApplicationJourney } from '#app/journeys/application/definition/journey.ts';
 export type ConfigurationScope = Readonly<{ tenantId: TenantId; productId: ProductId }>;
 import type { screenMetadata } from '#app/screens/catalogue/catalogue.server.ts';
 export type PresentationElement = Readonly<{ id: string; presentation: ComponentPresentation }>;
@@ -52,6 +53,8 @@ export type ApplicationEntryConfiguration = Readonly<{
     scope: ConfigurationScope;
     ancestry: readonly string[];
     policy: EffectivePolicy;
+    /** The scope's resolved journey steps; serializable and small. */
+    journey: ApplicationJourney;
     screen: ActiveScreenConfiguration;
 }>;
 

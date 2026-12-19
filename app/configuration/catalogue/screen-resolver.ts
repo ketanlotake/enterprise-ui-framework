@@ -11,9 +11,9 @@ import {
 import type { ScreenSection, ScreenConfiguration, PresentationElement } from '../snapshot.ts';
 import {
     screenMetadata,
-    loadScreenRules,
     type PreparedScreenRule,
 } from '#app/screens/catalogue/catalogue.server.ts';
+import { loadScreenRules } from './scope-rules.ts';
 import { tenantPath, supportsScope, type TenantId, type ProductId } from '../scope.ts';
 import { templateDefinitions, type TemplateScreenId } from './contracts.ts';
 import { resolveScreenComposition, resolveSharedComponents } from './composition.ts';

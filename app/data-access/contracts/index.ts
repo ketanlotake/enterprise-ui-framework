@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { isTenant, PRODUCTS } from '#app/configuration/scope.ts';
+import { APPLICATION_SCREEN_IDS } from '#app/screens/catalogue/identities.ts';
+import { applicationJourney, journeyScreen } from '#app/journeys/application/definition/journey.ts';
 // Runtime validation complements generated OpenAPI compile-time types.
 export const contextSchema = z.object({
     tenantId: z.string().refine(isTenant, 'Unknown tenant'),
@@ -22,14 +24,14 @@ export const workflowTransitionSchema = z.object({
     version: z.number().int().nonnegative(),
     action: z.enum(['NEXT', 'BACK', 'SUBMIT', 'VIEW_DETAILS', 'BACK_TO_COMPLETION']),
     data: applicationSchema.optional(),
-    requestedScreenId: z.enum(['A101', 'A102', 'A103']).optional(),
+    requestedScreenId: z.enum(APPLICATION_SCREEN_IDS).optional(),
 });
 export type WorkflowTransition = z.infer<typeof workflowTransitionSchema>;
 export const workflowAcknowledgementSchema = z
     .object({
         workflowId: z.uuid(),
         version: z.number().int().positive(),
-        screenId: z.enum(['A101', 'A102', 'A103']),
+        screenId: z.enum(APPLICATION_SCREEN_IDS),
         receiptId: z.string().min(1).nullable().optional(),
         payment: z.enum(['monthly', 'annual']),
     })
@@ -46,8 +48,9 @@ export const workflowCheckpointSchema = workflowAcknowledgementSchema
         ({ payment, model, screenId, receiptId }) =>
             payment === model.payment &&
             (receiptId == null || Boolean(receiptId.trim())) &&
-            (screenId !== 'A103' || Boolean(receiptId)) &&
-            (screenId !== 'A101' || !receiptId),
+            // Base journey check; scope journeys are re-checked when the workflow restores.
+            (screenId !== journeyScreen(applicationJourney, 'completion') || Boolean(receiptId)) &&
+            (screenId !== journeyScreen(applicationJourney, 'registration') || !receiptId),
         'Invalid persisted workflow state',
     );
 export type WorkflowCheckpoint = z.infer<typeof workflowCheckpointSchema>;

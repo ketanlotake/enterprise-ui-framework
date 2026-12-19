@@ -215,6 +215,7 @@ export function ConfirmationEntry({
                 state,
                 dispatch: session.dispatch,
                 submit: session.submit,
+                journey: session.journey,
                 submissionUnconfirmed: session.navigation.submissionUnconfirmed,
                 sections,
                 screenActions: configuration.screenActions,

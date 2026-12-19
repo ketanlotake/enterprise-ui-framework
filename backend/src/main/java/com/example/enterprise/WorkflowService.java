@@ -46,12 +46,17 @@ public class WorkflowService {
     private final JdbcTemplate jdbc;
     private final ObjectMapper mapper;
     private final ApplicationService applications;
+    private final ConfigurationMetadata metadata;
 
     public WorkflowService(
-            JdbcTemplate jdbc, ObjectMapper mapper, ApplicationService applications) {
+            JdbcTemplate jdbc,
+            ObjectMapper mapper,
+            ApplicationService applications,
+            ConfigurationMetadata metadata) {
         this.jdbc = jdbc;
         this.mapper = mapper;
         this.applications = applications;
+        this.metadata = metadata;
         jdbc.execute(
                 """
                 create table if not exists application_workflow (
@@ -85,18 +90,17 @@ public class WorkflowService {
         return new ResponseStatusException(HttpStatus.CONFLICT, "Workflow state conflict");
     }
 
-    private static String screen(String step) {
-        return switch (step) {
-            case "registration" -> "A101";
-            case "confirmation", "details" -> "A102";
-            case "completion" -> "A103";
-            default -> throw new IllegalStateException("Unknown workflow step");
-        };
+    /** The scope's journey (generated from TypeScript) names the screen for each stage. */
+    private String screen(Context ctx, String step) {
+        String stage = step.equals("details") ? "confirmation" : step;
+        String screen = metadata.policy(ctx.tenantId(), ctx.productId()).journey().get(stage);
+        if (screen == null) throw new IllegalStateException("Unknown workflow step");
+        return screen;
     }
 
-    private static void requireEligibleDestination(Transition request, String step) {
+    private void requireEligibleDestination(Context ctx, Transition request, String step) {
         if (request.requestedScreenId() != null
-                && !request.requestedScreenId().equals(screen(step)))
+                && !request.requestedScreenId().equals(screen(ctx, step)))
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "Ineligible workflow destination");
     }
@@ -127,7 +131,7 @@ public class WorkflowService {
         return new Acknowledgement(
                 workflowId,
                 saved.version(),
-                screen(saved.step()),
+                screen(ctx, saved.step()),
                 saved.receiptId(),
                 model.payment(),
                 model);
@@ -162,7 +166,7 @@ public class WorkflowService {
         if (old == null) {
             if (request.version() != 0 || action != Action.NEXT) throw conflict();
             applications.validate(ctx, request.data());
-            requireEligibleDestination(request, "confirmation");
+            requireEligibleDestination(ctx, request, "confirmation");
             try {
                 jdbc.update(
                         """
@@ -181,7 +185,7 @@ public class WorkflowService {
             return new Acknowledgement(
                     request.workflowId(),
                     1,
-                    "A102",
+                    screen(ctx, "confirmation"),
                     null,
                     request.data().payment(),
                     request.data());
@@ -190,12 +194,12 @@ public class WorkflowService {
         if (old.version() - 1 == request.version()
                 && old.lastAction().equals(action.name())
                 && (action != Action.NEXT || decode(old.payload()).equals(request.data()))) {
-            requireEligibleDestination(request, old.step());
+            requireEligibleDestination(ctx, request, old.step());
             ApplicationInput saved = decode(old.payload());
             return new Acknowledgement(
                     request.workflowId(),
                     old.version(),
-                    screen(old.step()),
+                    screen(ctx, old.step()),
                     old.receiptId(),
                     saved.payment(),
                     saved);
@@ -231,7 +235,7 @@ public class WorkflowService {
                 step = "completion";
             }
         }
-        requireEligibleDestination(request, step);
+        requireEligibleDestination(ctx, request, step);
         long version = old.version() + 1;
         jdbc.update(
                 """
@@ -252,6 +256,6 @@ public class WorkflowService {
                 ctx.userId(),
                 id);
         return new Acknowledgement(
-                request.workflowId(), version, screen(step), receipt, data.payment(), data);
+                request.workflowId(), version, screen(ctx, step), receipt, data.payment(), data);
     }
 }

@@ -1,5 +1,6 @@
 import { screenPresentation } from '#app/configuration/snapshot.ts';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import { resolveApplicationConfiguration } from '#app/tests/configuration-fixture.ts';
 import assert from 'node:assert/strict';
 import { resolveComposition } from '#framework/configuration/composition.ts';
@@ -451,7 +452,7 @@ import {
     resolvePageConfiguration,
     resolvePresentation,
 } from '#app/configuration/index.ts';
-import { loadAllScreenRules, loadScreenRules } from '#app/screens/catalogue/catalogue.server.ts';
+import { loadAllScreenRules, loadScreenRules } from '#app/configuration/catalogue/scope-rules.ts';
 import { lifeDesignFields, policySummaryFields } from '#app/products/life/metadata.ts';
 import { lifeDesignDefaults } from '#app/products/life/client/model.ts';
 test('screen indexes match independent unindexed descriptor resolution for every scope', async () => {
@@ -1265,7 +1266,13 @@ test('journey entry and transitions resolve only one screen and preserve scoped 
     const scope = { tenantId: 'delta-12', productId: 'life' } as const;
     const entry = await resolveApplicationEntry(scope);
     const full = await resolveApplicationConfiguration(scope);
-    assert.deepEqual(Object.keys(entry).sort(), ['ancestry', 'policy', 'scope', 'screen']);
+    assert.deepEqual(Object.keys(entry).sort(), [
+        'ancestry',
+        'journey',
+        'policy',
+        'scope',
+        'screen',
+    ]);
     assert.equal(entry.screen.screenId, 'A101');
     assert.deepEqual(entry.screen, await resolveApplicationScreen(scope, 'A101'));
     assert.deepEqual(
@@ -1718,8 +1725,10 @@ test('prepared rule modules reuse immutable authored fragments across concurrent
         loadScreenRules('A101', child, tenantPath(child.tenantId)),
     ]);
     assert.notEqual(first, second);
-    assert.equal(first[0], second[0]);
-    assert.equal(first[0], scoped[0]);
+    // Authored fragments are prepared once by their lazy module and shared by reference.
+    assert.equal(first[0]!.apply, second[0]!.apply);
+    assert.equal(first[0]!.apply, scoped[0]!.apply);
+    assert.equal(first[0]!.components, scoped[0]!.components);
     const rule = first[0]!;
     assert.ok(Object.isFrozen(rule));
     assert.ok(Object.isFrozen(rule.apply));
@@ -1753,21 +1762,70 @@ test('prepared rule modules reuse immutable authored fragments across concurrent
     assert.equal(results[2]!.dynamicComponents.at(-1)?.renderer, 'coverage.health.delta20');
 });
 
-test('rule module preparation rejects duplicate scopes and mixed ownership', async () => {
-    const { defineScreenRules } = await import('#app/screens/catalogue/contracts.ts');
-    const rule = { when: { productId: 'product' }, apply: {} };
-    assert.throws(() => defineScreenRules('Example', [rule, rule]), /Duplicate/);
-    assert.throws(
-        () => defineScreenRules('Example', [rule, { when: { productId: 'other' }, apply: {} }]),
-        /ownership/,
+test('file-name scopes parse strictly and order least specific first', async () => {
+    const { createScopeVocabulary, parseScopeName, scopeNameChain } =
+        await import('#app/configuration/scope-names.ts');
+    const vocabulary = createScopeVocabulary({
+        tenants: { parent: {}, child: { parentId: 'parent' }, other: {} },
+        products: ['life', 'term'],
+        tenantGroups: { partners: ['other'] },
+        productGroups: { protection: ['life', 'term'] },
+    });
+    assert.deepEqual(parseScopeName('life', vocabulary), { productId: 'life' });
+    assert.deepEqual(parseScopeName('parent', vocabulary), { tenantGroup: 'parent' });
+    assert.deepEqual(parseScopeName('child.life', vocabulary), {
+        tenantId: 'child',
+        productId: 'life',
+    });
+    assert.deepEqual(parseScopeName('partners.protection', vocabulary), {
+        tenantGroup: 'partners',
+        productGroup: 'protection',
+    });
+    for (const name of ['unknown', 'life.parent', 'parent.child', 'a.b.c'])
+        assert.throws(() => parseScopeName(name, vocabulary), /Unknown scope/);
+    assert.deepEqual(
+        scopeNameChain({ tenantId: 'child', productId: 'life' }, ['parent', 'child'], vocabulary),
+        [
+            'protection',
+            'life',
+            'parent',
+            'parent.protection',
+            'parent.life',
+            'child',
+            'child.protection',
+            'child.life',
+        ],
     );
     assert.throws(
         () =>
-            defineScreenRules('Example', [
-                { when: { tenantId: 'one', tenantGroup: 'one' }, apply: {} },
-            ]),
-        /ownership/,
+            createScopeVocabulary({
+                tenants: { life: {} },
+                products: ['life'],
+                tenantGroups: {},
+                productGroups: {},
+            }),
+        /distinct/,
     );
+    const { defineScreenOverride } = await import('#app/screens/catalogue/contracts.ts');
+    const override = defineScreenOverride('Example', {
+        components: { 'field.name': { label: 'N' } },
+    });
+    assert.deepEqual(override.components, { 'Example.field.name': { label: 'N' } });
+    assert.ok(Object.isFrozen(override.apply));
+});
+
+test('a shared section variant applies to every screen that shows the section', async () => {
+    const scope = { tenantId: 'delta-03', productId: 'health' } as const;
+    const [registration, confirmation] = await Promise.all([
+        resolveApplicationScreen(scope, 'A101'),
+        resolveApplicationScreen(scope, 'A102'),
+    ]);
+    const input = screenPresentation(registration)['A101.field.agentCode'];
+    const review = screenPresentation(confirmation)['A102.row.agentCode'];
+    assert.equal(input?.label, 'Advisor code');
+    assert.equal(review?.label, 'Advisor code');
+    const alpha = await resolveApplicationScreen({ tenantId: 'alpha', productId: 'life' }, 'A101');
+    assert.equal(screenPresentation(alpha)['A101.field.agentCode'], undefined);
 });
 
 test('shared application components are separate from sections and support scoped replacement', async () => {
@@ -2116,4 +2174,40 @@ test('derived presentation includes chrome, shared, component button, summary an
         'A101.row.example': presentation,
         'A101.action.next': presentation,
     });
+});
+
+test('the application journey is data shared by the workflow, the entry and the backend export', async () => {
+    const { applicationJourney, applyJourneyVariants, defineJourneyVariant, journeyScreen } =
+        await import('#app/journeys/application/definition/journey.ts');
+    const { resolveApplicationJourney } =
+        await import('#app/configuration/catalogue/journey-resolver.ts');
+    assert.deepEqual(
+        applicationJourney.steps.map(({ stage, screen }) => [stage, screen]),
+        [
+            ['registration', 'A101'],
+            ['confirmation', 'A102'],
+            ['completion', 'A103'],
+        ],
+    );
+    assert.equal(applyJourneyVariants(applicationJourney, []), applicationJourney);
+    assert.equal(
+        await resolveApplicationJourney({ tenantId: 'delta-12', productId: 'life' }, [
+            'delta',
+            'delta-12',
+        ]),
+        applicationJourney,
+    );
+    assert.throws(
+        () =>
+            applyJourneyVariants(applicationJourney, [
+                defineJourneyVariant('application', [{ replace: 'A103', with: 'A102' }]),
+            ]),
+        /already uses/,
+    );
+    assert.throws(() => defineJourneyVariant('application', []), /Empty/);
+    assert.equal(journeyScreen(applicationJourney, 'completion'), 'A103');
+    const entry = await resolveApplicationEntry({ tenantId: 'alpha', productId: 'life' });
+    assert.equal(entry.journey, applicationJourney);
+    const properties = readFileSync('backend/generated/configuration.properties', 'utf8');
+    assert.match(properties, /^scope\.0\.journey\.completion=A103$/m);
 });

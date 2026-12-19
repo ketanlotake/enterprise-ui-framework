@@ -28,6 +28,7 @@ import {
     type SharedComponentRenderer,
 } from '#app/templates/index.tsx';
 import { tenantPath } from '#app/configuration/scope.ts';
+import type { ApplicationJourney } from '#app/journeys/application/definition/journey.ts';
 import { applicationProgress } from './workflow';
 import {
     configuredDefaults,
@@ -59,6 +60,7 @@ export type ConfirmationInput = {
     submissionUnconfirmed?: boolean;
     dispatch: (event: ApplicationEvent<ApplicationInput>) => Promise<void>;
     submit: (screenId?: ApplicationScreenId) => Promise<{ id: string }>;
+    journey: ApplicationJourney;
 };
 export type CompletionInput = {
     variant: ApplicationVariant;
@@ -211,6 +213,8 @@ export function premiumCalculationKey(input: unknown): string | undefined {
 /** Mounted journey state shared with the active screen, not server configuration. */
 export type ApplicationSession = {
     workspace: AppContext;
+    /** The scope's resolved journey steps. */
+    journey: ApplicationJourney;
     navigation: ApplicationNavigation<ApplicationInput>;
     screenId: ApplicationScreenId;
     draft?: Readonly<ApplicationInput>;
@@ -311,7 +315,7 @@ export function ApplicationSharedRegion({
         workflow: {
             step: session.navigation.review.step,
             screenId,
-            stages: applicationProgress(session.navigation),
+            stages: applicationProgress(session.navigation, session.journey),
             showReceiptDetails: session.navigation.showReceiptDetails,
         },
     };
