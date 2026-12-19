@@ -51,7 +51,7 @@ workspace/screens/
     contracts.ts
 ```
 
-The common screen descriptor contains no product/tenant rule imports. A101 common field and action definitions live in its own common/configuration.ts. Shared data-only descriptors remain in the screens foundation; shared executable helpers have a nested feature project. The catalogue holds only references and contracts. A small screen-local loader manifest registers only existing rule files using literal lazy imports. Product modules own all product-specific rules, including tenant-product conditions. Tenant modules own product-independent rules. No empty files are required. Data-only descriptors and manifests stay in the screen-metadata foundation project; executable screen code stays in nested feature projects. The catalogue assembles base descriptors and lazy loader references only. Screen-local descriptors such as registration actions and panel fields are consumed directly from their owner by the screen composer; they are not catalogue exports.
+The common screen descriptor contains no product/tenant rule imports. A101 common field and action definitions live in its own common/configuration.ts. Shared data-only descriptors remain in the screens foundation; shared executable helpers have a nested feature project. The catalogue holds only references and contracts. A small screen-local loader manifest registers only existing rule files using literal lazy imports. Product modules own all product-specific rules, including tenant-product conditions. Tenant modules own product-independent rules. No empty files are required. Data-only descriptors and manifests stay in the screen-metadata foundation project; executable screen code stays in nested feature projects. The catalogue assembles base descriptors and lazy loader references. Rule modules use `defineScreenRules(identity.id, [...])` to prepare their finite immutable indexes at module initialization; the helper takes ownership of the authored data-only graph. Screen-local descriptors such as registration actions and panel fields are consumed directly from their owner by the screen composer; they are not catalogue exports.
 
 ## Architecture selection
 
@@ -75,7 +75,7 @@ An exact tenant selector matches only that tenant. A tenantGroup selector explic
 
 ## Runtime
 
-The authorized request provides screen, product and tenant identity. The existing manager loads only the screen's product module and registered tenant-group/tenant modules, evaluates selectors, and composes matching fragments with the common screen descriptor. Dynamic imports use build-time-known paths; user input never constructs a filesystem path. Resolved snapshots remain request-local and serializable. Runtime form and API-response rules use the existing conditional presentation mechanism. A101 now transports common and dynamic section descriptors; RegistrationEntry assembles the React sections in the client. Common START, NEXT and CLEAR bindings select registered handlers.
+The authorized request provides screen, product and tenant identity. The stateless resolver loads only the screen's product module and registered tenant-group/tenant modules, selects shared immutable rule references in scope order, and composes matching fragments with the common screen descriptor. Component-only validation avoids full-screen resolution. Dynamic imports use build-time-known paths; user input never constructs a filesystem path. Resolved snapshots remain request-local and serializable. Runtime form and API-response rules use the existing conditional presentation mechanism. A101 now transports common and dynamic section descriptors; RegistrationEntry assembles the React sections in the client. Common START, NEXT and CLEAR bindings select registered handlers.
 
 The compiler deliberately loads all rule modules, validates ownership, scope, components, templates and composition and resolves all combinations with the same runtime loader. Backend artifacts, eligibility and policy contracts are unchanged.
 
@@ -85,7 +85,7 @@ Registration-specific Life bindings and Health coverage renderers live under A10
 
 ## Developer workflow
 
-Add only the rule files needed for a screen. Register a literal lazy import in its local rules.server.ts, and for a new screen register the manifest in the screen catalogue. Run verify:config, verify:config-boundary, verify:layout, typecheck, test:core, test and build. The architecture review also runs configuration and ownership gates. No separate configuration API or rule engine is introduced.
+Add only the rule files needed for a screen. Export rules with `defineScreenRules(identity.id, [...])` from the screen-local module, not a raw array. Do not mutate the data-only rules or shared descriptors after definition. Register a literal lazy import in its local rules.server.ts, and for a new screen register the manifest in the screen catalogue. Run verify:config, verify:config-boundary, verify:layout, typecheck, test:core, test and build. The architecture review also runs configuration and ownership gates. No separate configuration API or rule engine is introduced.
 
 ## Configured output summaries
 
@@ -94,3 +94,5 @@ A101 and A102 Life rules explicitly import the same policySummaryFields from sha
 ## Configuration performance
 
 Keep static scope indexes and precomputed ancestry. Reactive rule selection groups applicable rules into scope-ranked buckets in one pass, preserving authored order within each rank and avoiding a comparison sort on every evaluation. For R rules and ancestry depth D, selection and ordering take O(R + D) work and temporary space, excluding condition evaluation and patch merging. Option intersections use sets while preserving the incoming option order. Ancestry paths are built with append and reverse rather than repeated front insertion. These changes do not cache form facts, backend responses, authorization decisions or resolved screen results. The core regression checks precedence, stable same-scope order and exclusion of unrelated scopes. No latency improvement is claimed without measurement.
+
+See [ADR-029](decisions/ADR-029.md) for module initialization, structural sharing and the request-specific execution lifecycle.

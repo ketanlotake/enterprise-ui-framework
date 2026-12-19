@@ -12,7 +12,7 @@ Development mode compiles routes on demand; measure production output instead. R
 - Workspace chooser links disable automatic bulk prefetch and request route prefetch only on pointer hover or keyboard focus, throttled per link for 30 seconds. No blanket prefetch of the tenant/product matrix.
 - Registration tabbed layouts initially mount only the active tab body, keep visited bodies mounted, and reveal all on invalid review. React Hook Form defaults and Zod validation remain A101-owned; ordinary accordion input mounting is unchanged for safety.
 - Life design condition rendering subscribes only to course, currency, premium method and receipt currency instead of all fields. UI appearance unchanged.
-- Framework owns screen lifecycle and request timing. Workspace owns screen composers and tab mounting. Static TypeScript snapshots are resolved before rendering.
+- Framework owns screen lifecycle and request timing. Workspace owns screen composers and tab mounting. Static TypeScript snapshots are resolved before rendering. Rule modules prepare immutable indexes once; repeated requests share source references and product base plans. See [ADR-029](decisions/ADR-029.md) for the isolated warm resolver benchmark (not an HTTP or browser measurement).
 
 ## Measurements and budgets
 

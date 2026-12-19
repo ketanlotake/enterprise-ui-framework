@@ -1,87 +1,75 @@
 import {
-    resolveComponentConfiguration,
-    resolveTemplateConfiguration,
+    mergeComponentConfiguration,
+    mergeTemplateConfiguration,
     mergeDeclarativePresentation,
-    selectScopedLayers,
     componentTreeIds,
 } from '#framework/configuration';
+import { loadScreenRules, type PreparedScreenRule } from '#workspace/screen-metadata';
 import { tenantPath, supportsScope, type TenantId, type ProductId } from '../scope.ts';
 import { templateDefinitions, type TemplateScreenId } from './contracts.ts';
-import { loadConfigurationForScreen } from './layers.ts';
 import { resolveScreenComposition } from './composition.ts';
 export { templateDefinitions, type TemplateScreenId };
 
-/** Resolve one validated tenant/product scope; results are local to each call. */
-export function createScreenResolver({
-    tenantId,
-    productId,
-}: {
-    tenantId: TenantId;
-    productId: ProductId;
-}) {
-    const scope = { tenantId, productId };
-    if (!supportsScope(tenantId, productId)) throw Error('Unknown configuration scope');
-    const ancestry = tenantPath(tenantId);
+type Scope = Readonly<{ tenantId: TenantId; productId: ProductId }>;
 
-    async function resolve(screenId: TemplateScreenId) {
-        if (!Object.hasOwn(templateDefinitions, screenId))
-            throw Error('Unknown screen: ' + screenId);
-        const templateDefinition = templateDefinitions[screenId];
-        const configurationLayers = await loadConfigurationForScreen(screenId, scope, ancestry);
-        const runtimeLayers = selectScopedLayers(configurationLayers.runtime, scope, ancestry);
-        const formComponents = runtimeLayers.flatMap((layer) => layer.formComponents ?? []);
-        componentTreeIds(formComponents);
-        // The most specific matching summary layout replaces the previous layout.
-        const summaryFields = [...runtimeLayers]
-            .reverse()
-            .find((layer) => layer.summaryFields)?.summaryFields;
-        return {
-            summaryFields,
-            components: resolveComponentConfiguration(
-                configurationLayers.components,
-                scope,
-                ancestry,
-            ),
-            presentation: mergeDeclarativePresentation(
-                runtimeLayers.flatMap((layer) => (layer.presentation ? [layer.presentation] : [])),
-            ),
-            formComponents: Object.freeze(formComponents),
-            template: resolveTemplateConfiguration(
-                configurationLayers.templates,
-                scope,
-                ancestry,
-                screenId,
-                templateDefinition.ids[0],
-                templateDefinition.ids,
-                templateDefinition.sections,
-            ),
-            composition: resolveScreenComposition(scope, ancestry, screenId, configurationLayers),
-        };
-    }
-
-    async function presentation(screenId: TemplateScreenId) {
-        return (await resolve(screenId)).components;
-    }
-
-    async function template(screenId: TemplateScreenId) {
-        return (await resolve(screenId)).template;
-    }
-
-    return { ancestry, presentation, template, resolve };
+function selectedRules(scope: Scope, screenId: TemplateScreenId) {
+    if (!supportsScope(scope.tenantId, scope.productId)) throw Error('Unknown configuration scope');
+    return loadScreenRules(screenId, scope, tenantPath(scope.tenantId));
 }
 
-export function resolvePresentation(
+function componentsFor(rules: readonly PreparedScreenRule[]) {
+    return mergeComponentConfiguration(
+        rules.flatMap((rule) => (rule.components ? [rule.components] : [])),
+    );
+}
+
+function templateFor(screenId: TemplateScreenId, rules: readonly PreparedScreenRule[]) {
+    const definition = templateDefinitions[screenId];
+    return mergeTemplateConfiguration(
+        rules.flatMap(({ apply }) => (apply.template ? [apply.template] : [])),
+        screenId,
+        definition.ids[0],
+        definition.ids,
+        definition.sections,
+    );
+}
+
+/** Stateless resolution; only immutable authored fragments are shared across calls. */
+export async function resolveScreenConfiguration(scope: Scope, screenId: TemplateScreenId) {
+    const rules = await selectedRules(scope, screenId);
+    const formComponents = rules.flatMap(({ apply }) => apply.formComponents ?? []);
+    componentTreeIds(formComponents);
+    let summaryFields: PreparedScreenRule['apply']['summaryFields'];
+    for (const { apply } of rules) if (apply.summaryFields) summaryFields = apply.summaryFields;
+    return {
+        summaryFields,
+        components: componentsFor(rules),
+        presentation: mergeDeclarativePresentation(
+            rules.flatMap(({ apply }) => (apply.presentation ? [apply.presentation] : [])),
+        ),
+        formComponents: Object.freeze(formComponents),
+        template: templateFor(screenId, rules),
+        composition: resolveScreenComposition(
+            scope.productId,
+            screenId,
+            rules.flatMap(({ apply }) => apply.composition ?? []),
+        ),
+    };
+}
+
+/** Validation needs component constraints, not template, form tree or composition. */
+export async function resolvePresentation(
     tenantId: TenantId,
     productId: ProductId,
     screenId: TemplateScreenId,
 ) {
-    return createScreenResolver({ tenantId, productId }).presentation(screenId);
+    return componentsFor(await selectedRules({ tenantId, productId }, screenId));
 }
 
-export function resolveScreenTemplate(
+export async function resolveScreenTemplate(
     tenantId: TenantId,
     productId: ProductId,
     screenId: TemplateScreenId,
 ) {
-    return createScreenResolver({ tenantId, productId }).template(screenId);
+    return templateFor(screenId, await selectedRules({ tenantId, productId }, screenId));
 }
