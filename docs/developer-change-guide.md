@@ -7,10 +7,10 @@ Start with the [architecture](architecture.md) and [A101 execution trace](a101-e
 | Change | Edit |
 | --- | --- |
 | A101 label, field default, options, layout or scoped structure | `workspace/screens/A101-information-registration/configuration.server.ts` |
-| A101 screen behavior or START | `workspace/screens/A101-information-registration/view/screen.tsx` |
-| A101 section hierarchy and renderer mapping | `workspace/screens/A101-information-registration/view/composition.tsx` |
-| A101 NEXT/CLEAR behavior | `workspace/screens/A101-information-registration/view/actions.ts` |
-| Cross-screen edit restoration | `workspace/workflows/application/runtime/workflow-actions.ts` |
+| A101 screen behavior or START | `workspace/screens/A101-information-registration/client/screen.tsx` |
+| A101 section hierarchy and renderer mapping | `workspace/screens/A101-information-registration/client/composition.tsx` |
+| A101 NEXT/CLEAR behavior | `workspace/screens/A101-information-registration/client/actions.ts` |
+| Cross-screen edit restoration | `workspace/workflows/application/client/workflow-actions.ts` |
 | Shared customer/agent/insured fields | `workspace/domains/customer/src` |
 | Life product design | `workspace/products/life/src/index.tsx` |
 | Tenant policy or brand | `workspace/tenants/catalogue/src/configuration/tenants/.../tenant.ts` |
@@ -71,7 +71,7 @@ See [composition recipe](screen-composition.md). Do not declare empty per-screen
 
 ## 6. Add a numbered screen
 
-Run `pnpm generate:screen A106 policy-details` using the next unused ID (A106 at this baseline). Inspect generated files: local identity, configuration.server.ts, view/screen.tsx and the view's Nx project.json. Finish the executable component and mandatory START. Add composition/actions modules only when they clarify substantial screen logic. Register small identity/metadata references in the owning assembly and wire the route or workflow, permission and applicable templates. Generation alone does not grant access or complete registration. Add [screen specification](screens/template.md), update its catalogue and relevant tests. Do not introduce global generated registries.
+Run `pnpm generate:screen A106 policy-details` using the next unused ID (A106 at this baseline). Inspect generated files: local identity, configuration.server.ts, client/screen.tsx and the client's Nx project.json. Finish the executable component and mandatory START. Add composition/actions modules only when they clarify substantial screen logic. Register small identity/metadata references in the owning assembly and wire the route or workflow, permission and applicable templates. Generation alone does not grant access or complete registration. Add [screen specification](screens/template.md), update its catalogue and relevant tests. Do not introduce global generated registries.
 
 ## 7. Add initial data, APIs or navigation
 

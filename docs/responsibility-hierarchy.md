@@ -10,7 +10,7 @@ workspace/screens/                workspace/screens/
   A101.../screen.tsx                A101.../
   metadata/A101.../                   identity.ts
     identity.ts                       configuration.server.ts
-    metadata.server.ts                view/
+    metadata.server.ts                client/
   metadata/identities.ts                screen.tsx
   metadata/catalogue.server.ts          composition.tsx
   application-workflow/src/             actions.ts
@@ -23,12 +23,12 @@ workspace/screens/                workspace/screens/
                                     model.tsx
                                     sections.ts
                                     workflow.ts
-                                    runtime/
+                                    client/
                                       ApplicationWorkflow.tsx
                                       workflow-actions.ts
 ```
 
-A102 has the same substantial composition/action split. A103–A105 need only screen.tsx in view, plus their local configuration, identity and project file. The project files express Nx boundaries, not new runtime calls. The registry is a small explicit descriptor assembly, not a generated full matrix. Shared metadata descriptors (application-common.ts) stay in the foundation registry.
+A102 has the same substantial composition/action split. A103–A105 need only screen.tsx in client, plus their local configuration, identity and project file. The project files express Nx boundaries, not new runtime calls. The registry is a small explicit descriptor assembly, not a generated full matrix. Shared metadata descriptors (application-common.ts) stay in the foundation registry.
 
 ```text
 workspace/apps/portal/src/          workspace/apps/portal/src/
@@ -64,12 +64,12 @@ Eight resolution files become five. This count excludes unrelated contracts, pol
 | Configuration | local configuration.server.ts, catalogue | Scope and descriptors → effective policy, component props, composition plan and template |
 | Workflow | workflows/application/workflow.ts | Current state and event → next state |
 | Workflow model | workflows/application/model.tsx | Product variant → validation and default data |
-| Workflow runtime | runtime/ApplicationWorkflow.tsx | Variant + templates + context → active screen input |
-| Workflow actions | runtime/workflow-actions.ts | Review snapshot and form methods → restored form/panel state |
+| Workflow runtime | client/ApplicationWorkflow.tsx | Variant + templates + context → active screen input |
+| Workflow actions | client/workflow-actions.ts | Review snapshot and form methods → restored form/panel state |
 | Lifecycle | framework screen engine, local screen definition | Screen input + START → ready data or safe failure |
-| Composition / hierarchy | view/composition.tsx, workspace templates | Section plan and form/panel state → ordered React elements |
-| Screen actions | view/actions.ts | Input and action → local result or typed workflow event |
-| UI | view/screen.tsx, domain/product components | Prepared inputs + action/section bindings → screen |
+| Composition / hierarchy | client/composition.tsx, workspace templates | Section plan and form/panel state → ordered React elements |
+| Screen actions | client/actions.ts | Input and action → local result or typed workflow event |
+| UI | client/screen.tsx, domain/product components | Prepared inputs + action/section bindings → screen |
 
 ## Dependency graph (build-time)
 
@@ -77,7 +77,7 @@ Eight resolution files become five. This count excludes unrelated contracts, pol
 flowchart TD
     Portal --> Catalogue
     Portal --> Runtime[Journey runtime]
-    Runtime --> View[Numbered screen view]
+    Runtime --> View[Numbered screen client]
     Runtime --> Model[Shared journey model]
     View --> Model
     View --> Catalogue
@@ -91,10 +91,10 @@ flowchart TD
     Catalogue --> Framework
 ```
 
-Do not import runtime from a view or executable views from the descriptor registry. Server-only configuration must not enter a browser dependency graph. This graph groups other allowed shared dependencies for readability.
+Do not import the mounted workflow client from a screen client project, or executable screen clients from the descriptor registry. Server-only configuration must not enter a browser dependency graph. This graph groups other allowed shared dependencies for readability.
 
 ## Developer entry point
 
-Open the numbered screen folder first: configuration for scoped changes, view/screen for lifecycle and UI, composition for sections, actions for operations. For navigation use workflow.ts; for cross-screen effects use workflow-actions.ts. A simple new screen uses the generator and no empty composition/actions files. Existing public aliases are preserved; see tsconfig.base.json for the new project-level imports.
+Open the numbered screen folder first: configuration for scoped changes, client/screen for lifecycle and UI, composition for sections, actions for operations. For navigation use workflow.ts; for cross-screen effects use workflow-actions.ts. A simple new screen uses the generator and no empty composition/actions files. Existing public aliases are preserved; see tsconfig.base.json for the new project-level imports.
 
 Full CI, owner review and comparative production performance checks are required before accepting the refactoring; no speedup is asserted.

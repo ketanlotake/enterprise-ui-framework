@@ -66,3 +66,5 @@ For future entries include work-item/PR link, changed behavior, affected documen
 
 
 2026-12-13 — Responsibility-based workspace refactoring (ADR-014): co-located numbered screen descriptors and views; extracted A101/A102 composition/actions; moved journey state and runtime into workflows; grouped portal access/composition/API modules; consolidated configuration resolvers without changing snapshot shape or bounded cache capacities. Updated generators, guards, aliases and regression tests. Full CI and comparative production performance remain verification gates; no local browser measurements claimed. See [decision](decisions/ADR-014.md) and [folder map](responsibility-hierarchy.md).
+
+2026-12-13 — ADR-014 client naming refinement: rename numbered-screen view projects and the mounted application workflow runtime project to client/. Preserve all executable source contents, Nx project identities, public aliases, lazy imports, server configuration boundaries and generated configuration. Update scaffolding, checks, tests and current documentation. Original PR #20 passed full CI and was merged; verification of this rename is tracked separately in its PR.

@@ -1,13 +1,13 @@
 {
   "name": "screen-a102",
-  "sourceRoot": "workspace/screens/A102-confirmation/view",
+  "sourceRoot": "workspace/screens/A102-confirmation/client",
   "projectType": "library",
   "tags": ["scope:domain", "type:feature", "owner:development"],
   "targets": {
     "lint": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "eslint workspace/screens/A102-confirmation/view"
+        "command": "eslint workspace/screens/A102-confirmation/client"
       }
     }
   }

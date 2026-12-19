@@ -9,7 +9,7 @@ workspace/screens/
   A101-information-registration/
     identity.ts
     configuration.server.ts
-    view/
+    client/
       project.json
       screen.tsx
       composition.tsx
@@ -17,7 +17,7 @@ workspace/screens/
   A102-confirmation/
     identity.ts
     configuration.server.ts
-    view/
+    client/
       ...
   registry/
     application-common.ts
