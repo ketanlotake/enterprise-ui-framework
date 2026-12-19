@@ -29,7 +29,7 @@ Next.js handles authorized routes, server-rendered context/configuration and sam
 | `workspace/screens` | Development | Numbered screens, local configuration, server composer and client interaction |
 | `workspace/workflows` | Development | Shared journey model, transition rules and mounted runtime |
 | `workspace/screen-templates` | Development | Business template compositions, scoped adapters and renderer registry |
-| `workspace/domains`, `workspace/screens/*/client/products`, `workspace/screens/shared` | Development | Common party fields, screen-specific product UI and cross-screen helpers |
+| `workspace/screens/*/client`, `workspace/screens/shared`, `workspace/screens/metadata` | Development | Screen-specific UI, cross-screen helpers and shared data-only descriptors |
 | `workspace/tenants`, `workspace/shell` | Development | Policy, branding, workspace providers |
 | `workspace/services/data-access`, `workspace/contracts` | Frontend/backend | Typed transport, Zod schemas and OpenAPI |
 | `workspace/backend` | Backend | Java controllers, services, policy and demo repository |

@@ -51,7 +51,7 @@ not a new screen configuration design.
 
 | Removed item | Consumer evidence and retained behavior |
 | --- | --- |
-| CustomerSection and AddressSection | No imports, stories or tests reference these former registration field renderers. A101 now owns the descriptors in configuration.server.ts and renders them through ConfiguredFormTree in client/composition.tsx. A105 CustomersScreen remains. |
+| CustomerSection and AddressSection | No imports, stories or tests reference these former registration field renderers. A101 now owns the descriptors in configuration.server.ts and renders them through ConfiguredFormTree in client/composition.tsx. A105 customer search remains in its owning client/composition.tsx. |
 | InsuredPersonInformation and AgentInformation, including PartySections.tsx and its barrel re-export | Names appeared only in the declarations and the unused re-export. The same A101 configured form path renders insured name and agent code, including tenant label overrides. |
 | PaymentSection | No consumer. The payment descriptor in A101 supplies monthly/annual options; the common configured form and confirmation path remain. |
 | measureServerStageSync | No runtime, test or documentation reference to this synchronous SSR helper. Retain measureServerStage for active server composition timings and createTimings, including its tested measureSync method, for request-local timings. |

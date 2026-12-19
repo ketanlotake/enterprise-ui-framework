@@ -16,7 +16,7 @@ export type CustomerPresentationFacts = ScreenFacts<
     { filter: string },
     { count: number | undefined; status: 'pending' | 'success' | 'error' }
 >;
-export function CustomersScreen({
+export function CustomerSearchComposition({
     ctx,
     initialCustomers,
     presentation,

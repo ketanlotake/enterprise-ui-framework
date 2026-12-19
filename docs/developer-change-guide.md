@@ -12,7 +12,9 @@ Start with the [architecture](architecture.md) and [A101 execution trace](a101-e
 | A101 section hierarchy and renderer mapping | `workspace/screens/A101-information-registration/server/compose.tsx` and `client/composition.tsx` |
 | A101 NEXT/CLEAR behavior | `workspace/screens/A101-information-registration/client/actions.ts` |
 | Cross-screen edit restoration | `workspace/workflows/application/client/ApplicationWorkflow.tsx` (committed draft) and A101 `client/screen.tsx` (restoration) |
-| Shared customer/agent/insured fields | `workspace/domains/customer/src` |
+| A101 contractor/insured/agent fields | `workspace/screens/A101-information-registration/configuration.server.ts` |
+| A105 customer search, results and refresh | `workspace/screens/A105-customer-search/client/composition.tsx` |
+| A105 response-driven UI rules | `workspace/screens/A105-customer-search/client/presentation.ts` |
 | Life product design | `workspace/screens/A101-information-registration/client/products/life.tsx` |
 | Tenant policy or brand | `workspace/tenants/catalogue/src/configuration/tenants/.../tenant.ts` |
 | Product capabilities or eligibility | `workspace/tenants/catalogue/src/configuration/products/<product>/definition.ts` |
