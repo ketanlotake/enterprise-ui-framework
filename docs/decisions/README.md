@@ -41,6 +41,8 @@
 
 | [ADR-032 — Shared screen components and workflow progress](ADR-032.md) | Implemented on task branch; exact-revision CI and owner review required |
 
+| [ADR-033 — Cross-field synchronization in the mounted application model](ADR-033.md) | Implemented on task branch; exact-revision CI and owner review required |
+
 ADRs preserve the decision context at the time it was made. Current instructions are in [architecture](../architecture.md). Historical verification is not evidence of current CI. Use the [ADR template](template.md) for new material decisions.
 
 | [ADR-018 — Screen-owned rules and product UI](ADR-018.md) | Proposed in PR #44; CI required |

@@ -1,20 +1,55 @@
 import type { FieldPath, FieldPathValue, FieldValues, UseFormReturn } from 'react-hook-form';
 
-/** Apply a validated response through explicit typed field mapping, never raw response keys. */
-export function applyFormResponse<T extends FieldValues, Result>(
-    form: Pick<UseFormReturn<T>, 'setValue'>,
-    result: Result,
-    map: (
-        response: Result,
-        set: <Name extends FieldPath<T>>(name: Name, value: FieldPathValue<T, Name>) => void,
-    ) => void,
-) {
-    map(result, (name, value) =>
-        form.setValue(name, value, {
-            shouldDirty: true,
-            shouldValidate: true,
-        }),
+type ModelGetter<T extends FieldValues> = <Name extends FieldPath<T>>(
+    name: Name,
+) => FieldPathValue<T, Name>;
+type ModelSetter<T extends FieldValues> = <Name extends FieldPath<T>>(
+    name: Name,
+    value: Exclude<FieldPathValue<T, Name>, undefined>,
+) => void;
+type ModelForm<T extends FieldValues> = Pick<
+    UseFormReturn<T>,
+    'getValues' | 'setValue' | 'trigger'
+>;
+
+/**
+ * Apply an explicit cross-field update to the mounted form model.
+ * Plan synchronously before writing; read existing values and select dependent fields in
+ * the caller's typed business rule. Validate the changed fields together after all writes.
+ * The form remains the only model; there is no event bus or recursive rule execution.
+ */
+export function updateFormModel<T extends FieldValues>(
+    form: ModelForm<T>,
+    update: (get: ModelGetter<T>, set: ModelSetter<T>) => undefined,
+    validate: readonly FieldPath<T>[] = [],
+): Promise<boolean> {
+    const writes = new Map<FieldPath<T>, () => void>();
+    update(
+        (name) => form.getValues(name),
+        (name, value) => {
+            if (Object.is(form.getValues(name), value)) {
+                writes.delete(name);
+                return;
+            }
+            writes.set(name, () => form.setValue(name, value, { shouldDirty: true }));
+        },
     );
+    // Reject ambiguous parent/child writes before mutating any values.
+    const names = [...writes.keys()];
+    if (names.some((name) => names.some((other) => other.startsWith(name + '.'))))
+        throw Error('Overlapping form model updates');
+    for (const write of writes.values()) write();
+    const affected = [...new Set([...names, ...validate])];
+    return affected.length ? form.trigger(affected) : Promise.resolve(true);
+}
+
+/** Map a validated response using the same typed, batched cross-field update path. */
+export function applyFormResponse<T extends FieldValues, Result>(
+    form: ModelForm<T>,
+    result: Result,
+    map: (response: Result, set: ModelSetter<T>, get: ModelGetter<T>) => undefined,
+) {
+    return updateFormModel(form, (get, set) => map(result, set, get));
 }
 
 /** Translate only recognized service error codes through caller-owned field and message mappings. */

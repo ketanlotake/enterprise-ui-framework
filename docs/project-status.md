@@ -11,6 +11,7 @@
 | Screens | A101–A105; [catalogue](screens/README.md); next ID A106 |
 | Workflow | Persistence-gated Server Action, response-selected active view, semantic destination eligibility, immutable review, receipt/version guard; conditional A102 BACK selects an eligible destination; authorized resume from last committed demo checkpoint; production Cosmos DB integration and further branch-specific rules pending |
 | Shared screen components | Explicit cross-screen `sharedComponents` top slot; existing scope/conditional/action machinery; application progress derived from committed semantic state; generic skipped-stage support; business-specific branching and production integrations remain pending — [ADR-032](decisions/ADR-032.md) |
+| Cross-field model updates | Typed synchronous update planning and batched validation on the current React Hook Form model; cross-section copy, response mapping, scoped dirty fields and existing committed transition guards — [ADR-033](decisions/ADR-033.md) |
 | START and actions | Mandatory START for all five screens; generic lifecycle and typed apiAction for screen-owned response mapping |
 | API transport | Centralized Axios browser/upstream clients; scoped requests, runtime schema validation, no retained business cache, safe errors and cancellation |
 | Conditional flow | Guarded submission results, annual payment reminder, shared reactive form/backend facts, A101 currency visibility/calculation status and A105 combined search rules with response-selected registered layout |

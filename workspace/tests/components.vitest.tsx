@@ -104,7 +104,7 @@ for (const tenantId of TENANTS)
         });
     }
 
-test('two mounted screens do not share mutable form state', async () => {
+test('two mounted screens do not share mutable form state', { timeout: 25_000 }, async () => {
     const Host = lifeUi.ProductUiProvider;
     const ctx = {
         tenantId: 'alpha',
@@ -129,9 +129,29 @@ test('two mounted screens do not share mutable form state', async () => {
     );
     const a = await within(screen.getByTestId('a')).findByLabelText(/Full name/);
     const b = await within(screen.getByTestId('b')).findByLabelText(/Full name/);
+    const firstForm = within(screen.getByTestId('a'));
+    const secondForm = within(screen.getByTestId('b'));
+    for (const form of [firstForm, secondForm])
+        fireEvent.click(form.getByRole('button', { name: 'Insured Person Information' }));
+    const copy = firstForm.getByRole('button', { name: 'Use contractor name' });
+    expect(copy).toBeDisabled();
     fireEvent.change(a, { target: { value: 'Independent name' } });
     expect(a).toHaveValue('Independent name');
     expect(b).toHaveValue('');
+    expect(copy).toBeEnabled();
+    fireEvent.click(copy);
+    await waitFor(() =>
+        expect(firstForm.getByLabelText(/Insured person name/)).toHaveValue('Independent name'),
+    );
+    expect(secondForm.getByLabelText(/Insured person name/)).toHaveValue('');
+    expect(secondForm.getByRole('button', { name: 'Use contractor name' })).toBeDisabled();
+    fireEvent.change(a, { target: { value: 'Updated name' } });
+    // Distinct insured people remain editable: copying is explicit, not a permanent link.
+    expect(firstForm.getByLabelText(/Insured person name/)).toHaveValue('Independent name');
+    fireEvent.click(copy);
+    await waitFor(() =>
+        expect(firstForm.getByLabelText(/Insured person name/)).toHaveValue('Updated name'),
+    );
 });
 
 test('equivalent branch variants are independent; specific component override remains distinct', async () => {
@@ -254,9 +274,10 @@ test(
             });
             fireEvent.change(screen.getByLabelText(/Address/), { target: { value: 'Tokyo' } });
             fireEvent.click(screen.getByRole('button', { name: 'Insured Person Information' }));
-            fireEvent.change(screen.getByLabelText(/Insured person name/), {
-                target: { value: 'Insured A' },
-            });
+            fireEvent.click(screen.getByRole('button', { name: 'Use contractor name' }));
+            await waitFor(() =>
+                expect(screen.getByLabelText(/Insured person name/)).toHaveValue('Customer A'),
+            );
             fireEvent.click(screen.getByRole('button', { name: 'Agent Information' }));
             fireEvent.change(screen.getByLabelText(/Agent code/), { target: { value: 'AG01' } });
             fireEvent.mouseDown(screen.getByRole('combobox', { name: /Coverage/ }));
@@ -326,6 +347,7 @@ test(
             expect(transitionAction.mock.calls[2][0]).toEqual(transitionAction.mock.calls[1][0]);
             expect(transitionAction.mock.calls[3][0]).toEqual(transitionAction.mock.calls[1][0]);
             expect(transitionAction.mock.calls[3][0]).not.toHaveProperty('screenId');
+            expect(transitionAction.mock.calls[3][0].data?.insuredPersonName).toBe('Customer A');
             fireEvent.click(screen.getByRole('button', { name: 'Edit Contractor Information' }));
             await waitFor(() =>
                 expect(screen.getByLabelText(/Full name/)).toHaveValue('Corrected Customer A'),

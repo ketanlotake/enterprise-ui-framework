@@ -9,7 +9,7 @@ Current task branch implements ADR-022. Existing Spring Boot and OpenAPI contrac
 | Action result | runResult returns success/value, busy, obsolete or error. Existing run remains boolean. resultAction executes typed service, checks signal and relevance, applies synchronously. |
 | Dependent reads | mode latest-read explicitly for reads; cancelRead on dependency change; stale successes and failures are obsolete when isCurrent returns false; use separate controllers for independent operations. Never automatically retry or cancel a persisted write as rollback. |
 | Dynamic rules | ConditionalPresentationSpec.dynamicFields opts specific field IDs into required=true, intersected options, tighter bounds and validation messages. Rule components may be a pure function of typed facts. |
-| Field updates | applyFormResponse maps a validated response via a typed setter. Choose explicit resetField/setValue/clearErrors policies; do not blindly spread a response into the form. |
+| Field updates | updateFormModel stages explicit typed multi-field changes and validates affected fields together; applyFormResponse delegates to it for validated API results. Choose explicit resetField/setValue/clearErrors policies; never blindly spread a response into the form. |
 | Validation | Use configuredFieldIssues with the effective configuration at validation time, plus RHF/Zod. Presentation alone is not validation. Use trigger(names) for section checks. |
 | Field errors | applyFieldErrors maps recognized service codes to developer-owned field paths/messages. Unknown codes require a safe root error. No raw service text or raw paths. |
 | Optional content | ConditionalComponent/ConfiguredOrder and existing composition slots; only optional registered content. Never hide required controls. |
@@ -40,3 +40,27 @@ The calculation result is scoped to the mounted journey and its validated input 
 ## Screen-owned response composition (ADR-027)
 
 A101 Life supplies the matched, validated calculation status to existing declarative presentation for its action label/disabled state; stale input keys reset the facts. A105 selects one of its authorized registered template IDs and swaps table/empty/error content using the validated customer read. The parent composition owns filter and refresh state so local layout changes do not reset it. No generic runtime registry or insurer API has been introduced. See [ADR-027](decisions/ADR-027.md).
+
+## Cross-field synchronization and global model updates (ADR-033)
+
+Global means the current application instance, not a Node.js global singleton. Any editable screen component under its FormProvider can read the current form and write explicitly authorized fields, regardless of section or render order. A102 and other committed views are read-only snapshots; persisted data is changed through the existing validated and acknowledged workflow.
+
+```ts
+// In a screen-owned event handler or component action:
+const form = useFormContext<ApplicationInput>();
+const copyContractor = () =>
+    updateFormModel(form, (get, set) => {
+        const name = get('name');
+        if (name.trim()) set('insuredPersonName', name);
+    });
+
+// For a source-change event, explicitly stage the source and dependent fields
+// in the same update callback. Use local variables for new intermediate values.
+// For API results, map validated values after checking request relevance:
+applyFormResponse(form, validatedResponse, (result, set, get) => {
+    // Developer-selected, typed field paths only.
+    if (!get('name').trim()) set('name', result.customerName);
+});
+```
+
+The synchronous mapping reads pre-update field values, stages writes, skips unchanged fields and rejects overlapping parent/child paths. A thrown mapping applies no writes. Changed fields become dirty and are validated together; supply additional affected paths as the third argument to updateFormModel when validation relies on an unchanged field. Await the returned validation result if the action needs it. This is not a transaction or an authorization boundary, and individual RHF subscriptions can observe writes. A caller can bind source-change, button, reset or validated-response events explicitly without adding a global rule registry. Rendering conditions remain presentation-only. Automatic product dependencies must be explicitly authored and tested. See [ADR-033](decisions/ADR-033.md).
