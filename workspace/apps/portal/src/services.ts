@@ -9,11 +9,26 @@ import type { RequestContext, Service } from '@framework/request-pipeline';
 // Constructor injection; these objects never retain request-specific fields.
 class CustomerService implements Service<undefined, Customer[], AppContext> {
     constructor(private readonly load: typeof getCustomersServer) {}
-    executionDomain(context: RequestContext<AppContext>) { return this.load(context); }
+    executionDomain(context: RequestContext<AppContext>) {
+        return this.load(context);
+    }
 }
 class ApplicationService implements Service<ApplicationInput, { id: string }, AppContext> {
     constructor(private readonly save: typeof createApplicationServer) {}
-    executionDomain(context: RequestContext<AppContext>, input: ApplicationInput) { if(configuredFieldIssues(input,resolvePresentation(context.tenantId,context.productId,SCREEN_IDS.registration),SCREEN_IDS.registration).length)throw new RequestError(400); return this.save(context, input); }
+    executionDomain(context: RequestContext<AppContext>, input: ApplicationInput) {
+        if (
+            configuredFieldIssues(
+                input,
+                resolvePresentation(context.tenantId, context.productId, SCREEN_IDS.registration),
+                SCREEN_IDS.registration,
+            ).length
+        )
+            throw new RequestError(400);
+        return this.save(context, input);
+    }
 }
-export const customerService: Service<undefined, Customer[], AppContext> = new CustomerService(getCustomersServer);
-export const applicationService: Service<ApplicationInput, { id: string }, AppContext> = new ApplicationService(createApplicationServer);
+export const customerService: Service<undefined, Customer[], AppContext> = new CustomerService(
+    getCustomersServer,
+);
+export const applicationService: Service<ApplicationInput, { id: string }, AppContext> =
+    new ApplicationService(createApplicationServer);

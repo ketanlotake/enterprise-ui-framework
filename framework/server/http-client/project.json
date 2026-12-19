@@ -2,11 +2,7 @@
   "name": "framework-http-client",
   "projectType": "library",
   "sourceRoot": "framework/server/http-client/src",
-  "tags": [
-    "scope:platform",
-    "type:data",
-    "owner:platform"
-  ],
+  "tags": ["scope:platform", "type:data", "owner:platform"],
   "targets": {
     "lint": {
       "executor": "nx:run-commands",

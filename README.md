@@ -73,6 +73,8 @@ Application submissions require insuredPersonName and agentCode in addition to t
 ## Commands
 
 ```bash
+pnpm format                 # format TypeScript, JSX, config and Java source
+pnpm format:check           # check formatting without changing files
 pnpm lint                   # Nx architecture lint
 pnpm typecheck              # strict TypeScript
 pnpm test:core              # Node built-in tests, no npm dependencies required
@@ -90,6 +92,12 @@ pnpm exec nx graph          # inspect module relationships
 ```
 
 `generate:screen` scaffolds an executable component with mandatory START and local identity/metadata; register explicit references, routes, entitlements, specs and tests yourself. The generator is a small Node CLI wrapped as an Nx target, rather than an installed Nx plugin. Generated OpenAPI client code is optional; the running sample uses hand-authored typed adapters and runtime schemas, which are checked by tests. Replace adapters with generated client integration and add API drift checks when connecting to a real backend.
+
+## Source code formatting
+
+Run `pnpm format` before committing; it uses the existing Prettier dependency for TypeScript, JavaScript, JSX/TSX and supported configuration files, and Maven Spotless with Google Java Format (AOSP style) for Java main and test sources. Run `pnpm format:frontend` or `pnpm format:java` for just one side. CI runs `pnpm format:check` without modifying source. The root `prettier.config.mjs` and `.editorconfig` specify four-space source indentation, two-space JSON/YAML indentation, 100-column target, LF line endings and consistent TypeScript punctuation.
+
+Do not manually reformat generated scope metadata, backend properties, OpenAPI clients, Next.js generated declarations or lockfiles; use their owning generators instead. Documentation Markdown is kept outside this source-formatting command. Formatting changes must not introduce business behavior, change screen ownership or reorder side-effecting imports. Keep large formatting-only changes in a dedicated PR.
 
 ## Framework choices and limitations
 

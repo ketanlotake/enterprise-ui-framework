@@ -2,11 +2,7 @@
   "name": "design-system",
   "sourceRoot": "framework/design-system/src",
   "projectType": "library",
-  "tags": [
-    "scope:shared",
-    "type:foundation",
-    "owner:platform"
-  ],
+  "tags": ["scope:shared", "type:foundation", "owner:platform"],
   "targets": {
     "lint": {
       "executor": "nx:run-commands",
