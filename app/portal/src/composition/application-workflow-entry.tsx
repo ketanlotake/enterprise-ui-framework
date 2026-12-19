@@ -4,6 +4,7 @@ import type { WorkflowCheckpoint } from '#app/data-access/index.ts';
 import type { ApplicationEntryConfiguration } from '#app/configuration/snapshot.ts';
 import { composeApplicationScreen } from '#app/journeys/application/client/entries.server.tsx';
 import { advanceApplication } from './workflow-action';
+import { screenNext } from '#app/journeys/application/definition/rules.ts';
 
 const productProviders = {
     life: () => import('./products/life'),
@@ -42,7 +43,7 @@ export function ApplicationWorkflowEntry({
                 }
             }
             journey={configuration.journey}
-            flow={configuration.flow}
+            next={screenNext(configuration.screen.screenActions)}
             initialView={composeApplicationScreen(configuration.screen)}
             transitionAction={advanceApplication.bind(null, context.tenantId, context.productId)}
         />

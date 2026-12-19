@@ -67,3 +67,18 @@ export const defaultApplicationFlow: ApplicationFlow = Object.freeze({
     }),
     A103: Object.freeze({ DETAILS: Object.freeze([{ to: 'A102' }]) }),
 });
+
+/** Next-screen lists of one screen's actions, as the browser holds them for the current screen. */
+export type ScreenNext = Readonly<Record<string, readonly FlowDestination[]>>;
+
+/** Read the next-screen lists from a resolved screen's actions (ADR-045). */
+export function screenNext(screenActions: object): ScreenNext {
+    const actions = screenActions as Readonly<
+        Record<string, { next?: readonly FlowDestination[] }>
+    >;
+    return Object.freeze(
+        Object.fromEntries(
+            Object.entries(actions).flatMap(([action, { next }]) => (next ? [[action, next]] : [])),
+        ),
+    );
+}

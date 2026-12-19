@@ -18,7 +18,7 @@ import type {
 } from '#app/journeys/application/model.tsx';
 import type { ComponentConfiguration } from '#framework/configuration/index.ts';
 import type { ApplicationJourney } from '#app/journeys/application/definition/journey.ts';
-import type { ApplicationFlow } from '#app/journeys/application/definition/rules.ts';
+import type { ScreenNext } from '#app/journeys/application/definition/rules.ts';
 import { useCallback, type ReactNode } from 'react';
 import { scopeKey, type AppContext, type ProductId } from '#app/configuration/scope.ts';
 type ProductUiScope = Readonly<Pick<AppContext, 'tenantId' | 'productId'>>;
@@ -85,7 +85,7 @@ export function createProductUiProvider(definition: ProductUiDefinition) {
         transitionAction,
         calculatePremium,
         journey,
-        flow,
+        next,
     }: {
         ctx: AppContext;
         presentation: ProductPresentation;
@@ -94,7 +94,7 @@ export function createProductUiProvider(definition: ProductUiDefinition) {
         transitionAction: (input: WorkflowTransition) => Promise<unknown>;
         calculatePremium?: PremiumCalculationService;
         journey?: ApplicationJourney;
-        flow?: ApplicationFlow;
+        next?: ScreenNext;
     }) {
         const { tenantId, productId } = ctx;
         const bind = useCallback(
@@ -113,7 +113,7 @@ export function createProductUiProvider(definition: ProductUiDefinition) {
                     transitionAction={transitionAction}
                     calculatePremium={calculatePremium}
                     journey={journey}
-                    flow={flow}
+                    next={next}
                 />
             </ProductBindingProvider>
         );
