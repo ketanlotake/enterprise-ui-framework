@@ -3,6 +3,9 @@ import { tenantCatalogue } from './catalogue/index.ts';
 import { resolvePolicy, type EffectivePolicy } from './catalogue/policy.ts';
 import { resolveScreenConfiguration } from './catalogue/screen-resolver.ts';
 import { resolveApplicationJourney } from './catalogue/journey-resolver.ts';
+import { resolveApplicationFlow, resolveScreenFlow } from './catalogue/flow-resolver.ts';
+import { journeyScreen } from '#app/journeys/application/definition/journey.ts';
+import { chooseDestination } from '#app/journeys/application/definition/rules.ts';
 import type { TemplateScreenId } from './catalogue/contracts.ts';
 import {
     APPLICATION_SCREEN_IDS,
@@ -56,11 +59,30 @@ export async function resolveApplicationEntry(
     ]);
     if (!journey.steps.some((step) => step.screen === screenId))
         throw Error('Screen is not part of this journey');
+    const flow = await resolveApplicationFlow(scope, ancestry, journey);
     return Object.freeze({
         scope: Object.freeze({ tenantId, productId }),
         ancestry,
         policy,
         journey,
+        flow,
         screen,
     });
+}
+
+/**
+ * The screen that registration's NEXT must go to for this validated data (ADR-045). The portal
+ * server re-evaluates it so a browser cannot pick another allowed destination for NEXT.
+ */
+export async function expectedRegistrationNext(
+    scope: ConfigurationScope,
+    model: Readonly<Record<string, unknown>>,
+): Promise<ApplicationScreenId> {
+    const { tenantId, productId } = scope;
+    if (!supportsScope(tenantId, productId)) throw Error('Unknown configuration scope');
+    const ancestry = tenantPath(tenantId);
+    const journey = await resolveApplicationJourney(scope, ancestry);
+    const from = journeyScreen(journey, 'registration');
+    const flow = await resolveScreenFlow(scope, ancestry, from);
+    return chooseDestination(flow.NEXT, { tenantId, productId, model });
 }

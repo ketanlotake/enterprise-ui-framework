@@ -98,9 +98,36 @@ public class WorkflowService {
         return screen;
     }
 
+    /** The screen action whose next-screen list governs a workflow action (ADR-045). */
+    private static String screenAction(Action action) {
+        return switch (action) {
+            case NEXT -> "NEXT";
+            case BACK, BACK_TO_COMPLETION -> "BACK";
+            case SUBMIT -> "SUBMIT";
+            case VIEW_DETAILS -> "DETAILS";
+        };
+    }
+
+    /**
+     * The destination must be on the current screen action's allowed list for this scope and must
+     * be the screen of the resulting workflow stage. A missing proposal is checked the same way.
+     */
     private void requireEligibleDestination(Context ctx, Transition request, String step) {
-        if (request.requestedScreenId() != null
-                && !request.requestedScreenId().equals(screen(ctx, step)))
+        String fromStep =
+                switch (request.action()) {
+                    case NEXT -> "registration";
+                    case BACK, SUBMIT -> "confirmation";
+                    case VIEW_DETAILS -> "completion";
+                    case BACK_TO_COMPLETION -> "details";
+                };
+        String target = screen(ctx, step);
+        String proposed =
+                request.requestedScreenId() == null ? target : request.requestedScreenId();
+        boolean allowed =
+                metadata.policy(ctx.tenantId(), ctx.productId())
+                        .allowedNext(screen(ctx, fromStep), screenAction(request.action()))
+                        .contains(proposed);
+        if (!allowed || !proposed.equals(target))
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "Ineligible workflow destination");
     }

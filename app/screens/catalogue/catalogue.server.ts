@@ -22,4 +22,5 @@ export type {
     ScreenOverrideModule,
     ScreenComposition,
     ScreenRule,
+    ActionDestination,
 } from './contracts.ts';

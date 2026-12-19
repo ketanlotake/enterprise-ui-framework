@@ -7,10 +7,11 @@ import {
     type ConfiguredComponent,
 } from '#framework/configuration/index.ts';
 
-/** Common screen actions are data; the UI resolves their registered implementations. */
+/** Common screen actions are data; the UI resolves their registered implementations. `next`
+ * lists where an action can go, first matching rule wins (ADR-045). */
 export const registrationActions = {
     START: { handler: 'initializeRegistration', loading: 'none' },
-    NEXT: { handler: 'validateAndContinue', loading: 'button' },
+    NEXT: { handler: 'validateAndContinue', loading: 'button', next: [{ to: 'A102' }] },
     CLEAR: { handler: 'resetRegistration', loading: 'none' },
 } as const;
 

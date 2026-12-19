@@ -113,6 +113,7 @@ Owner direction (2026-12-19): restructure for about 50 screens, 4 tenants, 20 su
 | [ ] STRUCT-08 | Fuller themes and design-system login/select pages | P2 | Platform / workspace | Extend tenant themes beyond primary colour and radius, and move the login and select pages onto the design system. Responsive form layout itself is UI-06. Not started by owner decision (2026-12-19). |
 | [ ] STRUCT-09 | Lighter PR checklist for small changes | P2 | Repository owner | Define a reduced documentation and evidence checklist for small, low-risk changes while keeping required CI. Process decision for the owner. Not started by owner decision (2026-12-19). |
 | [ ] STRUCT-10 | Journey variants that insert or skip a step | P2 | Workspace / backend | Extend journey variants beyond `replace` so a product, tenant or combination can add or skip a stage. Needs a workflow state, receipt and server-authorization design first, and backend support for variable stage lists. Follow-up to [ADR-042](decisions/ADR-042.md). |
+| [ ] STRUCT-11 | Screen actions choose the next screen | P1 | Workspace / backend | Journey screen actions declare ordered `next` lists with named rules over data, tenant and product; scope overrides can replace them; the backend accepts only listed destinations. Same A101 → A102 → A103 screens. Implemented on task branch ([ADR-045](decisions/ADR-045.md)), pending review. |
 
 ## Recommended execution order
 

@@ -5,6 +5,7 @@ import { isProduct, isTenant, supportsScope, tenantPath } from '../app/configura
 import { resolveTenantPolicy } from '../app/configuration/manager.ts';
 import { resolveScreenConfiguration } from '../app/configuration/catalogue/screen-resolver.ts';
 import { resolveApplicationJourney } from '../app/configuration/catalogue/journey-resolver.ts';
+import { resolveApplicationFlow } from '../app/configuration/catalogue/flow-resolver.ts';
 import { scopeVocabulary } from '../app/configuration/catalogue/scope-rules.ts';
 import { scopeNameChain } from '../app/configuration/scope-names.ts';
 import { screenMetadata } from '../app/screens/catalogue/catalogue.server.ts';
@@ -58,6 +59,17 @@ for (const step of journey.steps) out(`- ${step.stage}: ${step.screen} (${step.l
 out(
     `- Variant files: ${journeyFiles.length ? journeyFiles.map((n) => n + '.ts').join(', ') : 'none (standard journey)'}`,
 );
+out();
+out('## Next-screen rules');
+const flow = await resolveApplicationFlow(scope, ancestry, journey);
+for (const [screen, actions] of Object.entries(flow))
+    for (const [action, next] of Object.entries(actions))
+        out(
+            `- ${screen} ${action}: ` +
+                next
+                    .map(({ when, to }) => (when ? `if ${when} → ${to}` : `→ ${to}`))
+                    .join(', otherwise '),
+        );
 out();
 out('## Menu');
 for (const entry of screenNavigation)

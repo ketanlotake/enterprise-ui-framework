@@ -78,7 +78,16 @@ import { templateDefinitions } from '../app/configuration/catalogue/contracts.ts
 import { resolvePolicy } from '../app/configuration/catalogue/policy.ts';
 import { resolveScreenConfiguration } from '../app/configuration/catalogue/screen-resolver.ts';
 import { resolveApplicationJourney } from '../app/configuration/catalogue/journey-resolver.ts';
-import { APPLICATION_STAGES } from '../app/journeys/application/definition/journey.ts';
+import {
+    APPLICATION_STAGES,
+    journeyStage,
+} from '../app/journeys/application/definition/journey.ts';
+import { resolveApplicationFlow } from '../app/configuration/catalogue/flow-resolver.ts';
+import {
+    defaultApplicationFlow,
+    isFlowRule,
+    possibleDestinations,
+} from '../app/journeys/application/definition/rules.ts';
 import {
     createHierarchy,
     mergeComponentConfiguration,
@@ -164,6 +173,63 @@ for (const [id, descriptor] of Object.entries(screenMetadata)) {
             throw Error('Unknown composition screen ' + id);
     }
 }
+// Which stage an action may lead to from which stage; the workflow state machine enforces the same.
+const flowStages = {
+    'registration.NEXT': ['confirmation'],
+    'confirmation.BACK': ['registration', 'completion'],
+    'confirmation.SUBMIT': ['completion'],
+    'completion.DETAILS': ['confirmation'],
+};
+function validateFlow(flow, journey, where) {
+    for (const { screen, stage } of journey.steps)
+        for (const [action, next] of Object.entries(flow[screen] ?? {})) {
+            const key = stage + '.' + action;
+            if (!flowStages[key])
+                throw Error('Unexpected next-screen action ' + screen + '.' + action);
+            if (!next.length || next.at(-1).when !== undefined)
+                throw Error(
+                    'Next-screen list must end with a default: ' +
+                        where +
+                        ' ' +
+                        screen +
+                        '.' +
+                        action,
+                );
+            for (const { when, to } of next) {
+                if (when !== undefined && !isFlowRule(when))
+                    throw Error('Unknown next-screen rule ' + when + ' in ' + where);
+                const target = journey.steps.find((step) => step.screen === to);
+                if (!target || !flowStages[key].includes(journeyStage(journey, to)))
+                    throw Error(
+                        'Ineligible next screen ' +
+                            screen +
+                            '.' +
+                            action +
+                            ' -> ' +
+                            to +
+                            ' in ' +
+                            where,
+                    );
+            }
+        }
+}
+{
+    const base = Object.fromEntries(
+        Object.entries(screenMetadata)
+            .map(([id, m]) => [
+                id,
+                Object.fromEntries(
+                    Object.entries(m.screenActions)
+                        .filter(([, a]) => a.next)
+                        .map(([name, a]) => [name, a.next]),
+                ),
+            ])
+            .filter(([, actions]) => Object.keys(actions).length),
+    );
+    if (JSON.stringify(base) !== JSON.stringify(defaultApplicationFlow))
+        throw Error('defaultApplicationFlow must equal the next lists in screen metadata');
+}
+
 let count = 0;
 const scopes = [];
 for (const tenantId of hierarchy.ids)
@@ -241,8 +307,16 @@ for (const tenantId of hierarchy.ids)
             APPLICATION_STAGES.some((stage, i) => journey.steps[i]?.stage !== stage)
         )
             throw Error('Journey stages must stay in order: ' + tenantId + '/' + productId);
+        const flow = await resolveApplicationFlow(scope, ancestry, journey);
+        validateFlow(flow, journey, tenantId + '/' + productId);
         if (eligible)
-            scopes.push({ ...scope, policy, journey, components: registrationComponents ?? {} });
+            scopes.push({
+                ...scope,
+                policy,
+                journey,
+                flow,
+                components: registrationComponents ?? {},
+            });
     }
 const constraintKeys = [
     'required',
@@ -271,13 +345,17 @@ function backendProperties(scopes) {
     ];
     const put = (key, value) => lines.push(key + '=' + escapeProperty(value));
     put('scope.count', scopes.length);
-    scopes.forEach(({ tenantId, productId, policy, journey, components }, i) => {
+    scopes.forEach(({ tenantId, productId, policy, journey, flow, components }, i) => {
         const p = 'scope.' + i + '.';
         put(p + 'tenant', tenantId);
         put(p + 'product', productId);
         put(p + 'employerRequired', policy.employerRequired);
         // The backend maps each persisted stage to the screen the scope's journey uses.
         for (const { stage, screen } of journey.steps) put(p + 'journey.' + stage, screen);
+        // Allowed destinations of each journey screen action (ADR-045).
+        for (const [screen, actions] of Object.entries(flow))
+            for (const [action, next] of Object.entries(actions))
+                put(p + 'flow.' + screen + '.' + action, possibleDestinations(next).join(','));
         put(p + 'coverage.count', policy.coverageOptions.length);
         policy.coverageOptions.forEach((value, j) => put(p + 'coverage.' + j, value));
         const fields = Object.entries(components).filter(

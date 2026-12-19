@@ -42,6 +42,7 @@ export function ApplicationWorkflowEntry({
                 }
             }
             journey={configuration.journey}
+            flow={configuration.flow}
             initialView={composeApplicationScreen(configuration.screen)}
             transitionAction={advanceApplication.bind(null, context.tenantId, context.productId)}
         />
