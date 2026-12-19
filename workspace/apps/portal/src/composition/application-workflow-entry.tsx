@@ -2,7 +2,7 @@ import 'server-only';
 import type { AppContext, ProductId } from '@workspace/scope';
 import type { WorkflowCheckpoint } from '@company/data-access';
 import type { ApplicationEntryConfiguration } from '@workspace/configuration-types';
-import { composeApplicationScreen } from './compose-application-screen';
+import { composeApplicationScreen } from '@workspace/application-entries';
 import { advanceApplication } from './workflow-action';
 
 const productProviders = {

@@ -22,3 +22,4 @@ export { basicTemplateIds } from './basic-pages';
 export type { BasicTemplateProps } from './basic-pages';
 export { ConfiguredFormTree } from './ConfiguredFormTree';
 export { SharedComponents, type SharedComponentRenderer } from './SharedComponents';
+export { ScreenRenderer, type ScreenRendererProps } from './ScreenRenderer';

@@ -18,14 +18,8 @@ import { validateCommittedDestination } from '@company/screen-engine';
 import { SESSION_EXPIRED_EVENT } from '@framework/contracts';
 import type { AppContext } from '@workspace/scope';
 import type { ApplicationScreenId } from '#workspace/screen-identities';
-import type {
-    ComponentConfiguration,
-    ResolvedTemplate,
-    ComposedSection,
-    DeclarativePresentationSpec,
-} from '@framework/configuration';
-import { ScreenTemplateProvider } from '@workspace/screen-templates';
-import { ComponentConfigurationProvider } from '@framework/design-system';
+import type { ComponentConfiguration } from '@framework/configuration';
+import { ScreenRenderer, type ScreenRendererProps } from '@workspace/screen-templates';
 import {
     startApplication,
     restoreApplication,
@@ -342,20 +336,13 @@ export function ApplicationWorkflow({
 /** A server-composed view carries only the props needed by its interactive islands. */
 export function ApplicationScreenView({
     screenId,
-    template,
     components,
-    sharedComponents,
-    sharedPresentation,
     coverageRenderer,
     children,
-}: {
+    ...layout
+}: ScreenRendererProps & {
     screenId: ApplicationScreenId;
-    template: ResolvedTemplate;
-    components: ComponentConfiguration;
-    sharedComponents: readonly ComposedSection[];
-    sharedPresentation?: DeclarativePresentationSpec;
     coverageRenderer?: string;
-    children: ReactNode;
 }) {
     useWorkflowSession(screenId);
     const bind = useContext(ProductBindings);
@@ -365,14 +352,8 @@ export function ApplicationScreenView({
         [bind, components, coverageRenderer],
     );
     return (
-        <ComponentConfigurationProvider screenId={screenId} configuration={components}>
-            <ScreenTemplateProvider
-                configuration={template}
-                sharedComponents={sharedComponents}
-                sharedPresentation={sharedPresentation}
-            >
-                <ApplicationVariantProvider value={variant}>{children}</ApplicationVariantProvider>
-            </ScreenTemplateProvider>
-        </ComponentConfigurationProvider>
+        <ScreenRenderer screenId={screenId} components={components} {...layout}>
+            <ApplicationVariantProvider value={variant}>{children}</ApplicationVariantProvider>
+        </ScreenRenderer>
     );
 }
